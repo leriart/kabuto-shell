@@ -37,6 +37,9 @@ def isolated_environment(tmp_path: Path, *, desktop: str) -> dict[str, str]:
         "XDG_RUNTIME_DIR": str(tmp_path / "runtime"),
         "XDG_CURRENT_DESKTOP": desktop,
         "GIT_TERMINAL_PROMPT": "0",
+        # El instalador no debe tocar el gestor de paquetes en las pruebas:
+        # ensure_dependencies solo avisa de lo que falta.
+        "CAPARAZON_SKIP_DEPS": "1",
         # Si el instalador intentase clonar el motor, fallaría aquí de forma
         # local en vez de tocar la red.
         "ACCENT_THEME_REPO": str(tmp_path / "engine-fake"),

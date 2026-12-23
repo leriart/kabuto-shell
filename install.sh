@@ -7,7 +7,13 @@
 #   ./install.sh desinstalar  quita lo que instalo este script
 #
 # El instalador no exige KDE ni niri: se adapta a la sesion actual.
+# Multi-distro: detecta la familia (debian/arch/fedora/steamos) y resuelve
+# dependencias con el gestor correcto (packaging/). En SteamOS no toca el
+# sistema salvo CAPARAZON_STEAMOS_SYSTEM=1 (raiz de solo lectura).
 set -euo pipefail
+source "${BASH_SOURCE[0]%/*}/distro-detect.sh"
+source "${BASH_SOURCE[0]%/*}/packaging/install-deps.sh"
+detect_distro || true
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -126,7 +132,13 @@ confirm() {
 require_quickshell() {
     if ! command -v quickshell >/dev/null 2>&1; then
         echo "AVISO: quickshell no esta en el PATH." >&2
-        echo "       En PikaOS: sudo apt install quickshell" >&2
+        case "${DISTRO_FAMILY:-unknown}" in
+            debian) echo "       Instala: sudo apt install quickshell (Debian Testing o repo de Dux Labs)" >&2 ;;
+            arch) echo "       Instala: sudo pacman -S quickshell" >&2 ;;
+            fedora) echo "       Instala: sudo dnf install quickshell" >&2 ;;
+            steamos) echo "       SteamOS no lo trae: compilalo o usa CAPARAZON_STEAMOS_SYSTEM=1 (ver README)." >&2 ;;
+            *) echo "       Quickshell 0.3+ se compila desde https://github.com/quickshell-mirror/quickshell" >&2 ;;
+        esac
         echo "       Continuando con la instalacion de archivos." >&2
     fi
 }
@@ -160,7 +172,13 @@ require_kde_theme_dependencies() {
 require_calendar_dependencies() {
     if ! python3 -c "import dateutil" >/dev/null 2>&1; then
         echo "ERROR: falta python3-dateutil para el calendario de Google." >&2
-        echo "       En PikaOS: sudo apt install $CALENDAR_APT_PACKAGES" >&2
+        case "${DISTRO_FAMILY:-unknown}" in
+            debian) echo "       Instala: sudo apt install $CALENDAR_APT_PACKAGES" >&2 ;;
+            arch) echo "       Instala: sudo pacman -S python-dateutil" >&2 ;;
+            fedora) echo "       Instala: sudo dnf install python3-dateutil" >&2 ;;
+            steamos) echo "       SteamOS: CAPARAZON_STEAMOS_SYSTEM=1 o instala python-dateutil a mano." >&2 ;;
+            *) echo "       Instala el paquete python3-dateutil de tu gestor." >&2 ;;
+        esac
         exit 1
     fi
 }
@@ -717,6 +735,7 @@ done
 
 case "$COMMAND" in
     instalar)
+        ensure_dependencies
         require_quickshell
         require_calendar_dependencies
         EXISTING_SHELL_DIR="$(existing_shell_dir || true)"

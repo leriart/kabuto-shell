@@ -327,6 +327,32 @@ portapapeles.
 
 ## 7. Instalación
 
+### 7.0 Instalación con un solo comando (curl) — todas las distros
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
+```
+
+Clona el proyecto en `~/.local/share/caparazon-shell`, detecta tu distro
+(Debian/Ubuntu, Arch, Fedora o SteamOS), instala las dependencias que falten
+con el gestor correcto (`apt`/`pacman`/`dnf`, vía `packaging/`) y ejecuta el
+instalador normal. Para pasar opciones al instalador: `... | bash -s -- -y`.
+
+**SteamOS**: su raíz es de solo lectura, así que por defecto el instalador
+**no** toca el sistema (solo copia la shell en tu espacio de usuario). Los
+paquetes del sistema instalados ahí se perderían en la próxima actualización
+de SteamOS. Si aun así quieres intentarlo en Desktop Mode:
+
+```bash
+CAPARAZON_STEAMOS_SYSTEM=1 curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
+```
+
+Esto desactiva `steamos-readonly` e instala con `pacman`. Quickshell y
+`matugen` no vienen en SteamOS: hay que compilarlos desde sus repos oficiales
+o aceptarlos desde AUR asumiendo que una actualización puede borrarlos.
+
+
+
 Este apartado documenta la instalación de la **implementación principal:
 KDE Plasma**. La implementación para niri es independiente y tiene requisitos
 propios: ver [Caparazón Shell for Niri — Alpha](#10-caparazón-shell-for-niri--alpha).
