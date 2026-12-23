@@ -7,11 +7,24 @@
 ![Quickshell 0.3+](https://img.shields.io/badge/Quickshell-0.3%2B-41cd52)
 ![Niri: Alpha](https://img.shields.io/badge/Niri-Alpha-orange)
 
-**Una shell de escritorio moderna basada en QuickShell para KDE Plasma, diseñada
-para ofrecer una experiencia visual unificada, dinámica y lista para utilizar,
-sin reemplazar el escritorio Plasma.**
+Una shell de escritorio moderna sobre **Quickshell** para **KDE Plasma 6 en
+Wayland**: barra flotante, dock inteligente, menú central de aplicaciones,
+menú secundario con paneles y tema Material 3 dinámico — todo en un solo
+proyecto, sin reemplazar el escritorio Plasma.
 
 ![Escritorio de Caparazón Shell en KDE Plasma: barra flotante y dock](docs/screenshots/01-escritorio.png)
+
+---
+
+> **Instálala con un solo comando (todas las distros, incluida SteamOS):**
+>
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
+> ```
+>
+> En SteamOS el instalador no toca el sistema: su raíz es de solo lectura y se
+> reescribe en cada actualización. Todo queda en tu espacio de usuario, que sí
+> persiste. Detalle completo en [Instalación en SteamOS](#7-instalación-en-steamos--que-no-se-borre-nada).
 
 ---
 
@@ -24,6 +37,7 @@ sin reemplazar el escritorio Plasma.**
 5. [Compatibilidad](#5-compatibilidad)
 6. [Requisitos y dependencias](#6-requisitos-y-dependencias)
 7. [Instalación](#7-instalación)
+   - [Instalación en SteamOS — que no se borre nada](#7-instalación-en-steamos--que-no-se-borre-nada)
 8. [Personalización y configuración](#8-personalización-y-configuración)
 9. [Actualización y mantenimiento](#9-actualización-y-mantenimiento)
 10. [Caparazón Shell for Niri — Alpha](#10-caparazón-shell-for-niri--alpha)
@@ -65,7 +79,7 @@ configurar widget a widget.
 
 ### Barra flotante
 
-- Nace del borde superior (o inferior) con curvas cóncavas, sombra difusa y un
+- **Origen**: nace del borde superior (o inferior) con curvas cóncavas, sombra difusa y un
   88 % del ancho del monitor; se adapta sola a pantallas estrechas.
 - Reloj con calendario, avisos efímeros de notificaciones y de cambio de
   canción, bandeja del sistema plegable (con estado recordado), pager de
@@ -76,7 +90,7 @@ configurar widget a widget.
 
 ### Smart Dock
 
-- Apps ancladas y ventanas abiertas agrupadas por aplicación, con contador de
+- **Contenido**: apps ancladas y ventanas abiertas agrupadas por aplicación, con contador de
   instancias y menú contextual al clic derecho: abrir nueva ventana,
   anclar/desanclar y las acciones del `.desktop`.
 - Un clic enfoca la ventana; el siguiente la minimiza; si estaba minimizada la
@@ -89,7 +103,7 @@ configurar widget a widget.
 
 ### Menú central de aplicaciones
 
-- Buscador con categorías, historial de uso, emojis y búsqueda de archivos.
+- **Buscador** con categorías, historial de uso, emojis y búsqueda de archivos.
 - Navegable con flechas y `Enter`; `Esc` cierra o limpia.
 - Clic derecho sobre una app: menú flotante con acciones, **anclar al dock** y
   **ocultar app** (`Ctrl+H` la trae de vuelta).
@@ -118,7 +132,7 @@ Un segundo panel con pestañas (clic en el reloj o atajo) que incluye:
 
 ### Tema dinámico Material 3
 
-- La paleta sale del acento de KDE mediante
+- **Paleta**: sale del acento de KDE mediante
   [matugen](https://github.com/WillPower3309/matugen) y el motor
   [`accent-theme`](https://github.com/ezku100/accent-theme), y se recarga en
   caliente.
@@ -128,7 +142,7 @@ Un segundo panel con pestañas (clic en el reloj o atajo) que incluye:
 
 ### Notificaciones y sonido
 
-- La shell es el servidor de notificaciones (`org.freedesktop.Notifications`):
+- **Servidor de notificaciones**: la shell actúa como de notificaciones (`org.freedesktop.Notifications`):
   los avisos aparecen como chip junto al reloj y se van solos.
 - Historial de notificaciones persistente en el panel de calendario.
 - Sonidos de evento con los temas de sonido estándar de KDE (XDG sound theme),
@@ -338,18 +352,9 @@ Clona el proyecto en `~/.local/share/caparazon-shell`, detecta tu distro
 con el gestor correcto (`apt`/`pacman`/`dnf`, vía `packaging/`) y ejecuta el
 instalador normal. Para pasar opciones al instalador: `... | bash -s -- -y`.
 
-**SteamOS**: su raíz es de solo lectura, así que por defecto el instalador
-**no** toca el sistema (solo copia la shell en tu espacio de usuario). Los
-paquetes del sistema instalados ahí se perderían en la próxima actualización
-de SteamOS. Si aun así quieres intentarlo en Desktop Mode:
-
-```bash
-CAPARAZON_STEAMOS_SYSTEM=1 curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
-```
-
-Esto desactiva `steamos-readonly` e instala con `pacman`. Quickshell y
-`matugen` no vienen en SteamOS: hay que compilarlos desde sus repos oficiales
-o aceptarlos desde AUR asumiendo que una actualización puede borrarlos.
+**SteamOS** tiene su protocolo propio (raíz de solo lectura, actualizaciones
+atómicas): lee [Instalación en SteamOS — que no se borre nada](#7-instalación-en-steamos--que-no-se-borre-nada)
+antes de ejecutar nada ahí.
 
 
 
@@ -562,6 +567,7 @@ falta, con `X-KDE-GlobalAccel-CommandShortcut=true`):
 quickshell -p ~/.config/quickshell/caparazon ipc call menu toggle
 ```
 
+
 ### 7.7 Solución de problemas
 
 - **La shell no aparece tras reiniciar.** Ejecuta el script de reparación desde
@@ -592,6 +598,98 @@ quickshell -p ~/.config/quickshell/caparazon ipc call menu toggle
   monitor externo…): revisa la tabla de
   [dependencias funcionales](#dependencias-funcionales); cada fila dice qué
   herramienta habilita qué.
+
+### 7.8 Instalación en SteamOS — que no se borre nada
+
+SteamOS (Steam Deck y consolas compatibles) no es una Arch normal: su raíz es
+**inmutable y de solo lectura**, y cada actualización del sistema escribe una
+imagen nueva. Eso decide qué sobrevive y qué no:
+
+| Zona | En una actualización de SteamOS |
+| --- | --- |
+| `/usr` y el resto de la raíz (incl. `/etc`) | **Se reescribe.** Todo lo instalado con `pacman` ahí desaparece. |
+| `/home` (tu usuario, `~/.config`, `~/.local`) | **Persiste.** Es tu espacio: no lo toca el actualizador atómico. |
+| `/var` | **Persiste**, pero ojo: también guarda cachés voluminosas. |
+| Flatpak (usuario y sistema) | **Persiste.** |
+| Particiones `overlay`/`varoverlay` (overlayfs sobre `/`) | Persiste, pero **no recomendado**: su propio autor lo desaconseja (ver abajo). |
+
+La regla, entonces, es simple: **no instales nada del sistema; deja todo el
+runtime de Caparazón dentro de `/home`.** Caparazón ya está diseñado así: la
+shell se copia en `~/.config/quickshell/caparazon`, los scripts en
+`~/.local/bin` y el servicio es de usuario (`systemd --user`).
+
+#### La forma que persiste (recomendada)
+
+1. **Entra en Desktop Mode** (no en Game Mode: ahí manda Gamescope y una shell
+   de escritorio no tiene sentido) y abre Konsole. Si `sudo` te pide
+   contraseña y aún no tienes una, créala con `passwd`.
+2. **No desactives el solo-lectura.** Nada de `steamos-readonly disable` ni de
+   `pacman -S` sobre `/usr`: eso es justo lo que la próxima actualización
+   borra.
+3. **Instala solo lo que vive en tu espacio de usuario**, en este orden:
+   - **Quickshell 0.3+**: SteamOS no lo trae. Compílalo con prefijo de usuario
+     (`cmake -DCMAKE_INSTALL_PREFIX="$HOME/.local"`, ver
+     [BUILD.md de Quickshell](https://github.com/quickshell-mirror/quickshell/blob/master/BUILD.md));
+     el binario queda en `~/.local/bin/quickshell` y sobrevive a las
+     actualizaciones (hay que recompilarlo si Valve sube Qt).
+   - **Módulos QML de Qt6** (`QtQuick.Effects/Layouts/Shapes`): si tu SteamOS
+     no los trae en `/usr/lib/qt6/qml`, copia solo esas carpetas a
+     `~/.local/lib/qt6/qml/` desde una Arch con el mismo Qt o compílalos:
+     Quickshell los busca también en el prefijo de usuario.
+   - **`matugen`**: igual, binario de usuario en `~/.local/bin`, compilado
+     desde [su repo](https://github.com/WillPower3309/matugen).
+   - Asegúrate de que `~/.local/bin` va **antes** que `/usr/bin` en tu `PATH`
+     (es el orden por defecto) para que tus binarios manden sobre los del
+     sistema; el servicio de usuario ya incluye `@BIN_DIR@` primero.
+4. **Instala Caparazón** con el comando de un solo comando. El instalador
+   detecta SteamOS y **no toca el sistema** (sin `CAPARAZON_STEAMOS_SYSTEM=1`
+   no ejecuta `pacman` ni desactiva el solo-lectura):
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
+   ```
+
+   Copia la shell a `~/.config/quickshell/caparazon`, instala scripts en
+   `~/.local/bin`, el servicio `caparazon-shell.service` de usuario y el motor
+   `accent-theme` en `~/.local/share/accent-theme` — todo en `/home`, todo
+   persistente.
+
+> **Nota (fork privado)**: con el repo en privado, el `curl` anónimo devuelve
+> 404; descarga el script con tu token (`gh auth token`) o haz el repo público.
+
+#### Qué sí se pierde (para que no te sorprenda)
+
+- **Paquetes de `pacman` en `/usr`** (incluidos los de AUR): desaparecen en
+  cuanto Valve publique la siguiente actualización.
+- **Cambios en `/etc`** (servicios del sistema, reglas udev, etc.): idem.
+- **El atajo global `Meta`**: el instalador lo registra en
+  `~/.config/kglobalshortcutsrc` (persiste), pero KWin solo lo aplica al
+  reiniciar la sesión; si alguna vez deja de abrir el menú, reasígnalo en
+  *Configuración del sistema → Teclado → Atajos de teclado* (sección
+  *Servicios del sistema → Caparazon Menu*).
+- **Funciones opcionales sin su herramienta**: grabación (GPU Screen
+  Recorder), `ddcutil`, `cava` o `wtype` seguirán sin funcionar mientras no
+  estén en `~/.local/bin`; no rompen la shell.
+
+#### Lo que no debes hacer (aunque funcione hoy)
+
+- **`sudo steamos-readonly disable` + `pacman -S …`**: instala "bien" hoy y se
+  pierde entero en la próxima actualización. Es la trampa habitual.
+- **Overlayfs persistente sobre `/`** (tipo
+  [SteamDeckPersistentRootFs](https://github.com/Chloe-ko/SteamDeckPersistentRootFs)):
+  sí persiste, pero su propio autor lo desaconseja — el archivo modificado
+  tapa el nuevo de la actualización y termina rompiendo funciones tras varias
+  actualizaciones. Solo si sabes exactamente qué estás haciendo.
+- **Escribir cachés en `/var`** para binarios grandes: `/var` persiste, pero
+  también se llena; apunta `CacheDir` a `~/` si instalas cosas a mano.
+
+#### Ruta rápida si ya desactivaste el solo-lectura
+
+Si ya corriste `steamos-readonly disable` e instalaste con `pacman`, todo eso
+vive en `/usr` y morirá en la próxima actualización. Para migrar a la forma
+persistente: reinstala Quickshell/`matugen` con prefijo `~/.local` (paso 3),
+vuelve a ejecutar el comando curl sin `CAPARAZON_STEAMOS_SYSTEM=1` y deja que
+el sistema vuelva a solo lectura (`sudo steamos-readonly enable`).
 
 ## 8. Personalización y configuración
 
@@ -673,7 +771,7 @@ Caché de 15 minutos en `~/.cache/caparazon/calendar/`; sin red muestra lo
 
 - La carátula sale de MPRIS; para vídeos de YouTube, de la miniatura del vídeo
   (`xesam:url`).
-- La rueda cambia de reproductor; el modo compacto (botón ⛶) deja la carátula
+- La rueda cambia de reproductor; el modo compacto (botón de pantalla completa) deja la carátula
   grande con el vinilo y el espectro de `cava`.
 - En **Configs → Música** se elige el visualizador de fondo (o se quita):
   **barras**, **ondas** o **sólidas** nacen del borde inferior y ocupan un
