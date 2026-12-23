@@ -16,15 +16,16 @@ proyecto, sin reemplazar el escritorio Plasma.
 
 ---
 
-> **Instálala con un solo comando (todas las distros, incluida SteamOS):**
+> **Instálala con un solo comando (todas las distros KDE, incluidas SteamOS y Bazzite):**
 >
 > ```bash
 > curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
 > ```
 >
-> En SteamOS el instalador no toca el sistema: su raíz es de solo lectura y se
-> reescribe en cada actualización. Todo queda en tu espacio de usuario, que sí
-> persiste. Detalle completo en [Instalación en SteamOS](#7-instalación-en-steamos--que-no-se-borre-nada).
+> En SteamOS y Bazzite el instalador no toca el sistema: su raíz es de solo
+> lectura/inmutable y se reescribe en cada actualización. Todo queda en tu
+> espacio de usuario, que sí persiste. Detalle completo en
+> [Instalación en SteamOS](#7-instalación-en-steamos--que-no-se-borre-nada).
 
 ---
 
@@ -234,7 +235,7 @@ Caparazón Shell tiene **dos implementaciones** dentro del mismo proyecto:
 | Caparazón Shell para KDE Plasma | KWin (Plasma 6, Wayland) | **Principal** |
 | Caparazón Shell for Niri | niri ≥ 26.04 | **Alpha** (en desarrollo) |
 
-Distribuciones de referencia (base APT):
+Distribuciones de referencia:
 
 | Distribución | Base | KDE Plasma | Niri |
 | --- | --- | --- | --- |
@@ -244,6 +245,13 @@ Distribuciones de referencia (base APT):
 | Otras Debian Sid con Plasma 6 | Debian Sid | Potencialmente compatible | Potencialmente compatible |
 | [Kubuntu 26.10](https://kubuntu.org/) | Ubuntu 26.10 | Probada | Probada |
 | Otras Ubuntu 26.10 con Plasma 6 | Ubuntu 26.10 | Potencialmente compatible | Potencialmente compatible |
+| Arch / CachyOS / EndeavourOS / Manjaro | Arch (`pacman`, quickshell en `[extra]`) | Potencialmente compatible | Potencialmente compatible |
+| Fedora KDE (≥44 oficial; antes COPR) / Nobara / Rocky | Fedora (`dnf`) | Potencialmente compatible | Potencialmente compatible |
+| openSUSE Tumbleweed | openSUSE (`zypper`) | Potencialmente compatible | Potencialmente compatible |
+| Gentoo / Void / Alpine | `emerge` / `xbps` / `apk` | Potencialmente compatible | Potencialmente compatible |
+| [SteamOS](https://store.steampowered.com/steamos) (Desktop Mode) | Inmutable (Arch/Holo) — runtime en `~/.local` | Potencialmente compatible | — |
+| [Bazzite](https://bazzite.gg/) (KDE) | Fedora Atomic inmutable — runtime vía Homebrew/`~/.local` | Potencialmente compatible | — |
+| NixOS | Sin gestor imperativo (home-manager) | Potencialmente compatible | Potencialmente compatible |
 
 - **Probada**: la shell se instala y ejecuta en esa base tal como documenta
   este README.
@@ -347,13 +355,18 @@ portapapeles.
 curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
 ```
 
-Clona el proyecto en `~/.local/share/caparazon-shell`, detecta tu distro
-(Debian/Ubuntu, Arch, Fedora o SteamOS), instala las dependencias que falten
-con el gestor correcto (`apt`/`pacman`/`dnf`, vía `packaging/`) y ejecuta el
-instalador normal. Para pasar opciones al instalador: `... | bash -s -- -y`.
+Clona el proyecto en `~/.local/share/caparazon-shell` (o descarga el tarball
+si no hay `git`), detecta tu distro KDE (Debian/Ubuntu, Arch y derivadas,
+Fedora y derivadas, openSUSE, Gentoo, Void, Alpine, SteamOS, Bazzite,
+NixOS…), instala las dependencias que falten con el gestor correcto
+(`apt`/`pacman`/`dnf`/`zypper`/`emerge`/`xbps`/`apk`, vía `packaging/`) y
+ejecuta el instalador normal. Para pasar opciones al instalador:
+`... | bash -s -- -y`.
 
-**SteamOS** tiene su protocolo propio (raíz de solo lectura, actualizaciones
-atómicas): lee [Instalación en SteamOS — que no se borre nada](#7-instalación-en-steamos--que-no-se-borre-nada)
+**SteamOS y Bazzite** tienen su protocolo propio (raíz inmutable, actualizaciones
+atómicas): el runtime se deja en tu espacio de usuario (Homebrew en Bazzite,
+`~/.local` en SteamOS) y persiste. Lee
+[Instalación en SteamOS — que no se borre nada](#7-instalación-en-steamos--que-no-se-borre-nada)
 antes de ejecutar nada ahí.
 
 
@@ -627,7 +640,7 @@ shell se copia en `~/.config/quickshell/caparazon`, los scripts en
    `pacman -S` sobre `/usr`: eso es justo lo que la próxima actualización
    borra.
 3. **El paso 3 ya va incluido en el instalador.** Al detectar SteamOS, el
-   instalador ejecuta su bootstrap de usuario (`packaging/steamos-bootstrap.sh`)
+   instalador ejecuta su bootstrap de usuario (`packaging/user-bootstrap.sh`)
    antes de copiar nada:
    - **Quickshell 0.3+**: si no está en el `PATH`, lo clona y lo compila con
      `CMAKE_INSTALL_PREFIX=$HOME/.local` (sin tocar `/usr`). Si falta

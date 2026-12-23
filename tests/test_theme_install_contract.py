@@ -527,7 +527,8 @@ def test_installer_requires_the_theme_dependencies() -> None:
 
     for dependency in ("matugen", "inotifywait", "flock", "kreadconfig6"):
         assert dependency in contents
-    assert "apt install" in contents
+    # El consejo de instalación sale de la familia detectada, no de apt fijo.
+    assert "install_hint" in contents
 
 
 def test_installer_validates_the_generated_palette() -> None:
@@ -562,6 +563,7 @@ def test_palette_read_errors_are_visible() -> None:
 
     assert "printErrors: true" in contents
     assert 'property string surface: "#141218"' in contents
+    assert "En PikaOS" not in INSTALLER.read_text(encoding="utf-8")
 
 
 def test_isolated_install_registers_the_palette(tmp_path: Path) -> None:

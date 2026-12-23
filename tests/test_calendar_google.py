@@ -183,7 +183,7 @@ def test_escape_closes_the_dialog_before_the_menu() -> None:
 
 
 def test_the_installer_requires_dateutil() -> None:
-    """Sin python3-dateutil las recurrencias no se expanden."""
+    """Sin python3-dateutil las recurrencias no se expanden (aviso, no bloqueo)."""
     installer = contents(INSTALL)
     assert "python3-dateutil" in installer
     assert "require_calendar_dependencies" in installer

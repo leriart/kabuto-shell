@@ -9,6 +9,14 @@ set -u
 shell_dir="$(cd "$(dirname "$0")/.." && pwd)"
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/caparazon"
 
+# Anti-duplicado: una segunda instancia disputaría el bus de notificaciones,
+# PipeWire y los watchers. Si ya vive una instancia de esta shell, salir 0.
+if command -v pgrep >/dev/null 2>&1; then
+    if pgrep -u "$(id -u)" -f "quickshell -p $shell_dir" >/dev/null 2>&1; then
+        exit 0
+    fi
+fi
+
 scale=1
 for candidate in "$config_dir/scale.env" "$config_dir/scale"; do
     [ -r "$candidate" ] || continue
@@ -29,15 +37,27 @@ wait_for_wayland() {
     runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
     deadline=$(( $(date +%s) + 60 ))
     while [ "$(date +%s)" -lt "$deadline" ]; do
-        if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "$runtime/$WAYLAND_DISPLAY" ]; then
-            return 0
-        fi
+        # WAYLAND_DISPLAY puede ser ruta absoluta: no anteponer runtime.
+        case "${WAYLAND_DISPLAY:-}" in
+            /*) [ -S "$WAYLAND_DISPLAY" ] && return 0 ;;
+            "") ;;
+            *) [ -S "$runtime/$WAYLAND_DISPLAY" ] && return 0 ;;
+        esac
         if [ -z "${WAYLAND_DISPLAY:-}" ]; then
             for sock in "$runtime"/wayland-*; do
                 if [ -S "$sock" ]; then
                     WAYLAND_DISPLAY="$(basename "$sock")"
                     export WAYLAND_DISPLAY
                 fi
+            done
+        fi
+        # Releer del gestor de usuario si startplasma aún no lo sincronizó.
+        if command -v systemctl >/dev/null 2>&1; then
+            for var in WAYLAND_DISPLAY DISPLAY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP KDE_SESSION_VERSION; do
+                eval "current=\${$var:-}"
+                [ -n "$current" ] && continue
+                value="$(systemctl --user show-environment 2>/dev/null | sed -n "s/^$var=//p" | head -n 1)"
+                [ -n "$value" ] && eval "export $var=\$value"
             done
         fi
         sleep 0.2
@@ -132,6 +152,20 @@ case "$compositor" in
         ;;
 esac
 
+# Plataforma Qt según la sesión ya confirmada: nunca fijar wayland en X11
+# (rompe sin compositor) ni xcb en Wayland (pierde layer-shell).
+if [ -z "${QT_QPA_PLATFORM:-}" ]; then
+    if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        QT_QPA_PLATFORM="wayland"
+    elif [ -n "${DISPLAY:-}" ]; then
+        QT_QPA_PLATFORM="xcb"
+    fi
+    export QT_QPA_PLATFORM
+fi
+
+# Contrato histórico: el tema de plataforma KDE es el defecto cuando no hay
+# otro fijado (en Plasma es el correcto; en niri qt6ct puede ganar si la
+# sesión lo exporta antes).
 export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-kde}"
 
 # Bajo systemd la shell va en primer plano: systemd la gestiona y la puede

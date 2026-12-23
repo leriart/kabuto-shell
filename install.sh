@@ -7,9 +7,10 @@
 #   ./install.sh desinstalar  quita lo que instalo este script
 #
 # El instalador no exige KDE ni niri: se adapta a la sesion actual.
-# Multi-distro: detecta la familia (debian/arch/fedora/steamos) y resuelve
-# dependencias con el gestor correcto (packaging/). En SteamOS no toca el
-# sistema salvo CAPARAZON_STEAMOS_SYSTEM=1 (raiz de solo lectura).
+# Multi-distro: detecta la familia (debian/arch/fedora/opensuse/gentoo/void/
+# alpine/steamos/bazzite/nixos) y resuelve dependencias con el gestor
+# correcto (packaging/). En sistemas inmutables (SteamOS, Bazzite) no toca
+# el sistema: todo el runtime va a $HOME (packaging/user-bootstrap.sh).
 set -euo pipefail
 source "${BASH_SOURCE[0]%/*}/distro-detect.sh"
 source "${BASH_SOURCE[0]%/*}/packaging/install-deps.sh"
@@ -21,9 +22,14 @@ DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 SHELL_DIR="$CONFIG_HOME/quickshell/caparazon"
 AUTOSTART_DIR="$CONFIG_HOME/autostart"
-BIN_DIR="$HOME/.local/bin"
+BIN_DIR="${XDG_BIN_HOME:-$DATA_HOME/../bin}"
+# XDG_BIN_HOME no es estándar en todas partes: normaliza a ~/.local/bin
+# salvo que exista XDG_BIN_HOME explícito.
+if [ -z "${XDG_BIN_HOME:-}" ]; then
+    BIN_DIR="$HOME/.local/bin"
+fi
 UPDATE_CONF="$CONFIG_HOME/caparazon/update.conf"
-KWIN_DIR="$HOME/.local/share/kwin/scripts/ezkudesktops/contents/code"
+KWIN_DIR="$DATA_HOME/kwin/scripts/ezkudesktops/contents/code"
 APP_THEME_SOURCE_DIR="$REPO/integration/theme/app-theme"
 APP_THEME_CONFIG_DIR="$CONFIG_HOME/caparazon/app-theme"
 
@@ -47,11 +53,11 @@ ACCENT_THEME_INSTALLED_DESCRIPTOR_PERLA="$CONFIG_HOME/accent-theme/templates.d/c
 ACCENT_THEME_INSTALLED_DESCRIPTOR_GHOST="$CONFIG_HOME/accent-theme/templates.d/caparazon-shell-ghost.toml"
 ACCENT_THEME_INSTALLED_DESCRIPTOR_MAMBA_NEGRA="$CONFIG_HOME/accent-theme/templates.d/caparazon-shell-mamba-negra.toml"
 ACCENT_THEME_PALETTES=(
-    "$HOME/.cache/caparazon/colors.json"
-    "$HOME/.cache/caparazon/colors-oled.json"
-    "$HOME/.cache/caparazon/colors-perla.json"
-    "$HOME/.cache/caparazon/colors-ghost.json"
-    "$HOME/.cache/caparazon/colors-mamba-negra.json"
+    "${XDG_CACHE_HOME:-$HOME/.cache}/caparazon/colors.json"
+    "${XDG_CACHE_HOME:-$HOME/.cache}/caparazon/colors-oled.json"
+    "${XDG_CACHE_HOME:-$HOME/.cache}/caparazon/colors-perla.json"
+    "${XDG_CACHE_HOME:-$HOME/.cache}/caparazon/colors-ghost.json"
+    "${XDG_CACHE_HOME:-$HOME/.cache}/caparazon/colors-mamba-negra.json"
 )
 # Dependencias que hacen falta en cualquier compositor.
 REQUIRED_THEME_DEPENDENCIES=(matugen python3 inotifywait flock git)
@@ -133,13 +139,49 @@ require_quickshell() {
     if ! command -v quickshell >/dev/null 2>&1; then
         echo "AVISO: quickshell no esta en el PATH." >&2
         case "${DISTRO_FAMILY:-unknown}" in
-            debian) echo "       Instala: sudo apt install quickshell (Debian Testing o repo de Dux Labs)" >&2 ;;
-            arch) echo "       Instala: sudo pacman -S quickshell" >&2 ;;
-            fedora) echo "       Instala: sudo dnf install quickshell" >&2 ;;
-            steamos) echo "       SteamOS no lo trae: compilalo o usa CAPARAZON_STEAMOS_SYSTEM=1 (ver README)." >&2 ;;
+            debian) echo "       Instala: $(install_hint quickshell) (Debian Testing/Sid o repo de Dux Labs)" >&2 ;;
+            arch) echo "       Instala: $(install_hint quickshell)" >&2 ;;
+            fedora) echo "       Instala: $(install_hint quickshell)" >&2 ;;
+            opensuse) echo "       Instala: $(install_hint quickshell)" >&2 ;;
+            gentoo) echo "       Instala: $(install_hint gui-apps/quickshell)" >&2 ;;
+            void) echo "       Instala: $(install_hint quickshell)" >&2 ;;
+            alpine) echo "       Instala: $(install_hint quickshell)" >&2 ;;
+            steamos) echo "       SteamOS no lo trae: el bootstrap de usuario lo deja en ~/.local/bin (ver README)." >&2 ;;
+            bazzite) echo "       Bazzite: brew install quickshell (el bootstrap ya lo intentó)." >&2 ;;
+            nixos) echo "       NixOS: añádelo con home-manager (quickshell) y reejecuta." >&2 ;;
             *) echo "       Quickshell 0.3+ se compila desde https://github.com/quickshell-mirror/quickshell" >&2 ;;
         esac
         echo "       Continuando con la instalacion de archivos." >&2
+    fi
+}
+
+# Preflight honesto: abortar pronto y claro en vez de dejar un servicio en
+# bucle. Plasma 5/X11/Python <3.11 avisan; en modo no interactivo o con
+# CAPARAZON_ALLOW_UNSUPPORTED=1 se continúa bajo responsabilidad del usuario.
+preflight_session() {
+    local fatal=0
+    # Python >=3.11 (caparazon-wm usa enum.StrEnum)
+    if command -v python3 >/dev/null 2>&1; then
+        if ! python3 -c "import sys; raise SystemExit(0 if sys.version_info>=(3,11) else 1)" 2>/dev/null; then
+            echo "AVISO: python3 < 3.11 en este sistema; caparazon-wm no arrancará." >&2
+            echo "       Instala: $(install_hint python3)" >&2
+            [ "${CAPARAZON_ALLOW_UNSUPPORTED:-0}" = "1" ] || fatal=1
+        fi
+    fi
+    # Sesión X11: Quickshell necesita Wayland con layer-shell.
+    if [ "${XDG_SESSION_TYPE:-}" = "x11" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+        echo "AVISO: sesión X11 detectada; Caparazón necesita Wayland (Plasma 6 Wayland o niri)." >&2
+        echo "       Elige la sesión Wayland en SDDM/GDM y reejecuta." >&2
+        [ "${CAPARAZON_ALLOW_UNSUPPORTED:-0}" = "1" ] || fatal=1
+    fi
+    # Gamescope (SteamOS Gaming Mode): ahí manda Gamescope, no Plasma.
+    if [ "${DISTRO_FAMILY:-}" = "steamos" ] && [ -z "${WAYLAND_DISPLAY:-}" ] \
+        && [ "${XDG_SESSION_TYPE:-}" != "wayland" ]; then
+        echo "AVISO (SteamOS): entra en Desktop Mode; en Gaming Mode no hay sesión Plasma." >&2
+    fi
+    if [ "$fatal" = "1" ]; then
+        echo "ERROR: entorno no soportado (ver arriba). Fuerza con CAPARAZON_ALLOW_UNSUPPORTED=1 si sabes lo que haces." >&2
+        exit 1
     fi
 }
 
@@ -150,8 +192,16 @@ require_theme_dependencies() {
         command -v "$dependency" >/dev/null 2>&1 || missing+=("$dependency")
     done
     if [ "${#missing[@]}" -gt 0 ]; then
+        local -a pkgs=()
+        local cmd
+        for cmd in "${missing[@]}"; do
+            local pkg
+            pkg="$(_pkg_for "$cmd")"
+            [ -n "$pkg" ] && pkgs+=("$pkg") || pkgs+=("$cmd")
+        done
         echo "ERROR: faltan dependencias del tema: ${missing[*]}" >&2
-        echo "       En PikaOS: sudo apt install $THEME_APT_PACKAGES" >&2
+        echo "       Instala: $(install_hint "${pkgs[@]}")" >&2
+        echo "       (matugen puede venir del bootstrap de usuario si no hay paquete.)" >&2
         exit 1
     fi
 }
@@ -163,23 +213,24 @@ require_kde_theme_dependencies() {
         command -v "$dependency" >/dev/null 2>&1 || missing+=("$dependency")
     done
     if [ "${#missing[@]}" -gt 0 ]; then
+        local -a pkgs=()
+        local cmd
+        for cmd in "${missing[@]}"; do
+            local pkg
+            pkg="$(_pkg_for "$cmd")"
+            [ -n "$pkg" ] && pkgs+=("$pkg") || pkgs+=("$cmd")
+        done
         echo "ERROR: faltan dependencias de KDE para el tema: ${missing[*]}" >&2
-        echo "       En PikaOS: sudo apt install $THEME_APT_PACKAGES" >&2
+        echo "       Instala: $(install_hint "${pkgs[@]}")" >&2
         exit 1
     fi
 }
 
 require_calendar_dependencies() {
     if ! python3 -c "import dateutil" >/dev/null 2>&1; then
-        echo "ERROR: falta python3-dateutil para el calendario de Google." >&2
-        case "${DISTRO_FAMILY:-unknown}" in
-            debian) echo "       Instala: sudo apt install $CALENDAR_APT_PACKAGES" >&2 ;;
-            arch) echo "       Instala: sudo pacman -S python-dateutil" >&2 ;;
-            fedora) echo "       Instala: sudo dnf install python3-dateutil" >&2 ;;
-            steamos) echo "       SteamOS: CAPARAZON_STEAMOS_SYSTEM=1 o instala python-dateutil a mano." >&2 ;;
-            *) echo "       Instala el paquete python3-dateutil de tu gestor." >&2 ;;
-        esac
-        exit 1
+        echo "AVISO: falta python3-dateutil para el calendario de Google (función opcional)." >&2
+        echo "       Instala: $(install_hint "$(_pkg_for python3-dateutil)")" >&2
+        echo "       La shell se instala igual; solo fallará la expansión de recurrencias." >&2
     fi
 }
 
@@ -188,7 +239,7 @@ require_calendar_dependencies() {
 require_niri_runtime_dependencies() {
     if ! command -v playerctl >/dev/null 2>&1; then
         echo "AVISO: las teclas multimedia de niri necesitan playerctl."
-        echo "       En PikaOS: sudo apt install $NIRI_RUNTIME_APT_PACKAGES"
+        echo "       Instala: $(install_hint "$(_pkg_for playerctl)")"
     fi
     if ! command -v waywallen-layer-shell >/dev/null 2>&1; then
         echo "AVISO: el fondo de pantalla de Waywallen en niri necesita waywallen-layer-shell."
@@ -198,20 +249,31 @@ require_niri_runtime_dependencies() {
     fi
 }
 
+# ¿Hay instalado un tema de iconos con ese nombre? (agnóstico de gestor)
+_icon_theme_present() {
+    local theme="$1"
+    local dir
+    for dir in "${XDG_DATA_HOME:-$HOME/.local/share}/icons" \
+               "$HOME/.icons" /usr/share/icons /usr/local/share/icons; do
+        [ -d "$dir/$theme" ] && return 0
+    done
+    return 1
+}
+
 install_shell() {
     echo "Instalando la shell en $SHELL_DIR"
     if [ -d "$REPO/.git" ]; then
         echo "Actualizando el repositorio local"
-        git -C "$REPO" pull --ff-only
+        git -C "$REPO" pull --ff-only 2>/dev/null || echo "AVISO: no se pudo actualizar el clon (¿cambios locales?); sigo con lo que hay." >&2
     fi
     mkdir -p "$SHELL_DIR"
     cp -r "$REPO/shell.qml" "$REPO/modules" "$REPO/theme" \
-        "$REPO/components" "$REPO/assets" "$SHELL_DIR/"
+        "$REPO/components" "$REPO/assets" "$REPO/scripts" "$SHELL_DIR/"
     # El lanzador lo ejecuta systemd como ExecStart. Sin el, el servicio
     # falla con 203/EXEC, entra en bucle de reinicios y systemd lo bloquea
     # ("start of the service was attempted too often").
-    mkdir -p "$SHELL_DIR/scripts"
-    install -m755 "$REPO/scripts/caparazon-shell" "$SHELL_DIR/scripts/caparazon-shell"
+    chmod 755 "$SHELL_DIR/scripts/caparazon-shell" 2>/dev/null || true
+    chmod 755 "$SHELL_DIR/scripts/playsound.sh" 2>/dev/null || true
 }
 
 install_bridge() {
@@ -375,10 +437,19 @@ install_scale() {
     local dropin_dir="$CONFIG_HOME/systemd/user/caparazon-shell.service.d"
     echo "Preparando la escala de la interfaz"
     mkdir -p "$dropin_dir"
-    cat > "$dropin_dir/scale.conf" <<'EOF'
+    # Ruta de config absoluta resuelta en instalación (respeta XDG_CONFIG_HOME):
+    # el drop-in histórico fija esta misma línea para compatibilidad.
+    cat > "$dropin_dir/scale.conf" <<EOF
 [Service]
 EnvironmentFile=-%h/.config/caparazon/scale.env
 EOF
+    # Si XDG_CONFIG_HOME no es ~/.config, añade el drop-in con la ruta real.
+    if [ "$CONFIG_HOME" != "$HOME/.config" ]; then
+        cat > "$dropin_dir/scale-xdg.conf" <<EOF
+[Service]
+EnvironmentFile=-$CONFIG_HOME/caparazon/scale.env
+EOF
+    fi
     systemctl --user daemon-reload 2>/dev/null || true
 }
 
@@ -644,12 +715,12 @@ install_theme() {
         echo "       La shell usara su paleta Material por defecto (matugen no hace falta)."
         if ! command -v powerprofilesctl >/dev/null 2>&1; then
             echo "AVISO: el selector de perfil energético necesita power-profiles-daemon."
-            echo "       En PikaOS: sudo apt install power-profiles-daemon"
+            echo "       Instala: $(install_hint power-profiles-daemon)"
         fi
-        if ! dpkg-query -W -f='${db:Status-Abbrev}' papirus-icon-theme 2>/dev/null \
-            | grep -q '^ii'; then
-            echo "AVISO: en niri la shell necesita el tema de iconos Papirus."
-            echo "       En PikaOS: sudo apt install papirus-icon-theme"
+        if ! _icon_theme_present Papirus-Dark && ! _icon_theme_present Papirus \
+            && ! _icon_theme_present breeze && ! _icon_theme_present Adwaita; then
+            echo "AVISO: en niri la shell necesita un tema de iconos (Papirus recomendado)."
+            echo "       Instala: $(install_hint papirus-icon-theme)"
         fi
         require_niri_runtime_dependencies
         return 0
@@ -710,7 +781,7 @@ uninstall() {
     rm -f "$BIN_DIR/caparazon-shell-path"
     rm -f "$BIN_DIR/niri-solo-maximize"
     rm -f "$UPDATE_CONF"
-    rm -rf "$HOME/.local/share/kwin/scripts/ezkudesktops"
+    rm -rf "$DATA_HOME/kwin/scripts/ezkudesktops"
     remove_shortcut
     uninstall_theme
     echo "Listo. El proceso de Quickshell sigue vivo: cierralo con"
@@ -735,6 +806,7 @@ done
 
 case "$COMMAND" in
     instalar)
+        preflight_session
         ensure_dependencies
         require_quickshell
         require_calendar_dependencies
@@ -757,15 +829,18 @@ case "$COMMAND" in
             install_autostart
             ACTIVE_SHELL_DIR="$SHELL_DIR"
         fi
-        install_shell_service "$ACTIVE_SHELL_DIR"
-        install_scale
-        install_shortcut "$ACTIVE_SHELL_DIR"
-        refresh_shortcut_hint
+        # Orden seguro: primero archivos, puente y tema; el servicio arranca
+        # al final. Si el tema falla, no queda una shell a medias arrancada.
+        install_autostart
         install_bridge
         install_niri_config
         install_niri_icon_theme
         install_updater "$ACTIVE_SHELL_DIR"
         install_theme
+        install_shell_service "$ACTIVE_SHELL_DIR"
+        install_scale
+        install_shortcut "$ACTIVE_SHELL_DIR"
+        refresh_shortcut_hint
         echo
         echo "Listo. Para probarla ahora mismo:"
         echo "  quickshell -p $ACTIVE_SHELL_DIR"

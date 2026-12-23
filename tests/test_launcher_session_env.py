@@ -134,7 +134,11 @@ def test_the_launcher_exports_display_for_wayland_with_xwayland(tmp_path: Path) 
     bind_socket(runtime / "wayland-1")
 
     # El Xwayland real ya tiene socket en /tmp/.X11-unix/X0; el test corre en
-    # la misma máquina así que -S lo detecta. No hace falta crear uno falso.
+    # la misma máquina así que -S lo detecta. En sandboxes sin X11 (CI, Flatpak
+    # runtime) el socket no existe y no hay DISPLAY que exportar: se salta.
+    x0 = Path("/tmp/.X11-unix/X0")
+    if not x0.exists():
+        pytest.skip("sin socket Xwayland real en esta máquina (sandbox/CI)")
     bin_dir = stub_quickshell(
         tmp_path, '#!/bin/sh\nprintf "%s\\n" "${DISPLAY:-}"\n'
     )

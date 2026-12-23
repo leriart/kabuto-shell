@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 # Instala las dependencias de Caparazón Shell según la familia de la distro.
 # Lo llama install.sh justo antes de require_*; si la familia es "unknown" o
-# una dependencia no tiene paquete (quickshell/matugen en SteamOS), avisa con
-# el remedio exacto y deja que el instalador siga: la shell se copia igual y
-# el servicio avisa si quickshell no aparece en el PATH.
+# una dependencia no tiene paquete (quickshell/matugen en SteamOS/Bazzite),
+# avisa con el remedio exacto y deja que el instalador siga: la shell se
+# copia igual y el servicio avisa si quickshell no aparece en el PATH.
 #
-# SteamOS: la raíz va en solo lectura (steamos-readonly). Este script NUNCA
-# desactiva el solo-lectura por su cuenta: si detecta SteamOS, avisa de que
-# los paquetes del sistema se pierden en cada actualización y deja que el
-# usuario decida con CAPARAZON_STEAMOS_SYSTEM=1 (ver README, modo SteamOS).
+# Sistemas inmutables (SteamOS, Bazzite/Fedora Atomic, NixOS): la raíz va en
+# solo lectura. Este script NUNCA desactiva steamos-readonly ni usa
+# dnf/pacman sobre /usr por su cuenta: corre el bootstrap de usuario
+# (packaging/user-bootstrap.sh) que deja todo en $HOME.
+#
+# Debian/Ubuntu stock no traen quickshell ni matugen en repos oficiales:
+# ensure_repo() añade el repo de Dux Labs (OBS en Debian Testing/Sid, PPA en
+# Ubuntu) igual que pide el README a mano. Fedora <44 usa el COPR oficial de
+# Quickshell. Si el paquete sigue sin existir, se cae al bootstrap de usuario.
 set -u
 
-# Bootstrap de SteamOS (todo en espacio de usuario, persistente). Se carga
-# siempre; solo se ejecuta en familia steamos desde ensure_dependencies().
+# Bootstrap de usuario (todo en $HOME, persistente). Se carga siempre; solo
+# se ejecuta desde ensure_dependencies() cuando toca.
 # shellcheck source=/dev/null
-source "${BASH_SOURCE[0]%/*}/steamos-bootstrap.sh" 2>/dev/null || true
+source "${BASH_SOURCE[0]%/*}/user-bootstrap.sh" 2>/dev/null || true
+# Compatibilidad con el nombre antiguo del bootstrap de SteamOS.
+if declare -F steamos_bootstrap >/dev/null 2>&1; then :; fi
 
 DEPS_REQUIRED=(quickshell qml6-module-qtquick-effects qml6-module-qtquick-layouts
     qml6-module-qtquick-shapes python3 python3-dateutil python3-gi inotifywait
@@ -22,39 +29,131 @@ DEPS_REQUIRED=(quickshell qml6-module-qtquick-effects qml6-module-qtquick-layout
 DEPS_KDE=(kreadconfig6)
 DEPS_OPTIONAL=(matugen curl mpv cava ddcutil qdbus6 gdbus dbus-monitor
     kscreen-doctor playerctl xdg-user-dir flatpak)
+# Comandos que NO son ejecutables: su check es de importabilidad, no de PATH.
+DEPS_MODULES=(qml6-module-qtquick-effects qml6-module-qtquick-layouts
+    qml6-module-qtquick-shapes)
+DEPS_PYTHON_MODULES=(python3-dateutil python3-gi)
+
+# --- sudo/doas --------------------------------------------------------------
+_have_priv() {
+    [ "$(id -u)" = "0" ] && return 0
+    command -v sudo >/dev/null 2>&1 && return 0
+    command -v doas >/dev/null 2>&1 && return 0
+    return 1
+}
+_priv() {
+    if [ "$(id -u)" = "0" ]; then "$@"
+    elif command -v sudo >/dev/null 2>&1; then sudo "$@"
+    elif command -v doas >/dev/null 2>&1; then doas "$@"
+    else echo "AVISO: sin sudo/doas para: $*" >&2; return 1; fi
+}
+
+# --- Comprobación real de presencia -----------------------------------------
+# Devuelve 0 si la dependencia ya funciona en este sistema.
+dep_present() {
+    local cmd="$1"
+    case "$cmd" in
+        qml6-module-qtquick-effects) _qml_dir_ok Effects ;;
+        qml6-module-qtquick-layouts) _qml_dir_ok Layouts ;;
+        qml6-module-qtquick-shapes) _qml_dir_ok Shapes ;;
+        python3-dateutil) python3 -c "import dateutil" >/dev/null 2>&1 ;;
+        python3-gi) python3 -c "import gi" >/dev/null 2>&1 ;;
+        git) command -v git >/dev/null 2>&1 ;;
+        *) command -v "$cmd" >/dev/null 2>&1 ;;
+    esac
+}
+
+_qml_dir_ok() {
+    local mod="$1" base
+    for base in "${QML2_IMPORT_PATH:-}" \
+                "/usr/lib/qt6/qml" "/usr/lib64/qt6/qml" \
+                "/usr/lib/x86_64-linux-gnu/qt6/qml" \
+                "${HOME}/.local/lib/qt6/qml"; do
+        [ -n "$base" ] && [ -d "$base/QtQuick/$mod" ] && return 0
+    done
+    # Fallback: qmlimportscanner/qmake6 si existen.
+    if command -v qmake6 >/dev/null 2>&1; then
+        base="$(qmake6 -query QT_INSTALL_QML 2>/dev/null || true)"
+        [ -n "$base" ] && [ -d "$base/QtQuick/$mod" ] && return 0
+    fi
+    return 1
+}
 
 _pkg_for() {  # comando -> paquete en la familia actual ("" si no existe)
     local cmd="$1"
     case "$cmd" in
-        quickshell) case "$DISTRO_FAMILY" in debian|arch|fedora) echo quickshell;; *) echo "";; esac ;;
+        quickshell) case "$DISTRO_FAMILY" in debian|arch|fedora|opensuse|void|alpine) echo quickshell;; gentoo) echo gui-apps/quickshell;; *) echo "";; esac ;;
+        matugen) case "$DISTRO_FAMILY" in debian|arch|fedora|opensuse|void|alpine) echo matugen;; gentoo) echo gui-apps/matugen;; *) echo "";; esac ;;
         qml6-module-qtquick-effects|qml6-module-qtquick-layouts|qml6-module-qtquick-shapes)
             case "$DISTRO_FAMILY" in
                 debian) echo "$cmd" ;;
                 arch) echo qt6-declarative ;;
-                fedora) echo qt6-qtquickcontrols2 ;;
+                fedora|opensuse) echo qt6-declarative ;;
+                gentoo) echo dev-qt/qtdeclarative ;;
+                void) echo qt6-declarative ;;
+                alpine) echo qt6-qtdeclarative ;;
                 *) echo "" ;;
             esac ;;
-        matugen) case "$DISTRO_FAMILY" in debian|arch|fedora) echo matugen;; *) echo "";; esac ;;
-        python3) case "$DISTRO_FAMILY" in arch|steamos) echo python;; *) echo python3;; esac ;;
-        python3-dateutil) case "$DISTRO_FAMILY" in arch|steamos) echo python-dateutil;; *) echo python3-dateutil;; esac ;;
-        python3-gi) case "$DISTRO_FAMILY" in arch|steamos) echo python-gobject;; *) echo python3-gi;; esac ;;
-        inotifywait) echo inotify-tools ;;
-        flock) echo util-linux ;;
-        git) echo git ;;
-        wl-paste) echo wl-clipboard ;;
-        kreadconfig6) case "$DISTRO_FAMILY" in debian) echo libkf6config-bin;; arch) echo kconfig;; fedora) echo kf6-kconfig;; *) echo "";; esac ;;
-        curl) echo curl ;;
-        mpv) echo mpv ;;
-        cava) echo cava ;;
-        ddcutil) echo ddcutil ;;
-        qdbus6) case "$DISTRO_FAMILY" in debian) echo qdbus-qt6;; arch) echo qt6-tools;; fedora) echo qt6-qttools;; *) echo "";; esac ;;
-        gdbus) case "$DISTRO_FAMILY" in debian) echo libglib2.0-bin;; *) echo glib2;; esac ;;
-        dbus-monitor) case "$DISTRO_FAMILY" in debian) echo dbus-bin;; arch|steamos) echo dbus;; fedora) echo dbus-tools;; *) echo "";; esac ;;
-        kscreen-doctor) case "$DISTRO_FAMILY" in debian) echo libkscreen-bin;; arch|fedora) echo libkscreen;; *) echo "";; esac ;;
-        playerctl) echo playerctl ;;
-        xdg-user-dir) case "$DISTRO_FAMILY" in debian) echo xdg-user-dirs;; *) echo xdg-user-dirs;; esac ;;
-        flatpak) echo flatpak ;;
+        python3) case "$DISTRO_FAMILY" in arch|steamos) echo python;; gentoo) echo dev-lang/python;; *) echo python3;; esac ;;
+        python3-dateutil) case "$DISTRO_FAMILY" in arch|steamos) echo python-dateutil;; gentoo) echo dev-python/python-dateutil;; alpine) echo py3-dateutil;; *) echo python3-dateutil;; esac ;;
+        python3-gi) case "$DISTRO_FAMILY" in arch|steamos) echo python-gobject;; fedora|opensuse|bazzite) echo python3-gobject;; gentoo) echo dev-python/pygobject;; alpine) echo py3-gobject3;; *) echo python3-gi;; esac ;;
+        inotifywait) case "$DISTRO_FAMILY" in gentoo) echo dev-util/inotify-tools;; *) echo inotify-tools;; esac ;;
+        flock) case "$DISTRO_FAMILY" in gentoo) echo sys-apps/util-linux;; *) echo util-linux;; esac ;;
+        git) case "$DISTRO_FAMILY" in gentoo) echo dev-vcs/git;; *) echo git;; esac ;;
+        wl-paste) case "$DISTRO_FAMILY" in gentoo) echo gui-apps/wl-clipboard;; *) echo wl-clipboard;; esac ;;
+        kreadconfig6) case "$DISTRO_FAMILY" in debian) echo libkf6config-bin;; arch) echo kconfig;; fedora|opensuse|bazzite|alpine) echo kf6-kconfig;; gentoo) echo kde-frameworks/kconfig;; void) echo kconfig;; *) echo "";; esac ;;
+        kbuildsycoca6) case "$DISTRO_FAMILY" in debian) echo libkf6service-bin;; arch|void) echo kservice;; fedora|opensuse|bazzite|alpine) echo kf6-kservice;; gentoo) echo kde-frameworks/kservice;; *) echo "";; esac ;;
+        curl) case "$DISTRO_FAMILY" in gentoo) echo net-misc/curl;; *) echo curl;; esac ;;
+        mpv) case "$DISTRO_FAMILY" in gentoo) echo media-video/mpv;; *) echo mpv;; esac ;;
+        cava) case "$DISTRO_FAMILY" in gentoo) echo media-sound/cava;; *) echo cava;; esac ;;
+        ddcutil) case "$DISTRO_FAMILY" in gentoo) echo sys-apps/ddcutil;; *) echo ddcutil;; esac ;;
+        qdbus6) case "$DISTRO_FAMILY" in debian) echo qdbus-qt6;; arch|void) echo qt6-tools;; fedora|opensuse|bazzite|alpine) echo qt6-qttools;; gentoo) echo dev-qt/qttools;; *) echo "";; esac ;;
+        gdbus) case "$DISTRO_FAMILY" in debian) echo libglib2.0-bin;; gentoo) echo dev-libs/glib;; void|alpine) echo glib;; *) echo glib2;; esac ;;
+        dbus-monitor) case "$DISTRO_FAMILY" in debian) echo dbus-bin;; fedora|bazzite) echo dbus-tools;; opensuse) echo dbus-1;; gentoo) echo sys-apps/dbus;; void|alpine|arch|steamos) echo dbus;; *) echo "";; esac ;;
+        kscreen-doctor) case "$DISTRO_FAMILY" in debian) echo libkscreen-bin;; arch|fedora|opensuse|bazzite|void|alpine) echo libkscreen;; gentoo) echo kde-plasma/libkscreen;; *) echo "";; esac ;;
+        playerctl) case "$DISTRO_FAMILY" in gentoo) echo media-sound/playerctl;; *) echo playerctl;; esac ;;
+        xdg-user-dir) case "$DISTRO_FAMILY" in gentoo) echo x11-misc/xdg-user-dirs;; *) echo xdg-user-dirs;; esac ;;
+        flatpak) case "$DISTRO_FAMILY" in gentoo) echo sys-apps/flatpak;; *) echo flatpak;; esac ;;
         *) echo "" ;;
+    esac
+}
+
+# --- Repositorios extra para quickshell/matugen ------------------------------
+ensure_repo() {
+    case "$DISTRO_FAMILY" in
+        debian)
+            # Dux Labs: OBS en Debian Testing/Sid, PPA en Ubuntu.
+            if command -v quickshell >/dev/null 2>&1; then return 0; fi
+            if command -v apt-get >/dev/null 2>&1 && _have_priv; then
+                if [ -n "${DISTRO_ID:-}" ] && [ "$DISTRO_ID" != "debian" ] \
+                    && [ "$DISTRO_ID" != "ubuntu" ] && [ "${DISTRO_ID_LIKE:-}" != *"ubuntu"* ]; then
+                    : # derivada: el OBS de Debian suele valer; si falla, el paquete no se instala
+                fi
+                if command -v add-apt-repository >/dev/null 2>&1 \
+                    && [ "${CAPARAZON_OS_RELEASE:-/etc/os-release}" = "/etc/os-release" ]; then
+                    _priv add-apt-repository -y ppa:duxlabs/dux-repo >/dev/null 2>&1 || true
+                fi
+                case "${DISTRO_VERSION_ID:-}" in
+                    trixie|13|forky|sid|testing|unstable|"")
+                        _priv install -dm755 /etc/apt/keyrings 2>/dev/null || true
+                        if command -v curl >/dev/null 2>&1 && command -v gpg >/dev/null 2>&1; then
+                            curl -fsSL https://download.opensuse.org/repositories/home:/duxlabs-dev:/dux-repo/Debian_Testing/Release.key \
+                                | gpg --dearmor 2>/dev/null \
+                                | _priv tee /etc/apt/keyrings/home-duxlabs-dev-dux-repo.gpg >/dev/null || true
+                            printf 'deb [signed-by=/etc/apt/keyrings/home-duxlabs-dev-dux-repo.gpg] https://download.opensuse.org/repositories/home:/duxlabs-dev:/dux-repo/Debian_Testing/ /\n' \
+                                | _priv tee /etc/apt/sources.list.d/dux-repo.list >/dev/null || true
+                        fi ;;
+                    *) : ;;
+                esac
+            fi ;;
+        fedora)
+            # F44+ trae quickshell oficial; antes: COPR errornointernet/quickshell.
+            if command -v quickshell >/dev/null 2>&1; then return 0; fi
+            case "${DISTRO_VERSION_ID:-}" in
+                44|45|46|rawhide) ;;
+                *) _priv dnf copr enable -y errornointernet/quickshell >/dev/null 2>&1 || true ;;
+            esac ;;
+        *) : ;;
     esac
 }
 
@@ -64,13 +163,30 @@ _install_pkgs() {  # instala la lista con el gestor de la familia
     case "$DISTRO_FAMILY" in
         debian)
             command -v apt-get >/dev/null 2>&1 || { echo "AVISO: no hay apt-get en el PATH." >&2; return 1; }
-            sudo apt-get update -y && sudo apt-get install -y "${pkgs[@]}" ;;
+            _priv apt-get update -y >/dev/null 2>&1 || true
+            # Por paquete: un nombre malo no tumba la tanda entera.
+            local p; for p in "${pkgs[@]}"; do
+                _priv apt-get install -y "$p" >/dev/null 2>&1 \
+                    || echo "AVISO: no pude instalar «$p» (¿existe en tus repos?)." >&2
+            done ;;
         arch)
             command -v pacman >/dev/null 2>&1 || { echo "AVISO: no hay pacman en el PATH." >&2; return 1; }
-            sudo pacman -Sy --noconfirm --needed "${pkgs[@]}" ;;
+            _priv pacman -Sy --noconfirm --needed "${pkgs[@]}" ;;
         fedora)
             command -v dnf >/dev/null 2>&1 || { echo "AVISO: no hay dnf en el PATH." >&2; return 1; }
-            sudo dnf install -y "${pkgs[@]}" ;;
+            _priv dnf install -y "${pkgs[@]}" ;;
+        opensuse)
+            command -v zypper >/dev/null 2>&1 || { echo "AVISO: no hay zypper en el PATH." >&2; return 1; }
+            _priv zypper --non-interactive install "${pkgs[@]}" ;;
+        gentoo)
+            command -v emerge >/dev/null 2>&1 || { echo "AVISO: no hay emerge en el PATH." >&2; return 1; }
+            _priv emerge --ask=n "${pkgs[@]}" ;;
+        void)
+            command -v xbps-install >/dev/null 2>&1 || { echo "AVISO: no hay xbps-install en el PATH." >&2; return 1; }
+            _priv xbps-install -Sy "${pkgs[@]}" ;;
+        alpine)
+            command -v apk >/dev/null 2>&1 || { echo "AVISO: no hay apk en el PATH." >&2; return 1; }
+            _priv apk add --no-cache "${pkgs[@]}" ;;
         steamos)
             # Solo con consentimiento explícito: la raíz es de solo lectura y
             # todo lo instalado ahí desaparece con la próxima actualización.
@@ -80,8 +196,18 @@ _install_pkgs() {  # instala la lista con el gestor de la familia
                 echo "       en cada actualización. Ver la sección SteamOS del README." >&2
                 return 1
             fi
-            sudo steamos-readonly disable || true
-            sudo pacman -Sy --noconfirm --needed "${pkgs[@]}" ;;
+            _priv steamos-readonly disable || true
+            _priv pacman -Sy --noconfirm --needed "${pkgs[@]}" ;;
+        bazzite)
+            # Bazzite es Fedora Atomic: dnf sobre /usr falla con ROFS.
+            # Vía persistente: Homebrew (ver user-bootstrap.sh).
+            echo "AVISO (Bazzite): raíz inmutable; no uso dnf sobre /usr." >&2
+            echo "       Uso Homebrew en espacio de usuario (persiste tras actualizar)." >&2
+            return 1 ;;
+        nixos)
+            echo "AVISO (NixOS): sin gestor imperativo; instala con home-manager/nix-shell" >&2
+            echo "       y vuelve a ejecutar: quickshell, matugen, qt6.qtdeclarative…" >&2
+            return 1 ;;
         *)
             echo "AVISO: familia '$DISTRO_FAMILY' desconocida; instala a mano: ${pkgs[*]}" >&2
             return 1 ;;
@@ -89,43 +215,88 @@ _install_pkgs() {  # instala la lista con el gestor de la familia
 }
 
 # Instala lo que falte de la lista dada; los que no tengan paquete en esta
-# familia se avisan con el remedio (compilar desde el repo oficial).
+# familia se avisan con el remedio (bootstrap de usuario).
 install_missing_deps() {
     local -a want=("$@") pkgs=() nopkg=() cmd pkg
     for cmd in "${want[@]}"; do
-        command -v "$cmd" >/dev/null 2>&1 && continue
+        dep_present "$cmd" && continue
         pkg="$(_pkg_for "$cmd")"
         if [ -n "$pkg" ]; then pkgs+=("$pkg"); else nopkg+=("$cmd"); fi
     done
     if [ "${#nopkg[@]}" -gt 0 ]; then
-        echo "AVISO: sin paquete en '$DISTRO_FAMILY' para: ${nopkg[*]}" >&2
-        echo "       Quickshell y matugen se compilan desde sus repos oficiales" >&2
-        echo "       (ver README §6). La shell se instala igual; sin ellos no arranca." >&2
+        echo "AVISO: sin paquete accionable en '$DISTRO_FAMILY' para: ${nopkg[*]}" >&2
+        echo "       Quickshell y matugen se dejan en ~/.local con el bootstrap de usuario" >&2
+        echo "       (ver README). La shell se instala igual; sin ellos no arranca." >&2
     fi
     [ "${#pkgs[@]}" -gt 0 ] && _install_pkgs "${pkgs[@]}" || true
+}
+
+# Flathub + grabadora de pantalla (la función que el README prometía).
+ensure_flatpak_recorder() {
+    command -v flatpak >/dev/null 2>&1 || return 0
+    flatpak remote-add --if-not-exists --user flathub \
+        https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || true
+    if ! flatpak info --user com.dec05eba.gpu_screen_recorder >/dev/null 2>&1 \
+        && ! flatpak info com.dec05eba.gpu_screen_recorder >/dev/null 2>&1; then
+        flatpak install -y --user flathub com.dec05eba.gpu_screen_recorder >/dev/null 2>&1 \
+            || echo "AVISO: no pude instalar GPU Screen Recorder (grabación de pantalla)." >&2
+    fi
+}
+
+# Comando exacto para instalar paquetes de una familia (para mensajes).
+install_hint() {
+    local -a pkgs=("$@")
+    [ "${#pkgs[@]}" -gt 0 ] || { printf 'nada\n'; return 0; }
+    # Filtra vacíos (paquetes sin nombre en esta familia).
+    local -a real=()
+    local p
+    for p in "${pkgs[@]}"; do [ -n "$p" ] && real+=("$p"); done
+    [ "${#real[@]}" -gt 0 ] || { printf 'nada\n'; return 0; }
+    pkgs=("${real[@]}")
+    case "$DISTRO_FAMILY" in
+        debian) printf 'sudo apt install %s\n' "${pkgs[*]}" ;;
+        arch|steamos) printf 'sudo pacman -S %s\n' "${pkgs[*]}" ;;
+        fedora|bazzite) printf 'sudo dnf install %s\n' "${pkgs[*]}" ;;
+        opensuse) printf 'sudo zypper install %s\n' "${pkgs[*]}" ;;
+        gentoo) printf 'sudo emerge %s\n' "${pkgs[*]}" ;;
+        void) printf 'sudo xbps-install -S %s\n' "${pkgs[*]}" ;;
+        alpine) printf 'sudo apk add %s\n' "${pkgs[*]}" ;;
+        nixos) printf 'nix-shell -p %s\n' "${pkgs[*]}" ;;
+        *) printf 'instala con tu gestor: %s\n' "${pkgs[*]}" ;;
+    esac
 }
 
 # Punto de entrada que llama install.sh: requeridos (+KDE si toca) primero,
 # opcionales después sin bloquear nunca.
 ensure_dependencies() {
-    # SteamOS: bootstrap completo en espacio de usuario (Quickshell/matugen
-    # en ~/.local). Nunca toca /usr salvo CAPARAZON_STEAMOS_SYSTEM=1, y aun
-    # así el bootstrap corre primero para dejar lo persistente listo.
-    if [ "${DISTRO_FAMILY:-}" = "steamos" ]; then
-        if declare -F steamos_bootstrap >/dev/null 2>&1; then
-            steamos_bootstrap || true
+    # Sistemas inmutables: bootstrap completo en espacio de usuario.
+    # Nunca toca /usr salvo CAPARAZON_STEAMOS_SYSTEM=1 en SteamOS.
+    if [ "${DISTRO_FAMILY:-}" = "steamos" ] || [ "${DISTRO_FAMILY:-}" = "bazzite" ] \
+        || [ "${DISTRO_FAMILY:-}" = "nixos" ] || [ "${DISTRO_IMMUTABLE:-0}" = "1" ]; then
+        if declare -F user_bootstrap >/dev/null 2>&1; then
+            user_bootstrap || true
         fi
         if [ "${CAPARAZON_SKIP_DEPS:-0}" = "1" ]; then
             return 0
         fi
-        if [ "${CAPARAZON_STEAMOS_SYSTEM:-0}" != "1" ]; then
+        if [ "${DISTRO_FAMILY:-}" = "steamos" ] && [ "${CAPARAZON_STEAMOS_SYSTEM:-0}" != "1" ]; then
             echo "AVISO (SteamOS): no instalo paquetes del sistema (raíz de solo lectura;" >&2
             echo "       se perderían en la próxima actualización). Lo que falte va en" >&2
             echo "       ~/.local: ver README §7.8." >&2
+            # Aun en inmutable vale la pena intentar lo que sí tenga paquete
+            # de usuario (python, git...): el bootstrap ya cubrió quickshell.
+            install_missing_deps "${DEPS_REQUIRED[@]}" || true
             return 0
         fi
-        echo "AVISO (SteamOS): CAPARAZON_STEAMOS_SYSTEM=1: además instalo paquetes del" >&2
-        echo "       sistema con pacman (se perderán en la próxima actualización)." >&2
+        if [ "${DISTRO_FAMILY:-}" = "steamos" ]; then
+            echo "AVISO (SteamOS): CAPARAZON_STEAMOS_SYSTEM=1: además instalo paquetes del" >&2
+            echo "       sistema con pacman (se perderán en la próxima actualización)." >&2
+        fi
+        # Bazzite/NixOS/ostree: no llamar al gestor del sistema.
+        case "${DISTRO_FAMILY:-}" in
+            steamos) ;;
+            *) return 0 ;;
+        esac
     fi
     # CAPARAZON_SKIP_DEPS=1: no tocar el gestor de paquetes (pruebas,
     # entornos sin sudo o instalaciones a mano). Solo avisa lo que falta.
@@ -135,12 +306,20 @@ ensure_dependencies() {
         if is_kde_session; then all+=("${DEPS_KDE[@]}"); fi
         local cmd
         for cmd in "${all[@]}"; do
-            command -v "$cmd" >/dev/null 2>&1 || echo "AVISO: falta $cmd (paquete: $(_pkg_for "$cmd"))." >&2
+            dep_present "$cmd" || echo "AVISO: falta $cmd (paquete: $(_pkg_for "$cmd"))." >&2
         done
         return 0
     fi
+    ensure_repo || true
     local -a required=("${DEPS_REQUIRED[@]}")
     if is_kde_session; then required+=("${DEPS_KDE[@]}"); fi
     install_missing_deps "${required[@]}"
+    # Si tras el gestor sigue faltando quickshell/matugen, bootstrap de usuario.
+    if ! command -v quickshell >/dev/null 2>&1 || ! command -v matugen >/dev/null 2>&1; then
+        if declare -F user_bootstrap >/dev/null 2>&1; then
+            user_bootstrap || true
+        fi
+    fi
     install_missing_deps "${DEPS_OPTIONAL[@]}" || true
+    ensure_flatpak_recorder || true
 }

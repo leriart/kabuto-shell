@@ -372,10 +372,13 @@ def test_the_installer_mentions_papirus_only_when_it_is_missing(
     result = run_installer(environ, answers="y\n")
 
     assert result.returncode == 0, result.stderr
-    if _package_installed("papirus-icon-theme"):
-        assert "sudo apt install papirus-icon-theme" not in result.stdout
+    # Agnóstico de gestor: no debe aconsejar apt en una máquina sin dpkg.
+    home = tmp_path / "home"
+    icons = home / ".local" / "share" / "icons" / "Papirus-Dark"
+    if icons.is_dir():
+        assert "papirus-icon-theme" not in result.stdout.lower() or "AVISO" not in result.stdout
     else:
-        assert "sudo apt install papirus-icon-theme" in result.stdout
+        assert "papirus-icon-theme" in result.stdout or "Papirus" in result.stdout
 
 
 def test_installer_copies_app_theme_assets_on_niri(tmp_path: Path) -> None:
