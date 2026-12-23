@@ -337,18 +337,13 @@ Clona el proyecto en `~/.local/share/caparazon-shell`, detecta tu distro
 con el gestor correcto (`apt`/`pacman`/`dnf`, vía `packaging/`) y ejecuta el
 instalador normal. Para pasar opciones al instalador: `... | bash -s -- -y`.
 
-**SteamOS**: su raíz es de solo lectura, así que por defecto el instalador
-**no** toca el sistema (solo copia la shell en tu espacio de usuario). Los
-paquetes del sistema instalados ahí se perderían en la próxima actualización
-de SteamOS. Si aun así quieres intentarlo en Desktop Mode:
-
-```bash
-CAPARAZON_STEAMOS_SYSTEM=1 curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
-```
-
-Esto desactiva `steamos-readonly` e instala con `pacman`. Quickshell y
-`matugen` no vienen en SteamOS: hay que compilarlos desde sus repos oficiales
-o aceptarlos desde AUR asumiendo que una actualización puede borrarlos.
+**SteamOS**: read-only root, atomic updates. The installer **never touches
+the system by default**: it bootstraps Quickshell and `matugen` into
+`~/.local` (your persistent home) and copies the shell there too — everything
+survives SteamOS updates. `CAPARAZON_STEAMOS_SYSTEM=1` opts into system
+packages with `pacman` anyway (lost on the next update). Full guide (Spanish):
+[Instalación en SteamOS](#7-instalación-en-steamos--que-no-se-borre-nada) in
+README.md §7.8.
 
 
 

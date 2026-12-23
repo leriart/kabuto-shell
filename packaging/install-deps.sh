@@ -11,6 +11,11 @@
 # usuario decida con CAPARAZON_STEAMOS_SYSTEM=1 (ver README, modo SteamOS).
 set -u
 
+# Bootstrap de SteamOS (todo en espacio de usuario, persistente). Se carga
+# siempre; solo se ejecuta en familia steamos desde ensure_dependencies().
+# shellcheck source=/dev/null
+source "${BASH_SOURCE[0]%/*}/steamos-bootstrap.sh" 2>/dev/null || true
+
 DEPS_REQUIRED=(quickshell qml6-module-qtquick-effects qml6-module-qtquick-layouts
     qml6-module-qtquick-shapes python3 python3-dateutil python3-gi inotifywait
     flock git wl-paste)
@@ -103,6 +108,25 @@ install_missing_deps() {
 # Punto de entrada que llama install.sh: requeridos (+KDE si toca) primero,
 # opcionales después sin bloquear nunca.
 ensure_dependencies() {
+    # SteamOS: bootstrap completo en espacio de usuario (Quickshell/matugen
+    # en ~/.local). Nunca toca /usr salvo CAPARAZON_STEAMOS_SYSTEM=1, y aun
+    # así el bootstrap corre primero para dejar lo persistente listo.
+    if [ "${DISTRO_FAMILY:-}" = "steamos" ]; then
+        if declare -F steamos_bootstrap >/dev/null 2>&1; then
+            steamos_bootstrap || true
+        fi
+        if [ "${CAPARAZON_SKIP_DEPS:-0}" = "1" ]; then
+            return 0
+        fi
+        if [ "${CAPARAZON_STEAMOS_SYSTEM:-0}" != "1" ]; then
+            echo "AVISO (SteamOS): no instalo paquetes del sistema (raíz de solo lectura;" >&2
+            echo "       se perderían en la próxima actualización). Lo que falte va en" >&2
+            echo "       ~/.local: ver README §7.8." >&2
+            return 0
+        fi
+        echo "AVISO (SteamOS): CAPARAZON_STEAMOS_SYSTEM=1: además instalo paquetes del" >&2
+        echo "       sistema con pacman (se perderán en la próxima actualización)." >&2
+    fi
     # CAPARAZON_SKIP_DEPS=1: no tocar el gestor de paquetes (pruebas,
     # entornos sin sudo o instalaciones a mano). Solo avisa lo que falta.
     if [ "${CAPARAZON_SKIP_DEPS:-0}" = "1" ]; then

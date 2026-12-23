@@ -626,24 +626,29 @@ shell se copia en `~/.config/quickshell/caparazon`, los scripts en
 2. **No desactives el solo-lectura.** Nada de `steamos-readonly disable` ni de
    `pacman -S` sobre `/usr`: eso es justo lo que la próxima actualización
    borra.
-3. **Instala solo lo que vive en tu espacio de usuario**, en este orden:
-   - **Quickshell 0.3+**: SteamOS no lo trae. Compílalo con prefijo de usuario
-     (`cmake -DCMAKE_INSTALL_PREFIX="$HOME/.local"`, ver
-     [BUILD.md de Quickshell](https://github.com/quickshell-mirror/quickshell/blob/master/BUILD.md));
-     el binario queda en `~/.local/bin/quickshell` y sobrevive a las
-     actualizaciones (hay que recompilarlo si Valve sube Qt).
-   - **Módulos QML de Qt6** (`QtQuick.Effects/Layouts/Shapes`): si tu SteamOS
-     no los trae en `/usr/lib/qt6/qml`, copia solo esas carpetas a
-     `~/.local/lib/qt6/qml/` desde una Arch con el mismo Qt o compílalos:
-     Quickshell los busca también en el prefijo de usuario.
-   - **`matugen`**: igual, binario de usuario en `~/.local/bin`, compilado
-     desde [su repo](https://github.com/WillPower3309/matugen).
-   - Asegúrate de que `~/.local/bin` va **antes** que `/usr/bin` en tu `PATH`
-     (es el orden por defecto) para que tus binarios manden sobre los del
-     sistema; el servicio de usuario ya incluye `@BIN_DIR@` primero.
+3. **El paso 3 ya va incluido en el instalador.** Al detectar SteamOS, el
+   instalador ejecuta su bootstrap de usuario (`packaging/steamos-bootstrap.sh`)
+   antes de copiar nada:
+   - **Quickshell 0.3+**: si no está en el `PATH`, lo clona y lo compila con
+     `CMAKE_INSTALL_PREFIX=$HOME/.local` (sin tocar `/usr`). Si falta
+     `cmake`/`ninja`, avisa con el remedio y sigue: la shell queda instalada y
+     arrancará en cuanto compiles Quickshell a mano.
+   - **`matugen`**: descarga el tarball oficial x86_64 y lo deja en
+     `~/.local/bin/matugen` (si ya lo tienes, no lo toca).
+   - **Módulos QML de Qt6** (`QtQuick.Effects/Layouts/Shapes`): si el sistema
+     no los trae, el bootstrap avisa y deja la ruta exacta
+     (`~/.local/lib/qt6/qml/`) donde copiarlos desde un sistema equivalente.
+   - `~/.local/bin` se pone primero en el `PATH` de la sesión (el servicio de
+     usuario ya lo incluye delante de `/usr/bin`).
+
+   Para saltar el bootstrap (p.ej. ya tienes todo instalado a mano):
+   `CAPARAZON_STEAMOS_BOOTSTRAP=0`. Para fijar la versión de Quickshell a
+   compilar: `CAPARAZON_QUICKSHELL_REF=v0.3.2` (por defecto). Todo lo compilado
+   vive en `/home` y persiste; hay que recompilar solo si Valve sube Qt.
 4. **Instala Caparazón** con el comando de un solo comando. El instalador
-   detecta SteamOS y **no toca el sistema** (sin `CAPARAZON_STEAMOS_SYSTEM=1`
-   no ejecuta `pacman` ni desactiva el solo-lectura):
+   detecta SteamOS, corre primero el bootstrap de usuario (paso 3) y **no toca
+   el sistema** (sin `CAPARAZON_STEAMOS_SYSTEM=1` no ejecuta `pacman` ni
+   desactiva el solo-lectura):
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
