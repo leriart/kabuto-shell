@@ -161,7 +161,7 @@ function windowAppIds() {
     return ids;
 }
 
-// Filas que consume caparazon-wm windows: appId, título, rectángulo local,
+// Filas que consume kabuto-wm windows: appId, título, rectángulo local,
 // salida, estado minimizado y si está en el escritorio actual de su pantalla.
 function windowRecords() {
     var records = [];

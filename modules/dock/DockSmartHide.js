@@ -3,7 +3,7 @@
 // El dock está oculto por defecto y sale al acercar el puntero al borde donde
 // vive (inferior, superior, izquierda o derecha); se puede usar encima de
 // cualquier ventana y se retira al dejarlo. El modo anclado se elige en
-// Configs de Caparazón Shell: visible y reservando su franja, como el dock de
+// Configs de Kabuto Shell: visible y reservando su franja, como el dock de
 // siempre. Los lados izquierdo y derecho lo convierten en una columna.
 //
 // Aquí sólo vive el cálculo: qué estado corresponde a cada situación, dónde

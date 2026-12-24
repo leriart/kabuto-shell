@@ -114,9 +114,10 @@ function restartCommand(unit) {
     var target = typeof unit === "string" ? unit : "";
     var script =
         "command -v systemd-run >/dev/null 2>&1 && "
-        + "systemd-run --user --on-active=0.3 --unit=caparazon-icon-theme-reload "
+        + "systemd-run --user --on-active=0.3 --collect "
+        + "--unit=kabuto-icon-theme-reload "
         + "systemctl --user restart \"$1\" || systemctl --user restart \"$1\"";
-    return ["sh", "-c", script, "caparazon-reload", target];
+    return ["sh", "-c", script, "kabuto-reload", target];
 }
 
 // Comando que relanza la shell.
@@ -139,5 +140,5 @@ function relaunchCommand(pid, argv) {
         "kill -TERM " + target + " 2>/dev/null; "
         + "while kill -0 " + target + " 2>/dev/null; do sleep 0.2; done; "
         + "exec \"$@\"";
-    return ["sh", "-c", script, "caparazon-relaunch"].concat(args);
+    return ["sh", "-c", script, "kabuto-relaunch"].concat(args);
 }

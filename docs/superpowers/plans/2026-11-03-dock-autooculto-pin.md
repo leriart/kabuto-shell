@@ -303,7 +303,7 @@ Expected: FAIL.
 En la lista de características, junto a "Dock real": el dock está **oculto** y sube
 al acercar el puntero al borde inferior (se puede usar encima de la ventana), y el
 **botón de pin** lo deja **anclado**, visible y reservando su franja. El estado se
-guarda en `~/.config/caparazon/dock.json` (`"dockPinned": true`).
+guarda en `~/.config/kabuto/dock.json` (`"dockPinned": true`).
 
 - [ ] **Step 4: Ejecutar y ver que pasa**
 
@@ -319,7 +319,7 @@ Expected: PASS.
 - [ ] **Step 1: Desplegar el puente y reiniciar la shell**
 
 ```bash
-cd /home/ezku/Projects/caparazon-shell
+cd /home/ezku/Projects/kabuto-shell
 install -m644 integration/kwin/ezkudesktops/contents/code/main.js \
   ~/.local/share/kwin/scripts/ezkudesktops/contents/code/main.js
 install -m755 integration/bin/ezku-desktops-daemon.py ~/.local/bin/ezku-desktops-daemon.py
@@ -330,8 +330,8 @@ bash ~/.local/bin/ezku-desktops-bootstrap.sh
 - [ ] **Step 2: Reiniciar Quickshell**
 
 ```bash
-pkill -f "quickshell -p /home/ezku/Projects/caparazon-shell"
-setsid nohup quickshell -p /home/ezku/Projects/caparazon-shell -d >/tmp/opencode/quickshell.log 2>&1 </dev/null &
+pkill -f "quickshell -p /home/ezku/Projects/kabuto-shell"
+setsid nohup quickshell -p /home/ezku/Projects/kabuto-shell -d >/tmp/opencode/quickshell.log 2>&1 </dev/null &
 ```
 
 - [ ] **Step 3: Comprobar**

@@ -1,4 +1,4 @@
-"""Contrato del subcomando `keyboard-layout` de caparazon-wm (KDE kxkbrc)."""
+"""Contrato del subcomando `keyboard-layout` de kabuto-wm (KDE kxkbrc)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from tests.support.backend import backend_binary
 
-CLI = backend_binary("caparazon-wm")
+CLI = backend_binary("kabuto-wm")
 
 
 def _run_cli(

@@ -2,7 +2,7 @@
 // La barra puede ser dinámica como el dock: oculta hasta que el puntero toca
 // el filo del borde donde vive y se aparta al dejarla. El modo anclado la
 // deja siempre visible y reservando su franja, como hasta ahora. El modo se
-// elige en Configs de Caparazón Shell.
+// elige en Configs de Kabuto Shell.
 //
 // Aquí sólo vive el cálculo: qué estado corresponde a cada situación, dónde
 // queda la zona clicable y cuánto espacio reserva la barra. Sin QML, para

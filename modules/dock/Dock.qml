@@ -45,7 +45,7 @@ PanelWindow {
         dock.secondMenuState.open(dock.screen, "musica");
     }
 
-    // Arranque de fábrica. El estado real vive en ~/.config/caparazon/dock.json
+    // Arranque de fábrica. El estado real vive en ~/.config/kabuto/dock.json
     // y esta lista sólo se usa cuando ese archivo todavía no existe.
     readonly property var defaultPinnedApps: [
         {
@@ -114,7 +114,7 @@ PanelWindow {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
         return (xdg && xdg.length > 0) ? xdg : Quickshell.env("HOME") + "/.config";
     }
-    readonly property string pinsPath: configHome + "/caparazon/dock.json"
+    readonly property string pinsPath: configHome + "/kabuto/dock.json"
 
     FileView {
         id: pinsFile
@@ -202,9 +202,9 @@ PanelWindow {
         property string target: ""
         property string active: ""
 
-        // caparazon-wm decide kwin (script KWinWindowAction) o niri (focus-window).
+        // kabuto-wm decide kwin (script KWinWindowAction) o niri (focus-window).
         command: [
-            "caparazon-wm", "window-action",
+            "kabuto-wm", "window-action",
             windowActionProcess.active,
             windowActionProcess.target
         ]

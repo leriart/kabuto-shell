@@ -1,12 +1,12 @@
-# Levantamiento de Ambxst para Caparazón Shell
+# Levantamiento de Ambxst para Kabuto Shell
 
 Fecha: 2026-12-23
 Repo analizado: `https://github.com/Axenide/Ambxst` (rama `main`), clonado en
 `/tmp/opencode/ambxst`, commit `bbef2ed` (`version 1.4.2`).
-Licencia de Ambxst: **AGPL-3.0** (Caparazón es GPL-3.0). Este informe es un
+Licencia de Ambxst: **AGPL-3.0** (Kabuto es GPL-3.0). Este informe es un
 levantamiento de ideas y patrones de UX; **no copiar código literal de Ambxst**
-en Caparazón: cualquier adopción debe reimplementarse con el estilo, los
-tokens y la arquitectura de Caparazón.
+en Kabuto: cualquier adopción debe reimplementarse con el estilo, los
+tokens y la arquitectura de Kabuto.
 
 Alcance revisado en Ambxst: `AGENTS.md`, `README.md`, `shell.qml`,
 `config/Config.qml`, `config/defaults/*.js`, `config/AGENTS.md`,
@@ -17,10 +17,10 @@ tools, overview), `modules/notch`, `modules/lockscreen`, `modules/desktop`,
 `modules/sidebar`, `backend/cmd/ambxst`, `backend/pkg/svc/*` y
 `docs/mods/README.md`.
 
-Alcance revisado en Caparazón: `shell.qml`, `DESIGN.md`, `README.md`,
+Alcance revisado en Kabuto: `shell.qml`, `DESIGN.md`, `README.md`,
 `modules/bar/*`, `modules/secondmenu/*`, `modules/appmenu/*`, `modules/profile/*`,
 `modules/dock/*`, `modules/music/*`, `modules/icons/*`, `theme/*`,
-`integration/bin/caparazon-wm.py`, `integration/bin/caparazon-shell-ipc.sh`,
+`integration/bin/kabuto-wm.py`, `integration/bin/kabuto-shell-ipc.sh`,
 `scripts/*`, `packaging/deps.py`, `packaging/install-deps.sh`, `tests/*`.
 
 ---
@@ -37,17 +37,17 @@ Alcance revisado en Caparazón: `shell.qml`, `DESIGN.md`, `README.md`,
 
 Ambxst es una shell Quickshell muy completa para Hyprland/Niri/Mango con un
 daemon Go propio (`ambxst`) y un binario externo de abstracción del compositor
-(`axctl`). Muchas de sus piezas **no aplican** a Caparazón porque en KDE Plasma
+(`axctl`). Muchas de sus piezas **no aplican** a Kabuto porque en KDE Plasma
 el compositor, el bloqueo de sesión, los escritorios, el wallpaper y los
 atajos ya son de KWin/Plasma. Sin embargo, tiene varias soluciones de UX y de
-servicio que cubren huecos reales de Caparazón, especialmente en **notificaciones
+servicio que cubren huecos reales de Kabuto, especialmente en **notificaciones
 visibles con la barra oculta**, **acciones de notificación**, **historial
 persistente**, **centro de control táctil**, **suspensión/reanudación** y
 **herramientas de escritorio**.
 
 Las 8 oportunidades de mayor valor, ordenadas:
 
-| # | Oportunidad | Estado actual en Caparazón | Esfuerzo | Impacto |
+| # | Oportunidad | Estado actual en Kabuto | Esfuerzo | Impacto |
 |---|---|---|---|---|
 | 1 | **Toasts de notificación en overlay, independientes de la barra**, con agrupación, acciones, pausa al mantener pulsado/hover, descarte por gesto, sonido y DND | **NO EXISTE** (solo chip dentro de la barra y toasts inline del reloj para captura) | Medio | Muy alto |
 | 2 | **Historial de notificaciones persistente + No molestar persistente**, con agrupación por app, urgencia y limpieza | **PARCIAL** (ListModel en memoria de 30, sin urgencia/acciones, DND en memoria) | Bajo-Medio | Alto |
@@ -68,17 +68,17 @@ discos/zoom, protección de volumen y pequeños pulidos de UX táctil.
 
 ## 2. Arquitectura de Ambxst (lo que hay y por qué no se porta tal cual)
 
-| Capa | Qué hace Ambxst | Relevancia para Caparazón |
+| Capa | Qué hace Ambxst | Relevancia para Kabuto |
 |---|---|---|
 | QML/Quickshell | `shell.qml` monta por pantalla `UnifiedShellPanel` (barra + notch + dock), `Variants`, servicios singleton, popups, lockscreen `WlSessionLock`, overview, dashboard, widgets. | Se pueden reutilizar patrones de QML (modelos, overlay `PanelWindow`, agrupación), no la estructura completa. |
-| Config reactiva | `config/Config.qml` (>3100 líneas) + `config/defaults/*.js` (15 dominios) + `FileView`/`JsonAdapter` con autosave y `ConfigValidator.js`. | Caparazón ya tiene archivos JSON por dominio (`style.json`, `sound.json`, `music`/`panel` settings, `meters.json`, etc.). No hace falta migrar al sistema de Ambxst. |
-| Daemon Go `backend/` | IPC JSON-RPC por socket Unix (`backend/pkg/ipc`), servicios de sistema (notify, clipboard, network, weather, clipboard, etc.) y suscripciones. | Caparazón no tiene daemon Go; su equivalente es `integration/bin/caparazon-wm.py` + scripts Python/bash + servicios QML. Añadir un daemon Go sería sobredimensionado. |
-| `axctl` externo | Abstracción de compositor (Hyprland/Niri/Mango), servidor de notificaciones/historial/DND (`Notification.*`), atajos, ventanas, workspaces. **No está en el repo.** | En KDE el equivalente es KWin + `caparazon-wm` + Quickshell Services (Notifications, UPower, Pipewire, Networking, Bluetooth, MPRIS). |
+| Config reactiva | `config/Config.qml` (>3100 líneas) + `config/defaults/*.js` (15 dominios) + `FileView`/`JsonAdapter` con autosave y `ConfigValidator.js`. | Kabuto ya tiene archivos JSON por dominio (`style.json`, `sound.json`, `music`/`panel` settings, `meters.json`, etc.). No hace falta migrar al sistema de Ambxst. |
+| Daemon Go `backend/` | IPC JSON-RPC por socket Unix (`backend/pkg/ipc`), servicios de sistema (notify, clipboard, network, weather, clipboard, etc.) y suscripciones. | Kabuto no tiene daemon Go; su equivalente es `integration/bin/kabuto-wm.py` + scripts Python/bash + servicios QML. Añadir un daemon Go sería sobredimensionado. |
+| `axctl` externo | Abstracción de compositor (Hyprland/Niri/Mango), servidor de notificaciones/historial/DND (`Notification.*`), atajos, ventanas, workspaces. **No está en el repo.** | En KDE el equivalente es KWin + `kabuto-wm` + Quickshell Services (Notifications, UPower, Pipewire, Networking, Bluetooth, MPRIS). |
 | Protocolos Wayland | `wlr-screencopy`/`wlr-layer-shell` para captura, selector de color, OCR/QR; `wlr-data-control` para portapapeles; `wp_color_management`. | KWin no implementa `wlr-screencopy` como Ambxst espera. Para captura/OCR hay que usar Spectacle (presente en el host) y para color picker una estrategia alternativa. |
-| `backend/pkg/svc/*` | `notify`, `clipboard` (SQLite cifrado + FTS5 + imágenes), `network` (nmcli), `powerprofile` (powerprofilesctl/TLP), `nightlight` (wlsunset), `caffeine`, `gamemode`, `sleep` (logind), `ocr` (tesseract + gozxing), `screenshot`/`colorpicker` (wlr-screencopy), `recorder` (gpu-screen-recorder), `wallpaper`, `preset`, `mods`, `linkpreview`, `keystore`, `config`, `weather`, `systemmonitor`. | Sirve de catálogo de funciones y de referencia de protocolos/CLI. En Caparazón se implementan en Python/QML con lo ya disponible. |
-| Configuración UI | Ventana `SettingsWindow` + `Dashboard` con pestañas y búsqueda (`SettingsCrawler.js`, `SettingsIndex.qml`). | Caparazón ya tiene su menú secundario con rail; no hace falta un dashboard nuevo. |
-| i18n | `translations/{en,es,ru}.json`, `modules/services/I18n.qml`. | Caparazón está en español; no es prioridad. |
-| Mods | Paquetes con manifiesto, parches, permisos, actualizaciones programadas y rollback (`docs/mods/README.md`, `backend/pkg/mods/*`). | No aplica al modelo de Caparazón; no priorizar. |
+| `backend/pkg/svc/*` | `notify`, `clipboard` (SQLite cifrado + FTS5 + imágenes), `network` (nmcli), `powerprofile` (powerprofilesctl/TLP), `nightlight` (wlsunset), `caffeine`, `gamemode`, `sleep` (logind), `ocr` (tesseract + gozxing), `screenshot`/`colorpicker` (wlr-screencopy), `recorder` (gpu-screen-recorder), `wallpaper`, `preset`, `mods`, `linkpreview`, `keystore`, `config`, `weather`, `systemmonitor`. | Sirve de catálogo de funciones y de referencia de protocolos/CLI. En Kabuto se implementan en Python/QML con lo ya disponible. |
+| Configuración UI | Ventana `SettingsWindow` + `Dashboard` con pestañas y búsqueda (`SettingsCrawler.js`, `SettingsIndex.qml`). | Kabuto ya tiene su menú secundario con rail; no hace falta un dashboard nuevo. |
+| i18n | `translations/{en,es,ru}.json`, `modules/services/I18n.qml`. | Kabuto está en español; no es prioridad. |
+| Mods | Paquetes con manifiesto, parches, permisos, actualizaciones programadas y rollback (`docs/mods/README.md`, `backend/pkg/mods/*`). | No aplica al modelo de Kabuto; no priorizar. |
 
 ---
 
@@ -89,7 +89,7 @@ Estados usados: **YA EXISTE**, **PARCIAL**, **NO EXISTE**, **NO APLICA**
 
 ### 3.1 Notificaciones (la brecha más importante)
 
-| Función de Ambxst | Evidencia en Ambxst | Estado en Caparazón | Evidencia en Caparazón |
+| Función de Ambxst | Evidencia en Ambxst | Estado en Kabuto | Evidencia en Kabuto |
 |---|---|---|---|
 | Popup/toast en overlay independiente de la barra, arriba a la derecha, `PanelWindow` con `WlrLayer.Overlay`, máscara solo sobre el contenido, 350 px | `modules/notifications/NotificationPopup.qml`, `NotificationListView.qml`, `NotificationDelegate.qml` | **NO EXISTE** | Solo `modules/bar/NotificationChip.qml` dentro de `modules/bar/Bar.qml`; si la barra está auto-oculta el aviso no se ve. `Clock.qml` solo tiene un toast inline para captura/grabación. |
 | Agrupación por app (`groupsByAppName`) y por resumen (máximo 5 por grupo), expandir/contraer | `modules/services/Notifications.qml`, `modules/notifications/NotificationGroup.qml` | **NO EXISTE** (solo se conserva la última notificación activa) | `shell.qml`: al llegar una nueva se hace `dismiss()` de las anteriores; `NotificationHistory` muestra lista plana. |
@@ -104,14 +104,14 @@ Estados usados: **YA EXISTE**, **PARCIAL**, **NO EXISTE**, **NO APLICA**
 | Notificaciones internas desde CLI/scripts con acciones que copian al portapapeles (color picker, grabación, OCR/QR) | `backend/pkg/svc/notify/notify.go`, `Notifications.notifyInternal`, `handleNotifyRequest` | **NO EXISTE** | No hay API interna de notificación con acciones; se usa `notify-send` en `BatteryAlertService.qml`. |
 | Limpieza de cuerpo HTML de navegadores Chromium y tiempo relativo amigable | `notification_utils.js` (`processNotificationBody`, `getFriendlyNotifTimeString`) | **NO EXISTE** | `NotificationHistory.qml` solo calcula `relativeStamp` y pinta el body tal cual. |
 
-**Conclusión del dominio:** Caparazón ya tiene servidor D-Bus, sonidos y
+**Conclusión del dominio:** Kabuto ya tiene servidor D-Bus, sonidos y
 historial básico, pero **la notificación desaparece cuando la barra se oculta**,
 no hay acciones, no hay agrupación y el historial/DND no sobreviven a un
 recargado. Es la mayor oportunidad.
 
 ### 3.2 Centro de control y ajustes rápidos
 
-| Función de Ambxst | Evidencia en Ambxst | Estado en Caparazón | Evidencia en Caparazón |
+| Función de Ambxst | Evidencia en Ambxst | Estado en Kabuto | Evidencia en Kabuto |
 |---|---|---|---|
 | Panel de ajustes rápidos con sliders de volumen/micrófono/brillo y rejilla de tiles | `modules/bar/ControlsButton.qml`, `ControlSliderRow.qml`, `VolumeSlider.qml`, `MicSlider.qml`; dashboard `QuickControls.qml` | **YA EXISTE** | `modules/secondmenu/QuickSettingsPanel.qml` (héroe con reloj/clima/frase, sliders, tiles Bluetooth/Red/Estilo/Energía/Modo avión/Despierto/Luz nocturna/No molestar/Marea/Sesión). |
 | Tile WiFi: clic alterna radio; clic derecho/pulsación larga abre panel inline; conectar con contraseña, desconectar, `nm-connection-editor` | `QuickControls.qml`, `controls/WifiPanel.qml`, `WifiNetworkItem.qml`, `backend/pkg/svc/network/service.go` (nmcli) | **PARCIAL** | `QuickSettingsPanel.qml` alterna radio y lista redes; `WifiNetworkMenu.qml` solo llama `network.connect()`/`disconnect()`; **no hay campo de contraseña** ni editor/olvidar red. |
@@ -120,30 +120,30 @@ recargado. Es la mayor oportunidad.
 | Protección auditiva «ear-bang»: limita saltos de volumen >15 %, persistible | `services/Audio.qml` (`protectedSetVolume`, `maxVolumeJump`, `StateService`) | **NO EXISTE** | Sin límite en sliders/rueda. |
 | EasyEffects: detectar binario, bypass, presets de salida/entrada, abrir app | `services/EasyEffectsService.qml`, `controls/EasyEffectsPanel.qml` | **NO EXISTE** | Sin integración. En el host está instalado como Flatpak `com.github.wwmm.easyeffects` (no hay binario `easyeffects` en PATH). |
 | Toggle de Modo juego y Cafeína (inhibir inactividad) | `services/GameModeClient.qml`, `CaffeineClient.qml`, `QuickControls.qml` | **PARCIAL** | «Despierto» (`IdleInhibitor`) existe en `shell.qml`; no hay Modo juego ni persistencia de estado. |
-| Luz nocturna con niveles y estado | `NightLightClient.qml`, `QuickControls.qml`, `backend/pkg/svc/nightlight/service.go` (wlsunset) | **YA EXISTE** | `QuickSettingsPanel.qml` + `caparazon-wm nightlight` (KWin/KDE o wlsunset según compositor). |
-| Perfil energético en barra y quick controls | `PowerProfileSelector.qml`, `PowerProfileClient.qml`, `backend/pkg/svc/powerprofile/service.go` (ppd/TLP) | **YA EXISTE (mejor adaptado a SteamOS)** | `modules/bar/PowerProfile.qml`, `modules/profile/ProfileService.qml`, `modules/profile/profile.sh`, `caparazon-wm power-profile` (steamosctl/Solid/ppd). |
-| Brillo por monitor + sincronizar todos | `services/Brightness.qml`, `ControlSliderRow.qml`, `QuickControls` (syncBrightness) | **PARCIAL** | `caparazon-wm brightness` (sysfs/DDC); sin toggle de sincronización global. |
+| Luz nocturna con niveles y estado | `NightLightClient.qml`, `QuickControls.qml`, `backend/pkg/svc/nightlight/service.go` (wlsunset) | **YA EXISTE** | `QuickSettingsPanel.qml` + `kabuto-wm nightlight` (KWin/KDE o wlsunset según compositor). |
+| Perfil energético en barra y quick controls | `PowerProfileSelector.qml`, `PowerProfileClient.qml`, `backend/pkg/svc/powerprofile/service.go` (ppd/TLP) | **YA EXISTE (mejor adaptado a SteamOS)** | `modules/bar/PowerProfile.qml`, `modules/profile/ProfileService.qml`, `modules/profile/profile.sh`, `kabuto-wm power-profile` (steamosctl/Solid/ppd). |
+| Brillo por monitor + sincronizar todos | `services/Brightness.qml`, `ControlSliderRow.qml`, `QuickControls` (syncBrightness) | **PARCIAL** | `kabuto-wm brightness` (sysfs/DDC); sin toggle de sincronización global. |
 | Búsqueda de ajustes y pestañas de configuración (red, BT, audio, EasyEffects, tema, binds, sistema, compositor, shell, mods, acerca de) | `SettingsIndex.qml`, `SettingsCrawler.js`, `ShellPanel.qml`, `ThemePanel.qml`, `SystemPanel.qml`, etc. | **PARCIAL** (Configs propias por tarjetas, sin buscador; no hay panel de compositor/binds porque es KDE) | `modules/secondmenu/ShellConfigPanel.qml`, `ConfigCard.qml` |
 | Atajos de selección: clic vs clic derecho/pulsación larga para detalle | `QuickControls.qml` (`onRightClicked`, `onLongPressed`) | **PARCIAL** | Los tiles con submenú usan chevron; no hay gesto de pulsación larga adicional. |
 
 ### 3.3 Batería, energía, suspensión y rendimiento
 
-| Función de Ambxst | Evidencia en Ambxst | Estado en Caparazón | Evidencia en Caparazón |
+| Función de Ambxst | Evidencia en Ambxst | Estado en Kabuto | Evidencia en Kabuto |
 |---|---|---|---|
 | Indicador circular de batería con color según nivel, porcentaje y popup con estado/tiempo restante/profiles | `services/Battery.qml`, `bar/BatteryIndicator.qml` | **PARCIAL** | `modules/bar/BatteryIndicator.qml` (anillo, %, colores, clic abre Configs rápidas); sin tiempo restante ni popup de detalle. |
 | Avisos de batería baja: umbral configurable (11–50 %, defecto 20), crítico a 10 %, acción «Power saver»/«Ignore», urgencia crítica, `replaceKey` y prioridad de historial | `services/Battery.qml` (`evaluateBatteryAlert`, `sendBatteryAlert`), `config/defaults/performance.js` (`batteryLowThreshold`) | **PARCIAL** | `modules/bar/BatteryAlertService.qml`: umbrales fijos 20/10, `notify-send` sin acciones; rearma al cargar. |
 | Hora de vaciado/llenado (`timeToEmpty`, `timeToFull`) | `services/Battery.qml` (`formatTime`) | **NO EXISTE** | `BatteryIndicator.qml` no los muestra. |
 | Escucha `PrepareForSleep`/`Session.Lock` de logind y coordina pausa/reanudación de servicios (wifi/BT/clima/portapapeles/brillo/sysmon), `wakeReady` 3 s | `backend/pkg/svc/sleep/service.go`, `services/SuspendManager.qml`, `services/IdleService.qml` | **NO EXISTE** | No hay hooks de suspensión en QML; los procesos de sondeo siguen vivos durante suspensión/reanudación. |
 | Idle listeners configurables (bajar brillo, bloquear, apagar pantalla, suspender) | `IdleService.qml`, `IdleMonitor.qml`, `config/defaults/system.js` (`idle`) | **NO APLICA / NO PRIORITARIO** | KDE Plasma/SteamOS gestionan inactividad/bloqueo; duplicarlo puede chocar. Sí aporta el hook de suspensión. |
-| Modo juego: estado persistido, reduce animaciones y desactiva blur/sombras del compositor; pausa efectos | `services/GameModeClient.qml`, `CompositorConfig.qml`, `backend/pkg/svc/gamemode/service.go` | **NO EXISTE** | Caparazón no tiene un modo de rendimiento. |
+| Modo juego: estado persistido, reduce animaciones y desactiva blur/sombras del compositor; pausa efectos | `services/GameModeClient.qml`, `CompositorConfig.qml`, `backend/pkg/svc/gamemode/service.go` | **NO EXISTE** | Kabuto no tiene un modo de rendimiento. |
 | Monitorización solo mientras es visible / última ventana de dashboard abierta | `SystemResources.qml` (`monitoringActive`), `MetricsTab.qml` | **NO EXISTE** (sondeo continuo 1 s) | `modules/bar/ResourceMonitorService.qml` + `resource-monitor.sh` corren siempre. |
-| Preferencias de rendimiento: transición blur, preview de ventanas, wavy line, girar carátula, pausar wallpapers en fullscreen, persistir pestañas, umbral de batería | `config/defaults/performance.js` | **PARCIAL** | Caparazón tiene ajustes de música/visualizador y escala; no agrupa toggles de rendimiento. |
+| Preferencias de rendimiento: transición blur, preview de ventanas, wavy line, girar carátula, pausar wallpapers en fullscreen, persistir pestañas, umbral de batería | `config/defaults/performance.js` | **PARCIAL** | Kabuto tiene ajustes de música/visualizador y escala; no agrupa toggles de rendimiento. |
 | Cafeína persistente entre reinicios | `backend/pkg/svc/caffeine/service.go` (`states.json`) | **PARCIAL** (activo en sesión, no persiste) | `shell.qml` `quickState.keepAwake` + `IdleInhibitor`. |
 | Apagar pantalla por DPMS | `backend/cmd/ambxst/screen.go` | **NO APLICA / NO PRIORITARIO** | KDE/kscreen-doctor lo gestionan. |
 
 ### 3.4 Portapapeles
 
-| Función de Ambxst | Evidencia en Ambxst | Estado en Caparazón | Evidencia en Caparazón |
+| Función de Ambxst | Evidencia en Ambxst | Estado en Kabuto | Evidencia en Kabuto |
 |---|---|---|---|
 | Historial persistente cifrado (SQLite + FTS5), 50 no fijados + fijados ilimitados, alias, reordenar, borrar, limpiar, modo tmpfs | `backend/pkg/svc/clipboard/store.go`, `service.go`, `services/ClipboardService.qml` | **PARCIAL** (JSON de 40 entradas de solo texto) | `modules/appmenu/clipboard-watch.py`, `ClipboardHistoryService.qml` |
 | Soporte de imágenes y archivos (`text/uri-list`, PNG), miniaturas y copia respetando MIME | `ClipboardTab.qml`, `ClipboardPreview.qml`, `ClipboardService.qml` (`copyItem`, `imagePath`, `dataUrl`) | **PARCIAL** (solo miniatura si el texto es ruta de imagen conocida; el watcher descarta binarios y NUL) | `clipboard-watch.py` (descarta si hay `\0`), `AppMenu.qml` (miniatura condicionada a sufijos .png/.jpg/.jpeg/.webp) |
@@ -155,7 +155,7 @@ recargado. Es la mayor oportunidad.
 
 ### 3.5 Notas, lanzador, emoji y calculadora
 
-| Función de Ambxst | Evidencia en Ambxst | Estado en Caparazón | Evidencia en Caparazón |
+| Función de Ambxst | Evidencia en Ambxst | Estado en Kabuto | Evidencia en Kabuto |
 |---|---|---|---|
 | Notas rápidas: editor HTML enriquecido y Markdown, índice `index.json`, archivos UUID en `~/.local/share/ambxst-notes`, búsqueda, crear/renombrar/borrar, formato | `widgets/dashboard/notes/NotesTab.qml` (~3500 líneas), `notes_utils.js`, `config/defaults/system.js` | **NO EXISTE** | — |
 | Lanzador unificado con prefijos (`cc`, `ee`, `tt`, `ww`, `nn`), apps, portapapeles, emoji, tmux, wallpapers | `widgets/launcher/LauncherView.qml`, `services/GlobalShortcuts.qml`, `config/defaults/prefix.js` | **PARCIAL / YA EXISTE en lo esencial** (búsqueda con ámbitos `<`, `=`, `>`, `/`; apps, emoji, portapapeles, archivos, calculadora) | `modules/appmenu/AppMenu.qml`, `InputMode.js`, `EmojiData.js`, `Calculator.js` |
@@ -166,10 +166,10 @@ recargado. Es la mayor oportunidad.
 
 ### 3.6 Captura, grabación, OCR/QR, color picker, cámara y Pomodoro
 
-| Función de Ambxst | Evidencia en Ambxst | Estado en Caparazón | Evidencia en Caparazón |
+| Función de Ambxst | Evidencia en Ambxst | Estado en Kabuto | Evidencia en Kabuto |
 |---|---|---|---|
-| Captura de pantalla con overlay de selección congelada, región/ventana/pantalla, notificaciones | `modules/tools/ScreenshotTool.qml`, `ScreenshotOverlay.qml`, `services/Screenshot.qml`, `backend/pkg/svc/screenshot` (wlr-screencopy) | **PARCIAL** | `caparazon-wm screenshot [full|window|region]` con Spectacle (o niri); opciones y retardo en `Clock.qml`/`QuickSettingsPanel.qml`; sin overlay ni acciones post-captura (solo toast inline). |
-| Grabación de pantalla con `gpu-screen-recorder`, estado/tiempo, pausa, opciones, notificación con acciones «Abrir»/«Abrir carpeta» | `services/ScreenRecorder.qml`, `backend/pkg/svc/recorder/service.go` | **PARCIAL** | `caparazon-wm record start/stop/pause/resume/status/settings/set` + opciones (resolución, fps, cursor, códec, audio) en `QuickSettingsPanel.qml`; sin notificación global con acciones. |
+| Captura de pantalla con overlay de selección congelada, región/ventana/pantalla, notificaciones | `modules/tools/ScreenshotTool.qml`, `ScreenshotOverlay.qml`, `services/Screenshot.qml`, `backend/pkg/svc/screenshot` (wlr-screencopy) | **PARCIAL** | `kabuto-wm screenshot [full|window|region]` con Spectacle (o niri); opciones y retardo en `Clock.qml`/`QuickSettingsPanel.qml`; sin overlay ni acciones post-captura (solo toast inline). |
+| Grabación de pantalla con `gpu-screen-recorder`, estado/tiempo, pausa, opciones, notificación con acciones «Abrir»/«Abrir carpeta» | `services/ScreenRecorder.qml`, `backend/pkg/svc/recorder/service.go` | **PARCIAL** | `kabuto-wm record start/stop/pause/resume/status/settings/set` + opciones (resolución, fps, cursor, códec, audio) en `QuickSettingsPanel.qml`; sin notificación global con acciones. |
 | OCR de región: selección → `tesseract` (idiomas configurables) → copiar texto → notificación | `backend/pkg/svc/ocr/service.go`, `Screenshot.qml` (`_runRecognition`, `ocrLangs`), `QuickSettingsPanel` de herramientas | **NO EXISTE** | `tesseract` está instalado en el host (`/usr/bin/tesseract`). |
 | QR/códigos de barras: selección → `gozxing` (QR, EAN/UPC, Code128/39/93, Codabar, ITF, Aztec, DataMatrix) → copiar | `backend/pkg/svc/ocr/barcode.go`, `Screenshot.qml` | **NO EXISTE** | `zbarimg` no está en el host; requeriría dependencia extra o decodificador empaquetado. |
 | Selector de color: lupa layer-shell, copia HEX y notificación con acciones «Copy HEX/RGB/HSV» | `backend/cmd/ambxst/cmds_colorpicker.go`, `backend/internal/colorpicker/*` | **NO EXISTE** | Depende de `wlr-screencopy` (incompatible con KWin); habría que rediseñar (ver §5). |
@@ -180,32 +180,32 @@ recargado. Es la mayor oportunidad.
 
 ### 3.7 Clima, calendario, monitor del sistema y música
 
-| Función de Ambxst | Evidencia en Ambxst | Estado en Caparazón | Evidencia en Caparazón |
+| Función de Ambxst | Evidencia en Ambxst | Estado en Kabuto | Evidencia en Kabuto |
 |---|---|---|---|
 | Clima con Open-Meteo: ubicación por ciudad/GeoIP, 7 días, viento, amanecer/atardecer, gradiente día/noche, reintentos, caché | `services/WeatherService.qml`, `widgets/dashboard/widgets/WeatherWidget.qml`, `backend/pkg/svc/weather/*`, `bar/clock/Weather.qml` | **PARCIAL** | `modules/secondmenu/WeatherService.qml` + `weather.sh` (Open-Meteo, GeoIP vía ipinfo, caché 15 min, actual + 7 días); sin búsqueda de ciudad, viento ni amanecer/atardecer. |
 | Calendario mensual | `widgets/dashboard/widgets/calendar/Calendar.qml` | **YA EXISTE (superior en eventos)** | `CalendarPanel.qml`, `CalendarService.qml`, `gcal.py` (Google Calendar iCal, recurrencias, caché, historial de notificaciones) |
 | Monitor del sistema: CPU/RAM/GPU/temperaturas/discos, historial 50–250 puntos, zoom, intervalo configurable, hostname/OS/logo, pausa al ocultar y pausa al hover | `services/SystemResources.qml`, `widgets/dashboard/metrics/MetricsTab.qml`, `backend/pkg/svc/systemmonitor/*` | **PARCIAL** | `SystemMonitorPanel.qml` + `ResourceMonitorService.qml` (CPU, RAM, GPU, swap, red, temp; historial 120; toggles de anillos en barra; modelo CPU). Faltan discos, hostname/OS, zoom/intervalo y pausa del sondeo. |
 | Reproductor MPRIS: selección de jugador, controles, volumen, shuffle/loop, posición | `services/MprisController.qml`, `widgets/dashboard/widgets/FullPlayer.qml`, `bar/MediaChip.qml` | **YA EXISTE (superior)** | `MusicPanel.qml`, `DockMenu`, `MediaChip.qml`, `LyricsService.qml` (letras sincronizadas), `Spectrum.qml`, `DesktopVisualizer.qml`, `MareaVisualizer.qml`. |
-| Actualizaciones de la shell: cache de última comprobación, notificación | `services/UpdateService.qml`, `UpdateChip`/`Clock` | **YA EXISTE** | `UpdateChip.qml`, `UpdateStatus`, `integration/bin/caparazon-update*.sh`, tarjeta Shell en `ShellConfigPanel.qml`. |
+| Actualizaciones de la shell: cache de última comprobación, notificación | `services/UpdateService.qml`, `UpdateChip`/`Clock` | **YA EXISTE** | `UpdateChip.qml`, `UpdateStatus`, `integration/bin/kabuto-update*.sh`, tarjeta Shell en `ShellConfigPanel.qml`. |
 
 ### 3.8 Temas, presets, wallpapers, IA, tmux y mods
 
-| Función de Ambxst | Evidencia en Ambxst | Estado en Caparazón | Evidencia en Caparazón |
+| Función de Ambxst | Evidencia en Ambxst | Estado en Kabuto | Evidencia en Kabuto |
 |---|---|---|---|
-| Tema con paleta dinámica, OLED/light, gradientes/halftone, generadores de temas para terminales/GTK/Qt/Discord (`*Generator.qml`) | `modules/theme/*`, `config/defaults/theme.js` | **PARCIAL / YA EXISTE** (Caparazón tiene matugen + 5 estilos + app-theme) | `theme/*`, `integration/theme/*`, `ShellConfigPanel.qml`, `caparazon-wm app-theme` |
+| Tema con paleta dinámica, OLED/light, gradientes/halftone, generadores de temas para terminales/GTK/Qt/Discord (`*Generator.qml`) | `modules/theme/*`, `config/defaults/theme.js` | **PARCIAL / YA EXISTE** (Kabuto tiene matugen + 5 estilos + app-theme) | `theme/*`, `integration/theme/*`, `ShellConfigPanel.qml`, `kabuto-wm app-theme` |
 | Presets oficiales y de usuario: copiar archivos de config seleccionados (`bar.js`, `dock.js`, `theme.js`, etc.), renombrar/actualizar/borrar, autor/URL, CLI `preset` | `services/PresetsService.qml`, `widgets/presets/PresetsTab.qml`, `backend/pkg/svc/preset/service.go`, `assets/presets/*` | **NO EXISTE** (solo estilos de paleta predefinidos + ciclo rápido) | `ShellConfigPanel.qml` (`styleRows`, `StyleCycle.js`) |
-| Gestor de wallpapers: galería, miniaturas, filtros, video wallpaper, extracción de paleta/matugen, por monitor | `widgets/dashboard/wallpapers/*`, `services/WallpaperCommandService.qml`, `backend/pkg/svc/wallpaper` | **NO APLICA** | KDE Plasma/`plasma-apply-wallpaperimage` gestiona el fondo; Caparazón ya deriva la paleta con matugen/accent-theme. |
+| Gestor de wallpapers: galería, miniaturas, filtros, video wallpaper, extracción de paleta/matugen, por monitor | `widgets/dashboard/wallpapers/*`, `services/WallpaperCommandService.qml`, `backend/pkg/svc/wallpaper` | **NO APLICA** | KDE Plasma/`plasma-apply-wallpaperimage` gestiona el fondo; Kabuto ya deriva la paleta con matugen/accent-theme. |
 | Asistente IA multi-proveedor (OpenAI, Gemini, Anthropic, Mistral, Groq, Ollama, MiniMax), streaming, historial en JSON, sidebar, comando de shell con aprobación | `services/Ai.qml` (~1100 líneas), `modules/sidebar/AssistantSidebar.qml`, `ai/strategies/*`, `services/KeyStore.qml`, `widgets/config/AiPanel.qml` | **NO EXISTE** | Alto esfuerzo, requiere claves/red, modelo de seguridad; no parece prioridad para SteamOS/ROG Ally. |
 | Gestor de sesiones tmux | `widgets/dashboard/tmux/TmuxTab.qml` (~2250 líneas) | **NO APLICA / NO PRIORITARIO** | Uso de escritorio avanzado; no encaja con el objetivo handheld. |
-| Gestor de mods con manifiesto/parches/permisos/rollback/actualizaciones | `docs/mods/README.md`, `backend/pkg/mods/*`, `services/ModsService.qml` | **NO APLICA** | Innecesario en el modelo de Caparazón. |
-| Selector de layout/ventanas (dwindle/master/scrolling), overview/workspaces, config de compositor, editor de keybinds, lockscreen PAM, iconos de escritorio, esquinas redondeadas, marcos de pantalla, notch | `bar/LayoutSelector*`, `widgets/overview/*`, `services/CompositorConfig.qml`, `BindsPanel.qml`, `modules/lockscreen/*`, `modules/desktop/*`, `modules/corners/*`, `modules/frame/*`, `modules/notch/*` | **NO APLICA** | KWin/Plasma aportan compositor, escritorios, bloqueo, atajos globales y fondo; Caparazón ya tiene barra, dock y menús propios. |
+| Gestor de mods con manifiesto/parches/permisos/rollback/actualizaciones | `docs/mods/README.md`, `backend/pkg/mods/*`, `services/ModsService.qml` | **NO APLICA** | Innecesario en el modelo de Kabuto. |
+| Selector de layout/ventanas (dwindle/master/scrolling), overview/workspaces, config de compositor, editor de keybinds, lockscreen PAM, iconos de escritorio, esquinas redondeadas, marcos de pantalla, notch | `bar/LayoutSelector*`, `widgets/overview/*`, `services/CompositorConfig.qml`, `BindsPanel.qml`, `modules/lockscreen/*`, `modules/desktop/*`, `modules/corners/*`, `modules/frame/*`, `modules/notch/*` | **NO APLICA** | KWin/Plasma aportan compositor, escritorios, bloqueo, atajos globales y fondo; Kabuto ya tiene barra, dock y menús propios. |
 
 ### 3.9 Integración, estado, IPC y otros servicios
 
-| Función de Ambxst | Evidencia en Ambxst | Estado en Caparazón | Evidencia en Caparazón |
+| Función de Ambxst | Evidencia en Ambxst | Estado en Kabuto | Evidencia en Kabuto |
 |---|---|---|---|
 | Persistencia de estado de sesión en JSON (`StateService`): último jugador MPRIS, protección de volumen, sync de brillo, intervalo/zoom de métricas, pestañas | `services/StateService.qml`, `backend/pkg/svc/states` | **PARCIAL** | `PanelSettings`, `MusicSettings`, `meters.json`; falta persistir DND/Despierto/Modo juego. |
-| IPC/atajos: daemon JSON-RPC + FIFO de comandos (`launcher`, `clipboard`, `emoji`, `dashboard`, `screenshot`, `screenrecord`, `powermenu`, `notify`, etc.) | `services/GlobalShortcuts.qml`, `backend/pkg/ipc/*`, `backend/cmd/ambxst` | **PARCIAL** | `caparazon-shell-ipc.sh` solo expone `menu`, `menu2`, `power` con abrir/cerrar/alternar. |
+| IPC/atajos: daemon JSON-RPC + FIFO de comandos (`launcher`, `clipboard`, `emoji`, `dashboard`, `screenshot`, `screenrecord`, `powermenu`, `notify`, etc.) | `services/GlobalShortcuts.qml`, `backend/pkg/ipc/*`, `backend/cmd/ambxst` | **PARCIAL** | `kabuto-shell-ipc.sh` solo expone `menu`, `menu2`, `power` con abrir/cerrar/alternar. |
 | Gestión de suspensión/wake y pausa de suscripciones | `services/SuspendManager.qml`, `backend/pkg/svc/sleep/service.go` | **NO EXISTE** | Ver §3.3. |
 | Recarga en caliente de temas/acento | `modules/theme/Colors.qml` (lee `colors.json`) | **YA EXISTE** | `theme/Theme.qml`, watcher de tema de iconos, recarga de paleta de matugen. |
 | Sonidos de eventos del sistema | No equivalente | **YA EXISTE** | `scripts/playsound.sh` + `sound.json` (temas de sonido KDE). |
@@ -228,7 +228,7 @@ recargado. Es la mayor oportunidad.
 
 ### P0 — Toasts de notificación independientes de la barra + acciones + historial persistente
 
-**Por qué es la prioridad #1:** la barra y el dock de Caparazón se auto-ocultan
+**Por qué es la prioridad #1:** la barra y el dock de Kabuto se auto-ocultan
 por diseño. Hoy una notificación solo se ve como chip dentro de la barra; si la
 barra está oculta (o la pantalla está en modo limpio), el usuario solo oye el
 sonido y pierde el aviso. Además no se pueden atender acciones de apps
@@ -252,14 +252,14 @@ sonido y pierde el aviso. Además no se pueden atender acciones de apps
 - `Screenshot.qml`/`ScreenRecorder.qml`: notificaciones con acciones «Abrir» y
   «Abrir carpeta».
 
-**Diseño propuesto para Caparazón:**
+**Diseño propuesto para Kabuto:**
 
 1. Crear un servicio/almacén central (p. ej. `modules/notifications/NotificationCenter.qml`
    o extender `shell.qml`) que sea la única fuente para:
    - notificaciones activas/popup (referencia viva a la notificación de
      `NotificationServer`, para poder invocar acciones);
-   - historial persistente en JSON bajo `~/.config/caparazon-shell/` o
-     `~/.cache/caparazon/` (con `FileView`/`JsonAdapter` o helper Python si se
+   - historial persistente en JSON bajo `~/.config/kabuto-shell/` o
+     `~/.cache/kabuto/` (con `FileView`/`JsonAdapter` o helper Python si se
      respeta «QML no escribe ficheros»), máx. ~50–100 entradas, deduplicación
      por `replaceKey` (app + resumen si no viene) y prioridad de urgencia;
    - estado DND persistente (compartido con Configs rápidas/Calendario);
@@ -295,7 +295,7 @@ sonido y pierde el aviso. Además no se pueden atender acciones de apps
 7. Ajustes/Configs: umbral de batería y persistencia de DND; opcionalmente
    toggles «toasts activos», «pausar al pasar el cursor», duración.
 
-**Archivos de Caparazón a tocar:**
+**Archivos de Kabuto a tocar:**
 `shell.qml` (NotificationServer, carga del centro/toast, historial),
 `modules/notifications/` (nuevo: `NotificationCenter.qml`, `ToastWindow.qml`,
 `ToastCard.qml`, `ToastActions.qml`, `notification_utils.js`),
@@ -326,15 +326,15 @@ respetar el estilo Material 3 y la regla de no usar `QtQuick.Controls`.
 
 - **WiFi con contraseña y gestión:** `WifiNetworkItem.qml` + `network/service.go`
   (nmcli) permiten conectar a redes nuevas pidiendo contraseña, desconectar y
-  abrir `nm-connection-editor`. Caparazón hoy llama `network.connect()` sin
+  abrir `nm-connection-editor`. Kabuto hoy llama `network.connect()` sin
   pedir credenciales, por lo que redes nuevas con contraseña probablemente
   fallen; además no hay «olvidar».
   - Implementación: investigar si Quickshell Networking de la versión instalada
     expone el secreto/agente (p. ej. propiedad del objeto `Network` o método
-    `connect(psk)`) y, si no, añadir subcomando en `caparazon-wm` que use
+    `connect(psk)`) y, si no, añadir subcomando en `kabuto-wm` que use
     `nmcli` (presente en SteamOS/Plasma, sin root) para conectar/olvidar;
     añadir `TextInput` con `passwordMode` al `WifiNetworkMenu.qml` (patrón visual
-    de Caparazón, sin `QtQuick.Controls` si no se usa en ese panel; se puede usar
+    de Kabuto, sin `QtQuick.Controls` si no se usa en ese panel; se puede usar
     `TextInput` de QtQuick). No hacer eco de la contraseña en logs.
 - **Bluetooth olvidar/emparejar:** `BluetoothDeviceItem.qml` ofrece batería,
   conectar/desconectar y «Forget». Añadir acción de pulsación larga o botón
@@ -343,19 +343,19 @@ respetar el estilo Material 3 y la regla de no usar `QtQuick.Controls`.
   helper) y mostrar estado de emparejamiento. Bajo esfuerzo.
 - **Mezclador por aplicación:** `Audio.qml` (`appNodes`, `outputAppNodes`,
   `inputAppNodes`) y `AudioMixerPanel.qml` listan streams de PipeWire con slider
-  y mute por app. Caparazón ya usa `Pipewire` en `QuickSettingsPanel.qml`;
+  y mute por app. Kabuto ya usa `Pipewire` en `QuickSettingsPanel.qml`;
   añadir una sección/desplegable «Aplicaciones» en `AudioDeviceMenu.qml` o en
   `QuickSettingsPanel` filtrando `Pipewire.nodes` con `node.isStream &&
   node.audio`, nombre en `node.properties["application.name"]`, slider y mute.
   También se puede integrar en Configs > Música o Audio. Esfuerzo medio.
 - **Protección auditiva («ear-bang»):** `Audio.qml` limita saltos de volumen
-  > 15 % y lo persiste. En Caparazón aplicarlo a rueda/teclas y saltos bruscos
+  > 15 % y lo persiste. En Kabuto aplicarlo a rueda/teclas y saltos bruscos
   de sliders (con cuidado: en arrastre continuo hay que permitir seguir al dedo;
   limitar el delta por evento o aplicar solo en cambios no arrastrados), con
   aviso/indicador opcional. Muy útil con auriculares en ROG Ally. Bajo esfuerzo.
-- **Persistir DND y «Despierto»:** Ambxst persiste cafeína y DND. En Caparazón
+- **Persistir DND y «Despierto»:** Ambxst persiste cafeína y DND. En Kabuto
   `quickState` vive solo en memoria en `shell.qml`; guardarlo en un JSON de
-  estado (`~/.config/caparazon-shell/quickstate.json` o incluir DND en
+  estado (`~/.config/kabuto-shell/quickstate.json` o incluir DND en
   `sound.json`/ajustes) y restaurarlo al arrancar. Bajo esfuerzo.
 - **EasyEffects (opcional):** `EasyEffectsService.qml` detecta disponibilidad,
   bypass, presets de salida/entrada. En el host está como Flatpak
@@ -369,7 +369,7 @@ respetar el estilo Material 3 y la regla de no usar `QtQuick.Controls`.
 `WifiNetworkMenu.qml`, `WifiNetworks.js`, `BluetoothDeviceMenu.qml`,
 `BluetoothDevice.js`, `AudioDeviceMenu.qml`, `shell.qml` (quickState
 persistente), quizá `modules/secondmenu/ShellConfigPanel.qml` (toggle
-protección/EasyEffects), `integration/bin/caparazon-wm.py` (subcomandos
+protección/EasyEffects), `integration/bin/kabuto-wm.py` (subcomandos
 wifi/bt si hace falta), tests.
 
 **Dependencias:** `nmcli`/NetworkManager y BlueZ (ya en Plasma/SteamOS), PipeWire
@@ -394,7 +394,7 @@ wifi/bt si hace falta), tests.
   fullscreen; `SystemResources` solo se suscribe mientras su pestaña está
   abierta.
 
-**Diseño para Caparazón (sin tocar KDE):**
+**Diseño para Kabuto (sin tocar KDE):**
 
 1. Nuevo `modules/system/SuspendService.qml` (o en `shell.qml`): proceso
    `gdbus monitor --system --dest org.freedesktop.login1 --object-path
@@ -405,7 +405,7 @@ wifi/bt si hace falta), tests.
    posible, detener temporizadores de clima/calendario y visualizador; al
    despertar: esperar 2–3 s, reanudar sampler, refrescar clima, calendario,
    perfil energético, brillo/luz nocturna y estado de red/BT (Quickshell
-   actualiza UPower/red/BT por D-Bus; forzar consultas de `caparazon-wm`
+   actualiza UPower/red/BT por D-Bus; forzar consultas de `kabuto-wm`
    `brightness`/`nightlight`/`power-profile`).
    No bloquear sesión ni apagar pantalla: eso ya lo hace KDE/SteamOS.
 2. **Pausa por visibilidad:** `ResourceMonitorService.qml` puede exponer un
@@ -447,12 +447,12 @@ estabilidad tras suspender).
 ### P1 — Batería y energía con más información y acciones
 
 - **Umbral configurable:** llevar `batteryLowThreshold` (11–50, defecto 20) a un
-  JSON de configuración de Caparazón y a `BatteryAlertService.qml`; añadir
+  JSON de configuración de Kabuto y a `BatteryAlertService.qml`; añadir
   control en `ShellConfigPanel.qml` (por ejemplo en tarjeta «Shell» o nueva
   tarjeta «Sistema»). Mantener crítico fijo a 10 %.
 - **Acciones en aviso de batería:** cuando exista el centro de toasts/acciones,
   sustituir `notify-send` por la API interna con acciones «Ahorro» (ejecuta
-  `caparazon-wm power-profile --set power-saver` si está disponible) e
+  `kabuto-wm power-profile --set power-saver` si está disponible) e
   «Ignorar»; urgencia crítica en el 10 %, `expireTimeout` 10 s, `replaceKey`
   para no duplicar. Alternativa provisional: `notify-send -A` y capturar la
   acción con un `Process` (menos limpio).
@@ -466,7 +466,7 @@ estabilidad tras suspender).
   sesión (si se recarga con 15 %, evitar spam inmediato o rearmar de forma
   controlada) y rearmar al enchufar cargador (ya hace).
 - **Botón «Suspender» en `PowerMenu.qml`:** Ambxst incluye suspender/hibernar.
-  Caparazón tiene bloquear/cerrar sesión/apagar/reiniciar; añadir «Suspender»
+  Kabuto tiene bloquear/cerrar sesión/apagar/reiniciar; añadir «Suspender»
   con `systemctl suspend` (comprobar en SteamOS; `loginctl suspend` como
   alternativa) con el mismo tratamiento de despedida. Bajo esfuerzo.
 
@@ -481,16 +481,16 @@ estabilidad tras suspender).
 
 **Qué aporta Ambxst:** historial persistente con imágenes y archivos, fijar
 elementos, alias, reordenar, borrar, búsqueda en contenido completo, vista
-previa y limpieza de selección. Caparazón ya tiene una base sólida (búsqueda,
+previa y limpieza de selección. Kabuto ya tiene una base sólida (búsqueda,
 deduplicación, limpieza, miniaturas para rutas de imagen), pero pierde
 imágenes/archivos copiados y no permite fijar ni aliasar.
 
-**Diseño escalonado para Caparazón:**
+**Diseño escalonado para Kabuto:**
 
 1. **Watcher con MIME:** `modules/appmenu/clipboard-watch.py` hoy lee solo texto
    (`wl-paste --watch`). Añadir captura de imágenes (p. ej. `wl-paste --type
    image/png --watch` o un watcher/polling de `wl-paste --list-types`) que
-   guarde PNG/JPEG/WebP en `~/.cache/caparazon/clipboard-images/<hash>.<ext>`
+   guarde PNG/JPEG/WebP en `~/.cache/kabuto/clipboard-images/<hash>.<ext>`
    con límite de tamaño (p. ej. 8–16 MB) y cree entrada
    `{kind:"image", path, mime, ts, pinned:false, alias:""}`. Para archivos,
    detectar `text/uri-list`. Mantener entradas de texto actuales compatibles.
@@ -519,7 +519,7 @@ root. **Esfuerzo:** medio.
 
 **Qué aporta Ambxst:** `NotesTab.qml` (editor HTML/Markdown, índice, búsqueda,
 títulos, crear/borrar/renombrar, orden). Es una funcionalidad ausente en
-Caparazón y útil para notas rápidas en escritorio/handheld.
+Kabuto y útil para notas rápidas en escritorio/handheld.
 
 **Propuesta ligera (no portar las 3500 líneas):**
 
@@ -531,17 +531,17 @@ Caparazón y útil para notas rápidas en escritorio/handheld.
   `QtQuick.Controls` si se mantiene la regla de DESIGN), vista previa opcional
   mínima o solo edición de texto; lista con búsqueda por título, crear, borrar,
   renombrar, ordenar por fecha.
-- Almacenamiento `~/.local/share/caparazon/notes/*.md` + `index.json` con UUID.
-  **Convención de Caparazón:** evitar que QML escriba ficheros directamente;
-  crear `scripts/notes.py` (o subcomandos `notes` en `caparazon-wm`) y llamarlo
+- Almacenamiento `~/.local/share/kabuto/notes/*.md` + `index.json` con UUID.
+  **Convención de Kabuto:** evitar que QML escriba ficheros directamente;
+  crear `scripts/notes.py` (o subcomandos `notes` en `kabuto-wm`) y llamarlo
   con `Process`/`StdioCollector`, dejando QML como vista.
 - Guardado automático con debounce, tamaño máximo y nombres saneados.
-- Fase 2: prefijo/atajo para «nueva nota» e IPC `caparazon-shell-ipc ... notas`
+- Fase 2: prefijo/atajo para «nueva nota» e IPC `kabuto-shell-ipc ... notas`
   (extender `GlobalShortcuts.qml`/IPC, ver P2 IPC).
 
 **Archivos:** `modules/secondmenu/SecondMenu.qml`, nuevo
 `modules/secondmenu/NotesPanel.qml`, `scripts/notes.py` (o
-`integration/bin/caparazon-wm.py`), `modules/secondmenu/ShellConfigPanel.qml`
+`integration/bin/kabuto-wm.py`), `modules/secondmenu/ShellConfigPanel.qml`
 (opcional), tests. **Esfuerzo:** medio. **Dependencias:** python3 (ya está).
 
 ---
@@ -553,9 +553,9 @@ guardan copias de los JSON de configuración seleccionados (bar, dock, theme,
 workspaces, etc.), tienen presets oficiales incluidos, permiten renombrar,
 actualizar, borrar y muestran autor; se aplican desde UI o CLI.
 
-**Propuesta para Caparazón:**
+**Propuesta para Kabuto:**
 
-- Directorio `~/.config/caparazon-shell/presets/<nombre>/` con archivos JSON
+- Directorio `~/.config/kabuto-shell/presets/<nombre>/` con archivos JSON
   elegidos: estilo/paleta (`style.json`), configuración de barra/dock/escala
   (el archivo que use `PanelSettings`/`ShellConfigPanel`), `sound.json`,
   ajustes de `MusicSettings`, `meters.json`, quizá `quickstate.json` (DND).
@@ -571,11 +571,11 @@ actualizar, borrar y muestran autor; se aplican desde UI o CLI.
   pueden validar sin romper configuraciones existentes. Cuidado con
   `ThemeStyle.setAutoStyle`: al aplicar un preset de estilo fijar el mismo
   mecanismo que usa la UI actual.
-- CLI opcional: subcomando `caparazon-wm preset list|apply|save` o en
-  `caparazon-shell-ipc`.
+- CLI opcional: subcomando `kabuto-wm preset list|apply|save` o en
+  `kabuto-shell-ipc`.
 
 **Archivos:** `modules/secondmenu/ShellConfigPanel.qml`, nuevo
-`scripts/presets.py` o subcomando en `caparazon-wm.py`, `secondmenu/SegmentedChoice`/
+`scripts/presets.py` o subcomando en `kabuto-wm.py`, `secondmenu/SegmentedChoice`/
 `ConfigCard` ya existentes, tests. **Esfuerzo:** medio (bajo si solo guarda y
 aplica los JSON actuales). **Dependencias:** python3.
 
@@ -584,10 +584,10 @@ aplica los JSON actuales). **Dependencias:** python3.
 ### P2 — Herramientas de captura: notificaciones con acciones + OCR (y QR/color picker como opcionales)
 
 1. **Acciones post-captura/grabación (bajo, alto valor):** aprovechar el centro
-   de toasts del P0. Al terminar `caparazon-wm screenshot`/`record`, lanzar
-   notificación interna con acciones «Abrir» (`caparazon-wm open <ruta>`),
+   de toasts del P0. Al terminar `kabuto-wm screenshot`/`record`, lanzar
+   notificación interna con acciones «Abrir» (`kabuto-wm open <ruta>`),
    «Abrir carpeta» (`xdg-open <carpeta>`) y opcionalmente «Copiar ruta»; en
-   `Clock.qml` puede mantenerse el toast inline o migrarse. `caparazon-wm
+   `Clock.qml` puede mantenerse el toast inline o migrarse. `kabuto-wm
    screenshot` ya imprime JSON con `path`; `record` ya tiene estado con
    `lastPath`/ruta en `QuickSettingsPanel` (verificar contrato). En `Clock.qml`
    ya hay `toastPath` clicable; globalizarlo da historial y acciones táctiles
@@ -596,7 +596,7 @@ aplica los JSON actuales). **Dependencias:** python3.
    selección de región (ya instalado, funciona en KWin) y `tesseract <tmp.png>
    stdout -l spa+eng` (tesseract está en `/usr/bin/tesseract`; comprobar
    `tesseract --list-langs` en el host para packs `spa`/`eng`). Añadir
-   subcomando `caparazon-wm ocr` que haga captura + OCR + copia a portapapeles
+   subcomando `kabuto-wm ocr` que haga captura + OCR + copia a portapapeles
    (`wl-copy` o devolver texto para que QML use `Quickshell.clipboardText`) y
    devuelva JSON; en QML mostrar resultado en toast con acciones «Copiar»/«Ver»
    o al menos copiar automáticamente. Tile en Configs rápidas/Configs
@@ -652,7 +652,7 @@ aplica los JSON actuales). **Dependencias:** python3.
 - **Portapapeles:** botón para limpiar la selección actual además del historial.
 - **Táctil:** revisar que los tiles de Configs rápidas tengan áreas ≥44 px,
   soporte de pulsación larga para detalles/acciones y textos con elipsis.
-- **IPC:** ampliar `caparazon-shell-ipc.sh`/IPC de Quickshell con comandos
+- **IPC:** ampliar `kabuto-shell-ipc.sh`/IPC de Quickshell con comandos
   útiles (`nota`, `portapapeles`, `captura`, `dnd`, `modo-juego`) como en
   `GlobalShortcuts.qml` de Ambxst; útil para atajos y scripts.
 
@@ -663,20 +663,20 @@ aplica los JSON actuales). **Dependencias:** python3.
 | Pieza de Ambxst | Motivo |
 |---|---|
 | Lockscreen `WlSessionLock` + PAM (`modules/lockscreen`, `ambxst-auth`) | KDE Plasma ya ofrece bloqueo de sesión con PAM; duplicarlo puede romper el bloqueo del sistema. |
-| Overview/Mission Control, `LayoutSelector`, workspaces y scrolling layout | KWin/Plasma gestionan escritorios y efectos; Caparazón ya tiene pager de escritorios y niri-configs para niri. |
-| `CompositorConfig`, `CompositorTomlWriter`, `BindsPanel`, editor de keybinds | Escritura de configuración de Hyprland/Niri/Mango; en KDE los atajos y efectos son de KDE. Además Caparazón ya tiene `caparazon-wm` para sus ajustes niri. |
-| Wallpaper propio/video wallpaper y extracción de paleta | Plasma gestiona el fondo; Caparazón ya usa matugen/accent-theme para la paleta. |
+| Overview/Mission Control, `LayoutSelector`, workspaces y scrolling layout | KWin/Plasma gestionan escritorios y efectos; Kabuto ya tiene pager de escritorios y niri-configs para niri. |
+| `CompositorConfig`, `CompositorTomlWriter`, `BindsPanel`, editor de keybinds | Escritura de configuración de Hyprland/Niri/Mango; en KDE los atajos y efectos son de KDE. Además Kabuto ya tiene `kabuto-wm` para sus ajustes niri. |
+| Wallpaper propio/video wallpaper y extracción de paleta | Plasma gestiona el fondo; Kabuto ya usa matugen/accent-theme para la paleta. |
 | Desktop icons (`DesktopService`, `Desktop.qml`) | Plasma ya tiene escritorio/iconos; no es objetivo de la shell. |
-| Screen corners/frame, notch/dynamic island, OSD propio | Estética/estructura de Ambxst; Caparazón tiene su propia barra flotante y diseño; KDE ya muestra OSD de volumen/brillo. |
+| Screen corners/frame, notch/dynamic island, OSD propio | Estética/estructura de Ambxst; Kabuto tiene su propia barra flotante y diseño; KDE ya muestra OSD de volumen/brillo. |
 | Mods manager (manifiestos, parches, permisos, rollback) | Modelo de distribución de Ambxst; complejidad alta y riesgo de romper la shell; no aporta al usuario objetivo. |
-| Daemon Go + `axctl` + IPC JSON-RPC completo | Caparazón ya tiene `caparazon-wm.py` y servicios QML; añadir un daemon Go/`axctl` sería una reescritura de arquitectura. |
-| Generadores de tema para terminales/GTK/Qt/Discord | Caparazón ya integra matugen/accent-theme y su propio app-theme; se puede valorar algún generador puntual, pero no es prioritario. |
+| Daemon Go + `axctl` + IPC JSON-RPC completo | Kabuto ya tiene `kabuto-wm.py` y servicios QML; añadir un daemon Go/`axctl` sería una reescritura de arquitectura. |
+| Generadores de tema para terminales/GTK/Qt/Discord | Kabuto ya integra matugen/accent-theme y su propio app-theme; se puede valorar algún generador puntual, pero no es prioritario. |
 | AI assistant (multi-proveedor, tool shell con aprobación) | Alto esfuerzo, gestión de API keys/red, superficie de seguridad; poco alineado con handheld/SteamOS. Si se quisiera, mejor como proyecto separado (p. ej. Ollama local) y no en esta fase. |
 | tmux manager | Uso de terminal avanzado, no objetivo. |
 | Idle listeners propios (bloqueo/suspensión por inactividad) | KDE/SteamOS ya lo hacen; solo tomar el hook de suspensión para pausar/reanudar la shell. |
-| Backend de perfil energético ppd/TLP | Caparazón ya tiene un backend mejor adaptado (steamosctl/Solid/ppd) en `profile.sh`/`caparazon-wm`. |
-| Nightlight con `wlsunset` / DPMS propio | Caparazón ya tiene luz nocturna vía `caparazon-wm` (KDE/KWin/wlsunset según caso). |
-| i18n multiidioma | No es prioridad; Caparazón está en español. |
+| Backend de perfil energético ppd/TLP | Kabuto ya tiene un backend mejor adaptado (steamosctl/Solid/ppd) en `profile.sh`/`kabuto-wm`. |
+| Nightlight con `wlsunset` / DPMS propio | Kabuto ya tiene luz nocturna vía `kabuto-wm` (KDE/KWin/wlsunset según caso). |
+| i18n multiidioma | No es prioridad; Kabuto está en español. |
 
 ---
 
@@ -690,12 +690,12 @@ nada):
 | `tesseract` | `/usr/bin/tesseract` | OCR de región (Spectacle → tesseract) | Sí; comprobar packs de idioma (`tesseract --list-langs`). |
 | `zbarimg` | No instalado | QR/códigos de barras | No garantizado; posponer o usar Flatpak/decodificador alternativo. |
 | `spectacle` | `/usr/bin/spectacle` | Captura de región existente y OCR/color picker basado en captura | Sí. |
-| `wl-paste` / `wl-copy` | `~/.local/bin/` | Portapapeles enriquecido y copiado de OCR/imágenes | Sí (ya es dependencia de Caparazón). |
-| `gpu-screen-recorder` | No en PATH del host | Grabación (Caparazón ya lo usa vía Flatpak/instalación documentada) | Sí vía Flatpak; no es nuevo. |
+| `wl-paste` / `wl-copy` | `~/.local/bin/` | Portapapeles enriquecido y copiado de OCR/imágenes | Sí (ya es dependencia de Kabuto). |
+| `gpu-screen-recorder` | No en PATH del host | Grabación (Kabuto ya lo usa vía Flatpak/instalación documentada) | Sí vía Flatpak; no es nuevo. |
 | `easyeffects` | No en PATH; Flatpak `com.github.wwmm.easyeffects` instalado | Bypass/presets de audio | Sí, invocando Flatpak o wrapper; validar CLI. |
 | `ddcutil` | `/usr/bin/ddcutil` | Brillo externo (ya usado) | Sí. |
-| `brightnessctl` | No instalado | Brillo interno (Caparazón usa sysfs vía caparazon-wm) | No necesario. |
-| `powerprofilesctl` | No instalado | Perfil energético (Caparazón usa `steamosctl`/Solid) | No necesario; no portar backend ppd de Ambxst. |
+| `brightnessctl` | No instalado | Brillo interno (Kabuto usa sysfs vía kabuto-wm) | No necesario. |
+| `powerprofilesctl` | No instalado | Perfil energético (Kabuto usa `steamosctl`/Solid) | No necesario; no portar backend ppd de Ambxst. |
 | `steamosctl` | `/usr/bin/steamosctl` | Perfil energético existente | Sí. |
 | `gdbus` / `dbus-monitor` / `loginctl` / `systemd-inhibit` | Presentes | Suspend/reanudación, señales de logind | Sí. |
 | `qdbus6` | Presente | Integraciones KDE puntuales (si hicieran falta) | Sí. |
@@ -710,10 +710,10 @@ Notas de viabilidad:
   existentes. No se necesita `rpm-ostree`/`pacman` ni root.
 - **KDE/Plasma**: usar Quickshell Services ya disponibles (`Notifications`,
   `UPower`, `Pipewire`, `Networking`, `Bluetooth`, `Mpris`, `UPower`,
-  `IdleInhibitor`) y `caparazon-wm` para lo demás; evitar protocolos
+  `IdleInhibitor`) y `kabuto-wm` para lo demás; evitar protocolos
   `wlr-screencopy`/`wlr-data-control` propios de Ambxst.
 - **Multi-monitor y auto-ocultado**: la ventana de toast debe ser overlay
-  independiente y no depender de que la barra esté mapeada/visible; Caparazón ya
+  independiente y no depender de que la barra esté mapeada/visible; Kabuto ya
   tiene `ShellLayout.primaryScreen` y patrón de `PanelWindow` overlay en
   `SecondMenu.qml`/`PowerMenu.qml` que se puede reutilizar.
 - **Tema y DESIGN.md**: los componentes nuevos deben usar `theme/Theme.qml`
@@ -721,7 +721,7 @@ Notas de viabilidad:
   `MouseArea`/`HoverHandler`/`Flickable`, sin `QtQuick.Controls` salvo donde ya
   se use puntualmente (los paneles actuales usan QtQuick básico). Respetar
   alturas táctiles (44–48 px en acciones de toast, tiles y listas).
-- **Licencia**: Ambxst es AGPL-3.0; Caparazón es GPL-3.0. No pegar código;
+- **Licencia**: Ambxst es AGPL-3.0; Kabuto es GPL-3.0. No pegar código;
   reimplementar con los patrones descritos y, si se reutiliza alguna idea muy
   concreta, documentar inspiración sin copia literal.
 
@@ -764,7 +764,7 @@ Notas de viabilidad:
   `modules/lockscreen/*`, `modules/widgets/overview/*`,
   `modules/desktop/*`, `modules/dock/*`.
 
-### Caparazón (`/home/deck/Documents/GitHub/caparazon-shell`)
+### Kabuto (`/home/deck/Documents/GitHub/kabuto-shell`)
 
 - Entrada y notificaciones: `shell.qml`, `modules/bar/NotificationChip.qml`,
   `modules/secondmenu/NotificationHistory.qml`,
@@ -788,8 +788,8 @@ Notas de viabilidad:
 - Menú central/portapapeles: `modules/appmenu/AppMenu.qml`,
   `ClipboardHistoryService.qml`, `clipboard-watch.py`, `EmojiData.js`,
   `Calculator.js`, `InputMode.js`, `modules/icons/*`.
-- Sistema y CLI: `integration/bin/caparazon-wm.py`,
-  `integration/bin/caparazon-shell-ipc.sh`, `integration/kwin/*`,
+- Sistema y CLI: `integration/bin/kabuto-wm.py`,
+  `integration/bin/kabuto-shell-ipc.sh`, `integration/kwin/*`,
   `integration/systemd/*`, `scripts/playsound.sh`,
   `packaging/deps.py`, `packaging/install-deps.sh`,
   `packaging/steamos-runtime.sh`.
@@ -812,6 +812,6 @@ Notas de viabilidad:
 6. **Notas rápidas** y extras opcionales (Pomodoro, EasyEffects, color picker
    alternativo, cámara, QR si se resuelve dependencia).
 
-Con esto, Caparazón conserva su filosofía KDE/Plasma y su diseño Material 3,
+Con esto, Kabuto conserva su filosofía KDE/Plasma y su diseño Material 3,
 pero incorpora lo más valioso de Ambxst para una experiencia táctil, visible
 con la barra oculta y eficiente en batería en SteamOS/ROG Ally.

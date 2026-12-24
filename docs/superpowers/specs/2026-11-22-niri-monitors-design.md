@@ -2,9 +2,9 @@
 
 ## Intención
 
-Agregar un tercer elemento a la categoría **Niri configs** de Caparazón Shell para ver los monitores conectados y cambiar, desde la shell, lo que niri guarda en su configuración: monitor con foco al iniciar, resolución, tasa de refresco, rotación y posición.
+Agregar un tercer elemento a la categoría **Niri configs** de Kabuto Shell para ver los monitores conectados y cambiar, desde la shell, lo que niri guarda en su configuración: monitor con foco al iniciar, resolución, tasa de refresco, rotación y posición.
 
-Hoy la categoría sólo ofrece **Iconos** y **Cursor** mediante `SegmentedChoice` + `Flickable`. El config de niri no tiene bloques `output` activos; sólo ejemplos comentados en `10-input-and-cursor.kdl` y `90-user-extra.kdl`. El nuevo panel debe seguir el mismo contrato: QML pregunta y manda al CLI, y `caparazon-wm` es la única puerta al sistema.
+Hoy la categoría sólo ofrece **Iconos** y **Cursor** mediante `SegmentedChoice` + `Flickable`. El config de niri no tiene bloques `output` activos; sólo ejemplos comentados en `10-input-and-cursor.kdl` y `90-user-extra.kdl`. El nuevo panel debe seguir el mismo contrato: QML pregunta y manda al CLI, y `kabuto-wm` es la única puerta al sistema.
 
 ## Objetivos
 
@@ -43,7 +43,7 @@ Hoy la categoría sólo ofrece **Iconos** y **Cursor** mediante `SegmentedChoice
 
 ### A. Config persistente, sin vista previa (elegida)
 
-`caparazon-wm monitors` devuelve el estado detectado; `caparazon-wm monitors --apply <json>` valida, escribe `15-outputs.kdl`, añade su `include` a `config.kdl` si falta y recarga niri. La interfaz muestra el estado y aplica al pulsar **Aplicar**.
+`kabuto-wm monitors` devuelve el estado detectado; `kabuto-wm monitors --apply <json>` valida, escribe `15-outputs.kdl`, añade su `include` a `config.kdl` si falta y recarga niri. La interfaz muestra el estado y aplica al pulsar **Aplicar**.
 
 - A favor: encaja con Iconos/Cursor, es determinista y fácil de testear.
 - En contra: no se ve el resultado hasta guardar.
@@ -66,12 +66,12 @@ Mostrar el texto de los bloques `output` para editarlo.
 
 ### Contrato del CLI
 
-- `caparazon-wm monitors`: imprime un JSON con:
+- `kabuto-wm monitors`: imprime un JSON con:
   - `outputs`: lista con `name`, `label`, `make`, `model`, `serial`, `primary`, `primary_configured`, `mode`, `modes`, `transform`, `x`, `y`.
   - `modes`: lista de objetos con `label`, `preferred` y `current`, para poder ordenar sin perder `is_preferred`.
   - `configured`: si existe `15-outputs.kdl` con bloques propios.
   - `error`: mensaje cuando niri no está disponible.
-- `caparazon-wm monitors --apply <json>`: recibe un payload con `primary` y la lista `outputs`, cada una con `name`, `mode`, `transform`, `x`, `y`.
+- `kabuto-wm monitors --apply <json>`: recibe un payload con `primary` y la lista `outputs`, cada una con `name`, `mode`, `transform`, `x`, `y`.
 - Validación antes de escribir:
   - niri debe estar detectado como compositor.
   - todos los nombres deben existir entre los outputs conectados.
@@ -93,7 +93,7 @@ Como niri no tiene prioridad de monitor, el estado `primary` se resuelve así:
 1. Nombre con `focus-at-startup` en `15-outputs.kdl`, si existe.
 2. Si no hay ninguno configurado, la salida superior izquierda que ya devuelve `primary_output_niri()`.
 
-`primary_configured` distingue ambos casos. La interfaz siempre envía un `primary` en el apply, de modo que después de guardar queda explícito. Ese mismo valor pasa a ser la respuesta de `caparazon-wm primary-output` en niri, que es la fuente que ya consulta `ShellLayout.qml` para decidir principal y secundarios.
+`primary_configured` distingue ambos casos. La interfaz siempre envía un `primary` en el apply, de modo que después de guardar queda explícito. Ese mismo valor pasa a ser la respuesta de `kabuto-wm primary-output` en niri, que es la fuente que ya consulta `ShellLayout.qml` para decidir principal y secundarios.
 
 ### Escritura del config
 
@@ -110,8 +110,8 @@ Como niri no tiene prioridad de monitor, el estado `primary` se resuelve así:
 
 - Nuevo `modules/secondmenu/MonitorsPanel.qml`, montado por `NiriConfigsPanel.qml` como sección `{ key: "monitores", label: "Monitores" }`.
 - Mantiene `Flickable`, `SegmentedChoice`, `Loader` y `componentFor` existentes; no crea pestañas propias.
-- Carga estado con `Process { command: ["caparazon-wm", "monitors"] }`.
-- Aplica con `Process { command: ["caparazon-wm", "monitors", "--apply", root.pendingJson] }`.
+- Carga estado con `Process { command: ["kabuto-wm", "monitors"] }`.
+- Aplica con `Process { command: ["kabuto-wm", "monitors", "--apply", root.pendingJson] }`.
 - Controles, sin depender de `QtQuick.Controls`:
   - fila de monitores conectados;
   - lista desplazable de modos disponibles;
@@ -123,7 +123,7 @@ Como niri no tiene prioridad de monitor, el estado `primary` se resuelve así:
 
 ## Lo que queda al implementador
 
-- Nombres concretos de funciones y dataclasses en `caparazon-wm.py`.
+- Nombres concretos de funciones y dataclasses en `kabuto-wm.py`.
 - Estructura interna exacta del parser KDL y del constructor de bloques.
 - Detalle de los controles QML y su maquetación dentro de 800×550.
 - Mensajes de error concretos y textos de ayuda.

@@ -6,8 +6,9 @@
 //  1. lo de LRCLIB, en cuanto llega (la letra aparece rápido);
 //  2. si lrcmux trae marcas <mm:ss.xx> por palabra, esa línea la reemplaza.
 //
-// Lo mejor se guarda en ~/.cache/caparazon/lyrics/<sha1>.json para no volver
-// a pedirlo.
+// Lo mejor se guarda en $XDG_CACHE_HOME/kabuto/lyrics/<sha1>.json (o
+// ~/.cache/kabuto/lyrics/<sha1>.json si XDG_CACHE_HOME no está definido)
+// para no volver a pedirlo.
 package main
 
 import (
@@ -28,6 +29,9 @@ const userAgent = "Kabuto (quickshell)"
 var wordMarker = regexp.MustCompile(`(?:<|\\u003[cC])[0-9]+:[0-9]+`)
 
 func cacheDir() string {
+	if xdg := strings.TrimSpace(os.Getenv("XDG_CACHE_HOME")); xdg != "" {
+		return filepath.Join(xdg, "kabuto", "lyrics")
+	}
 	home := os.Getenv("HOME")
 	if home == "" {
 		if resolved, err := os.UserHomeDir(); err == nil {
@@ -36,7 +40,44 @@ func cacheDir() string {
 			home = "."
 		}
 	}
-	return filepath.Join(home, ".cache", "caparazon", "lyrics")
+	return filepath.Join(home, ".cache", "kabuto", "lyrics")
+}
+
+func writeCacheFile(path string, data []byte) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpName)
+		}
+	}()
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmpName, 0o644); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
 }
 
 func cacheKey(artist, title string) string {
@@ -112,7 +153,7 @@ func main() {
 
 	dir := cacheDir()
 	_ = os.MkdirAll(dir, 0o755)
-	cachePath := filepath.Join(dir, cacheKey(artist, title)+".json")
+	cachePath := filepath.Join(dir, cacheKey(artist, title)+".json") // atómico al guardar
 	if info, err := os.Stat(cachePath); err == nil && info.Size() > 0 {
 		if data, err := os.ReadFile(cachePath); err == nil {
 			os.Stdout.Write(data)
@@ -155,5 +196,5 @@ func main() {
 	if best == "" {
 		os.Exit(1)
 	}
-	_ = os.WriteFile(cachePath, []byte(best), 0o644)
+	_ = writeCacheFile(cachePath, []byte(best))
 }

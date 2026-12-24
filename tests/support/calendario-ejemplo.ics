@@ -1,29 +1,29 @@
 BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Caparazon//Calendario de pruebas//ES
+PRODID:-//Kabuto//Calendario de pruebas//ES
 CALSCALE:GREGORIAN
 X-WR-TIMEZONE:America/Mexico_City
 BEGIN:VEVENT
-UID:daily-sync-001@caparazon.test
+UID:daily-sync-001@kabuto.test
 SUMMARY:Daily sync
 DTSTART;TZID=America/Mexico_City:20261103T090000
 DTEND;TZID=America/Mexico_City:20261103T093000
 END:VEVENT
 BEGIN:VEVENT
-UID:feriado-002@caparazon.test
+UID:feriado-002@kabuto.test
 SUMMARY:Feriado
 DTSTART;VALUE=DATE:20261104
 DTEND;VALUE=DATE:20261105
 END:VEVENT
 BEGIN:VEVENT
-UID:semanal-003@caparazon.test
+UID:semanal-003@kabuto.test
 SUMMARY:Semanal
 DTSTART;TZID=America/Mexico_City:20261102T100000
 DTEND;TZID=America/Mexico_City:20261102T110000
 RRULE:FREQ=WEEKLY;BYDAY=MO,WE
 END:VEVENT
 BEGIN:VEVENT
-UID:mensual-004@caparazon.test
+UID:mensual-004@kabuto.test
 SUMMARY:Segundo martes
 DTSTART;TZID=America/Mexico_City:20261013T080000
 DTEND;TZID=America/Mexico_City:20261013T090000
@@ -31,7 +31,7 @@ RRULE:FREQ=MONTHLY;BYDAY=2TU;COUNT=3
 EXDATE;TZID=America/Mexico_City:20261110T080000
 END:VEVENT
 BEGIN:VEVENT
-UID:madrugada-005@caparazon.test
+UID:madrugada-005@kabuto.test
 SUMMARY:Madrugada
 DTSTART;TZID=America/Mexico_City:20261105T230000
 DTEND;TZID=America/Mexico_City:20261106T010000

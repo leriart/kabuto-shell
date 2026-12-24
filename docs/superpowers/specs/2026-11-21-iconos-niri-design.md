@@ -37,7 +37,7 @@ submenú** para ver y cambiar ese tema, que sólo aparezca en niri.
   no repinta nada; hace falta reiniciar la shell.
 - `~/.icons/default` es el mecanismo estándar que leen Qt y GTK, y no
   necesita permisos de root.
-- `caparazon-wm detect` ya devuelve `niri` o `kwin` en texto plano.
+- `kabuto-wm detect` ya devuelve `niri` o `kwin` en texto plano.
 - El `SecondMenu.qml` tiene un rail con cuatro categorías fijas
   (calendario, música, sistema, configs) y un `Loader` que monta el panel de
   la categoría activa.
@@ -82,7 +82,7 @@ submenú** para ver y cambiar ese tema, que sólo aparezca en niri.
    del submenú ya es el sitio de las secciones de ajustes; una categoría que
    aparece y desaparece según el compositor encaja con lo pedido y no
    ensucia el menú de apps, donde las categorías filtran aplicaciones.
-2. **Sección dentro de "Configs de Caparazón".** Más escondida y no es una
+2. **Sección dentro de "Configs de Kabuto".** Más escondida y no es una
    categoría aparte. Descartado.
 3. **Categoría en el `AppMenu`.** El rail de ahí filtra apps por categoría
    freedesktop; un selector de iconos no filtra nada. Descartado.
@@ -96,16 +96,16 @@ submenú** para ver y cambiar ese tema, que sólo aparezca en niri.
 
 ## Diseño de las partes
 
-### CLI — `integration/bin/caparazon-wm.py`
+### CLI — `integration/bin/kabuto-wm.py`
 
-- `caparazon-wm icon-theme` → JSON por stdout:
+- `kabuto-wm icon-theme` → JSON por stdout:
   `{"current": "Papirus-Dark", "themes": ["Adwaita", "Papirus", …], "default": "Papirus-Dark", "configured": true}`.
   - `current`: lo que dice `~/.icons/default`; si no hay fichero, el default.
   - `configured`: si el fichero existe (para distinguir "elegido" de "puesto
     por defecto").
   - `themes`: los directorios con `index.theme` de `/usr/share/icons`,
     `~/.local/share/icons` y `~/.icons`, ordenados.
-- `caparazon-wm icon-theme --set <tema>` → valida que el tema esté en la lista
+- `kabuto-wm icon-theme --set <tema>` → valida que el tema esté en la lista
   y escribe `~/.icons/default` de forma atómica (`[Icon Theme]\nName=<tema>\n`).
   Código 0. Tema desconocido → código 1 con mensaje en stderr.
 - Tema por defecto: `Papirus-Dark` (constante del CLI).
@@ -114,7 +114,7 @@ submenú** para ver y cambiar ese tema, que sólo aparezca en niri.
 ### QML — detecting el compositor
 
 - `modules/icons/CompositorService.qml` (singleton, como `IconResolver`):
-  ejecuta `caparazon-wm detect` una vez por proceso y expone
+  ejecuta `kabuto-wm detect` una vez por proceso y expone
   `readonly property string compositor` y `readonly property bool niri`.
 - El singleton evita una consulta por ventana: el rail y el panel comparten la
   misma respuesta.
@@ -127,11 +127,11 @@ submenú** para ver y cambiar ese tema, que sólo aparezca en niri.
   - La categoría nueva: `{ key: "iconos", icon: "preferences-desktop-theme", label: "Iconos" }`.
   - El `Loader` monta `IconThemePanel` cuando `category === "iconos"`.
 - `modules/secondmenu/IconThemePanel.qml` (nuevo):
-  - Al cargar: `caparazon-wm icon-theme` → guarda `current`, `themes` y
+  - Al cargar: `kabuto-wm icon-theme` → guarda `current`, `themes` y
     `default`.
   - Lista los temas con su miniatura (el icono del propio tema, resuelto con
     `IconResolver`) y marca el activo.
-  - Al elegir uno: `caparazon-wm icon-theme --set <tema>`; si el comando
+  - Al elegir uno: `kabuto-wm icon-theme --set <tema>`; si el comando
     falla, muestra el error y no cambia nada.
   - Avisa de que la shell se va a reiniciar.
 
@@ -160,13 +160,13 @@ submenú** para ver y cambiar ese tema, que sólo aparezca en niri.
 
 ### Tests
 
-- `tests/test_caparazon_wm.py`:
+- `tests/test_kabuto_wm.py`:
   - `icon-theme` devuelve la lista de temas y `current`.
   - Sin `~/.icons/default`: `current` = el default y `configured` = `false`.
   - `--set` escribe el fichero con `[Icon Theme]` y `Name=`.
   - `--set` con un tema inexistente → código 1 y no escribe nada.
 - Test del JS: `defaultIconTheme()` con el formato real del fichero.
-- `tests/test_shell_qml_cli.py`: el panel llama a `caparazon-wm icon-theme` y
+- `tests/test_shell_qml_cli.py`: el panel llama a `kabuto-wm icon-theme` y
   `SecondMenu.qml` filtra la categoría según el compositor.
 - `tests/test_install_compositor_agnostic.py`: aviso de `papirus-icon-theme`.
 
@@ -200,7 +200,7 @@ aparece un dato que contradice este documento, se para y se pregunta.
 Complemento aprobado en la sesión de corrección de iconos (ver también el
 plan `2026-11-21-iconos-niri.md`, sección "Ampliación 2026-11-22"):
 
-- **Fuente única del tema**: `CAPARAZON_ICON_THEME` y `QS_ICON_THEME` viven
+- **Fuente única del tema**: `KABUTO_ICON_THEME` y `QS_ICON_THEME` viven
   sólo en `config.d/40-environment.kdl`, con valor **`Tela-dark`** (el que
   ya usan kdeglobals y GTK en esta máquina; Papirus-Dark queda como default
   del CLI cuando no hay configuración). Fuera el bloque duplicado de
@@ -209,9 +209,9 @@ plan `2026-11-21-iconos-niri.md`, sección "Ampliación 2026-11-22"):
   `write_icon_theme` expanden `include "…"` en orden de carga (gana el
   último valor) y `--set` escribe en el archivo dueño, no en `config.kdl`.
 - **`QS_ICON_THEME` en el autostart**: quickshell no hereda el
-  `environment` de niri (arranca vía `~/.config/autostart/caparazon.desktop`,
+  `environment` de niri (arranca vía `~/.config/autostart/kabuto.desktop`,
   padre `systemd --user`); el `Exec` lleva
-  `QS_ICON_THEME=Tela-dark CAPARAZON_ICON_THEME=Tela-dark`.
+  `QS_ICON_THEME=Tela-dark KABUTO_ICON_THEME=Tela-dark`.
 - **Sin `?fallback=`**: `IconNames.js` recorta la query; `MusicButton` y
   `DockApp` usan `IconResolver.source` en vez de
   `Quickshell.iconPath(name, fallback)`.

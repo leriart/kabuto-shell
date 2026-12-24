@@ -539,7 +539,7 @@ def test_kabuto_keeps_the_classic_theme(data: dict) -> None:
     assert kabuto["bar"]["showShadow"] is True
     assert kabuto["dock"]["variant"] == "default"
     assert all(s["kind"] == "solid" for s in kabuto["rawSurfaces"].values())
-    # Base canónica del Caparazón original: hover/interior = chipHover
+    # Base canónica del Kabuto original: hover/interior = chipHover
     # (surfaceContainerHighest) y las tarjetas popup llevan borde de 1 px.
     assert kabuto["surfaces"]["focus"]["stops"][0]["color"].lower() == "#36343b"
     assert kabuto["surfaces"]["internalbg"]["stops"][0]["color"].lower() == "#36343b"

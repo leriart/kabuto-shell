@@ -4,7 +4,7 @@ import QtQuick
 
 // Historial de portapapeles de la shell. Quickshell sólo expone el contenido
 // actual (Quickshell.clipboardText), así que un watcher de wl-paste guarda
-// cada cambio en ~/.cache/caparazon/clipboard-history.json.
+// cada cambio en ~/.cache/kabuto/clipboard-history.json.
 Item {
     id: root
 
@@ -14,7 +14,7 @@ Item {
         const xdg = Quickshell.env("XDG_CACHE_HOME");
         return (xdg && xdg.length > 0) ? xdg : Quickshell.env("HOME") + "/.cache";
     }
-    readonly property string historyDir: root.cacheHome + "/caparazon"
+    readonly property string historyDir: root.cacheHome + "/kabuto"
     readonly property string historyPath: root.historyDir + "/clipboard-history.json"
     readonly property var items: {
         const list = adapter.items;

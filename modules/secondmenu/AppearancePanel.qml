@@ -188,7 +188,7 @@ ConfigCard {
         font.family: Theme.fontUI
         font.pixelSize: 10
         wrapMode: Text.WordWrap
-        maximumLineCount: 2
+        maximumLineCount: 3
         elide: Text.ElideRight
     }
 
@@ -364,7 +364,7 @@ ConfigCard {
             font.family: Theme.fontUI
             font.pixelSize: 10
             wrapMode: Text.WordWrap
-            maximumLineCount: 2
+            maximumLineCount: 3
             elide: Text.ElideRight
         }
     }

@@ -99,11 +99,11 @@ def test_clicking_an_app_in_the_background_only_focuses_it() -> None:
     }
 
 
-def test_the_dock_asks_caparazon_wm_for_the_window_action() -> None:
-    """El dock invoca caparazon-wm window-action (sin gdbus inline)."""
+def test_the_dock_asks_kabuto_wm_for_the_window_action() -> None:
+    """El dock invoca kabuto-wm window-action (sin gdbus inline)."""
     dock = DOCK.read_text(encoding="utf-8")
 
-    assert '"caparazon-wm"' in dock
+    assert '"kabuto-wm"' in dock
     assert '"window-action"' in dock
     assert "windowActionProcess.active = dock.activeAppId" in dock
     assert "gdbus" not in dock

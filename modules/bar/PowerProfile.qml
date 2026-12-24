@@ -60,7 +60,7 @@ Item {
         if (typeof doc.backend === "string" && doc.backend !== root.backend) {
             root.backend = doc.backend;
             if (doc.backend === "none")
-                console.log("caparazon: sin motor de perfil energético disponible");
+                console.log("kabuto: sin motor de perfil energético disponible");
         }
         if (typeof doc.profile === "string" && doc.profile.length > 0)
             root.profile = doc.profile;
@@ -70,7 +70,7 @@ Item {
         if (!next || next === root.displayProfile || !root.supported)
             return;
         root.displayProfile = next;
-        Quickshell.execDetached(["caparazon-wm", "power-profile", "--set", next]);
+        Quickshell.execDetached(["kabuto-wm", "power-profile", "--set", next]);
         // La lectura posterior es la que manda: si el motor rechazó el
         // perfil, el chip vuelve al que realmente está activo.
         refresh.restart();
@@ -91,13 +91,13 @@ Item {
 
     Process {
         id: query
-        command: ["caparazon-wm", "power-profile"]
+        command: ["kabuto-wm", "power-profile"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     root.applyState(JSON.parse(text));
                 } catch (e) {
-                    console.log("caparazon: fallo al parsear el perfil energético:", e);
+                    console.log("kabuto: fallo al parsear el perfil energético:", e);
                 }
             }
         }

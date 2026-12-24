@@ -2,18 +2,18 @@
 
 Estado: extraído del código existente el 2026-11-22. Este documento describe el sistema visual ya en uso; no propone un rediseño.
 
-Kabuto Shell es un fork de Caparazón Shell (GPL-3.0) que conserva su base
-visual y su arquitectura. Los identificadores técnicos del upstream
-(`caparazon-wm`, `caparazon-shell.service`, `~/.config/caparazon`, etc.) se
-mantienen por compatibilidad; el plan de rebranding está en
-[`docs/kabuto-branding.md`](docs/kabuto-branding.md).
+Kabuto Shell (GPL-3.0) conserva la base visual y la arquitectura QML de su
+origen upstream, adaptada a KDE Plasma 6 Wayland. Todos los identificadores
+técnicos usan la marca `kabuto-*` (`kabuto-wm`, `kabuto-shell.service`,
+`~/.config/kabuto`, etc.); la procedencia legal está en [`FORK.md`](FORK.md) y
+[`NOTICE`](NOTICE).
 
 ## Principios
 
 - La fuente visual es `theme/Theme.qml` junto con los perfiles de `theme/StyleProfiles.js` y las superficies de `components/StyledSurface.qml`. Los componentes no inventan colores, tamaños ni animaciones nuevas.
 - El submenú usa un solo `Flickable`; los paneles hijo crecen por `implicitHeight`. No se anidan scrolls.
 - La interacción se construye con `QtQuick` básico: `Rectangle`, `Text`, `MouseArea`, `Grid`, `Column`, `Repeater` y el compartido `SegmentedChoice`. No se usa `QtQuick.Controls`.
-- QML nunca habla con el sistema directamente para tareas de sistema: usa `caparazon-wm`/`kabuto` (backend Go que delega en KDE), los servicios de Quickshell o los ayudantes Go mínimos (`kabuto-wallpaper`, `kabuto-state`, `kabuto-kde-theme`).
+- QML nunca habla con el sistema directamente para tareas de sistema: usa `kabuto-wm`/`kabuto` (backend Go que delega en KDE), los servicios de Quickshell o los ayudantes Go mínimos (`kabuto-wallpaper`, `kabuto-state`, `kabuto-kde-theme`).
 
 ## Color
 
@@ -357,10 +357,10 @@ Archivo: `modules/secondmenu/StepperInput.qml`.
 
 ## Límites
 
-- QML puede leer/escribir estado del sistema únicamente mediante `Process { command: ["caparazon-wm", ...] }`.
+- QML puede leer/escribir estado del sistema únicamente mediante `Process { command: ["kabuto-wm", ...] }`.
 - Prohibido en QML de paneles: `FileView`, `.config/niri`, `~/.config`, `niri msg`, `localectl`, `kwriteconfig6`.
 - La config de niri, KDE y autostart se modifica sólo desde la CLI, con escritura atómica y validación.
-- No se toca `40-environment.kdl` ni `~/.config/autostart/caparazon.desktop`.
+- No se toca `40-environment.kdl` ni `~/.config/autostart/kabuto.desktop`.
 
 ## Verificación visual
 

@@ -26,15 +26,15 @@ así que esto queda preparado para ese salto sin KDE.
 ## Goals
 
 - Un panel nuevo en `Niri configs` con los 17 tokens del estilo activo.
-- Un subcomando nuevo de `caparazon-wm` que expone estado y aplica el token.
+- Un subcomando nuevo de `kabuto-wm` que expone estado y aplica el token.
 - Generación determinista y atómica de los archivos de tema de GTK/Qt/apps.
 - Cero escrituras en la paleta de la shell ni en la configuración de KDE.
 - Misma acción reutilizable por un futuro watcher de wallpaper.
 
 ## Non-goals
 
-- No cambiar `~/.config/caparazon/style.json`.
-- No reescribir `~/.cache/caparazon/colors.json`, `colors-oled.json` ni
+- No cambiar `~/.config/kabuto/style.json`.
+- No reescribir `~/.cache/kabuto/colors.json`, `colors-oled.json` ni
   `colors-perla.json`.
 - No registrar plantillas nuevas en `accent-theme`.
 - No escribir `~/.config/accent-theme/matugen.toml`.
@@ -66,14 +66,14 @@ así que esto queda preparado para ese salto sin KDE.
 ## Approaches considerados
 
 1. **Acción directa desde la CLI (elegido).**  
-   El panel llama a `caparazon-wm app-theme --set <token>`. La CLI lee el estilo
+   El panel llama a `kabuto-wm app-theme --set <token>`. La CLI lee el estilo
    activo, toma el hex del token, genera un config de matugen propio sin las
    plantillas de la shell, publica los outputs y llama a las integraciones.
    Un futuro watcher llama exactamente al mismo comando. Es simple, auditable y
    no añade un servicio nuevo.
 
 2. **Cola por archivo.**  
-   El panel escribe `~/.config/caparazon/app-theme-request.json` y un servicio
+   El panel escribe `~/.config/kabuto/app-theme-request.json` y un servicio
    vigila ese archivo. Más desacoplado, pero añade un daemon, latencia y un
    punto de fallo más. Descartado.
 
@@ -84,23 +84,23 @@ así que esto queda preparado para ese salto sin KDE.
 
 ## Decisiones ya tomadas
 
-- Subcomando: `caparazon-wm app-theme`.
+- Subcomando: `kabuto-wm app-theme`.
   - Sin argumentos: imprime JSON de estado.
   - `--set <token>`: aplica el token del estilo activo.
   - `--help`/uso incorrecto: error con mensaje accionable.
-- Estado de selección: `~/.config/caparazon/app-theme.json` con
+- Estado de selección: `~/.config/kabuto/app-theme.json` con
   `{"token":"tertiary"}`. El estilo se lee de `style.json` en cada llamada;
   el token se guarda por nombre, no por hex, para que siga siendo válido al
   cambiar de estilo.
 - El panel muestra los 17 tokens con su hex calculado desde la paleta activa.
-- El estilo activo se obtiene leyendo `~/.config/caparazon/style.json`
+- El estilo activo se obtiene leyendo `~/.config/kabuto/style.json`
   (solo lectura). Si no existe o es inválido, se usa `material`.
 - La generación usa `matugen` con `-t scheme-fidelity -m dark -j hex` y la
   semilla del token elegido, igual que el motor existente.
-- Config de matugen propio en `~/.cache/caparazon/app-theme/matugen.toml`.
+- Config de matugen propio en `~/.cache/kabuto/app-theme/matugen.toml`.
   Nunca se escribe `~/.config/accent-theme/matugen.toml`.
 - Plantillas y descriptores propios en
-  `~/.config/caparazon/app-theme/templates/` y `.../templates.d/`, copiados
+  `~/.config/kabuto/app-theme/templates/` y `.../templates.d/`, copiados
   desde el repo por el instalador. No se registran en `accent-theme`.
 - Los outputs se publican con `staging -> replace` atómico, como hace el motor.
 - Se reutilizan los módulos Python de `accent-theme` ya instalados para matugen,
@@ -156,7 +156,7 @@ Salidas previstas:
 | 8 plantillas de apps | descriptores existentes de `accent-theme` |
 
 Las plantillas de apps no se copian: la CLI lee sus descriptores desde
-`~/.config/accent-theme/templates.d/`, filtra los tres `caparazon-shell*`, y
+`~/.config/accent-theme/templates.d/`, filtra los tres `kabuto-shell*`, y
 reutiliza `input_path` tal cual. Eso evita duplicar contenido y sigue usando
 los archivos que el motor ya mantiene.
 
@@ -166,7 +166,7 @@ los archivos que el motor ya mantiene.
 2. Leer estilo activo y paleta correspondiente.
 3. Validar token contra los 17 permitidos y su hex (`#[0-9a-f]{6}`).
 4. Localizar el source de `accent-theme` y el binario de matugen.
-5. Cargar descriptores de apps existentes, excluyendo `caparazon-shell*`.
+5. Cargar descriptores de apps existentes, excluyendo `kabuto-shell*`.
 6. Añadir los descriptores propios de GTK/Qt con outputs en las rutas reales.
 7. Renderizar el config propio con `render_matugen_config()` del motor.
 8. Ejecutar matugen con la semilla elegida y parsear tokens.
@@ -174,7 +174,7 @@ los archivos que el motor ya mantiene.
 10. Llamar a `apply_app_integrations()` con `Accent(r,g,b)` derivado del hex y
     `tokens.app_environment()`.
 11. Llamar a `apply_live_integrations()` con el mismo hex.
-12. Escribir `~/.config/caparazon/app-theme.json` de forma atómica.
+12. Escribir `~/.config/kabuto/app-theme.json` de forma atómica.
 13. Imprimir JSON: `{style, token, hex, outputs, apps, live}`.
 
 Si cualquier paso falla, no se escribe el archivo de selección y se dejan los
@@ -182,14 +182,14 @@ archivos anteriores intactos en la medida de lo posible. Los staging se limpian.
 
 ## Cambios por archivo
 
-- `integration/bin/caparazon-wm.py`: nuevos `AppThemeState`, `app_theme_state()`,
+- `integration/bin/kabuto-wm.py`: nuevos `AppThemeState`, `app_theme_state()`,
   `app_theme_apply()`, mapeo de tokens, carga de descriptores, publicación y
   registro del subcomando en `main()`.
 - `integration/theme/app-theme/*.tmpl` y `*.toml`: plantillas y descriptores.
 - `modules/secondmenu/NiriConfigsPanel.qml`: tercera pestaña `Tema`.
 - `modules/secondmenu/AppThemePanel.qml`: grid de 17 swatches, igual patrón que
   `IconThemePanel.qml` (sólo `Process` a la CLI).
-- `install.sh`: copiar plantillas/descriptores a `~/.config/caparazon/app-theme`
+- `install.sh`: copiar plantillas/descriptores a `~/.config/kabuto/app-theme`
   también en niri; no registrarlas en `accent-theme` ni llamar a `generate`.
 - `README.md`: sección nueva explicando el flujo manual y el futuro watcher.
 - Tests nuevos en `tests/test_app_theme.py`.
@@ -199,13 +199,13 @@ archivos anteriores intactos en la medida de lo posible. Los staging se limpian.
 - Estado devuelve 17 tokens con hex del estilo activo; respeta `style.json`.
 - `--set` rechaza token desconocido y hex inválido sin escribir nada.
 - `--set` se niega en KWin y no toca ningún archivo.
-- Config generado no contiene `caparazon-shell*`.
+- Config generado no contiene `kabuto-shell*`.
 - Matugen se llama con la semilla del token elegido y el config propio.
 - Sólo se publican las rutas permitidas; los staging se renombran y limpian.
 - `style.json`, `colors*.json`, `kdeglobals` y `accent-theme` permanecen intactos.
 - Integraciones de apps y live se llaman con el accent explícito, no con KDE.
 - Contrato QML: `NiriConfigsPanel` incluye la pestaña y el panel llama a
-  `caparazon-wm app-theme`.
+  `kabuto-wm app-theme`.
 
 ## Lo que queda al builder
 

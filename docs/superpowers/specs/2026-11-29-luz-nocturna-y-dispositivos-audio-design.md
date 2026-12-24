@@ -35,9 +35,9 @@ Dos añadidos a **Configs rápidas**:
 
 La sesión actual es **niri** (verificado: `XDG_CURRENT_DESKTOP=niri`), que
 soporta `zwlr_gamma_control_v1`, pero no trae cliente. Quickshell 0.3.2 no
-tiene control de gamma nativo. Se añade `caparazon-wm nightlight` al CLI:
+tiene control de gamma nativo. Se añade `kabuto-wm nightlight` al CLI:
 
-- Sin argumentos (`caparazon-wm nightlight`) → JSON `{available, enabled,
+- Sin argumentos (`kabuto-wm nightlight`) → JSON `{available, enabled,
   level, temperature, backend, error}`.
 - `--level soft|medium|strong` → enciende en ese nivel.
 - `--off` → apaga.
@@ -53,7 +53,7 @@ than low temp"), así que la temperatura constante se consigue con
 la ubicación. La diferencia de 1 K es imperceptible.
 
 - `--level`: si hay un proceso previo vivo, `SIGTERM`; luego `Popen` en sesión
-  nueva (`setsid`) y estado en `~/.cache/caparazon/nightlight.json`
+  nueva (`setsid`) y estado en `~/.cache/kabuto/nightlight.json`
   (`pid`, `level`, `temperature`, `backend: "wlsunset"`).
 - `--off`: `SIGTERM` al pid y limpieza del estado. Al morir el cliente, niri
   restaura la gamma original.
@@ -99,13 +99,13 @@ al recargar el modelo).
 
 ## Archivos
 
-- `integration/bin/caparazon-wm.py` (`nightlight`)
+- `integration/bin/kabuto-wm.py` (`nightlight`)
 - `modules/secondmenu/QuickSettingsPanel.qml` (tile de luz nocturna, chevrons y
   listas de dispositivos)
 - `modules/secondmenu/QuickSlider.qml` (chevron, `expandable`, `expanded`)
 - `modules/secondmenu/AudioDeviceMenu.qml` (nuevo: filas de dispositivos)
 - `modules/icons/BarIcons.js` (`nightLightNames()`)
-- tests: `tests/test_caparazon_wm.py`, `tests/test_quick_settings_qml.py`
+- tests: `tests/test_kabuto_wm.py`, `tests/test_quick_settings_qml.py`
 
 ## Pruebas
 
@@ -130,14 +130,14 @@ al recargar el modelo).
 
 ### Requisito operativo: el CLI del panel es la copia instalada
 
-El QML invoca `caparazon-wm` **del `PATH`** (`~/.local/bin/caparazon-wm`), no el
-script del repo. Si se cambia `integration/bin/caparazon-wm.py` sin reinstalar,
+El QML invoca `kabuto-wm` **del `PATH`** (`~/.local/bin/kabuto-wm`), no el
+script del repo. Si se cambia `integration/bin/kabuto-wm.py` sin reinstalar,
 el panel sigue hablando con la copia vieja: con una copia del 26 de noviembre
 (sin el comando `nightlight`) el tile se quedaba en "No disponible" y el clic
 no hacía nada, **sin error visible** (el `Process` no recogía `stderr`).
 
 - Tras tocar el CLI hay que reinstalarlo: `install.sh` (o su paso equivalente,
-  `install -m755 integration/bin/caparazon-wm.py ~/.local/bin/caparazon-wm`).
+  `install -m755 integration/bin/kabuto-wm.py ~/.local/bin/kabuto-wm`).
 - El panel ya muestra en la línea de estado lo que el CLI responda por
   `stderr`, así que un CLI obsoleto se ve en vez de fallar en silencio.
 
@@ -148,7 +148,7 @@ Al reiniciar ese servicio, systemd limpia su cgroup y **se lleva el proceso
 por delante**: la luz se apagaba sola (y el estado quedaba "Apagada").
 
 - Ahora `wlsunset` se lanza en **su propia unidad transitoria**
-  (`systemd-run --user --unit=caparazon-nightlight-… --collect`), así que
+  (`systemd-run --user --unit=kabuto-nightlight-… --collect`), así que
   sobrevive a los reinicios de la shell.
 - El pid se lo pregunta el gestor (`MainPID` de la unidad): no se puede pedir
   al propio proceso con `$$` porque systemd expande los `$` de la línea de

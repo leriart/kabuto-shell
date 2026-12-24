@@ -24,14 +24,14 @@ func sourceDir() string {
 		return found
 	}
 	// Instalación de usuario: install.sh deja los recursos en la copia de la
-	// shell ($XDG_CONFIG_HOME/quickshell/caparazon/integration/kde).
+	// shell ($XDG_CONFIG_HOME/quickshell/kabuto/integration/kde).
 	home := envHomeFromProcess()
 	configBase := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME"))
 	if configBase == "" {
 		configBase = filepath.Join(home, ".config")
 	}
 	installed := filepath.Join(
-		expandUser(configBase), "quickshell", "caparazon", "integration", "kde",
+		expandUser(configBase), "quickshell", "kabuto", "integration", "kde",
 	)
 	if dirExists(installed) {
 		return installed
@@ -483,33 +483,55 @@ func readSvgText(path string) (string, error) {
 }
 
 func writeSvgText(path, text string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	if filepath.Ext(path) == ".svgz" {
-		file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
-		if err != nil {
-			return err
+	mode := os.FileMode(0o644)
+	if info, err := os.Stat(path); err == nil {
+		mode = info.Mode().Perm()
+	}
+	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = tmp.Close()
+			_ = os.Remove(tmpName)
 		}
-		writer := gzip.NewWriter(file)
+	}()
+	if filepath.Ext(path) == ".svgz" {
+		writer := gzip.NewWriter(tmp)
 		writer.Header.ModTime = time.Unix(0, 0).UTC()
 		if _, err := writer.Write([]byte(text)); err != nil {
 			_ = writer.Close()
-			_ = file.Close()
 			return err
 		}
 		if err := writer.Close(); err != nil {
-			_ = file.Close()
 			return err
 		}
-		return file.Close()
+	} else {
+		if _, err := tmp.WriteString(text); err != nil {
+			return err
+		}
 	}
-	info, err := os.Stat(path)
-	mode := os.FileMode(0o644)
-	if err == nil {
-		mode = info.Mode().Perm()
+	if err := tmp.Sync(); err != nil {
+		return err
 	}
-	return os.WriteFile(path, []byte(text), mode)
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmpName, mode); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
 }
 
 func recolorSvgTree(root string, palette map[string]string) error {

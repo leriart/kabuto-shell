@@ -138,6 +138,38 @@ function isStillKind(kind) {
     return normalizeKind(kind, "") === "image";
 }
 
+// Decide si una capa animada debe reproducirse. Todas las pantallas activas
+// animan igual: no hay privilegio por pantalla principal ni congelación de
+// secundarias. Sólo se pausa al ocultar la superficie, en capas inactivas o
+// mientras la frontal se congela para cargar otro medio animado en la misma
+// pantalla.
+function shouldPlayLayer(options) {
+    if (!options || typeof options !== "object")
+        return false;
+    if (options.playbackEnabled !== true)
+        return false;
+    var source = typeof options.source === "string"
+        ? options.source.trim() : "";
+    if (source.length === 0)
+        return false;
+    var kind = normalizeKind(options.kind, source);
+    if (!isAnimatedKind(kind))
+        return false;
+    if (!(options.layerActive === true || options.preloading === true))
+        return false;
+    if (options.frontHeldForLoad === true && options.isFront === true)
+        return false;
+    return true;
+}
+
+// La capa frontal animada se congela sólo mientras la trasera animada carga
+// en la misma pantalla, para no decodificar dos vídeos/GIF a la vez.
+function shouldHoldFront(phase, frontKind, backKind) {
+    if (phase !== "loading" && phase !== "settling")
+        return false;
+    return isAnimatedKind(frontKind) && isAnimatedKind(backKind);
+}
+
 function kindLabel(kind) {
     var value = normalizeKind(kind, "");
     if (value === "video")
@@ -508,6 +540,8 @@ if (typeof module !== "undefined" && module && module.exports) {
         isAnimatedKind: isAnimatedKind,
         isVideoKind: isVideoKind,
         isStillKind: isStillKind,
+        shouldPlayLayer: shouldPlayLayer,
+        shouldHoldFront: shouldHoldFront,
         kindLabel: kindLabel,
         schemes: schemes,
         transitions: transitions,

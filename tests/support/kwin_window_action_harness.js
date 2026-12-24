@@ -70,7 +70,7 @@ function runScenario(scenario) {
 
     vm.runInContext(prepared, context, { filename: "KWinWindowAction.js" });
 
-    const prefix = "CAPARAZON_WINDOW_ACTION:";
+    const prefix = "KABUTO_WINDOW_ACTION:";
     const actionLine = logs.find((line) => line.includes(prefix));
     let action = null;
     if (actionLine) {

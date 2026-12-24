@@ -613,7 +613,7 @@ forma, separar explícitamente tres capas:
      fórmula. Evitar que un widget dependa de un rol no expuesto.
    - Persistir la capa de color como archivo de configuración propio (por
      ejemplo `palette.json` o `theme-colors.json` en
-     `~/.config/caparazon/` con roles/overrides) o dentro de `style.json`.
+     `~/.config/kabuto/` con roles/overrides) o dentro de `style.json`.
      En la instantánea ya no hay escenas/presets que la capturen; si se
      reintroducen, debe guardarse/restaurarse por separado de
      `profile`/`shape*` y excluir siempre credenciales, clima y

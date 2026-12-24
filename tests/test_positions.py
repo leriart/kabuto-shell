@@ -87,15 +87,44 @@ def test_the_tray_menus_open_away_from_the_edge() -> None:
 
     assert "property bool menusAbove: false" in tray
     assert "menusAbove: bar.atBottom" in bar
-    assert "root.menusAbove ? Edges.Bottom : Edges.Top" in tray
-    assert "root.menusAbove ? Edges.Top : Edges.Bottom" in tray
-    # En vertical la bandeja abre su menú hacia el interior y sin cola.
+    assert "barScreen: bar.screen" in bar
+    assert "barScreen: root.barScreen" in tray
+    # El menú es una tarjeta overlay de la pantalla, no un xdg_popup: así
+    # queda siempre debajo de la barra superior aunque el compositor tenga
+    # problemas con popups en monitores secundarios o con QT_SCALE_FACTOR.
+    assert "PanelWindow {" in menu
+    assert "PopupWindow {" not in menu
+    assert "screen: root.barScreen" in menu
+    assert "WlrLayershell.layer: WlrLayer.Overlay" in menu
+    assert "WlrLayershell.namespace: \"notification\"" in menu
+    assert "readonly property real barInnerY:" in menu
+    assert "return root.barInnerY + root.edgeGap" in menu
+    # Barra abajo: crece hacia arriba. En vertical: hacia el lado interior.
     assert "menusAbove: true" in bar
     assert "vertical: true" in bar
     assert "barAtLeft: bar.atLeft" in bar
-    assert "anchor.edges: root.vertical" in menu
-    assert "root.barAtLeft" in menu
+    assert "root.barInnerY - root.edgeGap - root.bodyHeight" in menu
+    assert "root.barInnerX + root.edgeGap" in menu
+    assert "root.barInnerX - root.edgeGap - root.cardWidth" in menu
     assert "rotation: root.menusAbove ? 180 : 0" not in menu
+
+    # Globos y opciones de la barra también usan overlays locales (BarPopup
+    # o PanelWindow) en vez de xdg_popup; siempre pegados al lado interior.
+    for name in (
+        "BatteryIndicator.qml", "Clock.qml", "ResourceRing.qml",
+        "ResourceMonitor.qml",
+    ):
+        text = (REPOSITORY_ROOT / "modules" / "bar" / name).read_text(
+            encoding="utf-8")
+        assert "PopupWindow {" not in text, name
+        assert "barScreen" in text, name
+    popup = (REPOSITORY_ROOT / "modules" / "bar" / "BarPopup.qml").read_text(
+        encoding="utf-8")
+    assert "PanelWindow {" in popup
+    assert "return root.barInnerY + root.edgeGap" in popup
+    assert "root.barInnerY - root.edgeGap - root.usedHeight" in popup
+    assert "root.barInnerX + root.edgeGap" in popup
+    assert "root.barInnerX - root.edgeGap - root.cardWidth" in popup
 
 
 def test_the_dock_follows_all_four_edges() -> None:

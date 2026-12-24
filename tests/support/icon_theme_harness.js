@@ -192,7 +192,7 @@ const cases = [
     {
         id: "the_restart_command_uses_a_transient_unit",
         name: "El reinicio va por una unidad transitoria",
-        run: () => restartCommand("app-caparazon@autostart.service"),
+        run: () => restartCommand("app-kabuto@autostart.service"),
         expect: (argv) =>
             check(
                 argv[0] === "sh" &&
@@ -200,14 +200,31 @@ const cases = [
                     argv[2].indexOf(
                         "systemd-run --user --on-active=0.3",
                     ) !== -1 &&
-                    argv[argv.length - 1] === "app-caparazon@autostart.service",
+                    argv[2].indexOf("--collect") !== -1 &&
+                    argv[2].indexOf(
+                        "--unit=kabuto-icon-theme-reload",
+                    ) !== -1 &&
+                    argv[argv.length - 1] === "app-kabuto@autostart.service",
                 list(argv),
+            ),
+    },
+    {
+        id: "the_restart_command_collects_the_transient_unit",
+        name: "La unidad transitoria se recoge al terminar (--collect)",
+        run: () => restartCommand("app-kabuto@autostart.service"),
+        expect: (argv) =>
+            check(
+                argv[2].indexOf("--collect") !== -1 &&
+                    argv[2].indexOf(
+                        "--unit=kabuto-icon-theme-reload",
+                    ) !== -1,
+                argv[2],
             ),
     },
     {
         id: "the_restart_command_falls_back_to_systemctl",
         name: "El reinicio cae a systemctl si no hay systemd-run",
-        run: () => restartCommand("app-caparazon@autostart.service"),
+        run: () => restartCommand("app-kabuto@autostart.service"),
         expect: (argv) =>
             check(
                 argv[2].indexOf("command -v systemd-run") !== -1 &&

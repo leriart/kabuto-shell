@@ -12,6 +12,15 @@ var SYMBOLIC_SUFFIX = "-symbolic";
 
 var ICON_EXTENSIONS = [".png", ".svg", ".xpm", ".jpg", ".jpeg", ".webp"];
 
+// Subcarpetas estándar del tema donde puede vivir un icono. Además de las
+// apps (apps/), muchos iconos de acciones y lugares están en actions/,
+// status/, places/ o mimetypes/ (p. ej. hicolor/scalable/actions/gaming-return.svg).
+var ICON_SUBDIRS = ["apps", "actions", "status", "places", "mimetypes"];
+
+function iconSubdirs() {
+    return ICON_SUBDIRS.slice();
+}
+
 // Tramos de ids invertidos que identifican una plataforma o un fabricante,
 // no la aplicación. "com.github.th_ch.youtube_music" no debe probar "github"
 // (el icono de la app de escritorio de GitHub), sino su nombre final.

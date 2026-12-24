@@ -4,9 +4,9 @@
 
 **Goal:** Agregar a **Niri configs** un panel de monitores que detecte salidas, edite modo/rotación/posición y principal, persista el cambio en el config de niri y lo refleje en `primary-output` para toda la shell.
 
-**Architecture:** El CLI `caparazon-wm` es el único que habla con niri y escribe archivos: consulta `niri msg --json outputs`, valida el payload, escribe `config.d/15-outputs.kdl`, añade su `include` a `config.kdl`, recarga niri y enfoca el principal. El QML sólo llama al CLI y renderiza el estado; `ShellLayout.qml` sigue consumiendo `caparazon-wm primary-output`.
+**Architecture:** El CLI `kabuto-wm` es el único que habla con niri y escribe archivos: consulta `niri msg --json outputs`, valida el payload, escribe `config.d/15-outputs.kdl`, añade su `include` a `config.kdl`, recarga niri y enfoca el principal. El QML sólo llama al CLI y renderiza el estado; `ShellLayout.qml` sigue consumiendo `kabuto-wm primary-output`.
 
-**Tech Stack:** Python 3 con stdlib en `integration/bin/caparazon-wm.py`; QML/QtQuick con Quickshell en `modules/secondmenu/`; pytest, qmllint, ruff; niri 26.04.
+**Tech Stack:** Python 3 con stdlib en `integration/bin/kabuto-wm.py`; QML/QtQuick con Quickshell en `modules/secondmenu/`; pytest, qmllint, ruff; niri 26.04.
 
 **Spec:** `docs/superpowers/specs/2026-11-22-niri-monitors-design.md`
 
@@ -40,7 +40,7 @@
 ### Task 1: Base KDL de outputs en el CLI
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 - Test: `tests/test_niri_monitors_cli.py`
 
 **Interfaces:**
@@ -79,11 +79,11 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-CLI = REPOSITORY_ROOT / "integration" / "bin" / "caparazon-wm.py"
+CLI = REPOSITORY_ROOT / "integration" / "bin" / "kabuto-wm.py"
 
 
 def _load_cli() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("caparazon_wm", CLI)
+    spec = importlib.util.spec_from_file_location("kabuto_wm", CLI)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -230,7 +230,7 @@ Run: `.venv/bin/pytest -q tests/test_niri_monitors_cli.py`
 
 Expected: FAIL con `AttributeError` para las funciones nuevas.
 
-- [x] **Step 3: Implement the KDL foundation in `integration/bin/caparazon-wm.py`**
+- [x] **Step 3: Implement the KDL foundation in `integration/bin/kabuto-wm.py`**
 
 Agregar una sección `--- configuración de outputs ---`. Usar `re` y `json` ya importados. `strip_kdl_comments` debe respetar comillas dobles y `\"`. `find_output_blocks` debe usar regex `^\s*output\s+"([^"]+)"\s*\{` sobre líneas sin comentarios y `_kdl_brace_delta()` para cerrar el bloque. `read_output_configs` debe buscar `mode`, `scale`, `transform`, `position x=... y=...`, `focus-at-startup` y `variable-refresh-rate` dentro de cada bloque; valores por defecto: modo `""`, scale `1.0`, transform `"normal"`, posición `0,0`. `format_scale` debe devolver entero sin decimales cuando el valor sea entero. `ensure_outputs_include` debe insertar el include después de `include "config.d/10-input-and-cursor.kdl"`; si esa línea no existe, agregarlo al final. `write_output_configs` debe crear `config.d`, escribir el archivo vía `.tmp` + `chmod 0o644` + `os.replace`, y luego llamar a `ensure_outputs_include`. `foreign_output_files` debe agrupar `_kdl_lines_in_load_order(root)` por archivo, comparar rutas resueltas contra `output_config_path(root)`, y devolver los archivos ajenos con bloques activos.
 
@@ -245,7 +245,7 @@ Expected: PASS.
 ### Task 2: Estado JSON de monitores
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 - Test: `tests/test_niri_monitors_cli.py`
 
 **Interfaces:**
@@ -390,7 +390,7 @@ Expected: PASS.
 ### Task 3: Aplicación validada de la configuración
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 - Test: `tests/test_niri_monitors_cli.py`
 
 **Interfaces:**
@@ -552,7 +552,7 @@ Expected: PASS.
 ### Task 4: `primary-output` honra el monitor elegido
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 - Test: `tests/test_niri_monitors_cli.py`
 
 **Interfaces:**
@@ -618,7 +618,7 @@ Reutilizar `primary_output_niri_fallback(outs)` y `_niri_output_position(info)` 
 
 - [x] **Step 4: Run tests to verify they pass**
 
-Run: `.venv/bin/pytest -q tests/test_niri_monitors_cli.py tests/test_caparazon_wm.py -k "primary_output"`
+Run: `.venv/bin/pytest -q tests/test_niri_monitors_cli.py tests/test_kabuto_wm.py -k "primary_output"`
 
 Expected: PASS, incluidos los tests antiguos de KDE.
 
@@ -680,7 +680,7 @@ Expected: PASS.
 - Test: `tests/test_monitors_panel.py`
 
 **Interfaces:**
-- Consumes: `caparazon-wm monitors`, `caparazon-wm monitors --apply <json>`, `SegmentedChoice`.
+- Consumes: `kabuto-wm monitors`, `kabuto-wm monitors --apply <json>`, `SegmentedChoice`.
 - Produces: properties `outputs`, `draft`, `selectedName`, `primaryName`, `pendingJson`, `errorMessage`, `noticeMessage`, `applying`.
 
 - [x] **Step 1: Write the failing tests**
@@ -696,7 +696,7 @@ PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "MonitorsPanel.qml"
 
 def test_monitors_panel_reads_and_applies_through_the_cli() -> None:
     contents = PANEL.read_text(encoding="utf-8")
-    assert '"caparazon-wm"' in contents
+    assert '"kabuto-wm"' in contents
     assert '"monitors"' in contents
     assert '"--apply"' in contents
     assert "root.pendingJson" in contents
@@ -757,7 +757,7 @@ Run:
 
 ```bash
 .venv/bin/pytest -q --tb=line
-python3 -m py_compile integration/bin/caparazon-wm.py
+python3 -m py_compile integration/bin/kabuto-wm.py
 /usr/lib/qt6/bin/qmllint modules/secondmenu/NiriConfigsPanel.qml modules/secondmenu/MonitorsPanel.qml
 .venv/bin/ruff check tests/test_niri_monitors_cli.py tests/test_monitors_panel.py tests/test_niri_configs_panel.py
 ```
@@ -769,21 +769,21 @@ Expected: pytest PASS con la cuenta nueva; `py_compile` sin salida; qmllint `err
 Run:
 
 ```bash
-cp integration/bin/caparazon-wm.py /home/ezku/.local/bin/caparazon-wm
-chmod +x /home/ezku/.local/bin/caparazon-wm
+cp integration/bin/kabuto-wm.py /home/ezku/.local/bin/kabuto-wm
+chmod +x /home/ezku/.local/bin/kabuto-wm
 stamp=$(date +%Y%m%d-%H%M%S)
 cp -a /home/ezku/.config/niri/config.kdl "/home/ezku/.config/niri/config.kdl.bak-$stamp"
 cp -a /home/ezku/.config/niri/config.d "/home/ezku/.config/niri/config.d.bak-$stamp"
-command -v caparazon-wm
-caparazon-wm monitors
-caparazon-wm primary-output
+command -v kabuto-wm
+kabuto-wm monitors
+kabuto-wm primary-output
 ```
 
-Expected: `caparazon-wm monitors` imprime JSON con dos outputs; `primary-output` devuelve el monitor configurado o el fallback.
+Expected: `kabuto-wm monitors` imprime JSON con dos outputs; `primary-output` devuelve el monitor configurado o el fallback.
 
 - [x] **Step 3: QA visual instrumentado**
 
-Abrir el submenú de Caparazón, entrar a **Niri configs → Monitores** y capturar con ImageMagick:
+Abrir el submenú de Kabuto, entrar a **Niri configs → Monitores** y capturar con ImageMagick:
 
 ```bash
 magick import -window root /tmp/niri-monitors-tab.png
@@ -796,8 +796,8 @@ Verificar que se vean los dos monitores, modos, rotación, posición y botón **
 Ejecutar un apply con los valores reales actuales —HDMI-A-1 principal, `1920x1080@60.000`, `normal`, `x=1024 y=0`; DP-1 `1024x768@60.004`, `normal`, `x=0 y=0`— y verificar:
 
 ```bash
-caparazon-wm monitors
-caparazon-wm primary-output
+kabuto-wm monitors
+kabuto-wm primary-output
 niri msg --json outputs
 git diff --check
 ```

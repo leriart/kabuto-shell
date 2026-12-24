@@ -80,7 +80,7 @@ Item {
     height: Theme.barHeight
     visible: active || width > 0.5
 
-    // Animación del Caparazón original: entrada con pop y rebote (OutBack),
+    // Animación del Kabuto original: entrada con pop y rebote (OutBack),
     // salida deslizando con InCubic, escala 0.84→1 y desplazamiento de 6 px.
     property real presence: active ? 1 : 0
     Behavior on presence {
@@ -176,7 +176,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.vertical ? 26 : root.width
         height: root.vertical ? 26 : 28
-        // Chip horizontal con radio 9 (filosofía del Caparazón original);
+        // Chip horizontal con radio 9 (filosofía del Kabuto original);
         // en vertical es un círculo centrado.
         radius: root.vertical ? width / 2 : 9
         variant: "chip"

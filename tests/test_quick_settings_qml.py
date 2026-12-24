@@ -3,7 +3,7 @@
 El panel es QML puro: no se puede levantar en los tests, así que aquí se
 comprueba lo que no debe volver por descuido: que la categoría exista y sea la
 primera, que el botón de engranaje de la barra la abra, que el panel hable con
-`caparazon-wm` (y no con D-Bus de KDE), que el brillo use el CLI, que "no
+`kabuto-wm` (y no con D-Bus de KDE), que el brillo use el CLI, que "no
 molestar" suppresses el chip de notificaciones y que "mantener despierto" use
 el protocolo Wayland de inactividad.
 """
@@ -81,10 +81,10 @@ def test_the_second_menu_relays_the_power_request() -> None:
 
 
 def test_the_quick_settings_panel_uses_the_cli() -> None:
-    """Brillo, captura y grabación pasan por `caparazon-wm`."""
+    """Brillo, captura y grabación pasan por `kabuto-wm`."""
     contents = PANEL.read_text(encoding="utf-8")
 
-    assert '"caparazon-wm"' in contents
+    assert '"kabuto-wm"' in contents
     assert '"brightness"' in contents
     assert '"screenshot"' in contents
     assert '"record"' in contents
@@ -852,7 +852,7 @@ def test_the_quick_panel_receives_the_system_metrics() -> None:
     contents = SECOND_MENU.read_text(encoding="utf-8")
     quick = contents[
         contents.index("id: quickComponent"):
-        contents.index("id: niriConfigsComponent")
+        contents.index("id: desktopConfigsComponent")
     ]
 
     for prop in ("cpuUsage", "ramUsage", "gpuUsage", "swapUsage",
@@ -1174,7 +1174,7 @@ def test_the_night_light_tile_cycles_levels() -> None:
 
     assert "property string nightLightLevel" in contents
     assert "property var nightLightChoices" in contents
-    assert 'command: ["caparazon-wm", "nightlight"]' in contents
+    assert 'command: ["kabuto-wm", "nightlight"]' in contents
     assert '"nightlight", "--level", level' in contents
     assert '"nightlight", "--off"' in contents
     assert "Luz nocturna" in contents
@@ -1254,8 +1254,8 @@ def test_a_tile_can_have_a_chevron() -> None:
 def test_the_recording_tile_opens_its_options() -> None:
     contents = PANEL.read_text(encoding="utf-8")
 
-    assert 'command: ["caparazon-wm", "record", "settings"]' in contents
-    assert '["caparazon-wm", "record", "set", key, value]' in contents
+    assert 'command: ["kabuto-wm", "record", "settings"]' in contents
+    assert '["kabuto-wm", "record", "set", key, value]' in contents
     assert "recordOptionsOpen" in contents
     assert "Opciones de grabación" in contents
 

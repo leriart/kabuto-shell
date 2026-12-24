@@ -1,3 +1,0 @@
-name = "caparazon-app-gtk3"
-input_path = "~/.config/caparazon/app-theme/templates/gtk3-colors.css.tmpl"
-output_path = "~/.config/gtk-3.0/colors.css"

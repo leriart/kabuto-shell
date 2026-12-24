@@ -384,7 +384,7 @@ def _install_variant_data_home(
     root.mkdir(parents=True, exist_ok=True)
     env, _home, data_home, _config_home = make_env(root)
     if palette is not None and variant == "kabuto":
-        cache = root / "xdg-cache" / "caparazon"
+        cache = root / "xdg-cache" / "kabuto"
         cache.mkdir(parents=True, exist_ok=True)
         (cache / "colors.json").write_text(json.dumps(palette), encoding="utf-8")
     result = run_script(["--install"], env, root)
@@ -1150,7 +1150,7 @@ def test_install_sync_and_uninstall_in_temp_xdg(tmp_path: Path) -> None:
     )["KPackageStructure"] == "Plasma/Wallpaper"
 
     # Sincronizar desde colors.json activo (estilo material por defecto).
-    cache = tmp_path / "xdg-cache" / "caparazon"
+    cache = tmp_path / "xdg-cache" / "kabuto"
     cache.mkdir(parents=True)
     palette = dict(BASE_DARK)
     palette["primary"] = "#99ccf9"
@@ -1183,9 +1183,9 @@ def test_install_sync_and_uninstall_in_temp_xdg(tmp_path: Path) -> None:
     assert light["Colors:Selection"]["BackgroundNormal"] == "103,80,164"
 
     # Resolución wallpaper + style.json.
-    config_caparazon = tmp_path / "xdg-config" / "caparazon"
-    config_caparazon.mkdir(parents=True)
-    (config_caparazon / "style.json").write_text(
+    config_kabuto = tmp_path / "xdg-config" / "kabuto"
+    config_kabuto.mkdir(parents=True)
+    (config_kabuto / "style.json").write_text(
         json.dumps({"style": "oled", "paletteSource": "wallpaper"}),
         encoding="utf-8",
     )
@@ -1249,13 +1249,13 @@ def test_sync_updates_active_kabuto_kdeglobals_for_splash(tmp_path: Path) -> Non
         "Theme=org.kabuto.shell.desktop\n",
         encoding="utf-8",
     )
-    config = config_home / "caparazon"
+    config = config_home / "kabuto"
     config.mkdir(parents=True)
     (config / "style.json").write_text(
         json.dumps({"style": "oled", "paletteSource": "wallpaper"}),
         encoding="utf-8",
     )
-    cache = tmp_path / "xdg-cache" / "caparazon"
+    cache = tmp_path / "xdg-cache" / "kabuto"
     cache.mkdir(parents=True)
     wallpaper_palette = dict(BASE_DARK)
     wallpaper_palette["surface"] = "#101820"
@@ -1327,7 +1327,7 @@ def test_sync_does_not_touch_non_dynamic_kdeglobals(
     )
     kdeglobals_path = config_home / "kdeglobals"
     kdeglobals_path.write_text(stale, encoding="utf-8")
-    cache = tmp_path / "xdg-cache" / "caparazon"
+    cache = tmp_path / "xdg-cache" / "kabuto"
     cache.mkdir(parents=True)
     palette = dict(BASE_DARK)
     palette["primary"] = "#11aaee"
@@ -1359,7 +1359,7 @@ def test_sync_accent_palette_updates_active_kabuto_kdeglobals(
         "[General]\nColorScheme=Kabuto\n\n[Colors:Selection]\nBackgroundNormal=1,2,3\n",
         encoding="utf-8",
     )
-    cache = tmp_path / "xdg-cache" / "caparazon"
+    cache = tmp_path / "xdg-cache" / "kabuto"
     cache.mkdir(parents=True)
     accent = dict(BASE_DARK)
     accent["primary"] = "#336699"

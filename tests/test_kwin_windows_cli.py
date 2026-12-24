@@ -1,4 +1,4 @@
-"""Contrato del backend KWin de ventanas de caparazon-wm (binario Go)."""
+"""Contrato del backend KWin de ventanas de kabuto-wm (binario Go)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 
 from tests.support.backend import backend_binary
 
-CLI = backend_binary("caparazon-wm")
+CLI = backend_binary("kabuto-wm")
 
 
 def _boot_id() -> str:

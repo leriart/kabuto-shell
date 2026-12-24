@@ -18,7 +18,7 @@ los metadatos de Plasma 6 y los nombres de Kabuto. Ver
 
 ## Filosofía
 
-| Rasgo de Kabuto / Caparazón | Traducción a Plasma 6 |
+| Rasgo de Kabuto / Kabuto | Traducción a Plasma 6 |
 | --- | --- |
 | Material 3 opaco y tonal | `Kabuto.colors` con grupos `[Colors:*]` opacos (`R,G,B`, sin alfa) y `ColorEffects` estándar de KDE. |
 | Acento lavanda `#d0bcff` | `Selection.BackgroundNormal`, `DecorationFocus`/`DecorationHover`, `ForegroundActive`/`ForegroundLink` y los SVG vía `ColorScheme-Highlight`. |
@@ -196,7 +196,7 @@ que `kdeglobals` coincida con `KabutoLight.colors`/`KabutoPerla.colors`.
 ### Tema de apps sincronizado con la paleta activa
 
 `--sync` (y `--install --sync`) renderiza las plantillas de
-`$XDG_CONFIG_HOME/caparazon/app-theme/templates/*.tmpl` sustituyendo
+`$XDG_CONFIG_HOME/kabuto/app-theme/templates/*.tmpl` sustituyendo
 `{{colors.<rol>.[dark|light].hex}}` por los roles de la paleta activa de
 Kabuto (estilo `material`, `oled`, `perla`, `ghost` o `mamba-negra` y fuente
 `accent` o `wallpaper`) y escribe de forma atómica:
@@ -214,13 +214,13 @@ instalación para que el motor externo no los sobreescriba con otra paleta.
 ### Resolución de la paleta activa
 
 1. Si se pasa `--palette`, se usa ese JSON.
-2. Si no, se lee `style.json` de `$XDG_CONFIG_HOME/caparazon/` o
-   `~/.config/caparazon/` (los campos `style` y `paletteSource`, igual que
+2. Si no, se lee `style.json` de `$XDG_CONFIG_HOME/kabuto/` o
+   `~/.config/kabuto/` (los campos `style` y `paletteSource`, igual que
    `theme/ThemeStyle.qml`) y se busca:
    - `paletteSource=wallpaper` → `colors-wallpaper-<style>.json`;
    - `paletteSource=accent` → `colors.json` (material), `colors-oled.json`,
      `colors-perla.json`, `colors-ghost.json` o `colors-mamba-negra.json`.
-3. Se busca en `$XDG_CACHE_HOME/caparazon/` y `~/.cache/caparazon/`, con
+3. Se busca en `$XDG_CACHE_HOME/kabuto/` y `~/.cache/kabuto/`, con
    respaldo a `colors.json` y a la paleta base oscura `#141218/#211f26/#2b2930`.
 4. `--sync` escribe `Kabuto.colors` con las 17 claves Material 3 de la shell
    (todas opacas), deriva el resto de roles KDE sin colores ajenos a la paleta
@@ -357,7 +357,7 @@ kabuto-kde-wallpaper --path ~/Pictures/fondo.png --print-script
   está en `$XDG_DATA_HOME` ni en `$XDG_DATA_DIRS`, un GIF o vídeo no se manda
   a `org.kde.image` (no queremos un segundo GIF ni un vídeo sin reproductor):
   el sincronizador llama a `kabuto-wallpaper frame` para extraer y cachear
-  por ruta/mtime/tamaño en `$XDG_CACHE_HOME/caparazon/wallpapers/frames/` una
+  por ruta/mtime/tamaño en `$XDG_CACHE_HOME/kabuto/wallpapers/frames/` una
   imagen PNG (GIF) o JPEG de alta calidad (vídeo) con el **primer fotograma**,
   y aplica esa imagen fija con `Image`, `FillMode`, `PreviewImage=null` y
   `ForceImageAnimation=false`. Si `ffmpeg` falta o falla, devuelve error y no

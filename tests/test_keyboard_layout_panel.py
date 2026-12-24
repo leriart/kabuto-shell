@@ -7,7 +7,7 @@ PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "KeyboardLayoutPanel.qml"
 
 def test_keyboard_panel_reads_and_applies_through_the_cli() -> None:
     contents = PANEL.read_text(encoding="utf-8")
-    assert '"caparazon-wm"' in contents
+    assert '"kabuto-wm"' in contents
     assert '"keyboard-layout"' in contents
     assert '"--set"' in contents
     assert "root.pendingLayout" in contents

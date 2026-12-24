@@ -5,7 +5,7 @@ del wallpaper y por debajo de ventanas, barra y dock: transparente,
 click-through y sin zona exclusiva, para que los 16 estilos del port de Ryoku
 (``modules/music/visualizer``) no se recorten en una franja artificial. Se
 elige y configura en Configs -> Música, persiste todas sus perillas en
-``~/.cache/caparazon/music-panel.json`` y comparte el sampler de cava con el
+``~/.cache/kabuto/music-panel.json`` y comparte el sampler de cava con el
 modo compacto y Marea.
 """
 

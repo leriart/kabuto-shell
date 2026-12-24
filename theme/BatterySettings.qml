@@ -5,7 +5,7 @@ import QtQuick
 
 // Umbrales de aviso de batería configurables y compartidos por toda la shell.
 //
-// Se guardan en ~/.config/caparazon/battery.json (respetando XDG_CONFIG_HOME)
+// Se guardan en ~/.config/kabuto/battery.json (respetando XDG_CONFIG_HOME)
 // con los valores por defecto warningThreshold=20, criticalThreshold=10 y
 // enabled=true. La lectura tolera archivos ausentes, corruptos o con valores
 // fuera de rango; la escritura es atómica (.tmp + rename) y conserva
@@ -21,7 +21,7 @@ QtObject {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
         const base = (xdg && xdg.length > 0)
             ? xdg : Quickshell.env("HOME") + "/.config";
-        return base + "/caparazon";
+        return base + "/kabuto";
     }
     readonly property string configPath: root.configDir + "/battery.json"
 

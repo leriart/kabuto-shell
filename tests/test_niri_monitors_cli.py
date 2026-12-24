@@ -1,4 +1,4 @@
-"""Contrato del subcomando `monitors` de caparazon-wm sobre kscreen-doctor."""
+"""Contrato del subcomando `monitors` de kabuto-wm sobre kscreen-doctor."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from tests.support.backend import backend_binary
 
-CLI = backend_binary("caparazon-wm")
+CLI = backend_binary("kabuto-wm")
 
 
 def _write_exec(path: Path, body: str) -> None:

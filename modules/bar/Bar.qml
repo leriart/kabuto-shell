@@ -12,7 +12,7 @@ import "../music"
 import "BarSmartHide.js" as BarSmartHide
 import "BarConfig.js" as BarConfig
 
-// Caparazón — barra superior.
+// Kabuto — barra superior.
 // Panel layer-shell anclado arriba, forma "nacida del borde" y acabado
 // SÓLIDO tipo Material (sin blur).
 PanelWindow {
@@ -75,17 +75,27 @@ PanelWindow {
         top.close();
     }
 
-    function openAppMenu() {
+    // El modo es opcional: sin él se abre en Apps (clic izquierdo). El clic
+    // derecho del lanzador pide "wallpapers" para entrar directo en Fondos;
+    // si el menú ya estaba abierto en otro modo, cambia a él sin cerrarlo.
+    function openAppMenu(mode) {
         closeTrayMenu();
         if (!appMenuState)
             return;
         if (secondMenuState && secondMenuState.opened)
             secondMenuState.close();
+        const wanted = mode ? String(mode) : "apps";
         if (appMenuState.opened) {
+            if (mode && appMenuState.mode !== wanted) {
+                appMenuState.mode = wanted;
+                if (wanted === "apps")
+                    appMenuState.category = "all";
+                return;
+            }
             appMenuState.close();
             return;
         }
-        appMenuState.open(bar.screen);
+        appMenuState.open(bar.screen, mode || undefined);
     }
 
     // La categoría es opcional: el reloj pide "calendario" y los anillos del
@@ -1363,6 +1373,7 @@ PanelWindow {
                             id: hLauncher
                             LauncherButton {
                                 onActivated: bar.openAppMenu()
+                                onWallpaperRequested: bar.openAppMenu("wallpapers")
                             }
                         }
 
@@ -1401,6 +1412,7 @@ PanelWindow {
                                 compact: horizontalBar.compactClock
                                 tipAbove: bar.atBottom
                                 barAtLeft: bar.atLeft
+                                barScreen: bar.screen
                                 onActivated: bar.openSecondMenu()
                             }
                         }
@@ -1417,6 +1429,7 @@ PanelWindow {
                             id: hResources
                             ResourceMonitor {
                                 tipAbove: bar.atBottom
+                                barScreen: bar.screen
                                 cpu: bar.cpuUsage
                                 ram: bar.ramUsage
                                 gpu: bar.gpuUsage
@@ -1434,6 +1447,7 @@ PanelWindow {
                             Tray {
                                 shown: true
                                 maxWidth: bar.width < 1100 ? 140 : 220
+                                barScreen: bar.screen
                                 trayMenuState: bar.trayMenuState
                                 menusAbove: bar.atBottom
                             }
@@ -1452,6 +1466,7 @@ PanelWindow {
                                 vertical: false
                                 tipAbove: bar.atBottom
                                 barAtLeft: bar.atLeft
+                                barScreen: bar.screen
                                 onActivated: bar.openSecondMenu("rapidas")
                             }
                         }
@@ -1536,6 +1551,7 @@ PanelWindow {
                                 Layout.fillWidth: false
                                 Layout.alignment: Qt.AlignHCenter
                                 onActivated: bar.openAppMenu()
+                                onWallpaperRequested: bar.openAppMenu("wallpapers")
                             }
 
                             Workspaces {
@@ -1585,6 +1601,7 @@ PanelWindow {
                                 vertical: true
                                 tipAbove: false
                                 barAtLeft: bar.atLeft
+                                barScreen: bar.screen
                                 compact: bar.compactBar
                                 onActivated: bar.openSecondMenu()
                             }
@@ -1660,6 +1677,7 @@ PanelWindow {
                             maxWidth: 220
                             vertical: true
                             barAtLeft: bar.atLeft
+                            barScreen: bar.screen
                             trayMenuState: bar.trayMenuState
                             menusAbove: true
                             anchors {
@@ -1673,6 +1691,7 @@ PanelWindow {
                             visible: bar.vertical && opacity > 0
                             vertical: true
                             barAtLeft: bar.atLeft
+                            barScreen: bar.screen
                             cpu: bar.cpuUsage
                             ram: bar.ramUsage
                             gpu: bar.gpuUsage
@@ -1811,6 +1830,7 @@ PanelWindow {
         id: launcherComponent
         LauncherButton {
             onActivated: bar.openAppMenu()
+            onWallpaperRequested: bar.openAppMenu("wallpapers")
         }
     }
 
@@ -1847,6 +1867,7 @@ PanelWindow {
             vertical: bar.vertical
             tipAbove: bar.vertical ? false : bar.atBottom
             barAtLeft: bar.atLeft
+            barScreen: bar.screen
             onActivated: bar.openSecondMenu("rapidas")
         }
     }

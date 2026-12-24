@@ -54,7 +54,7 @@ def test_the_watcher_records_and_dedupes_text(
     clipboard: Path, tmp_path: Path
 ) -> None:
     env = _env(tmp_path)
-    target = tmp_path / "xdg-cache" / "caparazon" / "clipboard-history.json"
+    target = tmp_path / "xdg-cache" / "kabuto" / "clipboard-history.json"
 
     _run(clipboard, b"uno", env)
     _run(clipboard, b"dos", env)
@@ -70,7 +70,7 @@ def test_the_watcher_ignores_binaries_nul_and_blank(
     clipboard: Path, tmp_path: Path
 ) -> None:
     env = _env(tmp_path)
-    target = tmp_path / "xdg-cache" / "caparazon" / "clipboard-history.json"
+    target = tmp_path / "xdg-cache" / "kabuto" / "clipboard-history.json"
 
     _run(clipboard, b"hola", env)
     _run(clipboard, b"\xff\xfe", env)
@@ -85,7 +85,7 @@ def test_the_watcher_limits_items_and_characters(
     clipboard: Path, tmp_path: Path
 ) -> None:
     env = _env(tmp_path)
-    target = tmp_path / "xdg-cache" / "caparazon" / "clipboard-history.json"
+    target = tmp_path / "xdg-cache" / "kabuto" / "clipboard-history.json"
     target.parent.mkdir(parents=True, exist_ok=True)
     existing = [
         {"text": f"viejo {index}", "ts": index} for index in range(40)
@@ -110,7 +110,7 @@ def test_the_watcher_falls_back_to_home_cache(
 ) -> None:
     env = _env(tmp_path, xdg_cache=False)
     _run(clipboard, b"hola", env)
-    target = tmp_path / ".cache" / "caparazon" / "clipboard-history.json"
+    target = tmp_path / ".cache" / "kabuto" / "clipboard-history.json"
 
     assert [item["text"] for item in _history(target)] == ["hola"]
     assert not list(target.parent.glob(".clipboard-*.json"))

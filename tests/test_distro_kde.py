@@ -1,7 +1,7 @@
 """Contrato: la detección de distro cubre todo KDE (incl. inmutables).
 
 Cada fixture es un /etc/os-release mínimo. Se ejecuta distro-detect.sh con
-CAPARAZON_OS_RELEASE apuntando a la fixture y se comprueba DISTRO_FAMILY,
+KABUTO_OS_RELEASE apuntando a la fixture y se comprueba DISTRO_FAMILY,
 DISTRO_MANAGER e DISTRO_IMMUTABLE. También se verifica que el binario Go
 kabuto-deps y packaging/install-deps.sh no diverjan en el mapa de paquetes.
 """
@@ -63,7 +63,7 @@ def run_detect(tmp_path: Path, os_release: str) -> dict[str, str]:
         '"$DISTRO_FAMILY" "$DISTRO_MANAGER" "$DISTRO_IMMUTABLE" "$DISTRO_ID"\n'
     )
     env = dict(os.environ)
-    env["CAPARAZON_OS_RELEASE"] = str(fixture)
+    env["KABUTO_OS_RELEASE"] = str(fixture)
     # Sin rpm-ostree en el PATH del test: la inmutabilidad debe salir del
     # propio os-release (ID exacto), no del entorno de la máquina de CI.
     env["PATH"] = "/usr/bin:/bin"

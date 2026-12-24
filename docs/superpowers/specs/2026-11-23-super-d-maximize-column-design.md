@@ -8,7 +8,7 @@ El usuario pidió que `Super+D` deje de abrir el menú y pase a maximizar la ven
 
 ## Hechos verificados
 
-- Antes del cambio, `~/.config/niri/config.d/70-binds.kdl` tenía `Mod+D { spawn "caparazon-shell-ipc" "menu" "toggle"; }`.
+- Antes del cambio, `~/.config/niri/config.d/70-binds.kdl` tenía `Mod+D { spawn "kabuto-shell-ipc" "menu" "toggle"; }`.
 - Antes del cambio, `integration/niri/config.kdl` tenía el mismo bind.
 - `Mod+Space` ya abre el menú principal en ambas configs; la config instalada además tiene `Mod+F { fullscreen-window; }` (la copia del repo no declara `Mod+F`).
 - La documentación oficial de niri distingue `maximize-column` (ancho completo, conserva bordes/gaps/struts), `maximize-window-to-edges` (maximizado clásico sin bordes ni gaps) y `fullscreen-window` (cubre también la barra).

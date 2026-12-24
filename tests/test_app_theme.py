@@ -1,4 +1,4 @@
-"""Contrato KDE del subcomando `app-theme` de caparazon-wm."""
+"""Contrato KDE del subcomando `app-theme` de kabuto-wm."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 from tests.support.backend import backend_binary
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-CLI = backend_binary("caparazon-wm")
+CLI = backend_binary("kabuto-wm")
 
 _TOKEN_NAMES = [
     "surface", "surfaceContainerLowest", "surfaceContainerLow",
@@ -58,12 +58,12 @@ def _env(tmp_path: Path, style: str = "material") -> tuple[dict[str, str], Path]
     home = tmp_path / "home"
     config = home / ".config"
     cache = home / ".cache"
-    for folder in (config / "caparazon", cache / "caparazon"):
+    for folder in (config / "kabuto", cache / "kabuto"):
         folder.mkdir(parents=True, exist_ok=True)
-    (config / "caparazon" / "style.json").write_text(
+    (config / "kabuto" / "style.json").write_text(
         json.dumps({"style": style}), encoding="utf-8"
     )
-    (cache / "caparazon" / _PALETTE_FILES[style]).write_text(
+    (cache / "kabuto" / _PALETTE_FILES[style]).write_text(
         json.dumps(_palette()), encoding="utf-8"
     )
     env = os.environ.copy()
@@ -107,7 +107,7 @@ def test_app_theme_token_order_matches_required_tokens_file() -> None:
 
 def test_app_theme_state_follows_style_json(tmp_path: Path) -> None:
     env, home = _env(tmp_path, style="oled")
-    (home / ".config" / "caparazon" / "style.json").write_text(
+    (home / ".config" / "kabuto" / "style.json").write_text(
         json.dumps({"style": "perla"}), encoding="utf-8"
     )
     result = _run(["app-theme"], env)
@@ -116,7 +116,7 @@ def test_app_theme_state_follows_style_json(tmp_path: Path) -> None:
 
 def test_app_theme_state_uses_material_when_style_missing(tmp_path: Path) -> None:
     env, home = _env(tmp_path, style="oled")
-    (home / ".config" / "caparazon" / "style.json").unlink()
+    (home / ".config" / "kabuto" / "style.json").unlink()
     result = _run(["app-theme"], env)
     payload = json.loads(result.stdout)
     assert payload["style"] == "material"
@@ -125,7 +125,7 @@ def test_app_theme_state_uses_material_when_style_missing(tmp_path: Path) -> Non
 
 def test_app_theme_state_reports_invalid_palette(tmp_path: Path) -> None:
     env, home = _env(tmp_path)
-    path = home / ".cache" / "caparazon" / "colors.json"
+    path = home / ".cache" / "kabuto" / "colors.json"
     path.write_text(json.dumps(_palette(primary="rojo")), encoding="utf-8")
     result = _run(["app-theme"], env)
     payload = json.loads(result.stdout)
@@ -136,7 +136,7 @@ def test_app_theme_state_reports_invalid_palette(tmp_path: Path) -> None:
 
 def test_app_theme_state_accepts_uppercase_hex(tmp_path: Path) -> None:
     env, home = _env(tmp_path, style="perla")
-    path = home / ".cache" / "caparazon" / "colors-perla.json"
+    path = home / ".cache" / "kabuto" / "colors-perla.json"
     path.write_text(json.dumps(_palette(surface="#FAF9F6")), encoding="utf-8")
     result = _run(["app-theme"], env)
     payload = json.loads(result.stdout)
@@ -147,7 +147,7 @@ def test_app_theme_state_accepts_uppercase_hex(tmp_path: Path) -> None:
 
 def test_app_theme_state_reads_selection(tmp_path: Path) -> None:
     env, home = _env(tmp_path)
-    (home / ".config" / "caparazon" / "app-theme.json").write_text(
+    (home / ".config" / "kabuto" / "app-theme.json").write_text(
         '{"token":"tertiary"}\n', encoding="utf-8"
     )
     result = _run(["app-theme"], env)

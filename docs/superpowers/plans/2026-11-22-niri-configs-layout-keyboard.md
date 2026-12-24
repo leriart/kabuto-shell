@@ -4,9 +4,9 @@
 
 **Goal:** Reordenar **Niri configs** con Monitores arriba, Teclado en medio e Iconos/Cursor abajo; plegar la lista de resoluciones; y persistir el idioma de teclado en el config de niri mediante un subcomando nuevo del CLI.
 
-**Architecture:** El CLI `caparazon-wm` sigue siendo la única puerta al sistema: lee/escribe `layout` y `variant` en el bloque `xkb` del fichero que aporta el valor efectivo, valida contra un catálogo curado y recarga niri. `KeyboardLayoutPanel.qml` sólo consume el JSON del CLI y envía `--set`. `NiriConfigsPanel.qml` mantiene un único `Flickable` y compone Monitores/Teclado/Selector de temas como secciones hermanas.
+**Architecture:** El CLI `kabuto-wm` sigue siendo la única puerta al sistema: lee/escribe `layout` y `variant` en el bloque `xkb` del fichero que aporta el valor efectivo, valida contra un catálogo curado y recarga niri. `KeyboardLayoutPanel.qml` sólo consume el JSON del CLI y envía `--set`. `NiriConfigsPanel.qml` mantiene un único `Flickable` y compone Monitores/Teclado/Selector de temas como secciones hermanas.
 
-**Tech Stack:** Python 3 stdlib en `integration/bin/caparazon-wm.py`; QML/QtQuick + Quickshell en `modules/secondmenu/`; pytest, ruff, qmllint, niri 26.04.
+**Tech Stack:** Python 3 stdlib en `integration/bin/kabuto-wm.py`; QML/QtQuick + Quickshell en `modules/secondmenu/`; pytest, ruff, qmllint, niri 26.04.
 
 **Spec:** `docs/superpowers/specs/2026-11-22-niri-configs-layout-keyboard-design.md`
 
@@ -38,7 +38,7 @@
 ### Task 1: Catálogo y estado del teclado en el CLI
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 - Test: `tests/test_keyboard_layout_cli.py`
 
 **Interfaces:**
@@ -92,7 +92,7 @@ Expected: FAIL with `AttributeError` for `keyboard_layout_catalog`.
 
 - [ ] **Step 3: Implement the catalog and state**
 
-Implementa los nombres de la Interfaces block en `caparazon-wm.py`, junto a la sección de cursor. `keyboard_layout_label` usa `id · opción` para combinaciones conocidas y `Personalizada: layout/variant` en caso contrario; si `variant` está vacío, `Personalizada: layout` alcanza.
+Implementa los nombres de la Interfaces block en `kabuto-wm.py`, junto a la sección de cursor. `keyboard_layout_label` usa `id · opción` para combinaciones conocidas y `Personalizada: layout/variant` en caso contrario; si `variant` está vacío, `Personalizada: layout` alcanza.
 
 - [ ] **Step 4: Run test to verify it passes**
 
@@ -107,7 +107,7 @@ No ejecutar `git commit`.
 ### Task 2: Lectura, escritura y apply del teclado
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 - Test: `tests/test_keyboard_layout_cli.py`
 
 **Interfaces:**
@@ -211,7 +211,7 @@ def test_set_creates_the_xkb_block_when_missing() -> None:
     assert "repeat-delay 250" in updated
 ```
 
-Agrega tests de CLI con `_run_cli`, entorno aislado y `FAKE_NIRI_RELOAD` de `test_caparazon_wm.py` (cópialos localmente):
+Agrega tests de CLI con `_run_cli`, entorno aislado y `FAKE_NIRI_RELOAD` de `test_kabuto_wm.py` (cópialos localmente):
 
 ```python
 def test_cli_reports_the_current_keyboard_layout(tmp_path: Path) -> None:
@@ -347,7 +347,7 @@ No ejecutar `git commit`.
 - Test: `tests/test_keyboard_layout_panel.py`
 
 **Interfaces:**
-- Consumes: Task 2 JSON de `caparazon-wm keyboard-layout`.
+- Consumes: Task 2 JSON de `kabuto-wm keyboard-layout`.
 - Produces:
   - `KeyboardLayoutPanel.qml` con `Process` de carga y aplicación.
   - Funciones QML `applyState(payload)`, `currentLanguageOptions()`, `currentLanguageLabel()`, `chooseLanguage(index)`, `chooseVariant(index)`, `hasPendingChange()` y `applyKeyboard()`.
@@ -359,7 +359,7 @@ Create `tests/test_keyboard_layout_panel.py`:
 ```python
 def test_keyboard_panel_reads_and_applies_through_the_cli() -> None:
     contents = PANEL.read_text(encoding="utf-8")
-    assert '"caparazon-wm"' in contents
+    assert '"kabuto-wm"' in contents
     assert '"keyboard-layout"' in contents
     assert '"--set"' in contents
     assert "root.pendingLayout" in contents
@@ -540,7 +540,7 @@ No ejecutar `git commit`.
 ### Task 6: Verificación nativa
 
 **Files:**
-- Modify: `~/.local/bin/caparazon-wm` si es copia, no si es symlink.
+- Modify: `~/.local/bin/kabuto-wm` si es copia, no si es symlink.
 - Test: comandos de verificación.
 
 - [ ] **Step 1: Run focused tests**
@@ -560,8 +560,8 @@ Expected: PASS con los skips preexistentes conocidos.
 Run:
 
 ```bash
-.venv/bin/python -m py_compile integration/bin/caparazon-wm.py
-.venv/bin/ruff check integration/bin/caparazon-wm.py tests/test_keyboard_layout_cli.py tests/test_keyboard_layout_panel.py tests/test_niri_configs_panel.py tests/test_monitors_panel.py
+.venv/bin/python -m py_compile integration/bin/kabuto-wm.py
+.venv/bin/ruff check integration/bin/kabuto-wm.py tests/test_keyboard_layout_cli.py tests/test_keyboard_layout_panel.py tests/test_niri_configs_panel.py tests/test_monitors_panel.py
 /usr/lib/qt6/bin/qmllint modules/secondmenu/KeyboardLayoutPanel.qml modules/secondmenu/MonitorsPanel.qml modules/secondmenu/NiriConfigsPanel.qml
 git diff --check
 ```
@@ -570,7 +570,7 @@ Expected: todo PASS; `qmllint` puede conservar warnings preexistentes pero `erro
 
 - [ ] **Step 4: Check live CLI state without applying a layout**
 
-Run: `~/.local/bin/caparazon-wm keyboard-layout`
+Run: `~/.local/bin/kabuto-wm keyboard-layout`
 
 Expected: JSON con `layout` igual al config real y `configured: true`.
 

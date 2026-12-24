@@ -8,24 +8,28 @@ import "WallpaperLogic.js" as WallpaperLogic
 /*
   Capa del fondo propio de Kabuto Shell.
 
-  Es una PanelWindow de layer-shell en WlrLayer.Background: queda por encima
-  del wallpaper del compositor y por debajo de DesktopVisualizer (Bottom),
-  ventanas, barra y dock. No recibe clics ni foco (mask 0×0) y respeta la
-  zona exclusiva con exclusiveZone: -2 para no recortarse con barra/dock en
-  ningún factor de escala.
+  Es una PanelWindow de layer-shell: en Plasma va en WlrLayer.Bottom y en el
+  resto de sesiones en WlrLayer.Background, siempre por encima del wallpaper
+  del compositor y por debajo de DesktopVisualizer (Bottom), ventanas, barra
+  y dock. No recibe clics ni foco (mask 0×0) y respeta la zona exclusiva con
+  exclusiveZone: -2 para no recortarse con barra/dock en ningún factor de
+  escala.
 
   Es el único motor animado y de transiciones en todas las sesiones, también
   en KDE Plasma: renderiza imágenes fijas, GIF y vídeo con dos capas,
   transición solapada de Ax-Less y margen para no enseñar nunca un fondo negro
-  entre cambios. En Plasma la superficie es transparente sólo para dejar ver
-  la imagen fija de respaldo del plugin org.kabuto.shell.wallpaper mientras
-  carga o si esta capa se oculta; el plugin nunca es transparente y esta capa
-  QML va encima en WlrLayer.Bottom. En niri pinta color de tema debajo.
+  entre cambios. En Plasma KWin mapea WlrLayer.Bottom a BelowLayer, por encima
+  del escritorio de Plasma (BackgroundLayer -> DesktopLayer), y la superficie
+  es transparente sólo para dejar ver la imagen fija de respaldo del plugin org.kabuto.shell.wallpaper
+  mientras carga o si esta capa se oculta. El plugin nunca es transparente,
+  no decodifica medios y queda debajo como respaldo estático. En niri pinta
+  color de tema debajo.
 
   Renderiza imágenes fijas (Image), GIF animados (AnimatedImage) y vídeo con
-  el elemento Video de QtMultimedia (igual que Ax-Less, que evita el
-  VideoOutput suelto), con dos capas alternas A/B y fuente propia. La capa
-  inactiva carga el fondo nuevo oculta
+  MediaPlayer + VideoOutput de QtMultimedia (sin salida de audio, como el
+  resto de fondos de escritorio), con dos capas alternas A/B y fuente propia.
+  Todas las pantallas activas animan por defecto; no se congela ninguna
+  pantalla secundaria. La capa inactiva carga el fondo nuevo oculta
   mientras la actual sigue a opacidad 1; cuando la entrante avisa de contenido
   listo se espera un asentamiento de 120 ms (con temporizador de seguridad de
   3000 ms para formatos que nunca avisan) y comienza la transición solapada:
@@ -88,31 +92,14 @@ PanelWindow {
         && WallpaperSettings.enabled
         && root.requestedSource !== ""
 
-    // En varios monitores sólo la pantalla principal anima de forma continuada;
-    // el resto decodifica hasta su primer fotograma y queda congelado para no
-    // multiplicar decodificadores 4K. Si cambia la pantalla principal se
-    // reanuda o pausa solo.
-    readonly property bool continuousAnimation: {
-        const screens = Quickshell.screens;
-        if (!screens || screens.length <= 1)
-            return true;
-        const primary = ShellLayout.primaryScreen
-            || (screens.length > 0 ? screens[0] : null);
-        if (!primary || !root.screen)
-            return true;
-        return String(root.screen.name) === String(primary.name);
-    }
-
     // Mientras la capa entrante carga un medio animado, se congela la frontal
-    // también animada: nunca se decodifican dos vídeos/GIF a la vez.
-    readonly property bool frontHeldForLoad: {
-        if (root.phase !== "loading" && root.phase !== "settling")
-            return false;
-        return WallpaperLogic.isAnimatedKind(root.frontLayer().kind)
-            && WallpaperLogic.isAnimatedKind(root.backLayer().kind);
-    }
+    // también animada en esa misma pantalla: nunca se decodifican dos
+    // vídeos/GIF a la vez aquí. Las demás pantallas siguen animando igual.
+    readonly property bool frontHeldForLoad: WallpaperLogic.shouldHoldFront(
+        root.phase,
+        root.frontLayer().kind,
+        root.backLayer().kind)
 
-    onContinuousAnimationChanged: root.updatePlayback()
     onFrontHeldForLoadChanged: root.updatePlayback()
 
     function mediaKind(kind) {
@@ -163,40 +150,48 @@ PanelWindow {
         layer.z = 0;
     }
 
+    function layerPlaybackAllowed(index) {
+        const layer = index === 0 ? layerA : layerB;
+        return WallpaperLogic.shouldPlayLayer({
+            playbackEnabled: root.playbackEnabled,
+            kind: layer.kind,
+            source: layer.source,
+            layerActive: layer.layerActive,
+            preloading: layer.preloading,
+            frontHeldForLoad: root.frontHeldForLoad,
+            isFront: index === root.front
+        });
+    }
+
     function layerShouldAnimate(index) {
         const layer = index === 0 ? layerA : layerB;
-        if (!root.playbackEnabled || layer.kind !== "animated")
-            return false;
-        if (!(layer.layerActive || layer.preloading))
-            return false;
-        if (root.frontHeldForLoad && index === root.front)
-            return false;
-        if (!root.continuousAnimation && layer.ready && !freezeTimer.running)
-            return false;
-        return true;
+        return layer.kind === "animated" && root.layerPlaybackAllowed(index);
     }
 
     function shouldPlayVideo(index) {
         const layer = index === 0 ? layerA : layerB;
-        if (!root.playbackEnabled || !root.mediaKind(layer.kind))
-            return false;
-        if (layer.source === "" || !(layer.layerActive || layer.preloading))
-            return false;
-        if (root.frontHeldForLoad && index === root.front)
-            return false;
-        if (!root.continuousAnimation && layer.ready && !freezeTimer.running)
-            return false;
-        return true;
+        return root.mediaKind(layer.kind) && root.layerPlaybackAllowed(index);
+    }
+
+    // No se llama play() hasta que el backend ha cargado el medio: pedir
+    // reproducción antes de salir de NoMedia/Loading deja VideoOutput vacío o
+    // invisible en algunas versiones de QtMultimedia.
+    function videoCanPlay(player) {
+        return player.source !== ""
+            && player.error === MediaPlayer.NoError
+            && player.mediaStatus !== MediaPlayer.NoMedia
+            && player.mediaStatus !== MediaPlayer.LoadingMedia
+            && player.mediaStatus !== MediaPlayer.InvalidMedia;
     }
 
     function updatePlayback() {
-        if (root.shouldPlayVideo(0)) {
+        if (root.shouldPlayVideo(0) && root.videoCanPlay(videoA)) {
             if (videoA.playbackState !== MediaPlayer.PlayingState)
                 videoA.play();
         } else if (videoA.playbackState === MediaPlayer.PlayingState) {
             videoA.pause();
         }
-        if (root.shouldPlayVideo(1)) {
+        if (root.shouldPlayVideo(1) && root.videoCanPlay(videoB)) {
             if (videoB.playbackState !== MediaPlayer.PlayingState)
                 videoB.play();
         } else if (videoB.playbackState === MediaPlayer.PlayingState) {
@@ -240,7 +235,8 @@ PanelWindow {
             if (layerA.kind === "animated")
                 return animatedA.status === AnimatedImage.Error;
             if (root.mediaKind(layerA.kind))
-                return videoA.error !== MediaPlayer.NoError;
+                return videoA.error !== MediaPlayer.NoError
+                    || videoA.mediaStatus === MediaPlayer.InvalidMedia;
             return false;
         }
         if (layerB.kind === "image")
@@ -248,7 +244,8 @@ PanelWindow {
         if (layerB.kind === "animated")
             return animatedB.status === AnimatedImage.Error;
         if (root.mediaKind(layerB.kind))
-            return videoB.error !== MediaPlayer.NoError;
+            return videoB.error !== MediaPlayer.NoError
+                || videoB.mediaStatus === MediaPlayer.InvalidMedia;
         return false;
     }
 
@@ -256,17 +253,12 @@ PanelWindow {
         const layer = index === 0 ? layerA : layerB;
         if (layer.source === "")
             return;
-        // Primera carga directa (sin transición): se marca lista para poder
-        // congelar los monitores secundarios cuando ya hay fotograma.
+        // Primera carga directa (sin transición).
         if (root.phase === "idle" && index === root.front
                 && layer.source === root.shownSource) {
             if (root.rendererReady(index)) {
-                if (!layer.ready) {
+                if (!layer.ready)
                     layer.ready = true;
-                    if (!root.continuousAnimation
-                            && WallpaperLogic.isAnimatedKind(layer.kind))
-                        freezeTimer.restart();
-                }
             } else if (root.rendererFailed(index) && !layer.failed) {
                 layer.failed = true;
                 layer.ready = true;
@@ -316,7 +308,6 @@ PanelWindow {
         settleTimer.stop();
         swapAnimation.stop();
         swapWatchdog.stop();
-        freezeTimer.stop();
         root.swapToken++;
         root.cleanupIndex = -1;
         root.pendingTarget = "";
@@ -351,7 +342,6 @@ PanelWindow {
         settleTimer.stop();
         swapAnimation.stop();
         swapWatchdog.stop();
-        freezeTimer.stop();
         root.swapToken++;
         const token = root.swapToken;
         root.cleanupIndex = -1;
@@ -613,7 +603,6 @@ PanelWindow {
     function abortAll() {
         safetyTimer.stop();
         settleTimer.stop();
-        freezeTimer.stop();
         root.phase = "idle";
         swapAnimation.stop();
         swapWatchdog.stop();
@@ -739,22 +728,44 @@ PanelWindow {
                 }
             }
 
-            Video {
-                id: videoA
+            VideoOutput {
+                id: videoOutA
 
                 anchors.fill: parent
                 visible: root.mediaKind(layerA.kind)
+                    && videoA.mediaStatus > MediaPlayer.NoMedia
+                fillMode: VideoOutput.PreserveAspectCrop
+            }
+
+            MediaPlayer {
+                id: videoA
+
                 source: root.mediaKind(layerA.kind)
                     ? WallpaperLogic.fileUrl(layerA.source) : ""
-                fillMode: VideoOutput.PreserveAspectCrop
+                videoOutput: videoOutA
+                audioOutput: null
                 autoPlay: false
-                muted: true
                 loops: MediaPlayer.Infinite
                 onSourceChanged: root.updatePlayback()
-                onPlaying: {
-                    if (root.mediaKind(layerA.kind)
-                            && layerA.source !== "")
-                        root.checkLayerReady(0)
+                onMediaStatusChanged: {
+                    if (!root.mediaKind(layerA.kind)
+                            || layerA.source === "")
+                        return;
+                    if (mediaStatus === MediaPlayer.InvalidMedia) {
+                        if (layerA.source === root.stagedSource) {
+                            root.layerFailed(0);
+                        } else if (layerA.source === root.shownSource) {
+                            layerA.failed = true;
+                            layerA.ready = true;
+                            root.updatePlayback();
+                        }
+                        return;
+                    }
+                    root.updatePlayback();
+                    if (mediaStatus === MediaPlayer.LoadedMedia
+                            || mediaStatus === MediaPlayer.BufferedMedia
+                            || mediaStatus === MediaPlayer.BufferingMedia)
+                        root.checkLayerReady(0);
                 }
                 onPlaybackStateChanged: {
                     if (!root.mediaKind(layerA.kind))
@@ -762,7 +773,7 @@ PanelWindow {
                     if (playbackState === MediaPlayer.PlayingState) {
                         root.updatePlayback();
                         if (layerA.source !== "")
-                            root.checkLayerReady(0)
+                            root.checkLayerReady(0);
                     } else if (hasVideo && playbackState === MediaPlayer.StoppedState) {
                         // Si el backend se quedó en Stopped tras cargar, se
                         // reintenta reproducir en el siguiente turno.
@@ -775,7 +786,7 @@ PanelWindow {
                     root.updatePlayback();
                     if (root.mediaKind(layerA.kind)
                             && layerA.source !== "")
-                        root.checkLayerReady(0)
+                        root.checkLayerReady(0);
                 }
                 onErrorOccurred: function(error, errorString) {
                     if (error === MediaPlayer.NoError
@@ -940,22 +951,44 @@ PanelWindow {
                 }
             }
 
-            Video {
-                id: videoB
+            VideoOutput {
+                id: videoOutB
 
                 anchors.fill: parent
                 visible: root.mediaKind(layerB.kind)
+                    && videoB.mediaStatus > MediaPlayer.NoMedia
+                fillMode: VideoOutput.PreserveAspectCrop
+            }
+
+            MediaPlayer {
+                id: videoB
+
                 source: root.mediaKind(layerB.kind)
                     ? WallpaperLogic.fileUrl(layerB.source) : ""
-                fillMode: VideoOutput.PreserveAspectCrop
+                videoOutput: videoOutB
+                audioOutput: null
                 autoPlay: false
-                muted: true
                 loops: MediaPlayer.Infinite
                 onSourceChanged: root.updatePlayback()
-                onPlaying: {
-                    if (root.mediaKind(layerB.kind)
-                            && layerB.source !== "")
-                        root.checkLayerReady(1)
+                onMediaStatusChanged: {
+                    if (!root.mediaKind(layerB.kind)
+                            || layerB.source === "")
+                        return;
+                    if (mediaStatus === MediaPlayer.InvalidMedia) {
+                        if (layerB.source === root.stagedSource) {
+                            root.layerFailed(1);
+                        } else if (layerB.source === root.shownSource) {
+                            layerB.failed = true;
+                            layerB.ready = true;
+                            root.updatePlayback();
+                        }
+                        return;
+                    }
+                    root.updatePlayback();
+                    if (mediaStatus === MediaPlayer.LoadedMedia
+                            || mediaStatus === MediaPlayer.BufferedMedia
+                            || mediaStatus === MediaPlayer.BufferingMedia)
+                        root.checkLayerReady(1);
                 }
                 onPlaybackStateChanged: {
                     if (!root.mediaKind(layerB.kind))
@@ -963,7 +996,7 @@ PanelWindow {
                     if (playbackState === MediaPlayer.PlayingState) {
                         root.updatePlayback();
                         if (layerB.source !== "")
-                            root.checkLayerReady(1)
+                            root.checkLayerReady(1);
                     } else if (hasVideo && playbackState === MediaPlayer.StoppedState) {
                         // Si el backend se quedó en Stopped tras cargar, se
                         // reintenta reproducir en el siguiente turno.
@@ -976,7 +1009,7 @@ PanelWindow {
                     root.updatePlayback();
                     if (root.mediaKind(layerB.kind)
                             && layerB.source !== "")
-                        root.checkLayerReady(1)
+                        root.checkLayerReady(1);
                 }
                 onErrorOccurred: function(error, errorString) {
                     if (error === MediaPlayer.NoError
@@ -1122,14 +1155,6 @@ PanelWindow {
             root.updatePlayback();
             root.updateKenBurns();
         }
-    }
-
-    Timer {
-        id: freezeTimer
-
-        interval: 200
-        repeat: false
-        onTriggered: root.updatePlayback()
     }
 
     Timer {

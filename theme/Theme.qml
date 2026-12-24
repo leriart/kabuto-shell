@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 import "StyleProfiles.js" as StyleProfiles
 
-// Caparazón — tema central. Todo el look sale de aquí.
+// Kabuto — tema central. Todo el look sale de aquí.
 QtObject {
     id: theme
 

@@ -53,9 +53,9 @@ def test_the_service_exposes_the_contract() -> None:
 
 
 def test_the_view_is_remembered_in_the_cache() -> None:
-    """La preferencia vive en la caché de Caparazón, como la de Música."""
+    """La preferencia vive en la caché de Kabuto, como la de Música."""
     settings = contents(SETTINGS)
-    assert ".cache/caparazon" in settings
+    assert ".cache/kabuto" in settings
     assert "secondmenu.json" in settings
     assert "property string view" in settings
     assert "notifications" in settings

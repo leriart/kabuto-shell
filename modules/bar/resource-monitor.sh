@@ -123,10 +123,10 @@ while true; do
         prev_tx=$tx
     fi
 
-    # Perfil de energía; lo consulta caparazon-wm (Solid en Plasma,
+    # Perfil de energía; lo consulta kabuto-wm (Solid en Plasma,
     # power-profiles-daemon en niri) cada 6 s para ahorrar CPU y D-Bus.
     if (( tick % 6 == 1 )); then
-        profile=$(caparazon-wm power-profile 2>/dev/null \
+        profile=$(kabuto-wm power-profile 2>/dev/null \
             | sed -n 's/.*"profile": *"\([^"]*\)".*/\1/p')
         case "$profile" in
             performance|balanced|power-saver) power_profile=$profile ;;

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Kabuto Shell — instalador de un solo comando (curl | bash).
-# Fork de Caparazón Shell (GPL-3.0).
+# Licencia GPL-3.0.
 #
 #   curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash
 #
@@ -9,7 +9,7 @@
 #   KABUTO_REPO_URL=https://github.com/USUARIO/kabuto-shell.git
 #   KABUTO_TARBALL_URL=https://github.com/USUARIO/kabuto-shell/archive/refs/heads/main.tar.gz
 #
-# Qué hace: clona (o actualiza) este repo en ~/.local/share/caparazon-shell
+# Qué hace: clona (o actualiza) este repo en ~/.local/share/kabuto-shell
 # —o descarga el tarball si no hay git—, detecta tu distro KDE (Debian/
 # Ubuntu, Arch y derivadas, Fedora y derivadas, openSUSE, Gentoo, Void,
 # Alpine, SteamOS, Bazzite, NixOS…) e instala las dependencias que falten
@@ -17,21 +17,20 @@
 # (install.sh). En sistemas inmutables (SteamOS, Bazzite) NO toca el sistema:
 # su raíz es de solo lectura y los paquetes se pierden con cada
 # actualización, así que todo el runtime queda en tu espacio de usuario.
-# En SteamOS, CAPARAZON_STEAMOS_SYSTEM=1 autoriza además pacman (no
+# En SteamOS, KABUTO_STEAMOS_SYSTEM=1 autoriza además pacman (no
 # recomendado: se pierde en el próximo update).
 #
-# La ruta por defecto (~/.local/share/caparazon-shell) se conserva por
-# compatibilidad con el upstream y con instalaciones existentes; se puede
-# cambiar con KABUTO_HOME o CAPARAZON_HOME.
+# La ruta por defecto es ~/.local/share/kabuto-shell; se puede cambiar
+# con KABUTO_HOME.
 #
 # Uso avanzado: pasa los mismos argumentos que install.sh, p.ej.
 #   curl -fsSL .../install-curl.sh | bash -s -- -y
 set -euo pipefail
 
 # Fork actual por defecto; se puede sobrescribir por entorno.
-REPO_URL="${KABUTO_REPO_URL:-${CAPARAZON_REPO_URL:-https://github.com/leriart/kabuto-shell.git}}"
-TARBALL_URL="${KABUTO_TARBALL_URL:-${CAPARAZON_TARBALL_URL:-https://github.com/leriart/kabuto-shell/archive/refs/heads/main.tar.gz}}"
-DEST="${KABUTO_HOME:-${CAPARAZON_HOME:-$HOME/.local/share/caparazon-shell}}"
+REPO_URL="${KABUTO_REPO_URL:-https://github.com/leriart/kabuto-shell.git}"
+TARBALL_URL="${KABUTO_TARBALL_URL:-https://github.com/leriart/kabuto-shell/archive/refs/heads/main.tar.gz}"
+DEST="${KABUTO_HOME:-$HOME/.local/share/kabuto-shell}"
 
 log() { printf '\033[1m[kabuto]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[aviso]\033[0m %s\n' "$*" >&2; }
@@ -78,11 +77,11 @@ if [ "$family" = "steamos" ]; then
     warn "aquí se PIERDEN en cada actualización de SteamOS."
     warn "Por defecto este instalador NO toca el sistema en SteamOS: solo deja el"
     warn "runtime en tu espacio de usuario (persistente). Si aun así quieres"
-    warn "pacman del sistema, usa CAPARAZON_STEAMOS_SYSTEM=1 (no recomendado)."
-    if [ "${CAPARAZON_STEAMOS_SYSTEM:-0}" != "1" ]; then
+    warn "pacman del sistema, usa KABUTO_STEAMOS_SYSTEM=1 (no recomendado)."
+    if [ "${KABUTO_STEAMOS_SYSTEM:-0}" != "1" ]; then
         log "Continúo en modo «solo espacio de usuario» para SteamOS."
     else
-        warn "CAPARAZON_STEAMOS_SYSTEM=1: sí voy a instalar paquetes del sistema."
+        warn "KABUTO_STEAMOS_SYSTEM=1: sí voy a instalar paquetes del sistema."
     fi
 fi
 
@@ -131,7 +130,7 @@ else
         mkdir -p "$(dirname "$DEST")"
         rm -rf "$DEST"
         # El tarball de GitHub trae una carpeta raíz con el nombre del repo
-        # (caparazon-shell-main/, kabuto-shell-main/…). No dependemos del nombre:
+        # (kabuto-shell-main/, kabuto-shell-main/…). No dependemos del nombre:
         # buscamos la carpeta que contiene install.sh y shell.qml.
         tar -xzf "$tmp/repo.tar.gz" -C "$tmp" \
             || die "no pude descomprimir el tarball."

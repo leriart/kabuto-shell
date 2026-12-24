@@ -11,7 +11,7 @@
 # (SteamOS es Arch por dentro; Bazzite es Fedora Atomic): su raíz es de
 # solo lectura y tratarlos como la base rompería el sistema.
 detect_distro() {
-    local os_release="${CAPARAZON_OS_RELEASE:-/etc/os-release}"
+    local os_release="${KABUTO_OS_RELEASE:-/etc/os-release}"
     DISTRO_ID="" DISTRO_FAMILY="unknown" DISTRO_PRETTY="" DISTRO_VERSION_ID=""
     DISTRO_IMMUTABLE=0 DISTRO_MANAGER="none"
     if [ ! -r "$os_release" ] && [ -r /usr/lib/os-release ]; then

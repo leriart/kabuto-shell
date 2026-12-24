@@ -64,7 +64,7 @@ func readUpdateConf() (map[string]any, error) {
 }
 
 func repoFromEnv() string {
-	for _, variable := range []string{"KABUTO_REPO", "CAPARAZON_REPO"} {
+	for _, variable := range []string{"KABUTO_REPO"} {
 		if value := strings.TrimSpace(os.Getenv(variable)); value != "" {
 			return expandAbsolute(value)
 		}
@@ -182,7 +182,7 @@ func shellRootFromLauncher(launcher string) string {
 		return ""
 	}
 	path := kdeutil.ExpandHome(launcher)
-	if filepath.Base(path) != "caparazon-shell" && filepath.Base(filepath.Dir(path)) != "scripts" {
+	if filepath.Base(path) != "kabuto-shell" && filepath.Base(filepath.Dir(path)) != "scripts" {
 		return ""
 	}
 	root := filepath.Dir(filepath.Dir(path))
@@ -203,7 +203,7 @@ func shellFromExecValue(value string) string {
 	tokens := splitShellWords(raw)
 	for _, token := range tokens {
 		token = strings.Trim(token, `"'`)
-		if strings.HasSuffix(token, "/scripts/caparazon-shell") {
+		if strings.HasSuffix(token, "/scripts/kabuto-shell") {
 			if root := shellRootFromLauncher(token); root != "" {
 				return root
 			}
@@ -276,7 +276,7 @@ func shellFromUnitFile() string {
 }
 
 func shellFromAutostart() string {
-	path := filepath.Join(kdeutil.ConfigHome(), "autostart", "caparazon.desktop")
+	path := filepath.Join(kdeutil.ConfigHome(), "autostart", "kabuto.desktop")
 	raw := kdeutil.ReadFile(path)
 	for _, line := range strings.Split(raw, "\n") {
 		stripped := strings.TrimSpace(line)
@@ -290,7 +290,7 @@ func shellFromAutostart() string {
 }
 
 func shellFromDefaultDir() string {
-	fallback := filepath.Join(kdeutil.ConfigHome(), "quickshell", "caparazon")
+	fallback := filepath.Join(kdeutil.ConfigHome(), "quickshell", "kabuto")
 	if fileExists(filepath.Join(fallback, "shell.qml")) {
 		return fallback
 	}
@@ -314,7 +314,7 @@ func systemctlBin() string {
 }
 
 func shellFromWrapper() string {
-	wrapper := kdeutil.FindAny("caparazon-shell-path", "kabuto-shell-path")
+	wrapper := kdeutil.FindAny("kabuto-shell-path")
 	if wrapper == "" {
 		return ""
 	}
@@ -400,14 +400,14 @@ func findBinary(name string) string {
 }
 
 func findWMCommand() []string {
-	wm := kdeutil.FindAny("caparazon-wm", "kabuto-wm")
+	wm := kdeutil.FindAny("kabuto-wm")
 	if wm != "" {
 		return []string{wm}
 	}
 	if repo := detectRepo(); repo != "" {
 		for _, candidate := range []string{
-			filepath.Join(repo, "backend", "bin", "caparazon-wm"),
-			filepath.Join(repo, "integration", "bin", "caparazon-wm"),
+			filepath.Join(repo, "backend", "bin", "kabuto-wm"),
+			filepath.Join(repo, "integration", "bin", "kabuto-wm"),
 		} {
 			if info, err := os.Stat(candidate); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
 				return []string{candidate}

@@ -11,9 +11,9 @@ from __future__ import annotations
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-GUARDIAN = REPOSITORY_ROOT / "integration" / "bin" / "caparazon-guardian.sh"
+GUARDIAN = REPOSITORY_ROOT / "integration" / "bin" / "kabuto-guardian.sh"
 GUARDIAN_DESKTOP = (
-    REPOSITORY_ROOT / "integration" / "autostart" / "caparazon-guardian.desktop.in"
+    REPOSITORY_ROOT / "integration" / "autostart" / "kabuto-guardian.desktop.in"
 )
 INSTALL = REPOSITORY_ROOT / "install.sh"
 
@@ -43,13 +43,17 @@ def test_the_guardian_is_executable() -> None:
 def test_the_guardian_desktop_entry_runs_the_script() -> None:
     contents = GUARDIAN_DESKTOP.read_text(encoding="utf-8")
 
-    assert "Exec=@HOME@/.local/bin/caparazon-guardian.sh" in contents
+    assert "Exec=@HOME@/.local/bin/kabuto-guardian.sh" in contents
+    # Hidden=true desactiva el autostart XDG en KDE/Plasma: el guardián nunca
+    # llegaba a arrancar.
+    assert "Hidden=true" not in contents
+    assert "X-GNOME-Autostart-enabled=true" in contents
 
 
 def test_the_installer_registers_and_removes_the_guardian() -> None:
     contents = INSTALL.read_text(encoding="utf-8")
 
-    assert "integration/bin/caparazon-guardian.sh" in contents
-    assert "integration/autostart/caparazon-guardian.desktop.in" in contents
-    assert '"$BIN_DIR/caparazon-guardian.sh"' in contents
-    assert '"$AUTOSTART_DIR/caparazon-guardian.desktop"' in contents
+    assert "integration/bin/kabuto-guardian.sh" in contents
+    assert "integration/autostart/kabuto-guardian.desktop.in" in contents
+    assert '"$BIN_DIR/kabuto-guardian.sh"' in contents
+    assert '"$AUTOSTART_DIR/kabuto-guardian.desktop"' in contents

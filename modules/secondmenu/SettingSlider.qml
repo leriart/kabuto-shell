@@ -3,14 +3,14 @@ import "../../theme"
 import "../../components"
 
 /*
-  Deslizador de ajustes de niri: etiqueta, valor actual y pista arrastrable.
+  Deslizador de ajustes: etiqueta, valor actual y pista arrastrable.
 
   Mientras se arrastra sólo avisa con `moved` para que la vista previa siga
   el dedo/ratón; al soltar emite `committed` una sola vez, que es cuando el
   panel llama al CLI. Sin controles de Qt: la pista y el asa son rectángulos.
-  En compacto todo cabe en una sola línea horizontal, como en la referencia
-  de Niri configs: etiqueta a la izquierda, pista en medio y valor a la
-  derecha, sobre el fondo de la tarjeta (sin cajas negras).
+  En compacto todo cabe en una sola línea horizontal: etiqueta a la izquierda,
+  pista en medio y valor a la derecha, sobre el fondo de la tarjeta (sin cajas
+  negras).
 */
 Item {
     id: root

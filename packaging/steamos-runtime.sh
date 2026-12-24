@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Runtime de Caparazon en espacio de usuario para SteamOS.
+# Runtime de Kabuto en espacio de usuario para SteamOS.
 #
 # SteamOS tiene la raiz inmutable, pero su propio repositorio (extra-3.9 y
 # equivalentes) ya empaqueta quickshell, matugen y las utilidades que usa la
 # shell. En vez de compilar Quickshell o depender de Homebrew, este modulo
 # descarga esos paquetes con `pacman -Sp` (solo consulta, sin privilegios) y extrae
-# solo lo necesario bajo ~/.local/opt/caparazon-steamos y ~/.local/bin.
+# solo lo necesario bajo ~/.local/opt/kabuto-steamos y ~/.local/bin.
 #
 # Los envoltorios fijan LD_LIBRARY_PATH y QML_IMPORT_PATH para que quickshell
 # encuentre sus librerias (cpptrace/libdwarf) y su modulo QML sin tocar /usr.
@@ -14,7 +14,7 @@
 # Requiere: pacman (consulta), curl o wget, bsdtar o zstd+tar y python3.
 
 STEAMOS_RUNTIME_BIN="${HOME}/.local/bin"
-STEAMOS_RUNTIME_ROOT="${HOME}/.local/opt/caparazon-steamos"
+STEAMOS_RUNTIME_ROOT="${HOME}/.local/opt/kabuto-steamos"
 STEAMOS_RUNTIME_LIB="${STEAMOS_RUNTIME_ROOT}/lib"
 STEAMOS_RUNTIME_DATA="${XDG_DATA_HOME:-${HOME}/.local/share}"
 STEAMOS_RUNTIME_APPLICATIONS="${STEAMOS_RUNTIME_DATA}/applications"
@@ -24,8 +24,8 @@ STEAMOS_RUNTIME_ICONS="${STEAMOS_RUNTIME_DATA}/icons/hicolor/scalable/apps"
 # shellcheck source=/dev/null
 source "${BASH_SOURCE[0]%/*}/user-cava.sh" 2>/dev/null || true
 
-_steamos_log() { printf '[caparazon/steamos] %s\n' "$*"; }
-_steamos_warn() { printf '[caparazon/steamos] aviso: %s\n' "$*" >&2; }
+_steamos_log() { printf '[kabuto/steamos] %s\n' "$*"; }
+_steamos_warn() { printf '[kabuto/steamos] aviso: %s\n' "$*" >&2; }
 
 _steamos_extract_pkg() {
     local archive="$1" destination="$2"
@@ -95,7 +95,7 @@ _steamos_install_quickshell() {
     fi
     cat > "$STEAMOS_RUNTIME_BIN/quickshell" <<WRAP
 #!/bin/sh
-ROOT="\${HOME}/.local/opt/caparazon-steamos"
+ROOT="\${HOME}/.local/opt/kabuto-steamos"
 export LD_LIBRARY_PATH="\$ROOT/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
 export QML_IMPORT_PATH="\$ROOT/qml\${QML_IMPORT_PATH:+:\$QML_IMPORT_PATH}"
 export QML2_IMPORT_PATH="\$ROOT/qml\${QML2_IMPORT_PATH:+:\$QML2_IMPORT_PATH}"
@@ -177,7 +177,7 @@ _steamos_install_go() {
     [ -x "$goroot/bin/go" ] || return 1
     cat > "$STEAMOS_RUNTIME_BIN/go" <<WRAP
 #!/bin/sh
-ROOT="\${HOME}/.local/opt/caparazon-steamos"
+ROOT="\${HOME}/.local/opt/kabuto-steamos"
 export GOROOT="\$ROOT/go"
 export PATH="\$ROOT/go/bin:\$PATH"
 exec "\$ROOT/go/bin/go" "\$@"
@@ -281,7 +281,7 @@ steamos_stage_runtime() {
     # El temporal vive en ~/.cache (disco de /home, con espacio): SteamOS
     # puede tener /tmp en la raiz, que va justa de espacio.
     local cache_tmp tmp
-    cache_tmp="${XDG_CACHE_HOME:-${HOME}/.cache}/caparazon"
+    cache_tmp="${XDG_CACHE_HOME:-${HOME}/.cache}/kabuto"
     mkdir -p "$cache_tmp" 2>/dev/null || true
     tmp="$(mktemp -d "$cache_tmp/steamos-runtime.XXXXXX" 2>/dev/null || mktemp -d)" || {
         _steamos_warn "no pude crear un directorio temporal."

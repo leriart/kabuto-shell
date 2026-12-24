@@ -8,7 +8,7 @@
 // El formato anterior tenía un cuarto carril "status"; normalize() lo migra
 // automáticamente añadiendo esos iconos al carril derecho para no perder la
 // disposición existente. La configuración se guarda en
-// ~/.config/caparazon/bar.json.
+// ~/.config/kabuto/bar.json.
 //
 // Este archivo no toca QML ni archivos: recibe y devuelve objetos planos, así
 // que se puede probar con node como el resto de ayudas de la shell.

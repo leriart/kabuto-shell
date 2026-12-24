@@ -36,11 +36,11 @@ def test_the_settings_file_exists() -> None:
     assert MUSIC_SETTINGS.is_file()
 
 
-def test_the_settings_live_in_the_caparazon_cache() -> None:
-    """El estado vive junto al resto de la caché de Caparazón."""
+def test_the_settings_live_in_the_kabuto_cache() -> None:
+    """El estado vive junto al resto de la caché de Kabuto."""
     settings = contents(MUSIC_SETTINGS)
 
-    assert "/.cache/caparazon" in settings
+    assert "/.cache/kabuto" in settings
     assert "music-panel.json" in settings
 
 

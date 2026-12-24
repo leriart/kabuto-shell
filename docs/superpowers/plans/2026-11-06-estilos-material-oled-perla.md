@@ -5,7 +5,7 @@
 > **Ejecución en este proyecto: nativa (`superpowers:executing-plans`).** El
 > AGENTS.md del usuario fija modo económico: no se delega a categorías de pago.
 
-**Goal:** Añadir a Caparazón tres estilos de color (Material, OLED y Perla)
+**Goal:** Añadir a Kabuto tres estilos de color (Material, OLED y Perla)
 que siguen al acento de KDE, con una categoría nueva en el menú secundario
 para elegirlos en vivo.
 
@@ -40,7 +40,7 @@ basedpyright all), QML/Quickshell 0.3.x, bash (`install.sh`), matugen 4.x.
 - Mensajes de commit en el estilo del repo: `Motor: …`, `Tema: …`,
   `Instalador: …`, `Menus: …`, `Docs: …`.
 - Rutas: motor en `~/.local/share/accent-theme/source`; shell en
-  `~/Projects/caparazon-shell`.
+  `~/Projects/kabuto-shell`.
 
 ## Review Focus
 
@@ -75,7 +75,7 @@ use esto. Cada uno tiene su test en la tarea que posee el código:
 | `tests/test_cli.py` (modificar) | `generate` publica transformado; `register` conserva la clave |
 | `README.md`, `GUIA.md` (modificar) | Documentar la clave opcional |
 
-### Shell (`~/Projects/caparazon-shell`)
+### Shell (`~/Projects/kabuto-shell`)
 
 | Archivo | Responsabilidad |
 |---|---|
@@ -434,18 +434,18 @@ del esquema **claro**:
 `integration/theme/accent-theme-oled.toml`:
 
 ```toml
-name = "caparazon-shell-oled"
-input_path = "~/.config/accent-theme/templates/caparazon-shell-oled/quickshell-oled.json"
-output_path = "~/.cache/caparazon/colors-oled.json"
+name = "kabuto-shell-oled"
+input_path = "~/.config/accent-theme/templates/kabuto-shell-oled/quickshell-oled.json"
+output_path = "~/.cache/kabuto/colors-oled.json"
 saturation = 1.45
 ```
 
 `integration/theme/accent-theme-perla.toml`:
 
 ```toml
-name = "caparazon-shell-perla"
-input_path = "~/.config/accent-theme/templates/caparazon-shell-perla/quickshell-perla.json"
-output_path = "~/.cache/caparazon/colors-perla.json"
+name = "kabuto-shell-perla"
+input_path = "~/.config/accent-theme/templates/kabuto-shell-perla/quickshell-perla.json"
+output_path = "~/.cache/kabuto/colors-perla.json"
 ```
 
 - [ ] **Step 5: Ejecutar y ver que pasa**
@@ -470,7 +470,7 @@ git commit -m "Tema: plantillas OLED y Perla con los mismos tokens"
 
 **Interfaces:**
 - Consumes: los tres descriptores de la Tarea 3.
-- Produces: `~/.cache/caparazon/colors.json`, `colors-oled.json` y
+- Produces: `~/.cache/kabuto/colors.json`, `colors-oled.json` y
   `colors-perla.json` tras instalar.
 
 - [ ] **Step 1: Escribir el test que falla**
@@ -482,7 +482,7 @@ def test_install_registers_and_validates_the_three_palettes() -> None:
         assert name in script
     for palette in ("colors-oled.json", "colors-perla.json"):
         assert palette in script
-    assert script.count("register --app caparazon-shell") == 3
+    assert script.count("register --app kabuto-shell") == 3
 ```
 
 - [ ] **Step 2: Ejecutar y ver que falla**
@@ -493,16 +493,16 @@ Expected: FAIL
 - [ ] **Step 3: Implementar en `install.sh`**
 
 - Variables nuevas junto a las existentes: descriptores OLED y Perla, sus
-  directorios de plantilla instalada (`templates/caparazon-shell-oled`,
-  `templates/caparazon-shell-perla`), sus descriptores instalados
-  (`templates.d/caparazon-shell-oled.toml`, `…-perla.toml`) y sus paletas
-  (`$HOME/.cache/caparazon/colors-oled.json`, `colors-perla.json`).
-- `register_caparazon_theme`: tres `register` (apps `caparazon-shell`,
-  `caparazon-shell-oled`, `caparazon-shell-perla`) y un solo `generate` al
+  directorios de plantilla instalada (`templates/kabuto-shell-oled`,
+  `templates/kabuto-shell-perla`), sus descriptores instalados
+  (`templates.d/kabuto-shell-oled.toml`, `…-perla.toml`) y sus paletas
+  (`$HOME/.cache/kabuto/colors-oled.json`, `colors-perla.json`).
+- `register_kabuto_theme`: tres `register` (apps `kabuto-shell`,
+  `kabuto-shell-oled`, `kabuto-shell-perla`) y un solo `generate` al
   final.
 - `validate_palette`: recorrer las tres paletas; el error nombra la paleta y
   los tokens que faltan en ella.
-- `remove_caparazon_theme`: borrar también los dos descriptores instalados,
+- `remove_kabuto_theme`: borrar también los dos descriptores instalados,
   los dos directorios de plantilla y las dos paletas nuevas.
 
 - [ ] **Step 4: Ejecutar y ver que pasa**
@@ -571,7 +571,7 @@ Expected: FAIL (no existen los archivos)
 - [ ] **Step 3: Crear `theme/ThemeStyle.qml`**
 
 Singleton con el patrón de `PanelSettings.qml`: `FileView` + `JsonAdapter`
-sobre `~/.config/caparazon/style.json`, `Process` que crea el archivo si
+sobre `~/.config/kabuto/style.json`, `Process` que crea el archivo si
 falta, escritura atómica con `bash … > "$2.tmp" && mv`, bandera `loaded`.
 
 ```qml
@@ -585,7 +585,7 @@ Item {
     visible: false
 
     readonly property var styles: ["material", "oled", "perla"]
-    readonly property string configDir: Quickshell.env("HOME") + "/.config/caparazon"
+    readonly property string configDir: Quickshell.env("HOME") + "/.config/kabuto"
     readonly property string configPath: configDir + "/style.json"
 
     property string style: "material"
@@ -637,12 +637,12 @@ Item {
 ```
 
 `paletteCacheDir` es el mismo cálculo XDG que `MatugenPalette.cacheDir` +
-`/caparazon`.
+`/kabuto`.
 
 - [ ] **Step 4: Registrar el singleton y leer la paleta del estilo**
 
 - `theme/qmldir`: añadir `singleton ThemeStyle 1.0 ThemeStyle.qml`.
-- `theme/MatugenPalette.qml`: `path: root.cacheDir + "/caparazon/" +
+- `theme/MatugenPalette.qml`: `path: root.cacheDir + "/kabuto/" +
   ThemeStyle.paletteFile` y `onPathChanged: colorsFile.reload()`. El resto
   (los 17 tokens y los valores de reserva) no cambia.
 
@@ -767,7 +767,7 @@ Expected: PASS
 
 - [ ] **Step 7: Documentar en el README**
 
-Sección **Estilos de color**: los tres estilos, `~/.config/caparazon/style.json`,
+Sección **Estilos de color**: los tres estilos, `~/.config/kabuto/style.json`,
 que las tres paletas se regeneran al cambiar el acento de KDE y que la
 categoría vive en el menú secundario.
 
@@ -789,12 +789,12 @@ git commit -m "Menus: categoría Configs de la shell con los tres estilos"
 - [ ] **Step 1: Instalar las dos piezas**
 
 ```bash
-cd ~/Projects/caparazon-shell && ./install.sh
+cd ~/Projects/kabuto-shell && ./install.sh
 ```
 Expected: termina sin error y las tres paletas existen:
 
 ```bash
-ls -l ~/.cache/caparazon/colors.json ~/.cache/caparazon/colors-oled.json ~/.cache/caparazon/colors-perla.json
+ls -l ~/.cache/kabuto/colors.json ~/.cache/kabuto/colors-oled.json ~/.cache/kabuto/colors-perla.json
 ```
 
 - [ ] **Step 2: Estado del motor**
@@ -802,8 +802,8 @@ ls -l ~/.cache/caparazon/colors.json ~/.cache/caparazon/colors-oled.json ~/.cach
 ```bash
 ~/.local/bin/accent-theme doctor
 ```
-Expected: `doctor: N integraciones correctas`, con `caparazon-shell`,
-`caparazon-shell-oled` y `caparazon-shell-perla` entre ellas.
+Expected: `doctor: N integraciones correctas`, con `kabuto-shell`,
+`kabuto-shell-oled` y `kabuto-shell-perla` entre ellas.
 
 - [ ] **Step 3: Comprobar la saturación real**
 
@@ -812,7 +812,7 @@ Expected: `doctor: N integraciones correctas`, con `caparazon-shell`,
 python3 - <<'PY'
 import json, colorsys, pathlib
 for name in ("colors.json", "colors-oled.json", "colors-perla.json"):
-    p = pathlib.Path.home() / ".cache/caparazon" / name
+    p = pathlib.Path.home() / ".cache/kabuto" / name
     data = json.loads(p.read_text())
     hexv = data["primary"].lstrip("#")
     r, g, b = (int(hexv[i:i+2], 16) / 255 for i in (0, 2, 4))
@@ -824,7 +824,7 @@ Expected: la `S` de `colors-oled.json` es mayor que la de `colors.json`
 
 - [ ] **Step 4: Prueba en vivo de la interfaz**
 
-Con la shell corriendo (`quickshell -p ~/Projects/caparazon-shell` y
+Con la shell corriendo (`quickshell -p ~/Projects/kabuto-shell` y
 `journalctl --user -f _COMM=quickshell` en otra terminal):
 1. Abrir el menú secundario → **Configs de la shell** (kanji 猫).
 2. Elegir OLED → la barra, el dock y los menús se repintan en negro.
@@ -840,14 +840,14 @@ Motor (rama propia, para no tocar `main` sin permiso):
 
 ```bash
 cd ~/.local/share/accent-theme/source
-git switch -c feature/caparazon-styles
-git push -u origin feature/caparazon-styles
+git switch -c feature/kabuto-styles
+git push -u origin feature/kabuto-styles
 ```
 
 Shell (rama actual del trabajo):
 
 ```bash
-cd ~/Projects/caparazon-shell
+cd ~/Projects/kabuto-shell
 git push
 ```
 

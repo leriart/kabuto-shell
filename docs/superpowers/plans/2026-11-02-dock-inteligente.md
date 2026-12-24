@@ -49,7 +49,7 @@
 
 ```js
 // /tmp/opencode/kwin-cover-probe.js
-function log(tag, value) { console.info("CAPARAZON_PROBE:" + tag + "=" + value); }
+function log(tag, value) { console.info("KABUTO_PROBE:" + tag + "=" + value); }
 log("enum-workspace", typeof workspace.MaximizeArea);
 log("enum-window", typeof Window);
 var list = workspace.windowList ? workspace.windowList() : [];
@@ -73,12 +73,12 @@ for (var i = 0; i < list.length; i++) {
 
 ```bash
 gdbus call --session --dest org.kde.KWin --object-path /Scripting \
-  --method org.kde.kwin.Scripting.unloadScript caparazon-probe >/dev/null 2>&1
+  --method org.kde.kwin.Scripting.unloadScript kabuto-probe >/dev/null 2>&1
 gdbus call --session --dest org.kde.KWin --object-path /Scripting \
-  --method org.kde.kwin.Scripting.loadScript /tmp/opencode/kwin-cover-probe.js caparazon-probe
+  --method org.kde.kwin.Scripting.loadScript /tmp/opencode/kwin-cover-probe.js kabuto-probe
 gdbus call --session --dest org.kde.KWin --object-path /Scripting \
   --method org.kde.kwin.Scripting.start
-journalctl --user -b -n 200 -o cat _COMM=kwin_wayland | grep CAPARAZON_PROBE | tail -20
+journalctl --user -b -n 200 -o cat _COMM=kwin_wayland | grep KABUTO_PROBE | tail -20
 ```
 
 - [ ] **Step 3: Decidir y anotar**
@@ -87,7 +87,7 @@ Expected: al menos una línea `win=...` con `area-enum` distinto de `throw`; con
 
 ```bash
 gdbus call --session --dest org.kde.KWin --object-path /Scripting \
-  --method org.kde.kwin.Scripting.unloadScript caparazon-probe >/dev/null 2>&1
+  --method org.kde.kwin.Scripting.unloadScript kabuto-probe >/dev/null 2>&1
 rm -f /tmp/opencode/kwin-cover-probe.js
 ```
 
@@ -574,7 +574,7 @@ Expected: FAIL.
 
 - [ ] **Step 3: Escribir el apartado en el README**
 
-En la lista de características, junto a "Dock real", añadir una viñeta: el dock **se aparta de las ventanas maximizadas** (libera su franja para que la ventana ocupe la pantalla), **reaparece al acercar el puntero al borde inferior** (y se puede usar encima de la ventana) y **vuelve a su sitio** al cerrar la ventana o quitar el maximizado. Mencionar que se desactiva con `"smartHide": false` en `~/.config/caparazon/dock.json`.
+En la lista de características, junto a "Dock real", añadir una viñeta: el dock **se aparta de las ventanas maximizadas** (libera su franja para que la ventana ocupe la pantalla), **reaparece al acercar el puntero al borde inferior** (y se puede usar encima de la ventana) y **vuelve a su sitio** al cerrar la ventana o quitar el maximizado. Mencionar que se desactiva con `"smartHide": false` en `~/.config/kabuto/dock.json`.
 
 - [ ] **Step 4: Ejecutar y ver que pasa**
 
@@ -602,7 +602,7 @@ git commit -m "Dock inteligente: guia de uso en el README"
 - [ ] **Step 1: Instalar el puente actualizado y recargarlo**
 
 ```bash
-cd /home/ezku/Projects/caparazon-shell
+cd /home/ezku/Projects/kabuto-shell
 install -m644 integration/kwin/ezkudesktops/contents/code/main.js \
   ~/.local/share/kwin/scripts/ezkudesktops/contents/code/main.js
 gdbus call --session --dest org.kde.KWin --object-path /Scripting \
@@ -616,7 +616,7 @@ gdbus call --session --dest org.kde.KWin --object-path /Scripting \
 
 - [ ] **Step 2: Reiniciar la shell**
 
-Reiniciar el proceso de Quickshell de la sesión (`quickshell -p /home/ezku/Projects/caparazon-shell`, o el que esté lanzado desde `~/.config/autostart/caparazon.desktop`).
+Reiniciar el proceso de Quickshell de la sesión (`quickshell -p /home/ezku/Projects/kabuto-shell`, o el que esté lanzado desde `~/.config/autostart/kabuto.desktop`).
 
 - [ ] **Step 3: Comprobar el dato en el caché**
 

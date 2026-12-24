@@ -33,7 +33,7 @@ function report() {
         return;
 
     lastKey = key;
-    console.info("CAPARAZON_ACTIVE:" + JSON.stringify(info));
+    console.info("KABUTO_ACTIVE:" + JSON.stringify(info));
 }
 
 function windowAppIds() {
@@ -59,7 +59,7 @@ function reportWindows() {
         return;
 
     lastWindowsKey = key;
-    console.info("CAPARAZON_WINDOWS:" + key);
+    console.info("KABUTO_WINDOWS:" + key);
 }
 
 function watch(window) {

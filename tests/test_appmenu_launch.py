@@ -64,7 +64,7 @@ def test_the_app_menu_delegates_in_openapp() -> None:
 def test_the_app_menu_launches_ids_through_openapp_before_execute() -> None:
     """Con id se va siempre por openapp.sh, no por execute().
 
-    execute() lanza el proceso dentro del cgroup de caparazon-shell.service:
+    execute() lanza el proceso dentro del cgroup de kabuto-shell.service:
     al reiniciar la shell, systemd mata el cgroup entero y la app se cierra.
     """
     body = _strip_comments(launch_function())

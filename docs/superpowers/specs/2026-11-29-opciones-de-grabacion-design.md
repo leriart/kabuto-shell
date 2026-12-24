@@ -50,10 +50,10 @@ sí, salida por defecto).
 ## Decisiones del backend
 
 - El CLI es la fuente de verdad, igual que con la luz nocturna:
-  - `caparazon-wm record settings` → JSON con las opciones actuales.
-  - `caparazon-wm record set <clave> <valor>` → valida y guarda una.
-- El JSON de configuración vive en `~/.config/caparazon/record.json`. El estado
-  de la grabación en curso sigue en `~/.cache/caparazon/record.json`: config y
+  - `kabuto-wm record settings` → JSON con las opciones actuales.
+  - `kabuto-wm record set <clave> <valor>` → valida y guarda una.
+- El JSON de configuración vive en `~/.config/kabuto/record.json`. El estado
+  de la grabación en curso sigue en `~/.cache/kabuto/record.json`: config y
   ejecución no se mezclan.
 - `record start` lee el JSON y arma el comando de GPU Screen Recorder:
 
@@ -81,13 +81,13 @@ sí, salida por defecto).
 
 ## Archivos
 
-- `integration/bin/caparazon-wm.py`: `record settings`, `record set`, y aplicar
+- `integration/bin/kabuto-wm.py`: `record settings`, `record set`, y aplicar
   las opciones al comando de GPU Screen Recorder.
 - `modules/secondmenu/QuickTile.qml`: soporte de chevron (tile expandible) sin
   cambiar el comportamiento del resto de tiles.
 - `modules/secondmenu/QuickSettingsPanel.qml`: bloque de opciones, lectura y
   guardado.
-- `tests/test_caparazon_wm.py`: opciones, validación y comando final.
+- `tests/test_kabuto_wm.py`: opciones, validación y comando final.
 - `tests/test_quick_settings_qml.py`: contratos del bloque y del chevron.
 
 ## Pruebas
@@ -115,10 +115,10 @@ de este estado). 964 tests en verde.
 
 ### El CLI manda sobre las opciones
 
-`caparazon-wm record settings` devuelve el JSON y `caparazon-wm record set
+`kabuto-wm record settings` devuelve el JSON y `kabuto-wm record set
 <clave> <valor>` valida y guarda. La configuración vive en
-`~/.config/caparazon/record.json`; el estado de la grabación en curso sigue en
-`~/.cache/caparazon/record.json`.
+`~/.config/kabuto/record.json`; el estado de la grabación en curso sigue en
+`~/.cache/kabuto/record.json`.
 
 Lo que se decidió al implementar y no estaba en el diseño:
 

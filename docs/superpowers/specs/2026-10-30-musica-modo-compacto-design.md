@@ -75,7 +75,7 @@ características:
 - `cava` con salida `raw` a un FIFO (32 barras, 8 bits, mono average,
   `autosens`, `sensitivity = 100`).
 - El script lee el FIFO y publica `{"ts": …, "spec": [32 valores 0-255]}` en
-  `~/.cache/caparazon/waves.json` a ~12 fps (escritura atómica con `.tmp` +
+  `~/.cache/kabuto/waves.json` a ~12 fps (escritura atómica con `.tmp` +
   `os.replace`).
 - Doble `fork` + `setsid` para vivir desvinculado del panel; el repo ya tiene
   la convención de un helper python (`modules/appmenu/clipboard-watch.py`).
@@ -84,7 +84,7 @@ Se llama **`spectrumfeed.py`** y no `wavefeed.py` a propósito: así el `pkill`
 que lo detiene no mata el sampler del plugin de Noctalia (que usa otro
 datadir pero el mismo nombre de script).
 
-Ficheros que usa, todos en `~/.cache/caparazon/`: `cava.conf`, `cava.fifo`,
+Ficheros que usa, todos en `~/.cache/kabuto/`: `cava.conf`, `cava.fifo`,
 `waves.json`.
 
 **Ciclo de vida**: el sampler arranca cuando se activa el modo compacto y se
@@ -96,7 +96,7 @@ gasta CPU.
 Componente que dibuja el espectro. Es autónomo (no sabe nada del panel) para
 poder reusarlo.
 
-- `FileView` sobre `~/.cache/caparazon/waves.json` con `watchChanges: true` +
+- `FileView` sobre `~/.cache/kabuto/waves.json` con `watchChanges: true` +
   `JsonAdapter` (patrón ya usado en `WorkspacesService` y
   `ClipboardHistoryService`).
 - Suavizado: `level += (target - level) * 0.45`, igual que el plugin; cuando
@@ -116,7 +116,7 @@ paso de suavizado y decaimiento. Se prueba con un harness de node en
 
 Servicio pequeño que recuerda el modo:
 
-- Lee `~/.cache/caparazon/music-panel.json` (`{"compact": true}`) con
+- Lee `~/.cache/kabuto/music-panel.json` (`{"compact": true}`) con
   `FileView` + `JsonAdapter`.
 - Escribe con un `Process` (`printf` a `.tmp` + `mv`), como el resto de
   escrituras del repo.

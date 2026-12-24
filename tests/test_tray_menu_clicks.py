@@ -1,8 +1,9 @@
 """Contrato de clics en los menús de la bandeja (Steam/Vesktop/etc.).
 
-El popup de bandeja es un xdg_popup hijo de la barra: KWin lo cierra solo al
-pulsar fuera. Una capa modal a pantalla completa en la barra quedaba por
-encima del popup y bloqueaba tanto el hover como los clics de sus entradas.
+El menú de bandeja es una tarjeta overlay de la pantalla: captura los clics
+fuera de la tarjeta con su propio fondo y deja libre la franja de la barra
+para cambiar de icono. La barra no lleva una capa modal propia que pudiera
+quedar por encima de la tarjeta y bloquear el hover o los clics de sus filas.
 """
 
 from __future__ import annotations
@@ -32,6 +33,11 @@ def test_the_tray_menu_rows_handle_pointer_clicks() -> None:
     assert "root.activateEntry(entry.modelData)" in contents
     assert "root.submenuRequested(entry.modelData, entry)" in contents
     assert "onHoveredChanged" in contents
+    # El fondo de la tarjeta cierra al pulsar fuera; la máscara deja libre la
+    # franja de la barra y la sombra no captura eventos.
+    assert "onPressed: root.close()" in contents
+    assert "intersection: Intersection.Subtract" in contents
+    assert "mouse.accepted = true" in contents
 
 
 def test_the_tray_opens_and_keeps_the_menu_alive_while_hovered() -> None:

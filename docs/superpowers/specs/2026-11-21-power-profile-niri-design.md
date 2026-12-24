@@ -1,16 +1,16 @@
-# Diseño: selector de perfil energético en niri (`caparazon-wm power-profile`)
+# Diseño: selector de perfil energético en niri (`kabuto-wm power-profile`)
 
 Fecha: 2026-11-21 · Estado: pendiente de aprobación
 
 ## Intención y por qué
 
-El chip de perfil energético de Caparazon (`modules/bar/PowerProfile.qml`) hoy
+El chip de perfil energético de Kabuto (`modules/bar/PowerProfile.qml`) hoy
 sólo funciona en Plasma: llama por `qdbus6` a
 `org.kde.Solid.PowerManagement`. Bajo niri el clic no hace nada, porque niri
 no tiene concepto de perfil energético (sus acciones son
 `power-off-monitors`, `suspend`, etc.) y porque el widget habla con D-Bus de
 KDE por su cuenta, saltándose la regla del repo de que todo pasa por
-`caparazon-wm`.
+`kabuto-wm`.
 
 El objetivo es que el selector funcione en ambos compositores y que el CLI sea
 la única puerta al sistema.
@@ -32,8 +32,8 @@ la única puerta al sistema.
 
 ## Metas
 
-- `caparazon-wm power-profile` devuelve el perfil actual en JSON.
-- `caparazon-wm power-profile --set <perfil>` aplica un perfil.
+- `kabuto-wm power-profile` devuelve el perfil actual en JSON.
+- `kabuto-wm power-profile --set <perfil>` aplica un perfil.
 - Backend por compositor: Solid en Plasma, `power-profiles-daemon` en niri y
   en cualquier otro compositor; si el preferido no está disponible, se prueba
   el otro.
@@ -61,7 +61,7 @@ la única puerta al sistema.
 
 ## Enfoques considerados
 
-1. **Backend por compositor dentro de `caparazon-wm` (elegido).** Solid en
+1. **Backend por compositor dentro de `kabuto-wm` (elegido).** Solid en
    Plasma, PPD en niri. El QML siempre llama al CLI, un solo vocabulario y sin
    traducciones. Mantiene el comportamiento actual de Plasma sin cambios.
 2. **Sólo `power-profiles-daemon` en ambos.** Menos código, pero en Plasma
@@ -73,11 +73,11 @@ la única puerta al sistema.
 
 ## Diseño de las partes
 
-### CLI — `integration/bin/caparazon-wm.py`
+### CLI — `integration/bin/kabuto-wm.py`
 
-- `caparazon-wm power-profile` → JSON por stdout:
+- `kabuto-wm power-profile` → JSON por stdout:
   `{"profile": "balanced", "choices": ["power-saver", "balanced", "performance"], "backend": "solid"|"ppd"|"none"}`.
-- `caparazon-wm power-profile --set <perfil>` → aplica el perfil; código 0.
+- `kabuto-wm power-profile --set <perfil>` → aplica el perfil; código 0.
   Código 1 con mensaje en stderr si el perfil no está entre las `choices` o
   si no hay backend.
 - Backend Solid: `qdbus6`/D-Bus de sesión sobre
@@ -90,9 +90,9 @@ la única puerta al sistema.
 
 ### QML — `modules/bar/PowerProfile.qml`
 
-- Al cargar: ejecuta `caparazon-wm power-profile` y guarda `profile`,
+- Al cargar: ejecuta `kabuto-wm power-profile` y guarda `profile`,
   `choices` y `backend`.
-- Al hacer scroll: `caparazon-wm power-profile --set <siguiente>`; actualiza
+- Al hacer scroll: `kabuto-wm power-profile --set <siguiente>`; actualiza
   el icono al instante y vuelve al valor anterior si el comando devuelve
   código distinto de 0.
 - Con `backend == "none"`: el chip se atenúa, no acepta scroll y muestra
@@ -101,7 +101,7 @@ la única puerta al sistema.
 
 ### Tests
 
-- `tests/test_caparazon_wm.py` (ficheros falsos en `PATH`, mismo patrón que
+- `tests/test_kabuto_wm.py` (ficheros falsos en `PATH`, mismo patrón que
   el resto del CLI):
   - PPD falso → `backend: "ppd"`, perfil leído y `--set` aplicado.
   - Solid falso → `backend: "solid"`, `.currentProfile` / `.profileChoices` /
@@ -109,7 +109,7 @@ la única puerta al sistema.
   - Ninguno disponible → `backend: "none"`, consulta con código 0 y `--set`
     con código 1.
   - Perfil inválido → código 1 con mensaje en stderr.
-- `tests/test_shell_qml_cli.py`: `PowerProfile.qml` llama a `caparazon-wm` y
+- `tests/test_shell_qml_cli.py`: `PowerProfile.qml` llama a `kabuto-wm` y
   ya no menciona `qdbus6` ni `org.kde`.
 
 ### Documentación

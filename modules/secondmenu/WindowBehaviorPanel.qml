@@ -5,11 +5,11 @@ import QtQuick.Layouts
 import "../../theme"
 
 /*
-  Tarjeta de Comportamiento de Niri configs.
+  Tarjeta de Comportamiento de ventanas de KWin.
 
   Los dos interruptores se aplican al instante con
-  `caparazon-wm window-behavior --set`: enfoque al pasar el ratón y
-  centrado de ventanas.
+  `kabuto-wm window-behavior --set`: enfoque al pasar el ratón y
+  centrado de ventanas en kwinrc.
 */
 Item {
     id: root
@@ -55,7 +55,7 @@ Item {
         root.errorMessage = "";
         root.applying = true;
         apply.command = [
-            "caparazon-wm", "window-behavior", "--set", assignment
+            "kabuto-wm", "window-behavior", "--set", assignment
         ];
         apply.running = true;
     }
@@ -115,7 +115,7 @@ Item {
     Process {
         id: load
 
-        command: ["caparazon-wm", "window-behavior"]
+        command: ["kabuto-wm", "window-behavior"]
 
         stdout: StdioCollector {
             onStreamFinished: root.applyState(text)
@@ -133,7 +133,7 @@ Item {
     Process {
         id: apply
 
-        command: ["caparazon-wm", "window-behavior", "--set"]
+        command: ["kabuto-wm", "window-behavior", "--set"]
 
         stderr: StdioCollector {
             onStreamFinished: {

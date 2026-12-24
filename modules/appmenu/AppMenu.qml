@@ -72,8 +72,8 @@ PanelWindow {
         const home = Quickshell.env("HOME") || "";
         return (xdg && xdg.length > 0) ? xdg : home + "/.config";
     }
-    readonly property string pinsPath: configHome + "/caparazon/dock.json"
-    readonly property string usagePath: configHome + "/caparazon/appmenu.json"
+    readonly property string pinsPath: configHome + "/kabuto/dock.json"
+    readonly property string usagePath: configHome + "/kabuto/appmenu.json"
 
     property int appRevision: 0
     Connections {
@@ -131,9 +131,10 @@ PanelWindow {
         { key: "other",       icon: "other",      label: "Otras" }
     ]
     readonly property var modeTabs: [
-        { key: "apps",      icon: "apps",      label: "Apps" },
-        { key: "emoji",     icon: "emoji",     label: "Emojis" },
-        { key: "clipboard", icon: "clipboard", label: "Portapapeles" }
+        { key: "apps",       icon: "apps",      label: "Apps" },
+        { key: "emoji",      icon: "emoji",     label: "Emojis" },
+        { key: "clipboard",  icon: "clipboard", label: "Portapapeles" },
+        { key: "wallpapers", icon: "wallpaper", label: "Fondos" }
     ]
     readonly property var searchScopes: [
         { key: "all",       label: "Todo" },
@@ -169,9 +170,9 @@ PanelWindow {
     readonly property var tileMenuActions: root.quickActionsFor(root.tileMenuEntry)
 
     // Apps ocultas de la cuadrícula: sus ids viven en
-    // ~/.config/caparazon/hidden-apps.json. Ctrl+H con el menú abierto las
+    // ~/.config/kabuto/hidden-apps.json. Ctrl+H con el menú abierto las
     // enseña otra vez, al final y atenuadas, para poder recuperarlas.
-    readonly property string hiddenPath: root.configHome + "/caparazon/hidden-apps.json"
+    readonly property string hiddenPath: root.configHome + "/kabuto/hidden-apps.json"
     property bool showHidden: false
     readonly property var hiddenApps: {
         const list = hiddenAdapter.hidden;
@@ -179,7 +180,13 @@ PanelWindow {
     }
 
     // Cualquier cambio de contexto cierra el menú flotante del tile.
-    onModeChanged: root.closeTileMenu()
+    onModeChanged: {
+        root.closeTileMenu();
+        if (root.mode === "wallpapers") {
+            searchInput.text = "";
+            root.refreshWallpapers();
+        }
+    }
     onCategoryChanged: root.closeTileMenu()
     onAppsViewChanged: root.closeTileMenu()
     onSpotlightActiveChanged: root.closeTileMenu()
@@ -295,7 +302,7 @@ PanelWindow {
             "bash", "-c",
             "mkdir -p \"$1\"; [ -f \"$2\" ] || printf '%s\\n' '{\"launches\":[]}' > \"$2\"",
             "bash",
-            root.configHome + "/caparazon",
+            root.configHome + "/kabuto",
             root.usagePath
         ]
         onExited: {
@@ -1162,7 +1169,25 @@ PanelWindow {
             root.insertEmoji(root.filteredEmojis[0].char);
         } else if (root.mode === "clipboard" && root.filteredClipboard.length > 0) {
             root.copyClipboard(root.filteredClipboard[0].text);
+        } else if (root.mode === "wallpapers") {
+            wallpaperGallery.activateCurrent();
         }
+    }
+
+    // La galería de fondos relee el catálogo cada vez que se abre el launcher
+    // o se entra en la pestaña Fondos (el singleton además observa sus
+    // carpetas y el backend avisa al terminar).
+    function refreshWallpapers() {
+        // Si ya hay un escaneo en marcha no se encola otro: el resultado en
+        // curso actualizará la galería en caliente al terminar.
+        if (!WallpaperSettings.scanning)
+            WallpaperSettings.refresh();
+    }
+
+    function moveWallpaperSelection(direction) {
+        if (root.mode !== "wallpapers")
+            return;
+        wallpaperGallery.moveSelection(direction);
     }
 
     function selectMode(nextMode) {
@@ -1171,6 +1196,8 @@ PanelWindow {
         root.menuState.mode = nextMode;
         if (nextMode === "apps")
             root.menuState.category = "all";
+        if (nextMode === "wallpapers")
+            root.refreshWallpapers();
         searchInput.text = "";
         root.spotlightIndex = 0;
         root.spotlightScope = "all";
@@ -1433,6 +1460,10 @@ PanelWindow {
             root.fileResults = [];
             root.fileQuery = "";
             root.usageStamp += 1;
+            // La pestaña recordada por el menú puede ser Fondos (clic derecho
+            // en el lanzador): se refresca el catálogo al abrir.
+            if (root.mode === "wallpapers")
+                root.refreshWallpapers();
             root.resetSelection();
             root.selector = InputMode.transition(root.selector, { type: "open" });
             emojiGrid.currentIndex = 0;
@@ -1459,6 +1490,8 @@ PanelWindow {
             searchInput.text = "";
             root.appRevision += 1;
             root.usageStamp += 1;
+            if (root.mode === "wallpapers")
+                root.refreshWallpapers();
             Qt.callLater(function() {
                 if (root.active)
                     searchInput.forceActiveFocus();
@@ -1821,6 +1854,8 @@ PanelWindow {
                             root.moveAppSelection("down");
                         else if (root.mode === "emoji")
                             emojiGrid.forceActiveFocus();
+                        else if (root.mode === "wallpapers")
+                            root.moveWallpaperSelection("down");
                         else
                             clipboardList.forceActiveFocus();
                     }
@@ -1829,6 +1864,8 @@ PanelWindow {
                             root.moveSpotlight("up");
                         else if (root.mode === "apps")
                             root.moveAppSelection("up");
+                        else if (root.mode === "wallpapers")
+                            root.moveWallpaperSelection("up");
                         else
                             event.accepted = false;
                     }
@@ -1837,6 +1874,8 @@ PanelWindow {
                             event.accepted = false;
                         else if (root.mode === "apps" && root.filteredApps.length > 0)
                             root.moveAppSelection("left");
+                        else if (root.mode === "wallpapers")
+                            root.moveWallpaperSelection("left");
                         else
                             event.accepted = false;
                     }
@@ -1845,6 +1884,8 @@ PanelWindow {
                             event.accepted = false;
                         else if (root.mode === "apps" && root.filteredApps.length > 0)
                             root.moveAppSelection("right");
+                        else if (root.mode === "wallpapers")
+                            root.moveWallpaperSelection("right");
                         else
                             event.accepted = false;
                     }
@@ -1863,7 +1904,9 @@ PanelWindow {
                         ? "Buscar emojis…"
                         : root.mode === "clipboard"
                             ? "Buscar en el portapapeles…"
-                            : "Buscar aplicaciones…"
+                            : root.mode === "wallpapers"
+                                ? "Buscar fondos…"
+                                : "Buscar aplicaciones…"
                     color: Theme.textDim
                     font: searchInput.font
                     elide: Text.ElideRight
@@ -2037,7 +2080,7 @@ PanelWindow {
 
                             delegate: Rectangle {
                                 id: modeTab
-                                width: modeTabRow.implicitWidth + 26
+                                width: modeTabRow.implicitWidth + 18
                                 height: 38
                                 radius: 19
                                 color: "transparent"
@@ -2078,7 +2121,7 @@ PanelWindow {
                                 Row {
                                     id: modeTabRow
                                     anchors.centerIn: parent
-                                    spacing: 6
+                                    spacing: 5
 
                                     LineIcon {
                                         id: modeTabLineIcon
@@ -2112,7 +2155,7 @@ PanelWindow {
                                             ? Theme.surfaceItemColor("primary")
                                             : Theme.textDim
                                         font.family: Theme.fontUI
-                                        font.pixelSize: 12
+                                        font.pixelSize: 11
                                         font.weight: Font.DemiBold
                                     }
                                 }
@@ -3087,6 +3130,13 @@ PanelWindow {
                         font.family: Theme.fontUI
                         font.pixelSize: 13
                     }
+                }
+
+                WallpaperGallery {
+                    id: wallpaperGallery
+                    anchors.fill: parent
+                    visible: root.mode === "wallpapers"
+                    query: root.mode === "wallpapers" ? searchInput.text : ""
                 }
 
                 Item {

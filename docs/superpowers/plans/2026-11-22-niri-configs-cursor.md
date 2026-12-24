@@ -4,7 +4,7 @@
 
 **Goal:** Renombrar la categoría niri del submenú a `Niri configs`, agregar pestañas `Iconos`/`Cursor`, y hacer que elegir un tema Xcursor escriba el include de niri y recargue la configuración sin tocar KDE.
 
-**Architecture:** `caparazon-wm` sigue siendo la única puerta al sistema: expone `cursor-theme` para detectar temas, leer el valor efectivo del árbol de includes de niri, escribir `xcursor-theme` en el fichero dueño y recargar niri. El wrapper QML `NiriConfigsPanel.qml` reparte entre el panel de iconos existente y un `CursorThemePanel.qml` nuevo; ambos paneles sólo llaman al CLI.
+**Architecture:** `kabuto-wm` sigue siendo la única puerta al sistema: expone `cursor-theme` para detectar temas, leer el valor efectivo del árbol de includes de niri, escribir `xcursor-theme` en el fichero dueño y recargar niri. El wrapper QML `NiriConfigsPanel.qml` reparte entre el panel de iconos existente y un `CursorThemePanel.qml` nuevo; ambos paneles sólo llaman al CLI.
 
 **Tech Stack:** Python 3 (CLI), pytest, ruff, QML/Quickshell, qmllint, KDL de niri.
 
@@ -18,7 +18,7 @@
 - `"sin commits sin petición explícita"`
 - `"CLI como única puerta al sistema"`
 - `"no delegar agentes premium"`
-- "No se va a tocar `~/.config/autostart/caparazon.desktop` ni variables de entorno de KDE: el cambio es sólo config de niri."
+- "No se va a tocar `~/.config/autostart/kabuto.desktop` ni variables de entorno de KDE: el cambio es sólo config de niri."
 - "No reiniciar Quickshell: el cursor se aplica con recarga de niri." (salvo recarga de verificación del propio shell tras instalar el CLI, que no cambia Preferences de KDE)
 
 ## Review Focus
@@ -33,23 +33,23 @@
 
 ## File Structure
 
-- Modify `integration/bin/caparazon-wm.py`: nuevo bloque `cursor-theme`, estado JSON, escritura KDL y recarga de niri.
-- Modify `tests/test_caparazon_wm.py`: contratos del CLI `cursor-theme`.
+- Modify `integration/bin/kabuto-wm.py`: nuevo bloque `cursor-theme`, estado JSON, escritura KDL y recarga de niri.
+- Modify `tests/test_kabuto_wm.py`: contratos del CLI `cursor-theme`.
 - Create `modules/secondmenu/CursorThemePanel.qml`: selector de temas Xcursor.
 - Create `tests/test_cursor_theme_niri.py`: contrato QML del panel de cursor.
 - Create `modules/secondmenu/NiriConfigsPanel.qml`: wrapper con pestañas `Iconos`/`Cursor`.
 - Create `tests/test_niri_configs_panel.py`: contrato QML del wrapper.
 - Modify `modules/secondmenu/SecondMenu.qml`: categoría `niri-configs` y montaje de `NiriConfigsPanel`.
 - Modify `tests/test_icon_theme_niri.py`: contratos actualizados de la categoría renombrada.
-- Runtime artifact (no commit): `~/.local/bin/caparazon-wm` se sincroniza con el CLI del repo.
+- Runtime artifact (no commit): `~/.local/bin/kabuto-wm` se sincroniza con el CLI del repo.
 
 ---
 
 ## Task 1: CLI — detectar y leer el tema de cursor
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py`
-- Test: `tests/test_caparazon_wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
+- Test: `tests/test_kabuto_wm.py`
 
 **Interfaces:**
 - Consumes: `niri_config_path()`, `_kdl_lines_in_load_order()`, `run()` del propio CLI.
@@ -57,7 +57,7 @@
 
 - [ ] **Step 1: Write the failing helpers and state tests**
 
-Append to `tests/test_caparazon_wm.py`:
+Append to `tests/test_kabuto_wm.py`:
 
 ```python
 def _cursor_theme_env(tmp_path: Path) -> dict[str, str]:
@@ -158,11 +158,11 @@ def test_usage_lists_cursor_theme() -> None:
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `.venv/bin/pytest tests/test_caparazon_wm.py -q -k cursor_theme`
+Run: `.venv/bin/pytest tests/test_kabuto_wm.py -q -k cursor_theme`
 
 Expected: FAIL with `cursor-theme` unknown command / JSON parse errors.
 
-- [ ] **Step 3: Implement state/detection in `integration/bin/caparazon-wm.py`**
+- [ ] **Step 3: Implement state/detection in `integration/bin/kabuto-wm.py`**
 
 Add a `# --- tema de cursor ---` block before `# --- main ---` with:
 - `DEFAULT_CURSOR_THEME: Final[str] = "breeze_cursors"`.
@@ -181,7 +181,7 @@ No agregues `--set` todavía; esa parte es de Task 2.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `.venv/bin/pytest tests/test_caparazon_wm.py -q -k cursor_theme`
+Run: `.venv/bin/pytest tests/test_kabuto_wm.py -q -k cursor_theme`
 
 Expected: PASS.
 
@@ -190,8 +190,8 @@ Expected: PASS.
 ## Task 2: CLI — escribir, recargar y despachar `cursor-theme --set`
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py`
-- Test: `tests/test_caparazon_wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
+- Test: `tests/test_kabuto_wm.py`
 
 **Interfaces:**
 - Consumes: `installed_cursor_themes()`, `read_cursor_theme_file()`, `niri_config_path()`, `_kdl_lines_in_load_order()`, `run()`.
@@ -199,7 +199,7 @@ Expected: PASS.
 
 - [ ] **Step 1: Write the failing apply tests**
 
-Append to `tests/test_caparazon_wm.py`:
+Append to `tests/test_kabuto_wm.py`:
 
 ```python
 FAKE_NIRI_RELOAD = """#!/bin/sh
@@ -326,13 +326,13 @@ def test_cursor_theme_set_needs_a_theme(tmp_path: Path) -> None:
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `.venv/bin/pytest tests/test_caparazon_wm.py -q -k cursor_theme`
+Run: `.venv/bin/pytest tests/test_kabuto_wm.py -q -k cursor_theme`
 
 Expected: FAIL because `--set` is not dispatched.
 
 - [ ] **Step 3: Implement write/reload/apply and main wiring**
 
-In `integration/bin/caparazon-wm.py`:
+In `integration/bin/kabuto-wm.py`:
 - `set_niri_cursor_theme(text: str, name: str) -> str`: localiza el primer bloque `cursor {}` con escaneo depth-aware; reemplaza cada línea `xcursor-theme` por `    xcursor-theme "<name>"`; si no hay entrada, la agrega; si no hay bloque, agrega al final:
 
   ```kdl
@@ -350,7 +350,7 @@ In `integration/bin/caparazon-wm.py`:
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `.venv/bin/pytest tests/test_caparazon_wm.py -q`
+Run: `.venv/bin/pytest tests/test_kabuto_wm.py -q`
 
 Expected: PASS.
 
@@ -363,7 +363,7 @@ Expected: PASS.
 - Test: `tests/test_cursor_theme_niri.py`
 
 **Interfaces:**
-- Consumes: CLI `caparazon-wm cursor-theme` y `cursor-theme --set <tema>` de Task 1-2.
+- Consumes: CLI `kabuto-wm cursor-theme` y `cursor-theme --set <tema>` de Task 1-2.
 - Produces: `CursorThemePanel` con `themes`, `current`, `defaultTheme`, `pendingTheme`, `errorMessage`, `noticeMessage`, `applying`, `applyState(payload)`, `choose(theme)`.
 
 - [ ] **Step 1: Write the failing cursor panel tests**
@@ -380,7 +380,7 @@ PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "CursorThemePanel.qml"
 def test_the_cursor_panel_reads_and_writes_through_the_cli() -> None:
     contents = PANEL.read_text(encoding="utf-8")
 
-    assert '"caparazon-wm"' in contents
+    assert '"kabuto-wm"' in contents
     assert '"cursor-theme"' in contents
     assert '"--set"' in contents
 
@@ -420,8 +420,8 @@ Create `modules/secondmenu/CursorThemePanel.qml`:
 - `Component.onCompleted: load.running = true`.
 - `applyState(payload)`: `JSON.parse`, asigna `data.themes`, `data.current`, `data.default`; error `No se pudo leer la lista de cursores`.
 - `choose(theme)`: ignora tema actual o `applying`; limpia mensajes; fija `pendingTheme` y lanza `apply`.
-- `Process { id: load; command: ["caparazon-wm", "cursor-theme"]; stdout: StdioCollector { onStreamFinished: root.applyState(text) } }`.
-- `Process { id: apply; command: ["caparazon-wm", "cursor-theme", "--set", root.pendingTheme]; stderr: StdioCollector { onStreamFinished: root.errorMessage = String(text || "").trim() }; onExited: actualiza `applying`, `current`, `noticeMessage = "Cursor aplicado."` o error por defecto `No se pudo aplicar el cursor` }`.
+- `Process { id: load; command: ["kabuto-wm", "cursor-theme"]; stdout: StdioCollector { onStreamFinished: root.applyState(text) } }`.
+- `Process { id: apply; command: ["kabuto-wm", "cursor-theme", "--set", root.pendingTheme]; stderr: StdioCollector { onStreamFinished: root.errorMessage = String(text || "").trim() }; onExited: actualiza `applying`, `current`, `noticeMessage = "Cursor aplicado."` o error por defecto `No se pudo aplicar el cursor` }`.
 - UI: `Text` título `Tema del cursor`, subtítulo `El aspecto del puntero en la sesión niri.`, `GridView` con `cellHeight: 104`, delegate con `id: cell`, `property bool active: root.current === cell.modelData`, `Text { text: "↖" }`, nombre del tema resaltando `cell.active`, `MouseArea.onClicked: root.choose(cell.modelData)` y `footer` con error/notice. Usa los mismos tokens `Theme.*` que `IconThemePanel.qml`.
 - Sin rutas de config, sin `FileView`, sin texto `reinici`.
 
@@ -478,7 +478,7 @@ def test_the_wrapper_does_not_talk_to_the_system() -> None:
     contents = PANEL.read_text(encoding="utf-8")
 
     assert "Process" not in contents
-    assert "caparazon-wm" not in contents
+    assert "kabuto-wm" not in contents
     assert ".config/niri" not in contents
 ```
 
@@ -497,7 +497,7 @@ Create `modules/secondmenu/NiriConfigsPanel.qml`:
 - `Loader` con `anchors.fill: parent`, `sourceComponent: root.tab === "iconos" ? iconComponent : cursorComponent`.
 - `Component { id: iconComponent; IconThemePanel { anchors.fill: parent } }`.
 - `Component { id: cursorComponent; CursorThemePanel { anchors.fill: parent } }`.
-- Sin `Process`, sin `caparazon-wm`, sin rutas de configuración.
+- Sin `Process`, sin `kabuto-wm`, sin rutas de configuración.
 
 - [ ] **Step 4: Run tests and QML lint**
 
@@ -572,7 +572,7 @@ Expected: PASS.
 ## Task 6: Verificación completa y change en vivo
 
 **Files:**
-- Runtime: `~/.local/bin/caparazon-wm`
+- Runtime: `~/.local/bin/kabuto-wm`
 - No repository files beyond previous tasks.
 
 **Interfaces:**
@@ -597,9 +597,9 @@ Expected:
 
 - [ ] **Step 2: Install CLI used by the shell**
 
-Run: `install -m 755 integration/bin/caparazon-wm.py "$HOME/.local/bin/caparazon-wm"`
+Run: `install -m 755 integration/bin/kabuto-wm.py "$HOME/.local/bin/kabuto-wm"`
 
-Verify: `caparazon-wm cursor-theme` imprime JSON con `current: "breeze_cursors"` y la lista de temas detectados.
+Verify: `kabuto-wm cursor-theme` imprime JSON con `current: "breeze_cursors"` y la lista de temas detectados.
 
 Expected: exit 0 y JSON válido.
 
@@ -607,12 +607,12 @@ Expected: exit 0 y JSON válido.
 
 Run:
 ```bash
-pkill -TERM -f '^quickshell -p /home/ezku/Projects/caparazon-shell -d$'
+pkill -TERM -f '^quickshell -p /home/ezku/Projects/kabuto-shell -d$'
 sleep 1
-setsid env MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 mesa_glthread=false QS_ICON_THEME=Tela-dark CAPARAZON_ICON_THEME=Tela-dark quickshell -p /home/ezku/Projects/caparazon-shell -d >/tmp/ezku/caparazon-shell.log 2>&1 &
+setsid env MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 mesa_glthread=false QS_ICON_THEME=Tela-dark KABUTO_ICON_THEME=Tela-dark quickshell -p /home/ezku/Projects/kabuto-shell -d >/tmp/ezku/kabuto-shell.log 2>&1 &
 ```
 
-Verify: `pgrep -af 'quickshell -p /home/ezku/Projects/caparazon-shell -d'` shows exactly one process; `loginctl` session remains active.
+Verify: `pgrep -af 'quickshell -p /home/ezku/Projects/kabuto-shell -d'` shows exactly one process; `loginctl` session remains active.
 
 Expected: shell up; no Plasma/KWin config touched.
 
@@ -621,9 +621,9 @@ Expected: shell up; no Plasma/KWin config touched.
 Run:
 ```bash
 grep -n 'xcursor-theme' ~/.config/niri/config.d/10-input-and-cursor.kdl
-caparazon-wm cursor-theme --set Oxygen_Black
+kabuto-wm cursor-theme --set Oxygen_Black
 grep -n 'xcursor-theme' ~/.config/niri/config.d/10-input-and-cursor.kdl
-caparazon-wm cursor-theme --set breeze_cursors
+kabuto-wm cursor-theme --set breeze_cursors
 grep -n 'xcursor-theme' ~/.config/niri/config.d/10-input-and-cursor.kdl
 ```
 
@@ -634,7 +634,7 @@ Expected:
 
 - [ ] **Step 5: Visual QA**
 
-Open the menu with `caparazon-shell-ipc menu2 open niri-configs` and invoke the `visual-qa` skill.
+Open the menu with `kabuto-shell-ipc menu2 open niri-configs` and invoke the `visual-qa` skill.
 
 Expected: rail shows only one niri config category labelled `Niri configs`; panel shows tabs `Iconos` and `Cursor`; cursor tab lists installed themes and highlights `breeze_cursors`.
 

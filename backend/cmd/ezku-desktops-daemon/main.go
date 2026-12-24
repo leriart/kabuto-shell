@@ -87,20 +87,51 @@ func stateToMap(state *daemonState) map[string]any {
 	return payload
 }
 
+// atomicWriteFile escribe con un temporal único en el mismo directorio y
+// rename atómico. Antes se usaba un .tmp fijo: dos escrituras concurrentes
+// podían pisarse y dejar el JSON truncado.
+func atomicWriteFile(path string, data []byte, mode os.FileMode) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpName)
+		}
+	}()
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmpName, mode); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
+}
+
 func (state *daemonState) save() {
 	raw, err := json.Marshal(stateToMap(state))
 	if err != nil {
 		return
 	}
-	path := cachePath()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return
-	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, raw, 0o644); err != nil {
-		return
-	}
-	_ = os.Rename(tmp, path)
+	_ = atomicWriteFile(cachePath(), raw, 0o644)
 }
 
 func (state *daemonState) load() {
@@ -459,6 +490,7 @@ type dbusMessage struct {
 	Interface   string
 	Member      string
 	Signature   string
+	Destination string
 	Sender      string
 	Body        []byte
 }
@@ -556,6 +588,8 @@ func (d *dbusReader) readMessage() (*dbusMessage, error) {
 			case 3:
 				msg.Member = value
 			case 6:
+				msg.Destination = value
+			case 7:
 				msg.Sender = value
 			}
 		case "g":

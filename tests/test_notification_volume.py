@@ -2,7 +2,7 @@
 
 La categoría Calendario (notificaciones/eventos) esconde el volumen tras un
 botón de altavoz en el título del historial: al pulsarlo se despliega un
-deslizador compacto. La elección se guarda en ~/.config/caparazon/sound.json,
+deslizador compacto. La elección se guarda en ~/.config/kabuto/sound.json,
 junto al interruptor de sonidos, y shell.qml la lee en cada notificación.
 """
 

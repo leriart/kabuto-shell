@@ -9,7 +9,7 @@ import QtQuick
   kabuto-lyrics imprime una línea JSON por resultado:
     1) lo de LRCLIB, en cuanto llega (la letra aparece rápido);
     2) si lrcmux trae marcas <mm:ss.xx> por palabra, esa línea la reemplaza.
-  Lo mejor se guarda en ~/.cache/caparazon/lyrics/ para no volver a pedirlo.
+  Lo mejor se guarda en ~/.cache/kabuto/lyrics/ para no volver a pedirlo.
 */
 Item {
     id: root

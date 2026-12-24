@@ -4,7 +4,7 @@
 
 **Goal:** La tile Grabación de Configs rápidas gana un bloque desplegable con las opciones de captura (resolución, FPS, cursor, códec y audio), guardadas por el CLI y aplicadas al iniciar la grabación.
 
-**Architecture:** El CLI `caparazon-wm` es la fuente de verdad de las opciones (las lee, las valida y las guarda en `~/.config/caparazon/record.json`); `record start` las traduce a los flags de GPU Screen Recorder. El panel QML es cliente: lee las opciones al abrirse con `caparazon-wm record settings` y guarda cada cambio con `caparazon-wm record set <clave> <valor>`.
+**Architecture:** El CLI `kabuto-wm` es la fuente de verdad de las opciones (las lee, las valida y las guarda en `~/.config/kabuto/record.json`); `record start` las traduce a los flags de GPU Screen Recorder. El panel QML es cliente: lee las opciones al abrirse con `kabuto-wm record settings` y guarda cada cambio con `kabuto-wm record set <clave> <valor>`.
 
 **Tech Stack:** Python 3 (CLI, sin dependencias), QML/Quickshell (panel), pytest (`uv run pytest`), GPU Screen Recorder 7.0.0 (Flatpak `com.dec05eba.gpu_screen_recorder`).
 
@@ -15,7 +15,7 @@
 - Idioma del producto: español. Los mensajes de commit van sin acentos, como los del repo.
 - Todo comando git se ejecuta con el prefijo `GIT_MASTER=1`.
 - TDD: cada tarea escribe su test rojo, lo ve fallar, implementa lo mínimo, lo ve pasar y commitea.
-- El panel invoca la **copia instalada** del CLI (`~/.local/bin/caparazon-wm`), no el del repo: tras tocar `integration/bin/caparazon-wm.py` hay que reinstalarlo antes de la prueba en vivo.
+- El panel invoca la **copia instalada** del CLI (`~/.local/bin/kabuto-wm`), no el del repo: tras tocar `integration/bin/kabuto-wm.py` hay que reinstalarlo antes de la prueba en vivo.
 - Sin capturas de pantalla ni movimiento del mouse: el QA visual es del usuario (DESIGN.md).
 - Python con tipos explícitos; nada de suprimir errores ni `Any` salvajes.
 - Los valores por defecto reproducen el comportamiento actual del comando: `-f 60`, sin `-s`, `-a default_output`, cursor capturado.
@@ -34,8 +34,8 @@
 ### Task 1: El CLI guarda y devuelve las opciones de grabación
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py` (sección "grabación de pantalla", a partir de la línea ~1650)
-- Test: `tests/test_caparazon_wm.py`
+- Modify: `integration/bin/kabuto-wm.py` (sección "grabación de pantalla", a partir de la línea ~1650)
+- Test: `tests/test_kabuto_wm.py`
 
 **Interfaces:**
 - Consumes: `RECORD_APP` (constante existente), `_atomic_write_text(path: Path, text: str) -> Path` (existente, línea ~2990).
@@ -48,7 +48,7 @@
 
 - [ ] **Step 1: Escribe el test rojo**
 
-En `tests/test_caparazon_wm.py`, junto a los tests de grabación:
+En `tests/test_kabuto_wm.py`, junto a los tests de grabación:
 
 ```python
 def test_record_settings_returns_the_defaults(tmp_path: Path) -> None:
@@ -73,7 +73,7 @@ def test_record_set_saves_one_option(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout)["fps"] == "30"
     stored = json.loads(
-        (tmp_path / ".config" / "caparazon" / "record.json").read_text(encoding="utf-8")
+        (tmp_path / ".config" / "kabuto" / "record.json").read_text(encoding="utf-8")
     )
     assert stored["fps"] == "30"
     assert stored["resolution"] == "native"
@@ -85,12 +85,12 @@ def test_record_set_rejects_an_unknown_value(tmp_path: Path) -> None:
     result = _run_cli(["record", "set", "fps", "120"], env_extra=environ)
 
     assert result.returncode == 2
-    assert not (tmp_path / ".config" / "caparazon" / "record.json").exists()
+    assert not (tmp_path / ".config" / "kabuto" / "record.json").exists()
 
 
 def test_record_settings_ignores_a_corrupted_file(tmp_path: Path) -> None:
     """Un JSON roto o escrito a mano cae a los valores por defecto."""
-    config = tmp_path / ".config" / "caparazon"
+    config = tmp_path / ".config" / "kabuto"
     config.mkdir(parents=True)
     (config / "record.json").write_text("{no es json", encoding="utf-8")
     environ = {"HOME": str(tmp_path)}
@@ -104,7 +104,7 @@ def test_record_settings_ignores_a_corrupted_file(tmp_path: Path) -> None:
 
 
 def test_record_settings_ignores_unknown_keys_and_values(tmp_path: Path) -> None:
-    config = tmp_path / ".config" / "caparazon"
+    config = tmp_path / ".config" / "kabuto"
     config.mkdir(parents=True)
     (config / "record.json").write_text(
         json.dumps({"fps": "120", "inventada": "x", "codec": "vp9"}),
@@ -132,10 +132,10 @@ def test_record_settings_reports_when_flatpak_is_missing(tmp_path: Path) -> None
 
 - [ ] **Step 2: Ejecuta los tests y comprueba que fallan**
 
-Run: `uv run pytest tests/test_caparazon_wm.py -k "record_settings or record_set" -v`
-Expected: FAIL — `caparazon-wm record settings` devuelve error de uso (código 2), porque el dispatcher sólo acepta `start|stop|status`.
+Run: `uv run pytest tests/test_kabuto_wm.py -k "record_settings or record_set" -v`
+Expected: FAIL — `kabuto-wm record settings` devuelve error de uso (código 2), porque el dispatcher sólo acepta `start|stop|status`.
 
-- [ ] **Step 3: Implementa el almacenamiento en `integration/bin/caparazon-wm.py`**
+- [ ] **Step 3: Implementa el almacenamiento en `integration/bin/kabuto-wm.py`**
 
 Junto a la sección de grabación, añade:
 
@@ -162,7 +162,7 @@ Y estas funciones:
 ```python
 def _record_settings_path() -> Path:
     xdg = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(xdg) / "caparazon" / "record.json"
+    return Path(xdg) / "kabuto" / "record.json"
 
 
 def record_options() -> dict[str, str]:
@@ -209,20 +209,20 @@ def record_set(key: str, value: str) -> int:
     return 0
 ```
 
-En el dispatcher (`if cmd == "record":`), añade `"settings"` y `"set"` al conjunto aceptado, actualiza el mensaje de uso a `caparazon-wm record start|stop|status|settings|set <clave> <valor>` y enrutiza:
+En el dispatcher (`if cmd == "record":`), añade `"settings"` y `"set"` al conjunto aceptado, actualiza el mensaje de uso a `kabuto-wm record start|stop|status|settings|set <clave> <valor>` y enrutiza:
 
 - `rest[0] == "settings"` → `return record_settings()`
 - `rest[0] == "set"`: si `len(rest) < 3` → mensaje de uso y `return 2`; si no → `return record_set(rest[1], rest[2])`
 
 - [ ] **Step 4: Ejecuta los tests y comprueba que pasan**
 
-Run: `uv run pytest tests/test_caparazon_wm.py -k "record" -v`
+Run: `uv run pytest tests/test_kabuto_wm.py -k "record" -v`
 Expected: PASS (los tres nuevos y los dos de grabación que ya existían).
 
 - [ ] **Step 5: Commitea**
 
 ```bash
-GIT_MASTER=1 git add integration/bin/caparazon-wm.py tests/test_caparazon_wm.py
+GIT_MASTER=1 git add integration/bin/kabuto-wm.py tests/test_kabuto_wm.py
 GIT_MASTER=1 git commit -m "CLI: las opciones de grabacion se guardan y se leen"
 ```
 
@@ -231,8 +231,8 @@ GIT_MASTER=1 git commit -m "CLI: las opciones de grabacion se guardan y se leen"
 ### Task 2: La grabación arranca con las opciones guardadas
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py` (`_record_command`, línea ~1702)
-- Test: `tests/test_caparazon_wm.py`
+- Modify: `integration/bin/kabuto-wm.py` (`_record_command`, línea ~1702)
+- Test: `tests/test_kabuto_wm.py`
 
 **Interfaces:**
 - Consumes: `record_options() -> dict[str, str]` (Task 1).
@@ -304,12 +304,12 @@ def test_record_start_keeps_the_options_of_the_running_recording(tmp_path: Path)
 
 - [ ] **Step 2: Ejecuta el test y comprueba que falla**
 
-Run: `uv run pytest tests/test_caparazon_wm.py::test_record_start_uses_the_saved_options -v`
+Run: `uv run pytest tests/test_kabuto_wm.py::test_record_start_uses_the_saved_options -v`
 Expected: FAIL — el comando no lleva `-s 1920x1080` (hoy `_record_command` fija `-f 60` y `-a default_output`).
 
 - [ ] **Step 3: Implementa el mapeo a flags**
 
-En `integration/bin/caparazon-wm.py`:
+En `integration/bin/kabuto-wm.py`:
 
 ```python
 def _record_option_flags(options: Mapping[str, str]) -> list[str]:
@@ -353,13 +353,13 @@ def _record_command(output: str, path: Path) -> list[str] | None:
 
 - [ ] **Step 4: Ejecuta los tests y comprueba que pasan**
 
-Run: `uv run pytest tests/test_caparazon_wm.py -k "record" -v`
+Run: `uv run pytest tests/test_kabuto_wm.py -k "record" -v`
 Expected: PASS — incluido `test_record_start_status_and_stop`, que sigue encontrando `-f 60` y `-a default_output` (los valores por defecto).
 
 - [ ] **Step 5: Commitea**
 
 ```bash
-GIT_MASTER=1 git add integration/bin/caparazon-wm.py tests/test_caparazon_wm.py
+GIT_MASTER=1 git add integration/bin/kabuto-wm.py tests/test_kabuto_wm.py
 GIT_MASTER=1 git commit -m "CLI: la grabacion arranca con las opciones guardadas"
 ```
 
@@ -464,8 +464,8 @@ GIT_MASTER=1 git commit -m "Configs rapidas: la tile admite un chevron"
 def test_the_recording_tile_opens_its_options() -> None:
     contents = PANEL.read_text(encoding="utf-8")
 
-    assert 'command: ["caparazon-wm", "record", "settings"]' in contents
-    assert '["caparazon-wm", "record", "set", key, value]' in contents
+    assert 'command: ["kabuto-wm", "record", "settings"]' in contents
+    assert '["kabuto-wm", "record", "set", key, value]' in contents
     assert "recordOptionsOpen" in contents
     assert "Opciones de grabación" in contents
 
@@ -505,7 +505,7 @@ Funciones:
 
 ```qml
     function setRecordOption(key, value) {
-        recordSet.command = ["caparazon-wm", "record", "set", key, value];
+        recordSet.command = ["kabuto-wm", "record", "set", key, value];
         recordSet.running = true;
     }
 
@@ -528,7 +528,7 @@ Procesos (junto a los de la luz nocturna):
 ```qml
     Process {
         id: recordSettingsQuery
-        command: ["caparazon-wm", "record", "settings"]
+        command: ["kabuto-wm", "record", "settings"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = String(text || "").trim();
@@ -736,15 +736,15 @@ GIT_MASTER=1 git commit -m "Configs rapidas: la grabacion tiene sus opciones"
 - [ ] **Step 1: Instala la copia del CLI que usa el panel**
 
 ```bash
-install -m755 integration/bin/caparazon-wm.py ~/.local/bin/caparazon-wm
+install -m755 integration/bin/kabuto-wm.py ~/.local/bin/kabuto-wm
 ```
 
 - [ ] **Step 2: Comprueba el CLI en vivo**
 
 ```bash
-caparazon-wm record settings
-caparazon-wm record set fps 30
-cat ~/.config/caparazon/record.json
+kabuto-wm record settings
+kabuto-wm record set fps 30
+cat ~/.config/kabuto/record.json
 ```
 
 Expected: el primero imprime el JSON con `available: true` y los valores por defecto; el segundo cambia `fps` a `30`; el fichero existe con las cinco claves.
@@ -752,7 +752,7 @@ Expected: el primero imprime el JSON con `available: true` y los valores por def
 - [ ] **Step 3: Mira el journal de la shell**
 
 ```bash
-journalctl --user -u caparazon-shell.service --since "5 minutes ago" --no-pager | grep -i "qml\|error"
+journalctl --user -u kabuto-shell.service --since "5 minutes ago" --no-pager | grep -i "qml\|error"
 ```
 
 Expected: sin errores de QML (la shell recarga sola al cambiar los ficheros).

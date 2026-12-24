@@ -7,8 +7,8 @@ import subprocess
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-CHECK_SCRIPT = REPOSITORY_ROOT / "integration" / "bin" / "caparazon-update-check.sh"
-UPDATE_SCRIPT = REPOSITORY_ROOT / "integration" / "bin" / "caparazon-update.sh"
+CHECK_SCRIPT = REPOSITORY_ROOT / "integration" / "bin" / "kabuto-update-check.sh"
+UPDATE_SCRIPT = REPOSITORY_ROOT / "integration" / "bin" / "kabuto-update.sh"
 QMLDIR = REPOSITORY_ROOT / "theme" / "qmldir"
 UPDATE_STATUS = REPOSITORY_ROOT / "theme" / "UpdateStatus.qml"
 BAR = REPOSITORY_ROOT / "modules" / "bar" / "Bar.qml"
@@ -127,7 +127,7 @@ def test_update_refuses_dirty_repo(tmp_path: Path) -> None:
 
     assert result.returncode == 2
     assert (work / "dato.txt").read_text(encoding="utf-8") == "local\n"
-    log = (cache / "caparazon" / "update.log").read_text(encoding="utf-8")
+    log = (cache / "kabuto" / "update.log").read_text(encoding="utf-8")
     assert "cambios locales" in log
 
 
@@ -140,8 +140,8 @@ def test_theme_registers_update_status() -> None:
 def test_update_status_checks_periodically_and_restarts_out_of_band() -> None:
     contents = UPDATE_STATUS.read_text(encoding="utf-8")
 
-    assert "caparazon-update-check.sh" in contents
-    assert "caparazon-update.sh" in contents
+    assert "kabuto-update-check.sh" in contents
+    assert "kabuto-update.sh" in contents
     assert "systemd-run" in contents
     assert "interval: 3600000" in contents
 
@@ -201,8 +201,8 @@ def test_panel_offers_a_manual_check() -> None:
 def test_installer_registers_the_updater() -> None:
     contents = INSTALLER.read_text(encoding="utf-8")
 
-    assert "caparazon-update-check.sh" in contents
-    assert "caparazon-update.sh" in contents
+    assert "kabuto-update-check.sh" in contents
+    assert "kabuto-update.sh" in contents
     assert "update.conf" in contents
     for key in ('"repo"', '"branch"', '"shell"'):
         assert key in contents

@@ -8,9 +8,9 @@ Tamaño: proyecto mediano (motor compartido, fuentes, plantillas, watcher, tests
 
 El diseño anterior tenía dos errores de fondo:
 
-1. `accent-theme` y `caparazon-shell` son **dos repositorios del usuario**. No
+1. `accent-theme` y `kabuto-shell` son **dos repositorios del usuario**. No
    deben tratarse como “un motor externo que se reutiliza”. El cambio correcto
-   es extender `accent-theme` como motor y dejar que `caparazon-shell` sea
+   es extender `accent-theme` como motor y dejar que `kabuto-shell` sea
    consumidor de las paletas.
 
 2. No es cierto que Qt no pueda tematizarse fuera de KDE. Qt 6.10.2 está
@@ -56,7 +56,7 @@ sin depender de que Plasma actualice `kdeglobals`.
   que en Niri nadie actualiza ese acento desde el wallpaper.
 - `accent-theme` ya sabe generar paletas y aplicar 14 integraciones, pero sólo
   toma el acento de `kdeglobals` y ejecuta `matugen color hex`.
-- `caparazon-shell` lee paletas desde `~/.cache/caparazon/colors*.json` con
+- `kabuto-shell` lee paletas desde `~/.cache/kabuto/colors*.json` con
   `FileView watchChanges: true`; no necesita duplicar Matugen.
 
 ## Referencias externas
@@ -129,7 +129,7 @@ sin depender de que Plasma actualice `kdeglobals`.
   KDE existente.
 - Usar `matugen image` sobre el preview de Waywallen para obtener la paleta.
 - Regenerar automáticamente cuando cambie el wallpaper.
-- Publicar la paleta en los archivos que `caparazon-shell` ya consume.
+- Publicar la paleta en los archivos que `kabuto-shell` ya consume.
 - Generar también GTK 3/4, Qt6, KColorScheme, Kvantum y apps integradas.
 - Mantener la CLI como única puerta al sistema.
 - No romper ni interrumpir KDE ni la shell existente.
@@ -182,7 +182,7 @@ sin depender de que Plasma actualice `kdeglobals`.
 - integraciones en vivo;
 - watcher y estado.
 
-`caparazon-shell` es consumidor:
+`kabuto-shell` es consumidor:
 
 - mantiene `MatugenPalette.qml` y `FileView watchChanges: true`;
 - elimina el panel manual `AppThemePanel.qml` y la pestaña `Tema`;
@@ -205,9 +205,9 @@ La CLI de `accent-theme` gana `--source`:
 
 `accent-theme` publicará, con `staging -> os.replace`:
 
-- `~/.cache/caparazon/colors.json`
-- `~/.cache/caparazon/colors-oled.json`
-- `~/.cache/caparazon/colors-perla.json`
+- `~/.cache/kabuto/colors.json`
+- `~/.cache/kabuto/colors-oled.json`
+- `~/.cache/kabuto/colors-perla.json`
 - `~/.config/gtk-3.0/colors.css`
 - `~/.config/gtk-4.0/colors.css`
 - `~/.config/qt6ct/colors/matugen.conf`
@@ -270,7 +270,7 @@ tocar `kdeglobals`, que es justo lo que debe evitarse.
    anterior.
 7. Escribe `~/.cache/accent-theme/niri-state.json` con wallpaper, color,
    timestamp y resultado.
-8. `caparazon-wm theme status` lee ese JSON y lo muestra.
+8. `kabuto-wm theme status` lee ese JSON y lo muestra.
 9. El watcher usa `flock`, debounce y caché del último ID; si el wallpaper no
    cambió, no regenera.
 
@@ -287,11 +287,11 @@ tocar `kdeglobals`, que es justo lo que debe evitarse.
 - `README.md`: documentar fuentes y comportamiento en Niri.
 - Tests nuevos para fuentes, Matugen image, publicación y watcher.
 
-### `caparazon-shell`
+### `kabuto-shell`
 
 - `modules/secondmenu/AppThemePanel.qml`: eliminar.
 - `modules/secondmenu/NiriConfigsPanel.qml`: quitar pestaña manual `Tema`.
-- `integration/bin/caparazon-wm.py`: subcomando `theme status` como wrapper de
+- `integration/bin/kabuto-wm.py`: subcomando `theme status` como wrapper de
   lectura del estado.
 - `tests/test_app_theme_panel.py`: migrar a ausencia de panel manual.
 - `tests/test_niri_configs_panel.py`: ajustar a nueva pestaña.

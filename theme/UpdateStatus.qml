@@ -9,7 +9,7 @@ import QtQuick
   Un proceso pregunta cada diez minutos (y veinte segundos después de
   arrancar) si el clon tiene commits nuevos en la rama de origen. La barra
   enseña el aviso y Configs el botón para actualizar. El archivo
-  ~/.config/caparazon/update.conf lo escribe install.sh con la ruta del
+  ~/.config/kabuto/update.conf lo escribe install.sh con la ruta del
   clon, la rama y la copia activa de la shell.
 */
 Item {
@@ -17,10 +17,10 @@ Item {
     visible: false
 
     readonly property string configPath:
-        Quickshell.env("HOME") + "/.config/caparazon/update.conf"
+        Quickshell.env("HOME") + "/.config/kabuto/update.conf"
     readonly property string binDir: Quickshell.env("HOME") + "/.local/bin"
-    readonly property string checkScript: binDir + "/caparazon-update-check.sh"
-    readonly property string updateScript: binDir + "/caparazon-update.sh"
+    readonly property string checkScript: binDir + "/kabuto-update-check.sh"
+    readonly property string updateScript: binDir + "/kabuto-update.sh"
 
     property string repo: ""
     property string branch: "main"
@@ -73,7 +73,7 @@ Item {
             return;
         root.state = "updating";
         updateProcess.command = [
-            "systemd-run", "--user", "--collect", "--unit=caparazon-update",
+            "systemd-run", "--user", "--collect", "--unit=kabuto-update",
             "bash", root.updateScript, root.repo, root.shellDir, root.branch
         ];
         updateProcess.running = true;

@@ -189,7 +189,7 @@ git commit -m "Iconos: la barra usa iconos de tema y ya no necesita Nerd Font"
 
 - [ ] **Step 1: Capturar antes/despues y comprobar el log**
 
-Run: `systemctl --user restart app-caparazon@autostart.service` y capturar con `spectacle -b -n -o`; revisar `/run/user/1000/quickshell/by-id/<id>/log.qslog`.
+Run: `systemctl --user restart app-kabuto@autostart.service` y capturar con `spectacle -b -n -o`; revisar `/run/user/1000/quickshell/by-id/<id>/log.qslog`.
 Expected: 0 errores QML, iconos visibles, hover cambia el color.
 
 - [ ] **Step 2: Merge y push**

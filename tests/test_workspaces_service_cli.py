@@ -1,4 +1,4 @@
-"""Contrato: WorkspacesService habla con caparazon-wm, no con KWin."""
+"""Contrato: WorkspacesService habla con kabuto-wm, no con KWin."""
 
 from pathlib import Path
 
@@ -8,7 +8,7 @@ SERVICE = REPOSITORY_ROOT / "modules" / "bar" / "WorkspacesService.qml"
 
 def test_workspaces_service_uses_cli() -> None:
     contents = SERVICE.read_text(encoding="utf-8")
-    assert '"caparazon-wm"' in contents
+    assert '"kabuto-wm"' in contents
     assert '"workspaces"' in contents
     assert '"watch-workspaces"' in contents
 
@@ -48,6 +48,19 @@ def test_workspaces_service_exposes_desktops_for_screen() -> None:
     contents = SERVICE.read_text(encoding="utf-8")
     assert "function desksForScreen(" in contents
     assert "perOutputDesktops" in contents
+
+
+def test_workspaces_watcher_restarts_with_backoff_after_exit() -> None:
+    contents = SERVICE.read_text(encoding="utf-8")
+    watcher = contents[contents.index("id: watcher\n"):]
+
+    assert "id: watcherRestart" in contents
+    assert "property int watcherRetryDelay: 1000" in contents
+    assert "repeat: false" in contents
+    assert "onExited:" in watcher
+    assert "watcherRestart.restart()" in watcher
+    assert "Math.min(root.watcherRetryDelay * 2, 30000)" in watcher
+    assert "watcher.running = true" in contents
 
 
 def test_workspaces_pager_uses_screen_desktops() -> None:

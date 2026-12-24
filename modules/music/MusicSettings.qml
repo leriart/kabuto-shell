@@ -11,7 +11,7 @@ import "visualizer/lib/viz.js" as Viz
   El fichero es un JSON que crece sobre el contrato anterior:
   {"compact": true, "visualizer": "vinyl", "desktopVisualizer": false,
    "desktopVisualizerStyle": "bars", ...todos los ajustes del visualizador...}.
-  Vive en la caché de Caparazón y se escribe de forma atómica (a un .tmp y
+  Vive en la caché de Kabuto y se escribe de forma atómica (a un .tmp y
   renombrando), como el resto de estado del repo.
 
   Los ajustes del visualizador conservan los nombres de Ryoku (GPL-3.0, ver
@@ -24,7 +24,7 @@ Item {
     id: root
     visible: false
 
-    readonly property string settingsDir: Quickshell.env("HOME") + "/.cache/caparazon"
+    readonly property string settingsDir: Quickshell.env("HOME") + "/.cache/kabuto"
     readonly property string settingsPath: settingsDir + "/music-panel.json"
 
     // Modo compacto actual. Cambiarlo guarda la elección.

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Hacer que `Super+D` maximice la columna activa en niri y deje de abrir el menú de Caparazón.
+**Goal:** Hacer que `Super+D` maximice la columna activa en niri y deje de abrir el menú de Kabuto.
 
 **Architecture:** Se mueve el bind de `Mod+D` fuera de la sección de menús y se asigna a la acción nativa `maximize-column` de niri 26.04, tanto en la config instalada como en la copia versionada del repo. El contrato se fija con un test de pytest sobre la config del repo; la config instalada se cubre con validación CLI, grep de invariantes y recarga en vivo. No se toca QML, KDE ni la shell.
 
@@ -49,8 +49,8 @@ Agregar en `tests/test_niri_binds.py`:
 def test_niri_config_maximizes_column_with_meta_d() -> None:
     contents = CONFIG.read_text(encoding="utf-8")
     assert "Mod+D { maximize-column; }" in contents
-    assert 'Mod+D { spawn "caparazon-shell-ipc" "menu" "toggle"; }' not in contents
-    assert 'Mod+Space { spawn "caparazon-shell-ipc" "menu" "toggle"; }' in contents
+    assert 'Mod+D { spawn "kabuto-shell-ipc" "menu" "toggle"; }' not in contents
+    assert 'Mod+Space { spawn "kabuto-shell-ipc" "menu" "toggle"; }' in contents
 ```
 
 - [x] **Step 2: Run test to verify it fails**
@@ -61,7 +61,7 @@ Expected: FAIL en `assert "Mod+D { maximize-column; }" in contents`.
 - [x] **Step 3: Replace the repo bind**
 
 En `integration/niri/config.kdl`:
-- Quitar `    Mod+D { spawn "caparazon-shell-ipc" "menu" "toggle"; }` de la sección `// --- Menús de Caparazón ---`.
+- Quitar `    Mod+D { spawn "kabuto-shell-ipc" "menu" "toggle"; }` de la sección `// --- Menús de Kabuto ---`.
 - Agregar `    Mod+D { maximize-column; }` en `// --- Ventanas ---`, justo después de `Mod+Q`.
 
 - [x] **Step 4: Run test to verify it passes**
@@ -81,12 +81,12 @@ Expected: PASS.
 - [x] **Step 1: Apply the installed config change**
 
 En `/home/ezku/.config/niri/config.d/70-binds.kdl`:
-- Quitar `    Mod+D { spawn "caparazon-shell-ipc" "menu" "toggle"; }` de `// ── Menús y sesión de Caparazón ──`.
+- Quitar `    Mod+D { spawn "kabuto-shell-ipc" "menu" "toggle"; }` de `// ── Menús y sesión de Kabuto ──`.
 - Agregar `    Mod+D { maximize-column; }` en `// ── Ventana ──`, justo después de `Mod+F`.
-- Actualizar el encabezado para que ya no describa `Mod+D` como atajo de Caparazón:
+- Actualizar el encabezado para que ya no describa `Mod+D` como atajo de Kabuto:
 
 ```kdl
-// Base: los atajos de Caparazón (Mod+Space, menús, sesión) y la
+// Base: los atajos de Kabuto (Mod+Space, menús, sesión) y la
 // maximización de columna de niri, más los de ventana/escritorio de iNiR
 // que no chocan. Ojo con la inversión de flechas:
 // aquí Mod+flechas mueve la ventana y Mod+Ctrl+flechas mueve el foco.
@@ -103,8 +103,8 @@ Run:
 
 ```bash
 grep -F 'Mod+D { maximize-column; }' /home/ezku/.config/niri/config.d/70-binds.kdl
-! grep -F 'Mod+D { spawn "caparazon-shell-ipc" "menu" "toggle"; }' /home/ezku/.config/niri/config.d/70-binds.kdl
-grep -F 'Mod+Space { spawn "caparazon-shell-ipc" "menu" "toggle"; }' /home/ezku/.config/niri/config.d/70-binds.kdl
+! grep -F 'Mod+D { spawn "kabuto-shell-ipc" "menu" "toggle"; }' /home/ezku/.config/niri/config.d/70-binds.kdl
+grep -F 'Mod+Space { spawn "kabuto-shell-ipc" "menu" "toggle"; }' /home/ezku/.config/niri/config.d/70-binds.kdl
 grep -F 'Mod+F { fullscreen-window; }' /home/ezku/.config/niri/config.d/70-binds.kdl
 ```
 
@@ -135,7 +135,7 @@ Expected: limpio.
 
 - [x] **Step 3: Diff whitespace check**
 
-Run: `git -C /home/ezku/Projects/caparazon-shell diff --check`
+Run: `git -C /home/ezku/Projects/kabuto-shell diff --check`
 Expected: salida vacía, exit 0.
 
 - [x] **Step 4: Validate both KDL configs**
@@ -144,7 +144,7 @@ Run:
 
 ```bash
 niri validate
-niri validate -c /home/ezku/Projects/caparazon-shell/integration/niri/config.kdl
+niri validate -c /home/ezku/Projects/kabuto-shell/integration/niri/config.kdl
 ```
 
 Expected: ambas válidas, exit 0.

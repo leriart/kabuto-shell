@@ -6,11 +6,12 @@ import "../../theme"
 import "../../components"
 
 /*
-  Tarjeta de Teclado de Niri configs.
+  Tarjeta de Teclado del escritorio KDE.
 
   Los chips cambian de distribución con un clic; el desplegable elige la
-  variante de esa distribución. Como el cambio toca el config de niri, se
-  guarda con el botón Aplicar llamando a `caparazon-wm keyboard-layout`.
+  variante de esa distribución. Como el cambio escribe kxkbrc y avisa a
+  Plasma, se guarda con el botón Aplicar llamando a
+  `kabuto-wm keyboard-layout`.
 */
 Item {
     id: root
@@ -26,20 +27,23 @@ Item {
     property string noticeMessage: ""
     property bool applying: false
 
-    // Tres filas de dos chips, como la referencia. Cada fila se centra
-    // por separado en la columna estrecha del tablero.
+    // Tres filas de tres chips con todo el catálogo habitual del CLI. Cada
+    // fila se centra por separado en la columna del tablero.
     readonly property var quickRows: [
         [
             { layout: "es", variant: "", label: "Español" },
-            { layout: "latam", variant: "", label: "Latinoamérica" }
+            { layout: "latam", variant: "", label: "Latinoamérica" },
+            { layout: "pt", variant: "", label: "Portugués" }
         ],
         [
             { layout: "us", variant: "", label: "English (US)" },
-            { layout: "gb", variant: "", label: "English (UK)" }
+            { layout: "gb", variant: "", label: "English (UK)" },
+            { layout: "fr", variant: "", label: "Français" }
         ],
         [
-            { layout: "fr", variant: "", label: "Français" },
-            { layout: "de", variant: "", label: "Deutsch" }
+            { layout: "de", variant: "", label: "Deutsch" },
+            { layout: "it", variant: "", label: "Italiano" },
+            { layout: "jp", variant: "", label: "Japonés" }
         ]
     ]
 
@@ -171,7 +175,7 @@ Item {
         root.errorMessage = "";
         root.noticeMessage = "";
         root.applying = true;
-        const args = ["caparazon-wm", "keyboard-layout", "--set", root.pendingLayout];
+        const args = ["kabuto-wm", "keyboard-layout", "--set", root.pendingLayout];
         if (root.pendingVariant.length > 0)
             args.push(root.pendingVariant);
         apply.command = args;
@@ -322,7 +326,7 @@ Item {
     Process {
         id: load
 
-        command: ["caparazon-wm", "keyboard-layout"]
+        command: ["kabuto-wm", "keyboard-layout"]
 
         stdout: StdioCollector {
             onStreamFinished: root.applyState(text)
@@ -340,7 +344,7 @@ Item {
     Process {
         id: apply
 
-        command: ["caparazon-wm", "keyboard-layout", "--set"]
+        command: ["kabuto-wm", "keyboard-layout", "--set"]
 
         stderr: StdioCollector {
             onStreamFinished: {
@@ -357,6 +361,7 @@ Item {
                 root.variant = root.pendingVariant;
                 root.label = root.pendingLabel;
                 root.noticeMessage = "Teclado aplicado.";
+                load.running = true;
             } else if (root.errorMessage.length === 0) {
                 root.errorMessage = "No se pudo aplicar el teclado";
             }

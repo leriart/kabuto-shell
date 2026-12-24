@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bootstrap de Caparazón Shell en espacio de usuario — para sistemas
+# Bootstrap de Kabuto Shell en espacio de usuario — para sistemas
 # inmutables (SteamOS, Bazzite/Fedora Atomic, NixOS) o sin paquete del
 # gestor para quickshell/matugen. Todo el runtime queda en $HOME, que
 # persiste tras actualizar el sistema:
@@ -14,9 +14,9 @@
 # recurso compila Quickshell con cmake a ~/.local.
 #
 # Variables:
-#   CAPARAZON_USER_BOOTSTRAP=0    desactiva este bootstrap (solo avisa)
-#   CAPARAZON_QUICKSHELL_REF=v0.3.2 rama/tag de Quickshell a compilar
-#   CAPARAZON_MATUGEN_VERSION=    versión de matugen (vacío = latest)
+#   KABUTO_USER_BOOTSTRAP=0    desactiva este bootstrap (solo avisa)
+#   KABUTO_QUICKSHELL_REF=v0.3.2 rama/tag de Quickshell a compilar
+#   KABUTO_MATUGEN_VERSION=    versión de matugen (vacío = latest)
 set -u
 
 # Instalador de cava real en usuario (usado por el runtime de SteamOS y
@@ -29,15 +29,15 @@ source "${BASH_SOURCE[0]%/*}/steamos-runtime.sh" 2>/dev/null || true
 
 USER_BIN="${HOME}/.local/bin"
 USER_LIB="${HOME}/.local/lib"
-USER_SRC_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/caparazon-build"
+USER_SRC_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/kabuto-build"
 USER_QML_DIR="${USER_LIB}/qt6/qml"
 QUICKSHELL_REPO="https://github.com/quickshell-mirror/quickshell"
-QUICKSHELL_REF="${CAPARAZON_QUICKSHELL_REF:-v0.3.2}"
+QUICKSHELL_REF="${KABUTO_QUICKSHELL_REF:-v0.3.2}"
 MATUGEN_REPO="InioX/matugen"
-MATUGEN_VERSION="${CAPARAZON_MATUGEN_VERSION:-}"
+MATUGEN_VERSION="${KABUTO_MATUGEN_VERSION:-}"
 
-user_log() { printf '[caparazon/user] %s\n' "$*"; }
-user_warn() { printf '[caparazon/user] aviso: %s\n' "$*" >&2; }
+user_log() { printf '[kabuto/user] %s\n' "$*"; }
+user_warn() { printf '[kabuto/user] aviso: %s\n' "$*" >&2; }
 
 # --- Homebrew ---------------------------------------------------------------
 # Bazzite trae brew en /home/linuxbrew/.linuxbrew; SteamOS no trae nada y
@@ -232,7 +232,7 @@ user_ensure_path() {
 # en familias inmutables o cuando el gestor no tiene el paquete.
 # Nunca devuelve error fatal: install.sh continúa.
 user_bootstrap() {
-    if [ "${CAPARAZON_USER_BOOTSTRAP:-1}" = "0" ] || [ "${CAPARAZON_STEAMOS_BOOTSTRAP:-1}" = "0" ]; then
+    if [ "${KABUTO_USER_BOOTSTRAP:-1}" = "0" ] || [ "${KABUTO_STEAMOS_BOOTSTRAP:-1}" = "0" ]; then
         user_warn "bootstrap de usuario desactivado (solo aviso)."
         return 0
     fi

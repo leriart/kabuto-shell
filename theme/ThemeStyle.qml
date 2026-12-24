@@ -7,7 +7,7 @@ import "StyleProfiles.js" as StyleProfiles
 /*
   Estilo de color y perfil visual activos de la shell.
 
-  Se guarda en ~/.config/caparazon/style.json como
+  Se guarda en ~/.config/kabuto/style.json como
   {"style":"oled","auto":false,"profile":"kabuto","paletteSource":"accent",
   "shapeBar":"auto","shapeDock":"auto","shapeCorners":"auto",
   "screenCorners":true} y
@@ -40,14 +40,14 @@ Item {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
         const base = (xdg && xdg.length > 0)
             ? xdg : Quickshell.env("HOME") + "/.config";
-        return base + "/caparazon";
+        return base + "/kabuto";
     }
     readonly property string configPath: configDir + "/style.json"
 
     readonly property string paletteCacheDir: {
         const xdg = Quickshell.env("XDG_CACHE_HOME")
         const base = (xdg && xdg.length > 0) ? xdg : Quickshell.env("HOME") + "/.cache"
-        return base + "/caparazon"
+        return base + "/kabuto"
     }
 
     readonly property var paletteSources: ["accent", "wallpaper"]

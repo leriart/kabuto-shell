@@ -109,9 +109,9 @@ eventos del día. La rejilla marca con puntitos de color los días con eventos
 
 | Alternativa | Trade-off | Estado |
 |---|---|---|
-| **Archivo de configuración en `~/.config/caparazon/`, escrito por el script** | El archivo tiene que existir de todos modos: la URL es una credencial. Lo que cambia es quién lo escribe: un script controla permisos (600) y escritura atómica, cosa que QML no puede hacer | **Elegida** |
-| Pegar la URL en `~/.config/caparazon/calendar.json` a mano | Menos código, pero el usuario edita un JSON a mano: exactamente lo que esta feature evita | Descartada |
-| Guardar la URL en `~/.cache/caparazon/` | Es caché, no configuración: se puede borrar sin querer y acabaría con permisos de lectura para todos | Descartada |
+| **Archivo de configuración en `~/.config/kabuto/`, escrito por el script** | El archivo tiene que existir de todos modos: la URL es una credencial. Lo que cambia es quién lo escribe: un script controla permisos (600) y escritura atómica, cosa que QML no puede hacer | **Elegida** |
+| Pegar la URL en `~/.config/kabuto/calendar.json` a mano | Menos código, pero el usuario edita un JSON a mano: exactamente lo que esta feature evita | Descartada |
+| Guardar la URL en `~/.cache/kabuto/` | Es caché, no configuración: se puede borrar sin querer y acabaría con permisos de lectura para todos | Descartada |
 
 ### Dónde vive el diálogo
 
@@ -128,8 +128,8 @@ Tres archivos, tres responsabilidades:
 
 | Archivo | Responsabilidad |
 |---|---|
-| `~/.config/caparazon/calendar.json` | Configuración: la lista de calendarios vinculados. **`chmod 600`**: contiene credenciales |
-| `~/.cache/caparazon/calendar/<id>.ics` + `<id>.meta.json` | Caché por calendario: el ICS crudo tal cual lo devuelve Google, más la marca de tiempo de la descarga. Se cachea el ICS crudo y no los eventos ya expandidos, para poder reexpandir otro rango de fechas sin volver a descargar |
+| `~/.config/kabuto/calendar.json` | Configuración: la lista de calendarios vinculados. **`chmod 600`**: contiene credenciales |
+| `~/.cache/kabuto/calendar/<id>.ics` + `<id>.meta.json` | Caché por calendario: el ICS crudo tal cual lo devuelve Google, más la marca de tiempo de la descarga. Se cachea el ICS crudo y no los eventos ya expandidos, para poder reexpandir otro rango de fechas sin volver a descargar |
 | `modules/secondmenu/gcal.py` | Script único con subcomandos. Es el que sabe de ICS, OAuth no, recurrencias y permisos |
 
 Subcomandos de `gcal.py`:
@@ -170,7 +170,7 @@ Reglas del script:
 
 ### 2. Formato de los datos
 
-`~/.config/caparazon/calendar.json`:
+`~/.config/kabuto/calendar.json`:
 
 ```json
 {
@@ -285,7 +285,7 @@ eventos se cruzan en el panel, no en la rejilla.
 
 Copia el patrón de `modules/music/MusicSettings.qml`:
 
-- `~/.cache/caparazon/secondmenu.json` → `{"view": "events"}`.
+- `~/.cache/kabuto/secondmenu.json` → `{"view": "events"}`.
 - `FileView` + `JsonAdapter` con escritura atómica y bandera `loaded` para no
   pisar la preferencia antes de haberla leído.
 - `view` vale `"notifications"` o `"events"`. La vista por defecto es
@@ -340,7 +340,7 @@ aparte.
   - `tests/test_calendar_google.py`: existen `CalendarService.qml`,
     `DayEvents.qml`, `CalendarLinkDialog.qml` y `PanelSettings.qml`; el
     diálogo llama a `gcal.py set-url`; la configuración vive en
-    `~/.config/caparazon`; la caché en `~/.cache/caparazon`; el servicio usa
+    `~/.config/kabuto`; la caché en `~/.cache/kabuto`; el servicio usa
     `StdioCollector`.
   - `tests/test_calendar_math.py` (extender): `dayKey`, `colorsForDay` y
     `isSameDay` con el harness de node, incluidos el límite de tres colores y

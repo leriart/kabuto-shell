@@ -207,6 +207,15 @@ func atomicWriteText(path, content string) error {
 	return nil
 }
 
+func scaleEnvironmentFile() string {
+	home := homeDir()
+	xdg := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME"))
+	if xdg == "" || filepath.Clean(xdg) == filepath.Join(home, ".config") {
+		return "EnvironmentFile=-%h/.config/kabuto/scale.env"
+	}
+	return "EnvironmentFile=-" + filepath.Join(xdg, "kabuto", "scale.env")
+}
+
 func configScale(envPath, dropinPath, factor string) error {
 	factor = strings.TrimSpace(factor)
 	if factor == "" {
@@ -215,6 +224,6 @@ func configScale(envPath, dropinPath, factor string) error {
 	if err := atomicWriteText(envPath, "QT_SCALE_FACTOR="+factor+"\n"); err != nil {
 		return err
 	}
-	dropin := "[Service]\nEnvironmentFile=-%h/.config/caparazon/scale.env\n"
+	dropin := "[Service]\n" + scaleEnvironmentFile() + "\n"
 	return atomicWriteText(dropinPath, dropin)
 }

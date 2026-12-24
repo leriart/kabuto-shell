@@ -6,12 +6,12 @@ import "../../theme"
 import "../../components"
 
 /*
-  Tarjeta de Monitores de Niri configs.
+  Tarjeta de Pantallas del escritorio KDE.
 
   La cabecera resume cuántas salidas hay y cuál es la principal; el
   selector numerado de la derecha y las miniaturas de la vista previa
-  eligen qué monitor se edita. Todo se aplica de una vez con el botón
-  Aplicar mediante `caparazon-wm monitors --apply`.
+  eligen qué monitor se edita. Todo se lee y aplica mediante
+  `kabuto-wm monitors [--apply]`, que usa kscreen-doctor.
 */
 Item {
     id: root
@@ -46,6 +46,7 @@ Item {
             return;
         if (data.error && String(data.error).length > 0) {
             root.errorMessage = String(data.error);
+            root.noticeMessage = "";
             root.outputs = [];
             root.draft = ({});
             root.selectedName = "";
@@ -496,7 +497,7 @@ Item {
     Process {
         id: load
 
-        command: ["caparazon-wm", "monitors"]
+        command: ["kabuto-wm", "monitors"]
 
         stdout: StdioCollector {
             onStreamFinished: root.applyState(text)
@@ -514,7 +515,7 @@ Item {
     Process {
         id: apply
 
-        command: ["caparazon-wm", "monitors", "--apply", root.pendingJson]
+        command: ["kabuto-wm", "monitors", "--apply", root.pendingJson]
 
         stderr: StdioCollector {
             onStreamFinished: {

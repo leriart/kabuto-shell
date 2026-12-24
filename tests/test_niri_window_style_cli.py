@@ -1,4 +1,4 @@
-"""Contrato KDE de window-style y window-behavior de caparazon-wm."""
+"""Contrato KDE de window-style y window-behavior de kabuto-wm."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from tests.support.backend import backend_binary
 
-CLI = backend_binary("caparazon-wm")
+CLI = backend_binary("kabuto-wm")
 
 
 def _write_exec(path: Path, body: str) -> None:
@@ -68,7 +68,7 @@ def test_window_style_defaults_and_set_persists(tmp_path: Path) -> None:
         env_extra=env,
     )
     assert applied.returncode == 0, applied.stderr
-    written = (Path(env["XDG_CONFIG_HOME"]) / "caparazonwmrc").read_text(
+    written = (Path(env["XDG_CONFIG_HOME"]) / "kabutowmrc").read_text(
         encoding="utf-8"
     )
     assert "CornerRadius=8" in written
@@ -94,7 +94,7 @@ def test_window_style_rejects_invalid_values_without_writing(tmp_path: Path) -> 
     ):
         result = _run_cli(args, env_extra=env)
         assert result.returncode == 2, args
-    assert not (Path(env["XDG_CONFIG_HOME"]) / "caparazonwmrc").exists()
+    assert not (Path(env["XDG_CONFIG_HOME"]) / "kabutowmrc").exists()
 
 
 def test_window_style_uses_kwriteconfig6_when_available(tmp_path: Path) -> None:
@@ -113,7 +113,7 @@ def test_window_style_uses_kwriteconfig6_when_available(tmp_path: Path) -> None:
     )
     assert result.returncode == 0, result.stderr
     calls = log.read_text(encoding="utf-8")
-    assert "--file caparazonwmrc" in calls
+    assert "--file kabutowmrc" in calls
     assert "--group Windows" in calls
     assert "--key Gaps 24" in calls
 

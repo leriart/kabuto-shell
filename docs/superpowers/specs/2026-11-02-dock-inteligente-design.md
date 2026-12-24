@@ -5,7 +5,7 @@ Estado: pendiente de aprobación
 
 ## Intención
 
-El dock de Caparazón reserva hoy una franja de 52 px en el borde inferior
+El dock de Kabuto reserva hoy una franja de 52 px en el borde inferior
 (`exclusiveZone`), así que las ventanas nunca lo tapan. El usuario quiere que el
 dock ceda ese espacio: cuando una ventana se maximiza, el dock se esconde solo
 para que la ventana ocupe también esa franja, y vuelve a salir bajo demanda
@@ -136,7 +136,7 @@ Detalles de implementación (decisiones mías, no del usuario):
 - La zona sensible se implementa con la `mask` (input region) del `PanelWindow`:
   se cambia de rectángulo según el estado. Al estar oculta, esa franja
   de 6 px es el único input que el dock roba a la ventana.
-- `smartHide` en `~/.config/caparazon/dock.json` (por defecto `true`) permite
+- `smartHide` en `~/.config/kabuto/dock.json` (por defecto `true`) permite
   desactivar el comportamiento sin tocar código.
 
 ## Ficheros tocados

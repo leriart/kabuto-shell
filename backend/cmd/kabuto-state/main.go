@@ -1,7 +1,7 @@
 // Persistencia atómica de notificaciones y estado rápido de Kabuto Shell.
 //
-// Guarda dos archivos JSON bajo $XDG_CONFIG_HOME/caparazon (o
-// ~/.config/caparazon si la variable no está definida):
+// Guarda dos archivos JSON bajo $XDG_CONFIG_HOME/kabuto (o
+// ~/.config/kabuto si la variable no está definida):
 //
 //   - notifications.json: las últimas 50 notificaciones con su cuerpo limpio,
 //     urgencia, marca de tiempo y acciones.
@@ -103,7 +103,7 @@ func configDir() string {
 	} else {
 		base = filepath.Join(homeDir(), ".config")
 	}
-	return filepath.Join(base, "caparazon")
+	return filepath.Join(base, "kabuto")
 }
 
 func notificationsPath() string {
@@ -444,6 +444,10 @@ func atomicWrite(path string, payload interface{}) error {
 	if err != nil {
 		return err
 	}
+	mode := os.FileMode(0o644)
+	if info, err := os.Stat(path); err == nil {
+		mode = info.Mode().Perm()
+	}
 	dir := filepath.Dir(path)
 	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+"-*.tmp")
 	if err != nil {
@@ -465,6 +469,11 @@ func atomicWrite(path string, payload interface{}) error {
 		return err
 	}
 	if err := tmp.Close(); err != nil {
+		return err
+	}
+	// CreateTemp crea 0600; los JSON de estado los lee la shell y deben quedar
+	// legibles (0644) salvo que el archivo existente tuviera otros permisos.
+	if err := os.Chmod(tmpName, mode); err != nil {
 		return err
 	}
 	if err := os.Rename(tmpName, path); err != nil {

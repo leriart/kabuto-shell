@@ -1,6 +1,6 @@
 import re
 
-from tests.test_caparazon_wm import REPOSITORY_ROOT
+from tests.test_kabuto_wm import REPOSITORY_ROOT
 
 
 def test_app_theme_template_and_descriptor_files_exist() -> None:
@@ -15,12 +15,12 @@ def test_app_theme_template_and_descriptor_files_exist() -> None:
     ):
         assert (root / "templates" / name).is_file()
     for name in (
-        "caparazon-app-gtk3.toml",
-        "caparazon-app-gtk4.toml",
-        "caparazon-app-qt5ct.toml",
-        "caparazon-app-qt6ct.toml",
-        "caparazon-app-kvantum-config.toml",
-        "caparazon-app-kvantum-svg.toml",
+        "kabuto-app-gtk3.toml",
+        "kabuto-app-gtk4.toml",
+        "kabuto-app-qt5ct.toml",
+        "kabuto-app-qt6ct.toml",
+        "kabuto-app-kvantum-config.toml",
+        "kabuto-app-kvantum-svg.toml",
     ):
         assert (root / "templates.d" / name).is_file()
 
@@ -38,14 +38,14 @@ def test_app_theme_descriptors_match_expected_outputs() -> None:
                 values[key.strip()] = value.strip()
         parsed[values["name"].strip(' "')] = values["output_path"].strip(' "')
     assert parsed == {
-        "caparazon-app-gtk3": "~/.config/gtk-3.0/colors.css",
-        "caparazon-app-gtk4": "~/.config/gtk-4.0/colors.css",
-        "caparazon-app-qt5ct": "~/.config/qt5ct/colors/matugen.conf",
-        "caparazon-app-qt6ct": "~/.config/qt6ct/colors/matugen.conf",
-        "caparazon-app-kvantum-config": (
+        "kabuto-app-gtk3": "~/.config/gtk-3.0/colors.css",
+        "kabuto-app-gtk4": "~/.config/gtk-4.0/colors.css",
+        "kabuto-app-qt5ct": "~/.config/qt5ct/colors/matugen.conf",
+        "kabuto-app-qt6ct": "~/.config/qt6ct/colors/matugen.conf",
+        "kabuto-app-kvantum-config": (
             "~/.config/Kvantum/matugen/matugen.kvconfig"
         ),
-        "caparazon-app-kvantum-svg": "~/.config/Kvantum/matugen/matugen.svg",
+        "kabuto-app-kvantum-svg": "~/.config/Kvantum/matugen/matugen.svg",
     }
 
 
@@ -112,7 +112,7 @@ def test_readme_documents_cli_contract() -> None:
     text = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
     assert "kabuto status" in text
     assert "kabuto wallpaper set" in text
-    assert "caparazon-wm windows" in text
+    assert "kabuto-wm windows" in text
 
 
 def test_readme_documents_the_kde_theme_sync() -> None:

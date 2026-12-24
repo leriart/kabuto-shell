@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala las dependencias de Caparazón Shell según la familia de la distro.
+# Instala las dependencias de Kabuto Shell según la familia de la distro.
 # Lo llama install.sh justo antes de require_*; si la familia es "unknown" o
 # una dependencia no tiene paquete (quickshell/matugen en SteamOS/Bazzite),
 # avisa con el remedio exacto y deja que el instalador siga: la shell se
@@ -149,7 +149,7 @@ ensure_repo() {
                     : # derivada: el OBS de Debian suele valer; si falla, el paquete no se instala
                 fi
                 if command -v add-apt-repository >/dev/null 2>&1 \
-                    && [ "${CAPARAZON_OS_RELEASE:-/etc/os-release}" = "/etc/os-release" ]; then
+                    && [ "${KABUTO_OS_RELEASE:-/etc/os-release}" = "/etc/os-release" ]; then
                     _priv add-apt-repository -y ppa:duxlabs/dux-repo >/dev/null 2>&1 || true
                 fi
                 case "${DISTRO_VERSION_ID:-}" in
@@ -209,8 +209,8 @@ _install_pkgs() {  # instala la lista con el gestor de la familia
         steamos)
             # Solo con consentimiento explícito: la raíz es de solo lectura y
             # todo lo instalado ahí desaparece con la próxima actualización.
-            if [ "${CAPARAZON_STEAMOS_SYSTEM:-0}" != "1" ]; then
-                echo "AVISO (SteamOS): no instalo paquetes del sistema sin CAPARAZON_STEAMOS_SYSTEM=1." >&2
+            if [ "${KABUTO_STEAMOS_SYSTEM:-0}" != "1" ]; then
+                echo "AVISO (SteamOS): no instalo paquetes del sistema sin KABUTO_STEAMOS_SYSTEM=1." >&2
                 echo "       La raíz de SteamOS es de solo lectura y los paquetes se pierden" >&2
                 echo "       en cada actualización. Ver la sección SteamOS del README." >&2
                 return 1
@@ -288,11 +288,11 @@ install_hint() {
 # Punto de entrada que llama install.sh: requeridos (+KDE si toca) primero,
 # opcionales después sin bloquear nunca.
 ensure_dependencies() {
-    # CAPARAZON_SKIP_DEPS=1: no tocar el gestor de paquetes ni descargar nada
+    # KABUTO_SKIP_DEPS=1: no tocar el gestor de paquetes ni descargar nada
     # (pruebas, entornos sin sudo o instalaciones a mano). Solo avisa lo que
     # falta. Se comprueba antes del bootstrap para no salir a la red en tests.
-    if [ "${CAPARAZON_SKIP_DEPS:-0}" = "1" ]; then
-        echo "AVISO: CAPARAZON_SKIP_DEPS=1: no instalo dependencias, solo aviso." >&2
+    if [ "${KABUTO_SKIP_DEPS:-0}" = "1" ]; then
+        echo "AVISO: KABUTO_SKIP_DEPS=1: no instalo dependencias, solo aviso." >&2
         local -a all=("${DEPS_REQUIRED[@]}")
         if is_kde_session; then all+=("${DEPS_KDE[@]}"); fi
         local cmd
@@ -302,13 +302,13 @@ ensure_dependencies() {
         return 0
     fi
     # Sistemas inmutables: bootstrap completo en espacio de usuario.
-    # Nunca toca /usr salvo CAPARAZON_STEAMOS_SYSTEM=1 en SteamOS.
+    # Nunca toca /usr salvo KABUTO_STEAMOS_SYSTEM=1 en SteamOS.
     if [ "${DISTRO_FAMILY:-}" = "steamos" ] || [ "${DISTRO_FAMILY:-}" = "bazzite" ] \
         || [ "${DISTRO_FAMILY:-}" = "nixos" ] || [ "${DISTRO_IMMUTABLE:-0}" = "1" ]; then
         if declare -F user_bootstrap >/dev/null 2>&1; then
             user_bootstrap || true
         fi
-        if [ "${DISTRO_FAMILY:-}" = "steamos" ] && [ "${CAPARAZON_STEAMOS_SYSTEM:-0}" != "1" ]; then
+        if [ "${DISTRO_FAMILY:-}" = "steamos" ] && [ "${KABUTO_STEAMOS_SYSTEM:-0}" != "1" ]; then
             local -a missing=()
             local dep
             for dep in "${DEPS_REQUIRED[@]}"; do
@@ -327,7 +327,7 @@ ensure_dependencies() {
             return 0
         fi
         if [ "${DISTRO_FAMILY:-}" = "steamos" ]; then
-            echo "AVISO (SteamOS): CAPARAZON_STEAMOS_SYSTEM=1: además instalo paquetes del" >&2
+            echo "AVISO (SteamOS): KABUTO_STEAMOS_SYSTEM=1: además instalo paquetes del" >&2
             echo "       sistema con pacman (se perderán en la próxima actualización)." >&2
         fi
         # Bazzite/NixOS/ostree: no llamar al gestor del sistema.

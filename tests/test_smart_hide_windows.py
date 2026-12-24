@@ -24,7 +24,7 @@ BRIDGE = (
     / "code"
     / "main.js"
 )
-CLI = backend_binary("caparazon-wm")
+CLI = backend_binary("kabuto-wm")
 
 
 def _windows(home: Path) -> dict[str, object]:

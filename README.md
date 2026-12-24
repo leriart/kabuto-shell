@@ -1,5 +1,9 @@
 <div align="center">
 
+<p>
+  <img src="assets/kabuto-logo.svg" alt="Logo de Kabuto Shell: sello de tinta con el kanji 兜" width="140">
+</p>
+
 # Kabuto Shell
 
 **Shell de escritorio QML para KDE Plasma 6 sobre Wayland**
@@ -16,21 +20,48 @@
 
 Kabuto Shell es una capa de interfaz QML para **KDE Plasma 6 sobre Wayland**. No sustituye a Plasma: KWin y los servicios de KDE siguen siendo el motor del escritorio; Kabuto aporta una barra flotante, un dock inteligente, menús propios, notificaciones, fondos animados y un tema sincronizado con la paleta activa.
 
-> **Compatibilidad de nombres:** los identificadores históricos (`caparazon-wm`, `caparazon-shell.service`, `~/.config/caparazon`, `CAPARAZON_*`) se conservan para no romper instalaciones existentes. El inventario de alias está en [`docs/kabuto-branding.md`](docs/kabuto-branding.md) y la procedencia legal en [`FORK.md`](FORK.md) y [`NOTICE`](NOTICE).
+> **Kabuto Shell** usa la marca y los identificadores `kabuto-*` en toda la shell (`kabuto-wm`, `kabuto-shell.service`, `~/.config/kabuto`, `~/.cache/kabuto`, `KABUTO_*`). La procedencia legal y los créditos están en [`FORK.md`](FORK.md), [`NOTICE`](NOTICE) y al final de este documento.
+
+## Galería de capturas
+
+<div align="center">
+  <a href="docs/screenshots/01-escritorio.png"><img src="docs/screenshots/01-escritorio.png" alt="Escritorio completo en KDE Plasma con barra flotante y dock" width="100%"></a>
+  <br><sub><strong>Escritorio</strong> · barra flotante y dock</sub>
+</div>
+
+<div align="center">
+  <a href="docs/screenshots/02-menu-central.png"><img src="docs/screenshots/02-menu-central.png" alt="Menú central de aplicaciones con buscador y categorías" width="32%"></a>
+  <a href="docs/screenshots/03-dock-contextual.png"><img src="docs/screenshots/03-dock-contextual.png" alt="Dock inteligente con menú contextual de una app agrupada" width="32%"></a>
+  <a href="docs/screenshots/04-ajustes-rapidos.png"><img src="docs/screenshots/04-ajustes-rapidos.png" alt="Panel de Configs rápidas" width="32%"></a>
+  <br><sub>Menú central · Dock inteligente · Configs rápidas</sub>
+</div>
+
+<div align="center">
+  <a href="docs/screenshots/05-calendario.png"><img src="docs/screenshots/05-calendario.png" alt="Panel de calendario" width="32%"></a>
+  <a href="docs/screenshots/06-musica-compacto.png"><img src="docs/screenshots/06-musica-compacto.png" alt="Panel de música en modo compacto" width="32%"></a>
+  <a href="docs/screenshots/06-musica-normal.png"><img src="docs/screenshots/06-musica-normal.png" alt="Panel de música en modo normal" width="32%"></a>
+  <br><sub>Calendario · Música compacta · Música normal</sub>
+</div>
+
+<div align="center">
+  <a href="docs/screenshots/07-monitor-sistema.png"><img src="docs/screenshots/07-monitor-sistema.png" alt="Monitor del sistema con gráficas históricas" width="32%"></a>
+  <a href="docs/screenshots/08-configs.png"><img src="docs/screenshots/08-configs.png" alt="Panel de configuración de Kabuto Shell" width="32%"></a>
+  <br><sub>Monitor del sistema · Configs de Kabuto Shell</sub>
+</div>
 
 ## Características
 
 | Área | Qué incluye |
 | --- | --- |
 | **Barra y dock** | Barra configurable con módulos de escritorios, ventana activa, multimedia, sistema, red, sonido, batería y bandeja. Dock con apps ancladas, auto-ocultado, modo anclado y tamaño ajustable desde **Configs de Kabuto Shell**. |
-| **Menús y sesión** | Menú central con búsqueda, lanzador de apps, calendario, música, monitor del sistema, configuraciones, fondos y menú de energía. |
+| **Menús y sesión** | Menú central con búsqueda, lanzador de apps, galería de fondos accesible con clic derecho en el lanzador, calendario, música, monitor del sistema, configuraciones y menú de energía. |
 | **Apariencia** | Tarjeta única con pestañas **Forma**, **Estilo visual** y **Paleta**: perfiles visuales, paletas claras/oscuras, esquinas y sombras coherentes. |
 | **Iconos lineales** | Familia propia de iconos SVG lineales inspirados en trazos de kanji, teñidos siempre desde el tema. |
 | **Fondos** | Motor QML de fondos fijos, GIF y vídeo con transiciones solapadas, extractor de paleta y sincronización con el fondo de KDE. |
 | **Música** | Panel con vinilo o cassette compacto, carátula, letra sincronizada, controles MPRIS y visualizador de audio de fondo con 16 estilos y ajustes completos. |
 | **Batería y energía** | Indicador de batería basado en `UPower`, avisos configurables de batería baja/crítica y perfiles de energía. |
 | **Tema KDE** | Tema global `Kabuto` con variantes clara y Perla, decoración redondeada, esquema de color dinámico, splash propio y sincronización con el último fondo. |
-| **CLI** | `kabuto` y `caparazon-wm` para estado, diagnóstico, fondos, estilo, paneles, atajos IPC y mantenimiento. |
+| **CLI** | `kabuto` y `kabuto-wm` para estado, diagnóstico, fondos, estilo, paneles, atajos IPC y mantenimiento. |
 
 ## Instalación
 
@@ -40,7 +71,7 @@ cd kabuto-shell
 ./install.sh
 ```
 
-El instalador detecta la distribución y prepara todo en el espacio de usuario (`~/.local`, `~/.config/caparazon`, `~/.cache/caparazon`). En sistemas inmutables como SteamOS o Bazzite no modifica el sistema ni necesita `sudo`.
+El instalador detecta la distribución y prepara todo en el espacio de usuario (`~/.local`, `~/.config/kabuto`, `~/.cache/kabuto`). En sistemas inmutables como SteamOS o Bazzite no modifica el sistema ni necesita `sudo`.
 
 Para reinstalar sin preguntas:
 
@@ -51,16 +82,16 @@ Para reinstalar sin preguntas:
 Al terminar, reinicia la sesión o recarga el servicio:
 
 ```sh
-systemctl --user restart caparazon-shell.service
+systemctl --user restart kabuto-shell.service
 ```
 
 ### Opciones del instalador
 
 | Opción | Uso |
 | --- | --- |
-| `./install.sh` · `./install.sh -y` | Instala; `-y` (o `CAPARAZON_ASSUME_YES=1`) no pregunta nada. |
-| `CAPARAZON_SKIP_DEPS=1` | Omite la instalación de dependencias. |
-| `CAPARAZON_STEAMOS_BOOTSTRAP=0` · `CAPARAZON_USER_BOOTSTRAP=0` | Salta el bootstrap de usuario en sistemas inmutables. |
+| `./install.sh` · `./install.sh -y` | Instala; `-y` (o `KABUTO_ASSUME_YES=1`) no pregunta nada. |
+| `KABUTO_SKIP_DEPS=1` | Omite la instalación de dependencias. |
+| `KABUTO_STEAMOS_BOOTSTRAP=0` · `KABUTO_USER_BOOTSTRAP=0` | Salta el bootstrap de usuario en sistemas inmutables. |
 | `./install.sh desinstalar` | Retira lo instalado por el script. |
 
 ### Requisitos
@@ -72,7 +103,7 @@ systemctl --user restart caparazon-shell.service
 
 ## Configuración
 
-Casi todo se ajusta desde **Configs de Kabuto Shell** (menú secundario, icono 猫). La configuración vive en `~/.config/caparazon/` en archivos JSON legibles y la caché en `~/.cache/caparazon/`.
+Casi todo se ajusta desde **Configs de Kabuto Shell** (menú secundario, icono 猫). La configuración vive en `~/.config/kabuto/` en archivos JSON legibles y la caché en `~/.cache/kabuto/`.
 
 - **Apariencia → Forma / Estilo visual / Paleta:** barra, dock, esquinas redondeadas, perfil visual y paleta.
 - **Configs de Kabuto Shell → Barra y dock:** módulos y colocación de la barra, modo de aparición (oculto, anclado o auto-ocultado), dock y apps.
@@ -93,9 +124,9 @@ kabuto doctor                     # diagnóstico
 kabuto wallpaper list             # fondos disponibles
 kabuto wallpaper set <archivo>    # cambiar fondo
 kabuto style source wallpaper     # paleta desde el fondo
-caparazon-wm windows              # ventanas públicas
-caparazon-shell-ipc menu toggle   # abrir menú central
-caparazon-shell-ipc menu2 open configs
+kabuto-wm windows              # ventanas públicas
+kabuto-shell-ipc menu toggle   # abrir menú central
+kabuto-shell-ipc menu2 open configs
 ```
 
 Más comandos en [`docs/kabuto-cli.md`](docs/kabuto-cli.md).
@@ -116,7 +147,7 @@ Más comandos en [`docs/kabuto-cli.md`](docs/kabuto-cli.md).
 └── docs/                     # documentación técnica y guías de estilo
 ```
 
-La shell no habla directamente con D-Bus ni con KWin: el backend Go delega en KWin, KConfig, PowerDevil, KScreen, KGlobalAccel y el resto de servicios de KDE. El QML consume `caparazon-wm`, `kabuto` o los servicios QML de la shell.
+La shell no habla directamente con D-Bus ni con KWin: el backend Go delega en KWin, KConfig, PowerDevil, KScreen, KGlobalAccel y el resto de servicios de KDE. El QML consume `kabuto-wm`, `kabuto` o los servicios QML de la shell.
 
 ## Documentación
 
@@ -124,9 +155,9 @@ La shell no habla directamente con D-Bus ni con KWin: el backend Go delega en KW
 | --- | --- |
 | [`docs/kde-theme.md`](docs/kde-theme.md) | Tema global de KDE, variantes, colores, splash y plugin de fondos. |
 | [`docs/kde-shell-integration.md`](docs/kde-shell-integration.md) | Integración con KDE Plasma, KWin, D-Bus y límites conocidos. |
-| [`docs/kabuto-cli.md`](docs/kabuto-cli.md) | CLI `kabuto`, `caparazon-wm`, IPC y atajos. |
-| [`docs/AGENTS-estilo-caparazon.md`](docs/AGENTS-estilo-caparazon.md) | Guía operativa de estilo Material 3 y menús. |
-| [`docs/kabuto-branding.md`](docs/kabuto-branding.md) · [`FORK.md`](FORK.md) · [`NOTICE`](NOTICE) | Marca, alias y procedencia legal. |
+| [`docs/kabuto-cli.md`](docs/kabuto-cli.md) | CLI `kabuto`, `kabuto-wm`, IPC y atajos. |
+| [`docs/AGENTS-estilo-kabuto.md`](docs/AGENTS-estilo-kabuto.md) | Guía operativa de estilo Material 3 y menús. |
+| [`FORK.md`](FORK.md) · [`NOTICE`](NOTICE) | Procedencia legal y créditos del proyecto. |
 
 ## Desarrollo y pruebas
 

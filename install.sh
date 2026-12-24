@@ -1,5 +1,5 @@
 #!/bin/bash
-# Kabuto Shell — instalador de la shell de escritorio (fork de Caparazón Shell).
+# Kabuto Shell — instalador de la shell de escritorio (fork de Kabuto Shell).
 #
 #   ./install.sh [-y|--yes] [instalar|desinstalar]
 #                             instala la shell, el backend Go, el puente de
@@ -21,7 +21,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
-SHELL_DIR="$CONFIG_HOME/quickshell/caparazon"
+SHELL_DIR="$CONFIG_HOME/quickshell/kabuto"
 AUTOSTART_DIR="$CONFIG_HOME/autostart"
 BIN_DIR="${XDG_BIN_HOME:-$DATA_HOME/../bin}"
 # XDG_BIN_HOME no es estándar en todas partes: normaliza a ~/.local/bin
@@ -29,10 +29,10 @@ BIN_DIR="${XDG_BIN_HOME:-$DATA_HOME/../bin}"
 if [ -z "${XDG_BIN_HOME:-}" ]; then
     BIN_DIR="$HOME/.local/bin"
 fi
-UPDATE_CONF="$CONFIG_HOME/caparazon/update.conf"
+UPDATE_CONF="$CONFIG_HOME/kabuto/update.conf"
 KWIN_DIR="$DATA_HOME/kwin/scripts/ezkudesktops/contents/code"
 APP_THEME_SOURCE_DIR="$REPO/integration/theme/app-theme"
-APP_THEME_CONFIG_DIR="$CONFIG_HOME/caparazon/app-theme"
+APP_THEME_CONFIG_DIR="$CONFIG_HOME/kabuto/app-theme"
 KDE_THEME_SOURCE="$REPO/integration/kde"
 
 ACCENT_THEME_REPO="${ACCENT_THEME_REPO:-https://github.com/ezku100/accent-theme.git}"
@@ -44,22 +44,22 @@ ACCENT_THEME_DESCRIPTOR_PERLA="$REPO/integration/theme/accent-theme-perla.toml"
 ACCENT_THEME_DESCRIPTOR_GHOST="$REPO/integration/theme/accent-theme-ghost.toml"
 ACCENT_THEME_DESCRIPTOR_MAMBA_NEGRA="$REPO/integration/theme/accent-theme-mamba-negra.toml"
 ACCENT_THEME_TOKENS="$REPO/integration/theme/required-tokens.txt"
-ACCENT_THEME_TEMPLATE_DIR="$CONFIG_HOME/accent-theme/templates/caparazon-shell"
-ACCENT_THEME_TEMPLATE_DIR_OLED="$CONFIG_HOME/accent-theme/templates/caparazon-shell-oled"
-ACCENT_THEME_TEMPLATE_DIR_PERLA="$CONFIG_HOME/accent-theme/templates/caparazon-shell-perla"
-ACCENT_THEME_TEMPLATE_DIR_GHOST="$CONFIG_HOME/accent-theme/templates/caparazon-shell-ghost"
-ACCENT_THEME_TEMPLATE_DIR_MAMBA_NEGRA="$CONFIG_HOME/accent-theme/templates/caparazon-shell-mamba-negra"
-ACCENT_THEME_INSTALLED_DESCRIPTOR="$CONFIG_HOME/accent-theme/templates.d/caparazon-shell.toml"
-ACCENT_THEME_INSTALLED_DESCRIPTOR_OLED="$CONFIG_HOME/accent-theme/templates.d/caparazon-shell-oled.toml"
-ACCENT_THEME_INSTALLED_DESCRIPTOR_PERLA="$CONFIG_HOME/accent-theme/templates.d/caparazon-shell-perla.toml"
-ACCENT_THEME_INSTALLED_DESCRIPTOR_GHOST="$CONFIG_HOME/accent-theme/templates.d/caparazon-shell-ghost.toml"
-ACCENT_THEME_INSTALLED_DESCRIPTOR_MAMBA_NEGRA="$CONFIG_HOME/accent-theme/templates.d/caparazon-shell-mamba-negra.toml"
+ACCENT_THEME_TEMPLATE_DIR="$CONFIG_HOME/accent-theme/templates/kabuto-shell"
+ACCENT_THEME_TEMPLATE_DIR_OLED="$CONFIG_HOME/accent-theme/templates/kabuto-shell-oled"
+ACCENT_THEME_TEMPLATE_DIR_PERLA="$CONFIG_HOME/accent-theme/templates/kabuto-shell-perla"
+ACCENT_THEME_TEMPLATE_DIR_GHOST="$CONFIG_HOME/accent-theme/templates/kabuto-shell-ghost"
+ACCENT_THEME_TEMPLATE_DIR_MAMBA_NEGRA="$CONFIG_HOME/accent-theme/templates/kabuto-shell-mamba-negra"
+ACCENT_THEME_INSTALLED_DESCRIPTOR="$CONFIG_HOME/accent-theme/templates.d/kabuto-shell.toml"
+ACCENT_THEME_INSTALLED_DESCRIPTOR_OLED="$CONFIG_HOME/accent-theme/templates.d/kabuto-shell-oled.toml"
+ACCENT_THEME_INSTALLED_DESCRIPTOR_PERLA="$CONFIG_HOME/accent-theme/templates.d/kabuto-shell-perla.toml"
+ACCENT_THEME_INSTALLED_DESCRIPTOR_GHOST="$CONFIG_HOME/accent-theme/templates.d/kabuto-shell-ghost.toml"
+ACCENT_THEME_INSTALLED_DESCRIPTOR_MAMBA_NEGRA="$CONFIG_HOME/accent-theme/templates.d/kabuto-shell-mamba-negra.toml"
 ACCENT_THEME_PALETTES=(
-    "${XDG_CACHE_HOME:-$HOME/.cache}/caparazon/colors.json"
-    "${XDG_CACHE_HOME:-$HOME/.cache}/caparazon/colors-oled.json"
-    "${XDG_CACHE_HOME:-$HOME/.cache}/caparazon/colors-perla.json"
-    "${XDG_CACHE_HOME:-$HOME/.cache}/caparazon/colors-ghost.json"
-    "${XDG_CACHE_HOME:-$HOME/.cache}/caparazon/colors-mamba-negra.json"
+    "${XDG_CACHE_HOME:-$HOME/.cache}/kabuto/colors.json"
+    "${XDG_CACHE_HOME:-$HOME/.cache}/kabuto/colors-oled.json"
+    "${XDG_CACHE_HOME:-$HOME/.cache}/kabuto/colors-perla.json"
+    "${XDG_CACHE_HOME:-$HOME/.cache}/kabuto/colors-ghost.json"
+    "${XDG_CACHE_HOME:-$HOME/.cache}/kabuto/colors-mamba-negra.json"
 )
 # Dependencias que hacen falta en cualquier compositor.
 REQUIRED_THEME_DEPENDENCIES=(matugen python3 inotifywait flock git)
@@ -121,7 +121,7 @@ Uso: $(basename "$0") [-y|--yes] [instalar|desinstalar]
 
 Opciones:
   -y, --yes    No preguntar nada (instalacion no interactiva).
-               (tambien se puede con CAPARAZON_ASSUME_YES=1)
+               (tambien se puede con KABUTO_ASSUME_YES=1)
 
 Notas:
   Requiere KDE Plasma 6 Wayland y Go para compilar el backend.
@@ -132,8 +132,8 @@ EOF
 # Kabuto Shell es exclusiva de KDE Plasma 6 Wayland. Detecta si la sesion
 # actual es Plasma para avisar pronto si se lanza desde otro entorno.
 current_compositor() {
-    if [ -n "${CAPARAZON_COMPOSITOR:-}" ]; then
-        printf '%s\n' "$CAPARAZON_COMPOSITOR"
+    if [ -n "${KABUTO_COMPOSITOR:-}" ]; then
+        printf '%s\n' "$KABUTO_COMPOSITOR"
         return 0
     fi
     case "${XDG_CURRENT_DESKTOP:-}" in
@@ -191,19 +191,19 @@ require_quickshell() {
 
 # Preflight honesto: abortar pronto y claro en vez de dejar un servicio en
 # bucle. Kabuto Shell necesita KDE Plasma 6 sobre Wayland; con
-# CAPARAZON_ALLOW_UNSUPPORTED=1 se continúa bajo responsabilidad del usuario.
+# KABUTO_ALLOW_UNSUPPORTED=1 se continúa bajo responsabilidad del usuario.
 preflight_session() {
     local fatal=0
     # Sesión X11: Quickshell necesita Wayland con layer-shell.
     if [ "${XDG_SESSION_TYPE:-}" = "x11" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
         warn "sesión X11 detectada; Kabuto Shell necesita KDE Plasma 6 Wayland."
         info "Elige la sesión Wayland en SDDM y reejecuta." >&2
-        [ "${CAPARAZON_ALLOW_UNSUPPORTED:-0}" = "1" ] || fatal=1
+        [ "${KABUTO_ALLOW_UNSUPPORTED:-0}" = "1" ] || fatal=1
     fi
     if ! is_kde_session; then
         warn "no se detectó una sesión KDE Plasma 6; Kabuto Shell usa KWin, KConfig y los servicios de KDE."
-        info "Inicia una sesión Plasma 6 Wayland o fuerza con CAPARAZON_ALLOW_UNSUPPORTED=1." >&2
-        [ "${CAPARAZON_ALLOW_UNSUPPORTED:-0}" = "1" ] || fatal=1
+        info "Inicia una sesión Plasma 6 Wayland o fuerza con KABUTO_ALLOW_UNSUPPORTED=1." >&2
+        [ "${KABUTO_ALLOW_UNSUPPORTED:-0}" = "1" ] || fatal=1
     fi
     # Gamescope (SteamOS Gaming Mode): ahí manda Gamescope, no Plasma.
     if [ "${DISTRO_FAMILY:-}" = "steamos" ] && [ -z "${WAYLAND_DISPLAY:-}" ] \
@@ -211,7 +211,7 @@ preflight_session() {
         warn "(SteamOS) entra en Desktop Mode; en Gaming Mode no hay sesión Plasma."
     fi
     if [ "$fatal" = "1" ]; then
-        fail "entorno no soportado (ver arriba). Fuerza con CAPARAZON_ALLOW_UNSUPPORTED=1 si sabes lo que haces."
+        fail "entorno no soportado (ver arriba). Fuerza con KABUTO_ALLOW_UNSUPPORTED=1 si sabes lo que haces."
         exit 1
     fi
 }
@@ -284,7 +284,7 @@ install_shell() {
     # El lanzador lo ejecuta systemd como ExecStart. Sin el, el servicio
     # falla con 203/EXEC, entra en bucle de reinicios y systemd lo bloquea
     # ("start of the service was attempted too often").
-    chmod 755 "$SHELL_DIR/scripts/caparazon-shell" 2>/dev/null || true
+    chmod 755 "$SHELL_DIR/scripts/kabuto-shell" 2>/dev/null || true
     chmod 755 "$SHELL_DIR/scripts/playsound.sh" 2>/dev/null || true
     ok "Shell copiada"
 }
@@ -307,7 +307,7 @@ backend_go_bin() {
 
 build_backend() {
     if [ -n "${KABUTO_BACKEND_BIN:-}" ] && [ -d "$KABUTO_BACKEND_BIN" ] \
-            && [ -x "$KABUTO_BACKEND_BIN/caparazon-wm" ]; then
+            && [ -x "$KABUTO_BACKEND_BIN/kabuto-wm" ]; then
         printf '%s\n' "$KABUTO_BACKEND_BIN"
         return 0
     fi
@@ -333,13 +333,21 @@ build_backend() {
 
 install_binary() {
     local source="$1" dest="$2"
-    mkdir -p "$(dirname "$dest")"
-    rm -f "$dest"
-    if ln "$source" "$dest" 2>/dev/null; then
-        chmod 755 "$dest"
-    else
-        install -m755 "$source" "$dest"
+    local dir tmp
+    dir="$(dirname "$dest")"
+    mkdir -p "$dir"
+    # Copia a un temporal en el mismo directorio y renombra: nunca desaparece
+    # el binario destino mientras la shell lo invoca ("Process failed to start").
+    tmp="$(mktemp "$dir/.$(basename "$dest").XXXXXX")" || return 1
+    if ! install -m755 "$source" "$tmp"; then
+        rm -f "$tmp"
+        return 1
     fi
+    if ! mv -f "$tmp" "$dest"; then
+        rm -f "$tmp"
+        return 1
+    fi
+    chmod 755 "$dest" 2>/dev/null || true
 }
 
 install_bridge() {
@@ -356,27 +364,17 @@ install_bridge() {
     if [ "${KABUTO_BACKEND_BIN:-}" != "$backend_tmp" ]; then
         rm -rf "$backend_tmp"
     fi
-    # Nombres canónicos heredados: la shell invoca caparazon-wm y kabuto.
-    if [ -x "$BIN_DIR/kabuto-wm" ] && [ ! -e "$BIN_DIR/caparazon-wm" ]; then
-        ln -sfn kabuto-wm "$BIN_DIR/caparazon-wm"
-    fi
-    if [ -x "$BIN_DIR/capara-cli" ] && [ ! -e "$BIN_DIR/kabuto" ]; then
-        ln -sfn capara-cli "$BIN_DIR/kabuto"
-    fi
-    if [ -x "$BIN_DIR/kabuto-cli" ] && [ ! -e "$BIN_DIR/kabuto" ]; then
-        ln -sfn kabuto-cli "$BIN_DIR/kabuto"
-    fi
     # Restos del backend Python anterior.
     rm -f "$BIN_DIR/ezku-desktops-daemon.py" "$BIN_DIR/niri-solo-maximize"
     # Scripts de apoyo que siguen siendo shell puro.
     [ -f "$REPO/integration/bin/ezku-desktops-bootstrap.sh" ] \
         && install -m755 "$REPO/integration/bin/ezku-desktops-bootstrap.sh" "$BIN_DIR/ezku-desktops-bootstrap.sh"
-    [ -f "$REPO/integration/bin/caparazon-guardian.sh" ] \
-        && install -m755 "$REPO/integration/bin/caparazon-guardian.sh" "$BIN_DIR/caparazon-guardian.sh"
-    [ -f "$REPO/integration/bin/caparazon-shell-ipc.sh" ] \
-        && install -m755 "$REPO/integration/bin/caparazon-shell-ipc.sh" "$BIN_DIR/caparazon-shell-ipc"
-    [ -f "$REPO/integration/bin/caparazon-shell-path.sh" ] \
-        && install -m755 "$REPO/integration/bin/caparazon-shell-path.sh" "$BIN_DIR/caparazon-shell-path"
+    [ -f "$REPO/integration/bin/kabuto-guardian.sh" ] \
+        && install -m755 "$REPO/integration/bin/kabuto-guardian.sh" "$BIN_DIR/kabuto-guardian.sh"
+    [ -f "$REPO/integration/bin/kabuto-shell-ipc.sh" ] \
+        && install -m755 "$REPO/integration/bin/kabuto-shell-ipc.sh" "$BIN_DIR/kabuto-shell-ipc"
+    [ -f "$REPO/integration/bin/kabuto-shell-path.sh" ] \
+        && install -m755 "$REPO/integration/bin/kabuto-shell-path.sh" "$BIN_DIR/kabuto-shell-path"
     install -m644 \
         "$REPO/integration/kwin/ezkudesktops/contents/code/main.js" \
         "$KWIN_DIR/main.js"
@@ -386,13 +384,6 @@ install_app_theme_assets() {
     mkdir -p "$APP_THEME_CONFIG_DIR/templates" "$APP_THEME_CONFIG_DIR/templates.d"
     cp -Rf "$APP_THEME_SOURCE_DIR/templates/." "$APP_THEME_CONFIG_DIR/templates/"
     cp -Rf "$APP_THEME_SOURCE_DIR/templates.d/." "$APP_THEME_CONFIG_DIR/templates.d/"
-    # Kvantum/GTK se sincronizan con la paleta activa de Kabuto desde
-    # kabuto-kde-theme; retiramos los descriptores antiguos de accent-theme
-    # para que no los pise con la paleta Matugen de KDE.
-    rm -f "$CONFIG_HOME/accent-theme/templates.d/caparazon-kvantum-config.toml" \
-        "$CONFIG_HOME/accent-theme/templates.d/caparazon-kvantum-svg.toml"
-    rm -rf "$CONFIG_HOME/accent-theme/templates/caparazon-kvantum-config" \
-        "$CONFIG_HOME/accent-theme/templates/caparazon-kvantum-svg"
 }
 
 update_branch() {
@@ -419,42 +410,23 @@ install_updater() {
     fi
     info "Instalando el actualizador automático"
     mkdir -p "$BIN_DIR" "$(dirname "$UPDATE_CONF")"
-    install -m755 "$REPO/integration/bin/caparazon-update-check.sh" "$BIN_DIR/"
-    install -m755 "$REPO/integration/bin/caparazon-update.sh" "$BIN_DIR/"
+    install -m755 "$REPO/integration/bin/kabuto-update-check.sh" "$BIN_DIR/"
+    install -m755 "$REPO/integration/bin/kabuto-update.sh" "$BIN_DIR/"
     printf '{\n  "repo": "%s",\n  "branch": "%s",\n  "shell": "%s"\n}\n' \
         "$update_repo" "$(update_branch "$shell_path")" "$shell_path" \
         > "$UPDATE_CONF"
 }
 
-# Alias de marca Kabuto Shell: los nombres técnicos caparazon-* siguen siendo
-# los canónicos para no romper instalaciones, servicios ni plantillas, pero se
-# exponen comandos kabuto-* equivalentes.
+# Comandos de usuario de Kabuto Shell: kabuto-shell es el lanzador instalado
+# dentro de la copia de la shell; el resto de binarios ya viven en $BIN_DIR.
 install_cli_aliases() {
     local shell_path="$1"
-    local alias target
-    for pair in \
-        "kabuto-wm:caparazon-wm" \
-        "kabuto-shell-ipc:caparazon-shell-ipc" \
-        "kabuto-shell-path:caparazon-shell-path" \
-        "kabuto-guardian.sh:caparazon-guardian.sh" \
-        "kabuto-update:caparazon-update" \
-        "kabuto-update-check.sh:caparazon-update-check.sh"; do
-        alias="${pair%%:*}"
-        target="${pair#*:}"
-        [ -e "$BIN_DIR/$target" ] || continue
-        ln -sfn "$target" "$BIN_DIR/$alias"
-    done
-    if [ -f "$shell_path/scripts/caparazon-shell" ]; then
+    if [ -f "$shell_path/scripts/kabuto-shell" ]; then
         cat > "$BIN_DIR/kabuto-shell" <<EOF
 #!/bin/sh
-exec "$shell_path/scripts/caparazon-shell" "\$@"
+exec "$shell_path/scripts/kabuto-shell" "\$@"
 EOF
         chmod 755 "$BIN_DIR/kabuto-shell"
-    fi
-    # Alias del servicio systemd (misma unidad; no crea un segundo proceso).
-    local unit_dir="$CONFIG_HOME/systemd/user"
-    if [ -f "$unit_dir/caparazon-shell.service" ]; then
-        ln -sfn caparazon-shell.service "$unit_dir/kabuto-shell.service"
     fi
 }
 
@@ -463,20 +435,20 @@ install_scale() {
     # El arranque automático sigue siendo el de siempre (env ... quickshell):
     # si este drop-in falta o el fichero no existe, systemd arranca igual con
     # escala 1, así que nunca puede dejar la shell sin arrancar.
-    local dropin_dir="$CONFIG_HOME/systemd/user/caparazon-shell.service.d"
+    local dropin_dir="$CONFIG_HOME/systemd/user/kabuto-shell.service.d"
     info "Preparando la escala de la interfaz"
     mkdir -p "$dropin_dir"
     # Ruta de config absoluta resuelta en instalación (respeta XDG_CONFIG_HOME):
     # el drop-in histórico fija esta misma línea para compatibilidad.
     cat > "$dropin_dir/scale.conf" <<EOF
 [Service]
-EnvironmentFile=-%h/.config/caparazon/scale.env
+EnvironmentFile=-%h/.config/kabuto/scale.env
 EOF
     # Si XDG_CONFIG_HOME no es ~/.config, añade el drop-in con la ruta real.
     if [ "$CONFIG_HOME" != "$HOME/.config" ]; then
         cat > "$dropin_dir/scale-xdg.conf" <<EOF
 [Service]
-EnvironmentFile=-$CONFIG_HOME/caparazon/scale.env
+EnvironmentFile=-$CONFIG_HOME/kabuto/scale.env
 EOF
     fi
     systemctl --user daemon-reload 2>/dev/null || true
@@ -488,18 +460,18 @@ install_autostart() {
     # El arranque llama a este lanzador: sin permiso de ejecución systemd
     # falla con 203/EXEC y la shell no arranca (pasa si el repo se copió
     # desde un zip o un montaje que pierde los permisos).
-    if [ -f "$SHELL_DIR/scripts/caparazon-shell" ]; then
-        chmod 755 "$SHELL_DIR/scripts/caparazon-shell"
+    if [ -f "$SHELL_DIR/scripts/kabuto-shell" ]; then
+        chmod 755 "$SHELL_DIR/scripts/kabuto-shell"
     fi
-    if [ ! -x "$SHELL_DIR/scripts/caparazon-shell" ]; then
-        warn "falta $SHELL_DIR/scripts/caparazon-shell o no es ejecutable"
+    if [ ! -x "$SHELL_DIR/scripts/kabuto-shell" ]; then
+        warn "falta $SHELL_DIR/scripts/kabuto-shell o no es ejecutable"
     fi
     sed -e "s|@HOME@|$HOME|g" \
         "$REPO/integration/autostart/ezku-desktops-bridge.desktop.in" \
         > "$AUTOSTART_DIR/ezku-desktops-bridge.desktop"
     sed -e "s|@HOME@|$HOME|g" \
-        "$REPO/integration/autostart/caparazon-guardian.desktop.in" \
-        > "$AUTOSTART_DIR/caparazon-guardian.desktop"
+        "$REPO/integration/autostart/kabuto-guardian.desktop.in" \
+        > "$AUTOSTART_DIR/kabuto-guardian.desktop"
 }
 
 stop_stale_app_units() {
@@ -511,46 +483,46 @@ stop_stale_app_units() {
         [ -n "$unit" ] || continue
         systemctl --user disable --now "$unit" >/dev/null 2>&1 || true
     done < <(
-        systemctl --user list-units --all --no-legend --plain 'app-caparazon*' \
+        systemctl --user list-units --all --no-legend --plain 'app-kabuto*' \
             2>/dev/null | cut -d' ' -f1
     )
 }
 
 install_shell_service() {
     local shell_path="$1"
-    info "Instalando el servicio de usuario caparazon-shell.service"
+    info "Instalando el servicio de usuario kabuto-shell.service"
     local unit_dir="$CONFIG_HOME/systemd/user"
-    local unit_path="$unit_dir/caparazon-shell.service"
+    local unit_path="$unit_dir/kabuto-shell.service"
     mkdir -p "$unit_dir"
-    sed -e "s|@SHELL_LAUNCHER@|$shell_path/scripts/caparazon-shell|g" \
+    sed -e "s|@SHELL_LAUNCHER@|$shell_path/scripts/kabuto-shell|g" \
         -e "s|@BIN_DIR@|$BIN_DIR|g" \
-        "$REPO/integration/systemd/caparazon-shell.service.in" \
+        "$REPO/integration/systemd/kabuto-shell.service.in" \
         > "$unit_path"
     chmod 644 "$unit_path"
     # Si el lanzador no está, el servicio no puede arrancar: se avisa con
     # el remedy, no con un 203/EXEC cinco minutos después.
-    if [ ! -x "$shell_path/scripts/caparazon-shell" ]; then
-        fail "falta $shell_path/scripts/caparazon-shell o no es ejecutable."
+    if [ ! -x "$shell_path/scripts/kabuto-shell" ]; then
+        fail "falta $shell_path/scripts/kabuto-shell o no es ejecutable."
         info "El servicio no arrancará hasta arreglarlo. Fix:" >&2
-        info "install -m755 $REPO/scripts/caparazon-shell $shell_path/scripts/caparazon-shell" >&2
+        info "install -m755 $REPO/scripts/kabuto-shell $shell_path/scripts/kabuto-shell" >&2
     fi
     # El arranque deja de ser un .desktop de autostart: ahora lo manda
     # systemd, que sobrevive a una actualización del repo.
     stop_stale_app_units
-    rm -f "$AUTOSTART_DIR"/caparazon.desktop*
+    rm -f "$AUTOSTART_DIR"/kabuto.desktop*
     systemctl --user daemon-reload \
         || warn "no se pudo recargar systemd --user"
-    systemctl --user disable --now app-caparazon@autostart.service >/dev/null 2>&1 \
+    systemctl --user disable --now app-kabuto@autostart.service >/dev/null 2>&1 \
         || true
     # Si el servicio fallo muchas veces, systemd lo bloquea ("start request
     # repeated too quickly"): hay que limpiar ese estado antes de arrancarlo.
-    systemctl --user reset-failed caparazon-shell.service >/dev/null 2>&1 || true
+    systemctl --user reset-failed kabuto-shell.service >/dev/null 2>&1 || true
     local was_active=0
-    if systemctl --user is-active --quiet caparazon-shell.service 2>/dev/null; then
+    if systemctl --user is-active --quiet kabuto-shell.service 2>/dev/null; then
         was_active=1
     fi
-    systemctl --user enable --now caparazon-shell.service \
-        || warn "no se pudo habilitar caparazon-shell.service"
+    systemctl --user enable --now kabuto-shell.service \
+        || warn "no se pudo habilitar kabuto-shell.service"
     # El escáner QML de Quickshell cachea la lista de tipos por carpeta; tras
     # quitar/renombrar archivos (p. ej. PresetsPanel) una caché vieja puede
     # dejar tipos nuevos como "not a type". Es caché regenerable: se limpia
@@ -559,17 +531,17 @@ install_shell_service() {
     # Reinstalar con la shell ya abierta debe cargar los archivos nuevos ya:
     # enable --now no reinicia un servicio activo.
     if [ "$was_active" = "1" ]; then
-        systemctl --user restart caparazon-shell.service \
-            || warn "no se pudo reiniciar caparazon-shell.service"
+        systemctl --user restart kabuto-shell.service \
+            || warn "no se pudo reiniciar kabuto-shell.service"
     fi
 }
 
 existing_shell_dir() {
-    local unit="$CONFIG_HOME/systemd/user/caparazon-shell.service"
-    local autostart="$AUTOSTART_DIR/caparazon.desktop"
+    local unit="$CONFIG_HOME/systemd/user/kabuto-shell.service"
+    local autostart="$AUTOSTART_DIR/kabuto.desktop"
     local path
     if [ -f "$unit" ]; then
-        path="$(sed -n 's|^ExecStart=\(.*\)/scripts/caparazon-shell$|\1|p' "$unit" | head -n 1)"
+        path="$(sed -n 's|^ExecStart=\(.*\)/scripts/kabuto-shell$|\1|p' "$unit" | head -n 1)"
         if [ -n "$path" ] && [ -f "$path/shell.qml" ]; then
             printf '%s\n' "$path"
             return 0
@@ -579,11 +551,43 @@ existing_shell_dir() {
     path="$(sed -n 's/.*quickshell -p \([^ ]*\).*/\1/p' "$autostart" | head -n 1)"
     # Arranque con el lanzador (aplica la escala): sale la ruta del script.
     if [ -z "$path" ]; then
-        path="$(sed -n 's|^Exec=\(.*\)/scripts/caparazon-shell$|\1|p' "$autostart" | head -n 1)"
+        path="$(sed -n 's|^Exec=\(.*\)/scripts/kabuto-shell$|\1|p' "$autostart" | head -n 1)"
     fi
     [ -n "$path" ] || return 1
     [ -f "$path/shell.qml" ] || return 1
     printf '%s\n' "$path"
+}
+
+# Restos de atajos de versiones antiguas: net.local.kabuto-*.desktop*
+# (incluidos los que acabaron con doble .desktop) y sus secciones en
+# kglobalshortcutsrc. Nunca toca el atajo principal net.local.quickshell-2.
+cleanup_legacy_shortcuts() {
+    local applications="$DATA_HOME/applications"
+    local file shortcuts tmp
+    if [ -d "$applications" ]; then
+        for file in "$applications"/net.local.kabuto-*.desktop*; do
+            [ -e "$file" ] || [ -L "$file" ] || continue
+            rm -f "$file"
+        done
+    fi
+    shortcuts="$CONFIG_HOME/kglobalshortcutsrc"
+    [ -f "$shortcuts" ] || return 0
+    if ! grep -Eq '^\[services\]\[net\.local\.kabuto-[^]]*\]$' "$shortcuts"; then
+        return 0
+    fi
+    tmp="$(mktemp "${shortcuts}.XXXXXX" 2>/dev/null || true)"
+    [ -n "$tmp" ] || return 0
+    if ! awk '
+        /^\[/ {
+            skip = ($0 ~ /^\[services\]\[net\.local\.kabuto-[^]]*\]$/)
+        }
+        !skip { print }
+    ' "$shortcuts" > "$tmp"; then
+        rm -f "$tmp"
+        return 0
+    fi
+    cat "$tmp" > "$shortcuts"
+    rm -f "$tmp"
 }
 
 install_shortcut() {
@@ -597,9 +601,10 @@ install_shortcut() {
     [ -n "$quickshell_bin" ] || quickshell_bin="quickshell"
     info "Instalando el atajo global del menú"
     mkdir -p "$applications"
+    cleanup_legacy_shortcuts
     sed -e "s|@SHELL_PATH@|$shell_path|g" \
         -e "s|@QUICKSHELL_BIN@|$quickshell_bin|g" \
-        "$REPO/integration/shortcuts/caparazon-menu.desktop.in" \
+        "$REPO/integration/shortcuts/kabuto-menu.desktop.in" \
         > "$desktop"
     chmod 644 "$desktop"
     if [ "${DISTRO_FAMILY:-unknown}" = "steamos" ]; then
@@ -614,10 +619,10 @@ install_shortcut() {
 
 # La sesion Plasma no suele traer ~/.local/bin en el PATH (SteamOS, Bazzite).
 # Un script en plasma-workspace/env lo anade al iniciar sesion para que los
-# atajos, Konsole y los menus encuentren caparazon-wm y quickshell.
+# atajos, Konsole y los menus encuentren kabuto-wm y quickshell.
 install_plasma_path() {
     local env_dir="$CONFIG_HOME/plasma-workspace/env"
-    local env_file="$env_dir/10-caparazon-path.sh"
+    local env_file="$env_dir/10-kabuto-path.sh"
     mkdir -p "$env_dir"
     cat > "$env_file" <<EOF
 # Generado por el instalador de Kabuto Shell: anade $BIN_DIR al PATH de Plasma.
@@ -656,13 +661,13 @@ bind_shortcut_key() {
         printf '\n%s\n_launch=%s\n' "$MENU_SHORTCUT_SECTION" "$MENU_SHORTCUT_KEY" \
             >> "$file"
     fi
-    free_meta_for_caparazon "$file"
+    free_meta_for_kabuto "$file"
 }
 
 # KGlobalAccel no dispara ninguna de las dos acciones cuando dos comparten el
 # mismo atajo. plasmashell usa Meta por defecto para su lanzador, así que se
 # queda solo con Alt+F1 y Meta pasa a ser exclusivo del menú de Kabuto Shell.
-free_meta_for_caparazon() {
+free_meta_for_kabuto() {
     local file="$1"
     local line current
     line="$(grep -m1 '^activate application launcher=' "$file" 2>/dev/null || true)"
@@ -685,6 +690,7 @@ free_meta_for_caparazon() {
 }
 
 remove_shortcut() {
+    cleanup_legacy_shortcuts
     rm -f "$DATA_HOME/applications/$MENU_SHORTCUT_ID.desktop"
     rm -f "$DATA_HOME/applications/steamos-gaming-mode.desktop"
     local file="$CONFIG_HOME/kglobalshortcutsrc"
@@ -692,6 +698,15 @@ remove_shortcut() {
         return 0
     fi
     sed -i "/$MENU_SHORTCUT_PATTERN/,/^\[/ s|^_launch=.*|_launch=none|" "$file"
+}
+
+# Drop-ins de escala que instala este script. Sólo se borran los nuestros y
+# el directorio si queda vacío: no se descartan drop-ins personalizados.
+remove_scale_dropins() {
+    local dropin_dir="$CONFIG_HOME/systemd/user/kabuto-shell.service.d"
+    [ -d "$dropin_dir" ] || return 0
+    rm -f "$dropin_dir/scale.conf" "$dropin_dir/scale-xdg.conf"
+    rmdir "$dropin_dir" 2>/dev/null || true
 }
 
 fetch_theme_engine() {
@@ -730,17 +745,17 @@ EOF
     systemctl --user try-restart accent-theme.service >/dev/null 2>&1 || true
 }
 
-register_caparazon_theme() {
+register_kabuto_theme() {
     info "Registrando las plantillas y paletas de Kabuto Shell"
-    "$ACCENT_THEME_BIN" register --app caparazon-shell \
+    "$ACCENT_THEME_BIN" register --app kabuto-shell \
         --descriptor "$ACCENT_THEME_DESCRIPTOR"
-    "$ACCENT_THEME_BIN" register --app caparazon-shell-oled \
+    "$ACCENT_THEME_BIN" register --app kabuto-shell-oled \
         --descriptor "$ACCENT_THEME_DESCRIPTOR_OLED"
-    "$ACCENT_THEME_BIN" register --app caparazon-shell-perla \
+    "$ACCENT_THEME_BIN" register --app kabuto-shell-perla \
         --descriptor "$ACCENT_THEME_DESCRIPTOR_PERLA"
-    "$ACCENT_THEME_BIN" register --app caparazon-shell-ghost \
+    "$ACCENT_THEME_BIN" register --app kabuto-shell-ghost \
         --descriptor "$ACCENT_THEME_DESCRIPTOR_GHOST"
-    "$ACCENT_THEME_BIN" register --app caparazon-shell-mamba-negra \
+    "$ACCENT_THEME_BIN" register --app kabuto-shell-mamba-negra \
         --descriptor "$ACCENT_THEME_DESCRIPTOR_MAMBA_NEGRA"
     "$ACCENT_THEME_BIN" generate
 }
@@ -749,15 +764,15 @@ link_xdg_cache() {
     if [ "$CACHE_HOME" = "$HOME/.cache" ]; then
         return 0
     fi
-    mkdir -p "$CACHE_HOME" "$HOME/.cache/caparazon"
-    if [ -L "$CACHE_HOME/caparazon" ]; then
-        rm -f "$CACHE_HOME/caparazon"
-    elif [ -e "$CACHE_HOME/caparazon" ]; then
-        warn "$CACHE_HOME/caparazon ya existe y no es un enlace."
-        info "Enlaza a mano si lo quieres usar: $HOME/.cache/caparazon" >&2
+    mkdir -p "$CACHE_HOME" "$HOME/.cache/kabuto"
+    if [ -L "$CACHE_HOME/kabuto" ]; then
+        rm -f "$CACHE_HOME/kabuto"
+    elif [ -e "$CACHE_HOME/kabuto" ]; then
+        warn "$CACHE_HOME/kabuto ya existe y no es un enlace."
+        info "Enlaza a mano si lo quieres usar: $HOME/.cache/kabuto" >&2
         return 0
     fi
-    ln -s "$HOME/.cache/caparazon" "$CACHE_HOME/caparazon"
+    ln -s "$HOME/.cache/kabuto" "$CACHE_HOME/kabuto"
 }
 
 validate_one_palette() {
@@ -830,8 +845,12 @@ install_theme() {
     require_kde_theme_dependencies
     fetch_theme_engine
     install_theme_engine
+    # El motor externo puede arrastrar registros de paletas de la shell de
+    # versiones anteriores; se retiran antes de registrar las de Kabuto.
+    rm -f "$CONFIG_HOME/accent-theme/templates.d/"*shell*.toml
+    rm -rf "$CONFIG_HOME/accent-theme/templates/"*shell*
     install_accent_startup_generate
-    register_caparazon_theme
+    register_kabuto_theme
     link_xdg_cache
     validate_palette
     # Sincroniza KDE y las apps (Kvantum/GTK/Qt) con la paleta activa real
@@ -842,34 +861,30 @@ install_theme() {
     fi
 }
 
-remove_caparazon_theme() {
+remove_kabuto_theme() {
     rm -f "$ACCENT_THEME_INSTALLED_DESCRIPTOR" \
         "$ACCENT_THEME_INSTALLED_DESCRIPTOR_OLED" \
         "$ACCENT_THEME_INSTALLED_DESCRIPTOR_PERLA" \
         "$ACCENT_THEME_INSTALLED_DESCRIPTOR_GHOST" \
-        "$ACCENT_THEME_INSTALLED_DESCRIPTOR_MAMBA_NEGRA" \
-        "$CONFIG_HOME/accent-theme/templates.d/caparazon-kvantum-config.toml" \
-        "$CONFIG_HOME/accent-theme/templates.d/caparazon-kvantum-svg.toml"
+        "$ACCENT_THEME_INSTALLED_DESCRIPTOR_MAMBA_NEGRA"
     rm -rf "$ACCENT_THEME_TEMPLATE_DIR" \
         "$ACCENT_THEME_TEMPLATE_DIR_OLED" \
         "$ACCENT_THEME_TEMPLATE_DIR_PERLA" \
         "$ACCENT_THEME_TEMPLATE_DIR_GHOST" \
-        "$ACCENT_THEME_TEMPLATE_DIR_MAMBA_NEGRA" \
-        "$CONFIG_HOME/accent-theme/templates/caparazon-kvantum-config" \
-        "$CONFIG_HOME/accent-theme/templates/caparazon-kvantum-svg"
+        "$ACCENT_THEME_TEMPLATE_DIR_MAMBA_NEGRA"
     rm -rf "$APP_THEME_CONFIG_DIR"
-    rm -f "$CONFIG_HOME/caparazon/app-theme.json"
+    rm -f "$CONFIG_HOME/kabuto/app-theme.json"
     remove_kde_theme
     rm -f "$CONFIG_HOME/systemd/user/accent-theme.service.d/10-generate-on-start.conf"
     rmdir "$CONFIG_HOME/systemd/user/accent-theme.service.d" 2>/dev/null || true
     rm -f "${ACCENT_THEME_PALETTES[@]}"
-    if [ -L "$CACHE_HOME/caparazon" ]; then
-        rm -f "$CACHE_HOME/caparazon"
+    if [ -L "$CACHE_HOME/kabuto" ]; then
+        rm -f "$CACHE_HOME/kabuto"
     fi
 }
 
 uninstall_theme() {
-    remove_caparazon_theme
+    remove_kabuto_theme
     if [ ! -f "$ACCENT_THEME_SOURCE/install.sh" ]; then
         return 0
     fi
@@ -880,37 +895,31 @@ uninstall_theme() {
 uninstall() {
     banner
     section "Desinstalando Kabuto Shell"
-    systemctl --user disable --now caparazon-shell.service >/dev/null 2>&1 || true
-    rm -f "$CONFIG_HOME/systemd/user/caparazon-shell.service"
+    systemctl --user disable --now kabuto-shell.service >/dev/null 2>&1 || true
+    rm -f "$CONFIG_HOME/systemd/user/kabuto-shell.service"
+    remove_scale_dropins
     rm -rf "$SHELL_DIR"
-    rm -f "$AUTOSTART_DIR/caparazon.desktop"
+    rm -f "$AUTOSTART_DIR/kabuto.desktop"
     rm -f "$AUTOSTART_DIR/ezku-desktops-bridge.desktop"
-    rm -f "$AUTOSTART_DIR/caparazon-guardian.desktop"
+    rm -f "$AUTOSTART_DIR/kabuto-guardian.desktop"
     rm -f "$BIN_DIR/ezku-desktops-bootstrap.sh"
     rm -f "$BIN_DIR/ezku-desktops-daemon" "$BIN_DIR/ezku-desktops-daemon.py"
-    rm -f "$BIN_DIR/caparazon-guardian.sh"
-    rm -f "$BIN_DIR/caparazon-update-check.sh"
-    rm -f "$BIN_DIR/caparazon-update.sh"
-    rm -f "$BIN_DIR/caparazon-wm"
-    rm -f "$BIN_DIR/caparazon-shell-ipc"
-    rm -f "$BIN_DIR/caparazon-shell-path"
+    rm -f "$BIN_DIR/kabuto-guardian.sh"
+    rm -f "$BIN_DIR/kabuto-update-check.sh"
+    rm -f "$BIN_DIR/kabuto-update.sh"
     rm -f "$BIN_DIR/kabuto-wm" "$BIN_DIR/kabuto-shell" \
-        "$BIN_DIR/kabuto-shell-ipc" "$BIN_DIR/kabuto-shell-path" \
-        "$BIN_DIR/kabuto-guardian.sh" "$BIN_DIR/kabuto-update" \
-        "$BIN_DIR/kabuto-update-check.sh"
+        "$BIN_DIR/kabuto-shell-ipc" "$BIN_DIR/kabuto-shell-path"
     rm -f "$BIN_DIR/kabuto" "$BIN_DIR/kabuto-cli" \
         "$BIN_DIR/kabuto-wallpaper" "$BIN_DIR/kabuto-kde-wallpaper" \
         "$BIN_DIR/kabuto-kde-theme" "$BIN_DIR/kabuto-deps" \
         "$BIN_DIR/kabuto-spectrumfeed" "$BIN_DIR/kabuto-state" \
         "$BIN_DIR/kabuto-clipboard" "$BIN_DIR/kabuto-gcal" \
-        "$BIN_DIR/kabuto-lyrics" "$BIN_DIR/kabuto-desktop-daemon" \
-        "$BIN_DIR/kabuto-kwin-bridge" "$BIN_DIR/kabuto-feed" \
-        "$BIN_DIR/kabuto-cava"
+        "$BIN_DIR/kabuto-lyrics"
     rm -f "$CONFIG_HOME/systemd/user/kabuto-shell.service"
     rm -f "$BIN_DIR/niri-solo-maximize"
     rm -f "$UPDATE_CONF"
     rm -rf "$DATA_HOME/kwin/scripts/ezkudesktops"
-    rm -f "$CONFIG_HOME/plasma-workspace/env/10-caparazon-path.sh"
+    rm -f "$CONFIG_HOME/plasma-workspace/env/10-kabuto-path.sh"
     remove_shortcut
     uninstall_theme
     section "Resumen"
@@ -920,7 +929,7 @@ uninstall() {
 }
 
 COMMAND="instalar"
-ASSUME_YES="${CAPARAZON_ASSUME_YES:-0}"
+ASSUME_YES="${KABUTO_ASSUME_YES:-0}"
 for argument in "$@"; do
     case "$argument" in
         -y|--yes) ASSUME_YES=1 ;;
@@ -946,14 +955,14 @@ case "$COMMAND" in
         EXISTING_SHELL_DIR="$(existing_shell_dir || true)"
         if [ -n "$EXISTING_SHELL_DIR" ] && [ "$EXISTING_SHELL_DIR" != "$SHELL_DIR" ]; then
             info "Reutilizando la shell existente en $EXISTING_SHELL_DIR"
-            if [ -f "$EXISTING_SHELL_DIR/scripts/caparazon-shell" ]; then
-                chmod 755 "$EXISTING_SHELL_DIR/scripts/caparazon-shell"
+            if [ -f "$EXISTING_SHELL_DIR/scripts/kabuto-shell" ]; then
+                chmod 755 "$EXISTING_SHELL_DIR/scripts/kabuto-shell"
             else
                 # El lanzador lo ejecuta systemd como ExecStart: si falta,
                 # el servicio no arranca (203/EXEC).
                 mkdir -p "$EXISTING_SHELL_DIR/scripts"
-                install -m755 "$REPO/scripts/caparazon-shell" \
-                    "$EXISTING_SHELL_DIR/scripts/caparazon-shell"
+                install -m755 "$REPO/scripts/kabuto-shell" \
+                    "$EXISTING_SHELL_DIR/scripts/kabuto-shell"
             fi
             ACTIVE_SHELL_DIR="$EXISTING_SHELL_DIR"
         else
@@ -980,8 +989,8 @@ case "$COMMAND" in
 
         section "Resumen"
         ok "Shell instalada en $ACTIVE_SHELL_DIR"
-        ok "Binarios Go en $BIN_DIR (caparazon-wm, kabuto, kabuto-kde-theme, kabuto-wallpaper…)"
-        ok "Servicio de usuario caparazon-shell.service activado al iniciar sesión"
+        ok "Binarios Go en $BIN_DIR (kabuto-wm, kabuto, kabuto-kde-theme, kabuto-wallpaper…)"
+        ok "Servicio de usuario kabuto-shell.service activado al iniciar sesión"
         ok "Tema global de KDE y paletas accent-theme (5 estilos)"
         info "Atajo global: $MENU_SHORTCUT_KEY abre el menú central"
         printf '\n  Próximos pasos:\n'

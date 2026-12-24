@@ -444,10 +444,10 @@ func cmdLogs(args []string) error {
 func cmdRepair(args []string) error {
 	var candidates []string
 	if shell := detectShell(); shell != "" {
-		candidates = append(candidates, filepath.Join(shell, "scripts", "caparazon-repair"))
+		candidates = append(candidates, filepath.Join(shell, "scripts", "kabuto-repair"))
 	}
 	if repo := detectRepo(); repo != "" {
-		candidates = append(candidates, filepath.Join(repo, "scripts", "caparazon-repair"))
+		candidates = append(candidates, filepath.Join(repo, "scripts", "kabuto-repair"))
 	}
 	script := ""
 	for _, candidate := range candidates {
@@ -457,9 +457,9 @@ func cmdRepair(args []string) error {
 		}
 	}
 	if script == "" {
-		return fail("No se encontró scripts/caparazon-repair ni en la shell instalada ni en el repositorio.", 1)
+		return fail("No se encontró scripts/kabuto-repair ni en la shell instalada ni en el repositorio.", 1)
 	}
-	code, err := runInherit(append([]string{bashBin(), script}, args...), "caparazon-repair")
+	code, err := runInherit(append([]string{bashBin(), script}, args...), "kabuto-repair")
 	if err != nil {
 		return err
 	}
@@ -472,13 +472,13 @@ func cmdRepair(args []string) error {
 // --- IPC, menús y compositor ------------------------------------------------
 
 func findIpcWrapper() string {
-	return kdeutil.FindAny("caparazon-shell-ipc", "kabuto-shell-ipc")
+	return kdeutil.FindAny("kabuto-shell-ipc")
 }
 
 func runIpcCommand(ipcArgs []string) error {
 	wrapper := findIpcWrapper()
 	if wrapper != "" {
-		code, err := runInherit(append([]string{wrapper}, ipcArgs...), "caparazon-shell-ipc")
+		code, err := runInherit(append([]string{wrapper}, ipcArgs...), "kabuto-shell-ipc")
 		if err != nil {
 			return err
 		}
@@ -489,11 +489,11 @@ func runIpcCommand(ipcArgs []string) error {
 	}
 	shell := detectShell()
 	if shell == "" {
-		return fail("No se encontró caparazon-shell-ipc ni la shell de Kabuto. Instala Kabuto Shell o revisa tu configuración.", 1)
+		return fail("No se encontró kabuto-shell-ipc ni la shell de Kabuto. Instala Kabuto Shell o revisa tu configuración.", 1)
 	}
 	quickshell := findBinary("quickshell")
 	if quickshell == "" {
-		return fail("No se encontró quickshell en el PATH y no hay caparazon-shell-ipc.", 1)
+		return fail("No se encontró quickshell en el PATH y no hay kabuto-shell-ipc.", 1)
 	}
 	command := []string{quickshell, "-p", shell, "ipc", "call"}
 	command = append(command, ipcArgs...)
@@ -555,7 +555,7 @@ func cmdPower(args []string) error {
 	return runIpcCommand([]string{"power", action})
 }
 
-var panelCategories = []string{"rapidas", "barra-dock", "calendario", "musica", "fondos", "sistema", "configs", "niri-configs"}
+var panelCategories = []string{"rapidas", "barra-dock", "calendario", "musica", "fondos", "sistema", "escritorio", "configs"}
 
 const defaultPanelCategory = "calendario"
 
@@ -616,15 +616,15 @@ func containsString(list []string, value string) bool {
 func cmdIpc(args []string) error {
 	for _, arg := range args {
 		if arg == "-h" || arg == "--help" {
-			fmt.Println("Uso: kabuto ipc <args...>   (se pasan a caparazon-shell-ipc)")
+			fmt.Println("Uso: kabuto ipc <args...>   (se pasan a kabuto-shell-ipc)")
 			return nil
 		}
 	}
 	wrapper := findIpcWrapper()
 	if wrapper == "" {
-		return fail("No se encontró caparazon-shell-ipc en el PATH ni en ~/.local/bin.", 1)
+		return fail("No se encontró kabuto-shell-ipc en el PATH ni en ~/.local/bin.", 1)
 	}
-	code, err := runInherit(append([]string{wrapper}, args...), "caparazon-shell-ipc")
+	code, err := runInherit(append([]string{wrapper}, args...), "kabuto-shell-ipc")
 	if err != nil {
 		return err
 	}
@@ -637,15 +637,15 @@ func cmdIpc(args []string) error {
 func cmdWm(args []string) error {
 	for _, arg := range args {
 		if arg == "-h" || arg == "--help" {
-			fmt.Println("Uso: kabuto wm <args...>   (se pasan a caparazon-wm)")
+			fmt.Println("Uso: kabuto wm <args...>   (se pasan a kabuto-wm)")
 			return nil
 		}
 	}
 	command := findWMCommand()
 	if len(command) == 0 {
-		return fail("No se encontró caparazon-wm en el PATH ni en ~/.local/bin.", 1)
+		return fail("No se encontró kabuto-wm en el PATH ni en ~/.local/bin.", 1)
 	}
-	code, err := runInherit(append(command, args...), "caparazon-wm")
+	code, err := runInherit(append(command, args...), "kabuto-wm")
 	if err != nil {
 		return err
 	}
@@ -718,7 +718,7 @@ func cmdCheckUpdate(args []string) error {
 			branch = strings.TrimSpace(value)
 		}
 	}
-	script := kdeutil.FindAny("caparazon-update-check.sh", "kabuto-update-check.sh")
+	script := kdeutil.FindAny("kabuto-update-check.sh")
 	if script != "" {
 		res := kdeutil.RunTimeout(30*time.Second, script, repo, branch)
 		if res.Code == 0 {
@@ -737,11 +737,11 @@ func cmdCheckUpdate(args []string) error {
 		return &cliError{code: code}
 	}
 	if conf == nil {
-		fmt.Println("No se encontró caparazon-update-check.sh ni update.conf; no se puede comprobar si hay actualizaciones. Instala Kabuto Shell con ./install.sh o ejecuta desde el repositorio.")
+		fmt.Println("No se encontró kabuto-update-check.sh ni update.conf; no se puede comprobar si hay actualizaciones. Instala Kabuto Shell con ./install.sh o ejecuta desde el repositorio.")
 		return nil
 	}
 	if repo == "" {
-		fmt.Println("No hay repositorio configurado en update.conf y caparazon-update-check.sh no está instalado.")
+		fmt.Println("No hay repositorio configurado en update.conf y kabuto-update-check.sh no está instalado.")
 		return nil
 	}
 	repoPath := expandAbsolute(repo)
@@ -749,7 +749,7 @@ func cmdCheckUpdate(args []string) error {
 		fmt.Printf("El repositorio configurado no existe: %s.\n", repoPath)
 		return nil
 	}
-	fmt.Printf("No se encontró caparazon-update-check.sh; no se pudo consultar el remoto. Repositorio configurado: %s (rama %s). Puedes usar «kabuto update» o reinstalar con ./install.sh.\n", repoPath, branch)
+	fmt.Printf("No se encontró kabuto-update-check.sh; no se pudo consultar el remoto. Repositorio configurado: %s (rama %s). Puedes usar «kabuto update» o reinstalar con ./install.sh.\n", repoPath, branch)
 	return nil
 }
 

@@ -533,7 +533,7 @@ def test_sync_reads_wallpaper_json_and_requires_enabled(tmp_path: Path) -> None:
     env, paths = _make_env(tmp_path)
     image = tmp_path / "fondo.jpg"
     image.write_bytes(b"jpg")
-    config_dir = paths["config"] / "caparazon"
+    config_dir = paths["config"] / "kabuto"
     config_dir.mkdir(parents=True)
     config_file = config_dir / "wallpaper.json"
     config_file.write_text(
@@ -709,7 +709,7 @@ def test_sync_animated_wallpaper_uses_static_first_frame_everywhere(
     assert '"Transition": "zoom"' in script
     assert "ForceImageAnimation" not in script
     frames = list(
-        (paths["cache"] / "caparazon" / "wallpapers" / "frames").glob("*.png")
+        (paths["cache"] / "kabuto" / "wallpapers" / "frames").glob("*.png")
     )
     assert len(frames) == 1
     assert f'"Path": {json.dumps(str(frames[0]))}' in script
@@ -732,7 +732,7 @@ def test_sync_animated_wallpaper_uses_static_first_frame_everywhere(
     assert str(gif) not in script_fallback
     assert '"ForceImageAnimation": false' in script_fallback
     frames = list(
-        (paths["cache"] / "caparazon" / "wallpapers" / "frames").glob("*.png")
+        (paths["cache"] / "kabuto" / "wallpapers" / "frames").glob("*.png")
     )
     assert len(frames) == 1
     assert f'"Image": {json.dumps(str(frames[0]))}' in script_fallback
@@ -747,7 +747,7 @@ def test_sync_uses_previous_cached_image_when_frame_extraction_fails(
     env["FAKE_FFMPEG_FAIL"] = "1"
 
     key = hashlib.sha1(os.path.realpath(str(gif)).encode("utf-8")).hexdigest()
-    frames = paths["cache"] / "caparazon" / "wallpapers" / "frames"
+    frames = paths["cache"] / "kabuto" / "wallpapers" / "frames"
     frames.mkdir(parents=True)
     previous = frames / f"{key}.png"
     previous.write_bytes(b"fotograma-previo")
@@ -771,7 +771,7 @@ def test_sync_uses_previous_cached_image_when_frame_extraction_fails(
     gif2.write_bytes(b"GIF89a")
     env2["FAKE_FFMPEG_FAIL"] = "1"
     key2 = hashlib.sha1(os.path.realpath(str(gif2)).encode("utf-8")).hexdigest()
-    thumbs = paths2["cache"] / "caparazon" / "wallpapers" / "thumbs"
+    thumbs = paths2["cache"] / "kabuto" / "wallpapers" / "thumbs"
     thumbs.mkdir(parents=True)
     thumb = thumbs / f"{key2}.jpg"
     thumb.write_bytes(b"miniatura-previa")

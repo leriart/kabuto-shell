@@ -31,14 +31,14 @@ Papirus-Dark por defecto — y que exista una categoría "Iconos" en el rail del
 
 | Fichero | Cambio |
 | --- | --- |
-| `integration/bin/caparazon-wm.py` | Subcomando `icon-theme` (consulta y `--set`) |
+| `integration/bin/kabuto-wm.py` | Subcomando `icon-theme` (consulta y `--set`) |
 | `modules/icons/IconTheme.js` | `defaultIconTheme(text)`: lee `Name=` de `[Icon Theme]` |
 | `modules/icons/IconThemeWatcher.qml` | Vigila `~/.icons/default` y reinicia cuando cambia |
 | `modules/icons/qmldir` | Declara el singleton `CompositorService` |
 | `modules/secondmenu/SecondMenu.qml` | Categoría dinámica "Iconos" (sólo niri) y su panel |
 | `install.sh` | Default `Papirus-Dark` en niri y aviso si falta el paquete |
 | `README.md` | Requisito `papirus-icon-theme` y sección del tema de iconos |
-| `tests/test_caparazon_wm.py` | Contrato del subcomando `icon-theme` |
+| `tests/test_kabuto_wm.py` | Contrato del subcomando `icon-theme` |
 | `tests/support/icon_theme_harness.js` | Escenarios de `defaultIconTheme()` |
 | `tests/test_icon_theme.py` | Casos de `defaultIconTheme()` |
 | `tests/test_icon_theme_niri.py` | Contrato QML (nuevo) |
@@ -46,7 +46,7 @@ Papirus-Dark por defecto — y que exista una categoría "Iconos" en el rail del
 
 ## Contrato del CLI (queda fijado aquí; no se decide durante la implementación)
 
-`caparazon-wm icon-theme` → JSON por stdout:
+`kabuto-wm icon-theme` → JSON por stdout:
 
 ```json
 {"current": "Papirus-Dark", "themes": ["Adwaita", "Papirus"],
@@ -62,7 +62,7 @@ Papirus-Dark por defecto — y que exista una categoría "Iconos" en el rail del
   miniaturas en JSON evitan que el QML lance un proceso por tema.*
 - `default`: siempre `Papirus-Dark`.
 
-`caparazon-wm icon-theme --set <tema>` → valida que el tema esté instalado y
+`kabuto-wm icon-theme --set <tema>` → valida que el tema esté instalado y
 escribe `~/.icons/default` de forma atómica. Código 0; tema desconocido → 1
 con mensaje en stderr; falta el argumento → 2.
 
@@ -74,9 +74,9 @@ no dependen de lo que haya instalado la máquina.
 
 ## Tarea 1 — CLI: consulta y aplicación del tema
 
-Ficheros: `integration/bin/caparazon-wm.py`, `tests/test_caparazon_wm.py`.
+Ficheros: `integration/bin/kabuto-wm.py`, `tests/test_kabuto_wm.py`.
 
-1. **Test rojo** en `tests/test_caparazon_wm.py`, con `_run_cli(..., env_extra=...)`
+1. **Test rojo** en `tests/test_kabuto_wm.py`, con `_run_cli(..., env_extra=...)`
    y un `HOME`/`XDG_DATA_DIRS`/`XDG_DATA_HOME` temporales:
    - `test_icon_theme_lists_the_installed_themes`: un directorio temporal con
      `icons/Papirus-Dark/index.theme` → `themes` lo incluye.
@@ -102,7 +102,7 @@ Ficheros: `integration/bin/caparazon-wm.py`, `tests/test_caparazon_wm.py`.
      `icon_theme_state() -> IconThemeState`, `icon_theme_apply(name: str) -> int`.
    - Dispatcher: `if cmd == "icon-theme":` con `--set`; y `icon-theme` en el
      mensaje de uso.
-3. **Verificar**: `uv run pytest tests/test_caparazon_wm.py -q` en verde.
+3. **Verificar**: `uv run pytest tests/test_kabuto_wm.py -q` en verde.
 
 ## Tarea 2 — JS: leer `~/.icons/default`
 
@@ -124,11 +124,11 @@ Ficheros: `modules/icons/CompositorService.qml` (nuevo),
 
 1. **Test rojo** en `tests/test_icon_theme_niri.py` (contrato por texto, como
    `tests/test_shell_qml_cli.py`):
-   - `CompositorService.qml` invoca `caparazon-wm` con `detect`.
+   - `CompositorService.qml` invoca `kabuto-wm` con `detect`.
    - `qmldir` declara `singleton CompositorService 1.0 CompositorService.qml`.
    - `CompositorService.qml` expone `niri` a partir de `compositor`.
 2. **Implementación**: singleton con `Process` + `StdioCollector`
-   (`command: ["caparazon-wm", "detect"]`), `readonly property string compositor`
+   (`command: ["kabuto-wm", "detect"]`), `readonly property string compositor`
    y `readonly property bool niri`. Una sola consulta por proceso.
 3. **Verificar**: `uv run pytest tests/test_icon_theme_niri.py -q` en verde.
 
@@ -138,17 +138,17 @@ Ficheros: `modules/secondmenu/IconThemePanel.qml` (nuevo),
 `tests/test_icon_theme_niri.py`.
 
 1. **Test rojo**:
-   - El panel llama a `caparazon-wm icon-theme` y a
-     `caparazon-wm icon-theme --set`.
+   - El panel llama a `kabuto-wm icon-theme` y a
+     `kabuto-wm icon-theme --set`.
    - El panel **no** escribe ficheros: no menciona `~/.icons/default` ni
      `FileView` sobre ese fichero (la puerta es el CLI).
 2. **Implementación**:
-   - Al cargar: `Process` con `["caparazon-wm", "icon-theme"]` → `JSON.parse` →
+   - Al cargar: `Process` con `["kabuto-wm", "icon-theme"]` → `JSON.parse` →
      `themes`, `current`, `defaultTheme`, `previews`.
    - `GridView` con los temas: miniatura (la ruta de `previews`, o el icono
      genérico de `IconResolver` si no hay), el nombre y la marca del activo.
    - Al elegir uno que no es el actual: `Process` con
-     `["caparazon-wm", "icon-theme", "--set", nombre]` → si el código es 0,
+     `["kabuto-wm", "icon-theme", "--set", nombre]` → si el código es 0,
      avisa de que la shell se reinicia; si no, `errorMessage` con la salida de
      error del comando.
    - `IconResolver` para el icono genérico y `Theme` para los colores.
@@ -209,7 +209,7 @@ Ficheros: `install.sh`, `tests/test_install_compositor_agnostic.py`.
 2. **Implementación**:
    - `install_niri_icon_theme()`: si `~/.icons/default` no existe, escribe el
      default llamando al CLI del repo
-     (`python3 "$REPO/integration/bin/caparazon-wm.py" icon-theme --set Papirus-Dark`),
+     (`python3 "$REPO/integration/bin/kabuto-wm.py" icon-theme --set Papirus-Dark`),
      para que la escritura tenga un solo sitio. Si existe, no se toca.
    - La función se llama en el flujo `instalar`, en la parte de niri.
    - En la rama no-KDE de `install_theme`, aviso de `papirus-icon-theme` con el
@@ -235,7 +235,7 @@ Fichero: `README.md`.
    alcance del `include` del proyecto no se tocan).
 3. `bash -n install.sh` y `shellcheck install.sh` → limpio.
 4. Prueba en vivo del CLI:
-   `caparazon-wm icon-theme` (JSON), `--set Papirus-Dark`, comprobar el
+   `kabuto-wm icon-theme` (JSON), `--set Papirus-Dark`, comprobar el
    fichero, y restaurar el valor que hubiera.
 5. Prueba en vivo del QML: una instancia de `quickshell` con el repositorio
    (con la salida a un fichero) → "Configuration Loaded" y cero errores QML.
@@ -263,18 +263,18 @@ Pendientes de esta sesión (todos cerrados; **sin commit**):
    `write_icon_theme` expanden `include "…"` en orden de carga; gana el
    último valor; `--set` escribe en el archivo dueño (p. ej.
    `config.d/40-environment.kdl`) y no appenda un bloque duplicado en
-   `config.kdl`. Tests nuevos en `tests/test_caparazon_wm.py`.
+   `config.kdl`. Tests nuevos en `tests/test_kabuto_wm.py`.
 2. **Fuente única del tema**: `config.d/40-environment.kdl` con
-   `CAPARAZON_ICON_THEME "Tela-dark"` y `QS_ICON_THEME "Tela-dark"`; fuera el
+   `KABUTO_ICON_THEME "Tela-dark"` y `QS_ICON_THEME "Tela-dark"`; fuera el
    bloque `environment` duplicado de `config.kdl`. `niri validate` OK;
-   `caparazon-wm icon-theme` → `current=Tela-dark, configured=true`.
+   `kabuto-wm icon-theme` → `current=Tela-dark, configured=true`.
 3. **`?fallback=` y bypass del resolver**: `IconNames.js` recorta la query
    (`stripQuery`); `MusicButton` y `DockApp` usan `IconResolver.source` en
    vez de `Quickshell.iconPath(name, fallback)` (que generaba
    `image://icon/…?fallback=…` y los avisos `media-*-symbolic?fallback=` /
    `application-x-executable`).
-4. **Env de quickshell**: `~/.config/autostart/caparazon.desktop` lleva
-   `QS_ICON_THEME=Tela-dark CAPARAZON_ICON_THEME=Tela-dark` en el `Exec`
+4. **Env de quickshell**: `~/.config/autostart/kabuto.desktop` lleva
+   `QS_ICON_THEME=Tela-dark KABUTO_ICON_THEME=Tela-dark` en el `Exec`
    (quickshell no hereda el `environment` de niri: arranca vía autostart,
    padre `systemd --user`).
 5. **Verificación**: `pytest` → 690 passed, 1 skipped; `ruff` → 29

@@ -34,7 +34,9 @@ ColumnLayout {
         id: profileGrid
 
         Layout.fillWidth: true
-        columns: 5
+        // 12 perfiles en 3 filas de 4: tarjetas más anchas y legibles que
+        // en una rejilla de 5 columnas, sin filas huérfanas.
+        columns: 4
         columnSpacing: 8
         rowSpacing: 8
 
@@ -55,8 +57,8 @@ ColumnLayout {
                 color: profileCard.current
                     ? Theme.m3Primary
                     : (cardHover.hovered
-                        ? Theme.chip
-                        : Theme.chipHover)
+                        ? Theme.chipHover
+                        : Theme.chip)
                 border.width: profileCard.current ? 2 : 1
                 border.color: profileCard.current
                     ? Theme.m3Primary
@@ -222,6 +224,6 @@ ColumnLayout {
         font.pixelSize: 10
         wrapMode: Text.WordWrap
         elide: Text.ElideRight
-        maximumLineCount: 2
+        maximumLineCount: 3
     }
 }

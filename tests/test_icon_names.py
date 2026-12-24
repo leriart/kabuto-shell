@@ -63,6 +63,11 @@ def test_the_exact_name_is_always_tried_first() -> None:
     assert_case(cases, "exact_name_comes_first")
 
 
+def test_icon_subdirectories_cover_standard_theme_folders() -> None:
+    cases = run_cases()
+    assert_case(cases, "icon_subdirs_cover_standard_folders")
+
+
 def test_symbolic_and_lowercase_variants_are_offered() -> None:
     cases = run_cases()
     assert_case(cases, "symbolic_suffix_is_offered_without_the_suffix")

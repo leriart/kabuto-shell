@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-FACTORY_DOCK = REPOSITORY_ROOT / "integration" / "config" / "caparazon" / "dock.json"
+FACTORY_DOCK = REPOSITORY_ROOT / "integration" / "config" / "kabuto" / "dock.json"
 GAMING_COMMAND = ["steamosctl", "switch-to-game-mode"]
 GAMING_SHORTCUT = (
     REPOSITORY_ROOT / "integration" / "shortcuts" / "steamos-gaming-mode.desktop"

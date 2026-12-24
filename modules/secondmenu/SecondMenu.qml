@@ -11,8 +11,10 @@ import "../appmenu"
 import "../music"
 import "../wallpaper"
 
-// Menú secundario (calendario). Comparte el chrome del menú de apps pero es
-// independiente: no tiene buscador y sólo expone la categoría Calendario.
+// Menú secundario. Comparte el chrome del menú de apps pero es independiente:
+// no tiene buscador y reúne las categorías del raíl (configs rápidas, barra y
+// dock, calendario, música, fondos, monitor del sistema, escritorio KDE y
+// configs de la shell).
 PanelWindow {
     id: root
 
@@ -93,21 +95,12 @@ PanelWindow {
           theme: ({ icon: "preferences-desktop-wallpaper" }), label: "Fondos" },
         { key: "sistema", icon: "monitor",
           theme: ({ icon: "utilities-system-monitor" }), label: "Monitor del sistema" },
+        { key: "escritorio", icon: "window",
+          theme: ({ icon: "preferences-desktop-theme" }), label: "Escritorio KDE" },
         { key: "configs", glyph: "兜", label: "Configs de Kabuto Shell" }
     ]
 
-    // Los ajustes de niri sólo existen en niri: en Plasma los controla KDE
-    // desde las preferencias del sistema.
-    readonly property var niriConfigsCategory: ({
-        key: "niri-configs",
-        icon: "layout",
-        theme: ({ icon: "preferences-desktop-theme" }),
-        label: "Niri configs"
-    })
-
-    readonly property var categories: CompositorService.niri
-        ? baseCategories.concat([root.niriConfigsCategory])
-        : baseCategories
+    readonly property var categories: baseCategories
 
     function close() {
         if (root.menuState)
@@ -149,7 +142,7 @@ PanelWindow {
     // Scope reconocido por KWin: "notification" queda fuera del WindowHeap
     // del efecto Overview (un scope desconocido sería una ventana Normal y
     // su miniatura colapsaría a la esquina superior izquierda). La capa
-    // Overlay seguirá mandando en el apilado. En niri sólo es metadato.
+    // Overlay seguirá mandando en el apilado. En KWin es metadato de la capa.
     WlrLayershell.namespace: "notification"
 
     onOpenedChanged: {
@@ -487,8 +480,8 @@ PanelWindow {
                         return quickComponent;
                     if (root.category === "barra-dock")
                         return barDockComponent;
-                    if (root.category === "niri-configs")
-                        return niriConfigsComponent;
+                    if (root.category === "escritorio")
+                        return desktopConfigsComponent;
                     if (root.category === "configs")
                         return configComponent;
                     if (root.category === "musica")
@@ -526,8 +519,8 @@ PanelWindow {
             }
 
             Component {
-                id: niriConfigsComponent
-                NiriConfigsPanel {
+                id: desktopConfigsComponent
+                DesktopConfigsPanel {
                     anchors.fill: parent
                 }
             }

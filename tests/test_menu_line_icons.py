@@ -107,7 +107,6 @@ def test_app_menu_rail_and_actions_keep_their_components() -> None:
 def test_second_menu_categories_use_canonical_line_icons() -> None:
     source = contents(SECOND_MENU)
     base = block(source, r"baseCategories:\s*\[(.*?)\]")
-    niri = block(source, r"niriConfigsCategory:\s*\(\{(.*?)\}\)")
 
     for key, icon in (
         ("rapidas", "sliders"),
@@ -115,11 +114,13 @@ def test_second_menu_categories_use_canonical_line_icons() -> None:
         ("calendario", "calendar"),
         ("musica", "music"),
         ("sistema", "monitor"),
+        ("escritorio", "window"),
     ):
         assert f'key: "{key}", icon: "{icon}"' in base
 
-    assert 'key: "niri-configs"' in niri
-    assert 'icon: "layout"' in niri
+    assert 'label: "Escritorio KDE"' in base
+    assert 'key: "niri-configs"' not in source
+    assert 'icon: "layout"' in base  # barra-dock
     assert "delegate: RailButton {" in source
     assert "fallbackIcon: modelData.theme" in source
     assert 'glyph: "兜"' in source

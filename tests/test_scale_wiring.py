@@ -11,9 +11,9 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "ShellConfigPanel.qml"
-DESKTOP = REPOSITORY_ROOT / "integration" / "autostart" / "caparazon.desktop.in"
+DESKTOP = REPOSITORY_ROOT / "integration" / "autostart" / "kabuto.desktop.in"
 INSTALLER = REPOSITORY_ROOT / "install.sh"
-GUARDIAN = REPOSITORY_ROOT / "integration" / "bin" / "caparazon-guardian.sh"
+GUARDIAN = REPOSITORY_ROOT / "integration" / "bin" / "kabuto-guardian.sh"
 
 
 def test_the_panel_offers_the_scale_selector() -> None:
@@ -43,14 +43,14 @@ def test_the_panel_writes_the_scale_file_and_restarts() -> None:
     assert '"kabuto-state", "scale"' in contents
     assert "function setScale(key)" in contents
     assert "python3" not in contents
-    assert "systemctl --user restart caparazon-shell.service" in contents
-    assert "caparazon-shell.service.d/scale.conf" in contents
+    assert "systemctl --user restart kabuto-shell.service" in contents
+    assert "kabuto-shell.service.d/scale.conf" in contents
     assert '"setsid", "sh", "-c"' in contents
     state_source = (
         REPOSITORY_ROOT / "backend" / "cmd" / "kabuto-state" / "config.go"
     ).read_text(encoding="utf-8")
     assert "QT_SCALE_FACTOR=" in state_source
-    assert "EnvironmentFile=-%h/.config/caparazon/scale.env" in state_source
+    assert "EnvironmentFile=-%h/.config/kabuto/scale.env" in state_source
 
 
 def test_the_unified_appearance_sits_above_the_dashboard() -> None:
@@ -84,22 +84,22 @@ def test_the_autostart_uses_the_launcher() -> None:
     permiso de ejecución para que systemd no falle con 203/EXEC."""
     contents = DESKTOP.read_text(encoding="utf-8")
 
-    assert "Exec=@SHELL_PATH@/scripts/caparazon-shell" in contents
+    assert "Exec=@SHELL_PATH@/scripts/kabuto-shell" in contents
     assert "QS_ICON_THEME" not in contents
-    assert "CAPARAZON_ICON_THEME" not in contents
+    assert "KABUTO_ICON_THEME" not in contents
 
 
 def test_the_installer_adds_the_scale_dropin() -> None:
     contents = INSTALLER.read_text(encoding="utf-8")
 
-    assert "EnvironmentFile=-%h/.config/caparazon/scale.env" in contents
-    assert "caparazon-shell.service.d" in contents
+    assert "EnvironmentFile=-%h/.config/kabuto/scale.env" in contents
+    assert "kabuto-shell.service.d" in contents
     assert "install_scale" in contents
 
 
 def test_the_installer_and_guardian_still_find_the_shell() -> None:
     """Los dos descubren la shell por el servicio, no por el .desktop."""
-    marker = "caparazon-shell-path.sh"
+    marker = "kabuto-shell-path.sh"
 
     assert marker in INSTALLER.read_text(encoding="utf-8")
     assert marker in GUARDIAN.read_text(encoding="utf-8")
@@ -109,12 +109,12 @@ def test_the_installer_keeps_the_launcher_executable() -> None:
     """Sin permiso de ejecución el arranque muere con 203/EXEC."""
     contents = INSTALLER.read_text(encoding="utf-8")
 
-    assert 'chmod 755 "$SHELL_DIR/scripts/caparazon-shell"' in contents
+    assert 'chmod 755 "$SHELL_DIR/scripts/kabuto-shell"' in contents
 
 
 def test_the_repair_script_fixes_the_launch() -> None:
     """Un solo comando para quien no quiere tocar systemd a mano."""
-    script = REPOSITORY_ROOT / "scripts" / "caparazon-repair"
+    script = REPOSITORY_ROOT / "scripts" / "kabuto-repair"
     contents = script.read_text(encoding="utf-8")
 
     assert os.access(script, os.X_OK)
@@ -129,4 +129,4 @@ def test_the_guardian_relaunches_a_missing_shell() -> None:
     contents = GUARDIAN.read_text(encoding="utf-8")
 
     assert "missing_polls=$((missing_polls + 1))" in contents
-    assert 'setsid sh "$SHELL_PATH/scripts/caparazon-shell"' in contents
+    assert 'setsid sh "$SHELL_PATH/scripts/kabuto-shell"' in contents

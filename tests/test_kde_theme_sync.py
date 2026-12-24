@@ -9,7 +9,7 @@ from pathlib import Path
 from tests.support.backend import backend_binary
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-CLI = backend_binary("caparazon-wm")
+CLI = backend_binary("kabuto-wm")
 
 
 def _run_sync(config_home: Path) -> subprocess.CompletedProcess[str]:

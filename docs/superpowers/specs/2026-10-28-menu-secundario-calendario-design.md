@@ -105,7 +105,7 @@ hora queda menos protagonista.
 | Avatar | `~/.local/share/faces/$USER`, `~/.face`, `/usr/share/faces/$USER` | Monograma con la inicial sobre `Theme.m3Primary` |
 | Nombre | `$USER` (o `getent passwd`) | Inicial sola |
 | Actividad | `loginctl show-session $XDG_SESSION_ID -p ActiveEnterTimestamp` | `uptime -s` (uptime del sistema) con etiqueta distinta: "Sistema" |
-| Clima | Open-Meteo, sin API key: geocodificación por ciudad + pronóstico | Ciudad en `~/.config/caparazon/weather.json`; si falta, geolocalización por IP (`ipapi.co`) cacheada 24 h. Caché de respuesta en `~/.cache/caparazon/weather.json`, TTL 15 min |
+| Clima | Open-Meteo, sin API key: geocodificación por ciudad + pronóstico | Ciudad en `~/.config/kabuto/weather.json`; si falta, geolocalización por IP (`ipapi.co`) cacheada 24 h. Caché de respuesta en `~/.cache/kabuto/weather.json`, TTL 15 min |
 
 El clima se refresca cada 15 minutos con `Timer` y al abrir el menú. Sin red
 el bloque muestra "—" y no rompe nada.

@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Que caparazon-shell funcione bajo niri ≥26.04 sin bifurcar el QML, vía un CLI único `caparazon-wm` con backends kwin/niri, más un `config.kdl` de niri con gaps, bordes, sombras, redondeo, animaciones y blur.
+**Goal:** Que kabuto-shell funcione bajo niri ≥26.04 sin bifurcar el QML, vía un CLI único `kabuto-wm` con backends kwin/niri, más un `config.kdl` de niri con gaps, bordes, sombras, redondeo, animaciones y blur.
 
-**Architecture:** CLI Python `integration/bin/caparazon-wm.py` con subcomandos estables (`detect`, `active-output`, `primary-output`, `workspaces`, `watch-workspaces`, `windows`, `watch-windows`, `window-action`, `logout`). El QML sólo invoca ese CLI; el CLI despacha a backend según detección. La lógica KWin existente (busctl, kscreen, script de acción) se mueve *dentro* del CLI sin cambiar su comportamiento. Parte B es un dotfile validado con `niri validate`, independiente de la Parte A.
+**Architecture:** CLI Python `integration/bin/kabuto-wm.py` con subcomandos estables (`detect`, `active-output`, `primary-output`, `workspaces`, `watch-workspaces`, `windows`, `watch-windows`, `window-action`, `logout`). El QML sólo invoca ese CLI; el CLI despacha a backend según detección. La lógica KWin existente (busctl, kscreen, script de acción) se mueve *dentro* del CLI sin cambiar su comportamiento. Parte B es un dotfile validado con `niri validate`, independiente de la Parte A.
 
 **Tech Stack:** Python 3.11+ (subprocess + json), Quickshell/QML, pytest, node (harness KWin existente), niri 26.04 (`niri msg -j`, `niri validate`).
 
@@ -33,18 +33,18 @@
 
 ---
 
-## PARTE A — CLI `caparazon-wm` y cableado QML
+## PARTE A — CLI `kabuto-wm` y cableado QML
 
 ### Task 1: CLI con `detect` + `active-output` + `primary-output` (backends kwin/niri)
 
 **Files:**
-- Create: `integration/bin/caparazon-wm.py`
-- Test: `tests/test_caparazon_wm.py`
+- Create: `integration/bin/kabuto-wm.py`
+- Test: `tests/test_kabuto_wm.py`
 
 **Interfaces:**
-- Produces: ejecutable `caparazon-wm` con subcomandos `detect` (stdout `kwin|niri`), `active-output` (stdout nombre), `primary-output` (stdout nombre). Detect en proceso: función interna `detect_compositor(env, run) -> str` testeable con `run` inyectado.
+- Produces: ejecutable `kabuto-wm` con subcomandos `detect` (stdout `kwin|niri`), `active-output` (stdout nombre), `primary-output` (stdout nombre). Detect en proceso: función interna `detect_compositor(env, run) -> str` testeable con `run` inyectado.
 
-- [ ] **Step 1: Test en rojo** — `tests/test_caparazon_wm.py`:
+- [ ] **Step 1: Test en rojo** — `tests/test_kabuto_wm.py`:
   - `test_detect_prefers_niri_socket`: env con `NIRI_SOCKET` → `niri`.
   - `test_detect_uses_kwin_when_bus_responde`: sin `NIRI_SOCKET`, fake `busctl` exit 0 → `kwin` (aunque fake `niri msg version` también funcione).
   - `test_detect_falls_back_to_niri`: sin `NIRI_SOCKET`, `busctl` falla, `niri msg version` ok → `niri`.
@@ -53,21 +53,21 @@
   - `test_active_output_niri`: fake `niri msg --json focused-output` con JSON `{"name":"HDMI-A-1"}` → `HDMI-A-1` (formato real a confirmar con `niri msg focused-output --help`/fixture del sistema; si el campo difiere, ajustar fixture y parser juntos).
   - `test_primary_output_kwin`: fake `kscreen-doctor` con JSON de prioridades → la de prioridad 1 (misma lógica que hoy en `ShellLayout.parsePrimary`).
   - `test_primary_output_niri`: primera salida enabled de `niri msg --json outputs`.
-- [ ] **Step 2: Ejecutar y ver que falla** — `uv run pytest tests/test_caparazon_wm.py -v` → FAIL (módulo no existe).
-- [ ] **Step 3: Implementar** `integration/bin/caparazon-wm.py`:
+- [ ] **Step 2: Ejecutar y ver que falla** — `uv run pytest tests/test_kabuto_wm.py -v` → FAIL (módulo no existe).
+- [ ] **Step 3: Implementar** `integration/bin/kabuto-wm.py`:
   - `#!/usr/bin/env python3`, `main(argv) -> int`.
   - `run(cmd) -> CompletedProcess` envoltorio (sustituible en tests con monkeypatch o PATH con fakes).
   - Backend kwin: `busctl --user call org.kde.KWin /KWin org.kde.KWin activeOutputName` (parseo `"…"` como en `shell.qml`); primary: `kscreen-doctor --json -o` + misma lógica de prioridad que `ShellLayout.qml:188-216`.
   - Backend niri: `niri msg --json focused-output` / `niri msg --json outputs`.
-  - Instalar con `chmod +x`; los tests usan `python3 integration/bin/caparazon-wm.py …` o PATH con fakes.
-- [ ] **Step 4: Verificar en verde** — `uv run pytest tests/test_caparazon_wm.py -v` → PASS.
+  - Instalar con `chmod +x`; los tests usan `python3 integration/bin/kabuto-wm.py …` o PATH con fakes.
+- [ ] **Step 4: Verificar en verde** — `uv run pytest tests/test_kabuto_wm.py -v` → PASS.
 - [ ] **Step 5: Commit** (sólo si el usuario lo pide).
 
 ### Task 2: Subcomandos `workspaces` y `watch-workspaces`
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py`
-- Test: `tests/test_caparazon_wm.py` (añadir casos)
+- Modify: `integration/bin/kabuto-wm.py`
+- Test: `tests/test_kabuto_wm.py` (añadir casos)
 
 **Interfaces:**
 - Consumes: `detect_compositor` del Task 1.
@@ -83,7 +83,7 @@
   - kwin: replicar los dos `busctl … VirtualDesktopManager Get desktops/current` de `WorkspacesService.qml` + `dbus-monitor` (o event equivalente) para watch.
   - niri: `niri msg --json workspaces` + `niri msg --json windows`; watch vía `niri msg --json event-stream` filtrando eventos de workspaces/windows.
   - Unificar a `state_from_kwin(...)` / `state_from_niri(...)` → mismo dict.
-- [ ] **Step 4: Verde** — `uv run pytest tests/test_caparazon_wm.py -v`.
+- [ ] **Step 4: Verde** — `uv run pytest tests/test_kabuto_wm.py -v`.
 - [ ] **Step 5: Commit** (si se pide).
 
 ### Task 3: Cablear `WorkspacesService.qml` al CLI
@@ -93,13 +93,13 @@
 - Modify: `tests/…` — actualizar cualquier assert que exija `busctl`/`org.kde.KWin` en este archivo (grep en Step 1).
 
 **Interfaces:**
-- Consumes: `caparazon-wm workspaces` / `watch-workspaces` (Task 2).
+- Consumes: `kabuto-wm workspaces` / `watch-workspaces` (Task 2).
 - Produces: mismas propiedades de hoy: `desks`, `currentId`, `occupancyKnown`, `occupiedIds(screen)`, `screenCurrentId(screen)`, `screenFocused(screen)`, `refresh()`.
 
-- [ ] **Step 1: Test rojo** — test de contrato (estilo carcaza del repo): el archivo contiene `"caparazon-wm"` y ya no contiene `org.kde.KWin` ni `dbus-monitor`. Correr pytest → FAIL.
+- [ ] **Step 1: Test rojo** — test de contrato (estilo carcaza del repo): el archivo contiene `"kabuto-wm"` y ya no contiene `org.kde.KWin` ni `dbus-monitor`. Correr pytest → FAIL.
 - [ ] **Step 2: Implementar**:
-  - `fetch`: `command: ["caparazon-wm", "workspaces"]` → parsea JSON a `queriedDesks` / `queriedCurrentId` (+ ocupación si se expone en la misma línea; si no, mantener FileView de caché como fallback igual que hoy).
-  - `watcher`: `command: ["caparazon-wm", "watch-workspaces"]` con `SplitParser` → `refresh()`.
+  - `fetch`: `command: ["kabuto-wm", "workspaces"]` → parsea JSON a `queriedDesks` / `queriedCurrentId` (+ ocupación si se expone en la misma línea; si no, mantener FileView de caché como fallback igual que hoy).
+  - `watcher`: `command: ["kabuto-wm", "watch-workspaces"]` con `SplitParser` → `refresh()`.
   - Conservar `FileView` + `stateAdapter` como respaldo cuando el CLI falle.
 - [ ] **Step 3: Verde** — `uv run pytest -q` (los tests de display/dock no deben romperse).
 - [ ] **Step 4: Commit** (si se pide).
@@ -107,16 +107,16 @@
 ### Task 4: `windows` + `watch-windows` y cablear `ActiveWindowService.qml`
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 - Modify: `modules/bar/ActiveWindowService.qml`
-- Test: `tests/test_caparazon_wm.py`, test carcaza del servicio
+- Test: `tests/test_kabuto_wm.py`, test carcaza del servicio
 
 **Interfaces:**
 - Produces: `windows` → `{appId, title, appIds}`; `watch-windows` → una línea JSON con ese shape por cambio.
 - El servicio conserva propiedades `appId`, `title`, `windowAppIds`.
 
 - [ ] **Step 1: Test rojo** (CLI): fixture niri `focused-window` + `windows` → shape correcto; fake kwin → emula el JSON que hoy publica `KWinActiveTitle.js` por journal (o envuelve el mismo script vía el camino ya existente dentro del CLI).
-- [ ] **Step 2: Test rojo** (QML): `ActiveWindowService.qml` contiene `caparazon-wm` y no `_COMM=kwin_wayland` / `KWinActiveTitle.js`.
+- [ ] **Step 2: Test rojo** (QML): `ActiveWindowService.qml` contiene `kabuto-wm` y no `_COMM=kwin_wayland` / `KWinActiveTitle.js`.
 - [ ] **Step 3: Implementar CLI** — niri: `niri msg --json focused-window` + `niri msg --json windows` (mapear `app_id`→`appId`, `title`); watch: `event-stream` filtrando `FocusedWindowChanged` / `WindowsChanged`. kwin: mantener la carga del script + lectura del flujo actual *dentro* del CLI (p. ej. el CLI emite el mismo JSON por stdout al detectar cambios vía journalctl o vía un pequeño push del script — preferir: el CLI hace de puente y el QML ya no ve journal).
 - [ ] **Step 4: Implementar QML** — sustituir el `Process` de journal + `kwinLoader` por un único `watch-windows`.
 - [ ] **Step 5: Verde** — `uv run pytest -q`.
@@ -125,48 +125,48 @@
 ### Task 5: `window-action` y cablear el dock
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 - Modify: `modules/dock/Dock.qml` (`windowActionProcess`)
-- Test: `tests/test_dock_window_action.py` (actualizar carcaza), `tests/test_caparazon_wm.py`
+- Test: `tests/test_dock_window_action.py` (actualizar carcaza), `tests/test_kabuto_wm.py`
 
 **Interfaces:**
 - Consumes: `KWinWindowAction.js` + harness node existentes (se conservan).
-- Produces: `caparazon-wm window-action <active> <candidato|candidato…>` — mismo contrato de clic que hoy.
+- Produces: `kabuto-wm window-action <active> <candidato|candidato…>` — mismo contrato de clic que hoy.
 
 - [ ] **Step 1: Test rojo**:
-  - Actualizar `test_the_dock_asks_kwin_for_the_window_action` → el dock invoca `caparazon-wm` + `window-action` (no más `gdbus` inline en el QML).
+  - Actualizar `test_the_dock_asks_kwin_for_the_window_action` → el dock invoca `kabuto-wm` + `window-action` (no más `gdbus` inline en el QML).
   - Test CLI kwin: con PATH fake, el subcomando termina en el bash/gdbus actual (o en llamada equivalente) y sigue usando `KWinWindowAction.js`.
   - Test CLI niri: con fixtures, unfocused app → `niri msg action focus-window --id <id>`; app ya enfocada → sin `close-window` (niri no tiene minimize en CLI: si no hay acción segura, salir 0 sin cerrar; documentado). Candidatos se resuelven por `app_id` desde `niri msg -j windows`.
 - [ ] **Step 2: Ejecutar y ver que falla.**
 - [ ] **Step 3: Implementar** — mover el `command` bash actual de `Dock.qml:173-191` al CLI (rama kwin); rama niri nueva.
-- [ ] **Step 4: Cablear Dock.qml** — `command: ["caparazon-wm", "window-action", …]` conservando `target`/`active` y el reinicio si ya corre.
+- [ ] **Step 4: Cablear Dock.qml** — `command: ["kabuto-wm", "window-action", …]` conservando `target`/`active` y el reinicio si ya corre.
 - [ ] **Step 5: Verde** — `uv run pytest -q` (incluye harness node completo).
 - [ ] **Step 6: Commit** (si se pide).
 
 ### Task 6: `logout`, bootstrap por compositor, `ShellLayout` primary-output
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py` (`logout`, usar `primary-output` desde fuera)
+- Modify: `integration/bin/kabuto-wm.py` (`logout`, usar `primary-output` desde fuera)
 - Modify: `modules/bar/PowerMenu.qml` (`runAction` logout)
-- Modify: `theme/ShellLayout.qml` (`probe` → `caparazon-wm primary-output`; conservar `parsePrimary` sólo si se queda el kscreen *dentro* del CLI — el QML sólo recibe el nombre)
+- Modify: `theme/ShellLayout.qml` (`probe` → `kabuto-wm primary-output`; conservar `parsePrimary` sólo si se queda el kscreen *dentro* del CLI — el QML sólo recibe el nombre)
 - Modify: `integration/bin/ezku-desktops-bootstrap.sh` (cargar script KWin sólo si `detect` = `kwin`)
-- Modify: `install.sh` (`install -m755 integration/bin/caparazon-wm.py "$BIN_DIR/caparazon-wm"`)
-- Test: actualizar `tests/test_display_prefs.py` (`kscreen-doctor` → contrato `caparazon-wm`); tests de bootstrap/PowerMenu a contratos nuevos.
+- Modify: `install.sh` (`install -m755 integration/bin/kabuto-wm.py "$BIN_DIR/kabuto-wm"`)
+- Test: actualizar `tests/test_display_prefs.py` (`kscreen-doctor` → contrato `kabuto-wm`); tests de bootstrap/PowerMenu a contratos nuevos.
 
 **Interfaces:**
 - Consumes: `detect`, `primary-output` (Task 1).
 - Produces: `logout` (kwin: `qdbus6 org.kde.Shutdown … logout`; niri: `niri msg action quit`); bootstrap no toca `org.kde.KWin` en niri.
 
-- [ ] **Step 1: Test rojo** — carcazas: PowerMenu ya no contiene `org.kde.Shutdown`; ShellLayout contiene `caparazon-wm` y no `kscreen-doctor`; bootstrap contiene `detect`; `test_display_prefs` actualizado; CLI `logout` con fakes.
+- [ ] **Step 1: Test rojo** — carcazas: PowerMenu ya no contiene `org.kde.Shutdown`; ShellLayout contiene `kabuto-wm` y no `kscreen-doctor`; bootstrap contiene `detect`; `test_display_prefs` actualizado; CLI `logout` con fakes.
 - [ ] **Step 2: Implementar** cambios en los 4 archivos + CLI.
-- [ ] **Step 3: Instalar local** — `install -m755 … "$HOME/.local/bin/caparazon-wm"` (o correr tramo relevante de `install.sh`) y probar a mano en Plasma: `caparazon-wm detect` → `kwin`, `primary-output` → nombre real, menús abren en la pantalla correcta.
+- [ ] **Step 3: Instalar local** — `install -m755 … "$HOME/.local/bin/kabuto-wm"` (o correr tramo relevante de `install.sh`) y probar a mano en Plasma: `kabuto-wm detect` → `kwin`, `primary-output` → nombre real, menús abren en la pantalla correcta.
 - [ ] **Step 4: Verde** — `uv run pytest -q` y `uv run ruff check`.
 - [ ] **Step 5: Commit** (si se pide).
 
 ### Task 7: Verificación en vivo + README
 
 **Files:**
-- Modify: `README.md` (requisitos: quitar obligatoriedad de `kscreen-doctor` para niri; documentar `caparazon-wm` y niri ≥26.04)
+- Modify: `README.md` (requisitos: quitar obligatoriedad de `kscreen-doctor` para niri; documentar `kabuto-wm` y niri ≥26.04)
 
 - [ ] **Step 1: Plasma (regresión)** — barra, dock (ciclo min/restaurar), escritorios, menú de energía logout, pantalla activa de menús. Todo igual que antes.
 - [ ] **Step 2: niri (si hay sesión disponible)** — `niri` con el dotfile de la Parte B: shell arranca, escritorios se ven, dock lista apps, clic enfoca, logout sale. Si no hay sesión niri en la máquina, dejar constancia en el README y dejar los tests de fixtures como cobertura.
@@ -261,4 +261,4 @@ layer-rule {
 - [ ] `uv run ruff check` limpio.
 - [ ] `niri validate -c integration/niri/config.kdl` (o la ruta elegida) exit 0.
 - [ ] En Plasma: regresión visual y de dock sin cambios de comportamiento.
-- [ ] (Si hay sesión niri) sesión con la shell + dotfile: gaps/bordes/animaciones/blur visibles; `caparazon-wm detect` → `niri`.
+- [ ] (Si hay sesión niri) sesión con la shell + dotfile: gaps/bordes/animaciones/blur visibles; `kabuto-wm detect` → `niri`.

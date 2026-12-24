@@ -21,7 +21,7 @@ de plantillas que Material** (los mismos 17 tokens) y **tienen que seguir al
 color de énfasis de KDE**: cuando cambias el acento, las tres paletas se
 regeneran solas y la shell sigue con el estilo que tengas elegido.
 
-Al terminar se commitea y sube a GitHub en los dos repos: `caparazon-shell`
+Al terminar se commitea y sube a GitHub en los dos repos: `kabuto-shell`
 y `accent-theme` (los dos son del usuario y van de la mano).
 
 ## Enfoques considerados
@@ -75,9 +75,9 @@ El parser de descriptores (`src/accent_theme/registry.py`) es propio y hoy
 sólo acepta tres claves de texto. Se le añade **una clave opcional numérica**:
 
 ```toml
-name = "caparazon-shell-oled"
-input_path = "~/.config/accent-theme/templates/caparazon-shell-oled/quickshell-oled.json"
-output_path = "~/.cache/caparazon/colors-oled.json"
+name = "kabuto-shell-oled"
+input_path = "~/.config/accent-theme/templates/kabuto-shell-oled/quickshell-oled.json"
+output_path = "~/.cache/kabuto/colors-oled.json"
 saturation = 1.45
 ```
 
@@ -96,7 +96,7 @@ saturation = 1.45
 `_handle_register` (en `cli.py`) reescribe el descriptor instalado con las
 tres claves que matugen necesita. Tiene que **conservar `saturation`**, o el
 boost se perdería justo después de registrar la plantilla. El descriptor
-instalado en `~/.config/accent-theme/templates.d/caparazon-shell-oled.toml`
+instalado en `~/.config/accent-theme/templates.d/kabuto-shell-oled.toml`
 llevará por tanto las cuatro claves.
 
 #### 1.3 Dónde se aplica
@@ -135,10 +135,10 @@ siendo el paso que publica el archivo.
 
 El `doctor` lista las integraciones registradas. Con el transform, OLED
 aparece como una integración más, pero con el boost visible: la línea de
-cobertura pasa a distinguir `caparazon-shell-oled: ok (saturación 1.45)`. Es
+cobertura pasa a distinguir `kabuto-shell-oled: ok (saturación 1.45)`. Es
 informativo, no obligatorio para que el doctor pase.
 
-### 2. Las tres plantillas (repo `caparazon-shell`)
+### 2. Las tres plantillas (repo `kabuto-shell`)
 
 `integration/theme/` pasa a tener tres plantillas con **los mismos 17
 tokens**, las mismas claves y el mismo orden:
@@ -206,8 +206,8 @@ en `.light` dentro de la misma invocación `-m dark`, así que Perla usa el
 ### 3. Registro e instalación (`install.sh`)
 
 - Se registran tres integraciones con el motor:
-  `caparazon-shell` (Material, `colors.json`), `caparazon-shell-oled`
-  (`colors-oled.json`, con `saturation = 1.45`) y `caparazon-shell-perla`
+  `kabuto-shell` (Material, `colors.json`), `kabuto-shell-oled`
+  (`colors-oled.json`, con `saturation = 1.45`) y `kabuto-shell-perla`
   (`colors-perla.json`, sin boost).
 - Cada descriptor vive en `integration/theme/`: `accent-theme.toml` (el
   actual), `accent-theme-oled.toml` y `accent-theme-perla.toml`.
@@ -225,7 +225,7 @@ en `.light` dentro de la misma invocación `-m dark`, así que Perla usa el
 Vive en `theme/` y se registra en `theme/qmldir` junto a `Theme` y
 `MatugenPalette`.
 
-- Lee `~/.config/caparazon/style.json` (`{"style": "oled"}`) con `FileView` +
+- Lee `~/.config/kabuto/style.json` (`{"style": "oled"}`) con `FileView` +
   `JsonAdapter`, siguiendo el patrón de `PanelSettings.qml` y
   `MusicSettings.qml`: escritura atómica (a un `.tmp` y renombrando), bandera
   `loaded` para no pisar la preferencia con el valor por defecto, y
@@ -334,7 +334,7 @@ radios 11-16, `HoverChip`). Por ahora sólo una sección: **Estilo de color**.
 - `test_cli.py`: `generate` publica la paleta transformada; `register`
   conserva la clave `saturation` en el descriptor instalado.
 
-### Tests de la shell (`caparazon-shell`)
+### Tests de la shell (`kabuto-shell`)
 
 - `tests/test_theme_install_contract.py`: existen las tres plantillas con los
   mismos 17 tokens; los tres descriptores son válidos; `install.sh` registra
@@ -342,7 +342,7 @@ radios 11-16, `HoverChip`). Por ahora sólo una sección: **Estilo de color**.
 - `tests/test_shell_style.py` (nuevo): `ThemeStyle.qml` expone los tres
   estilos y sólo acepta esos valores; `MatugenPalette.qml` lee el archivo
   del estilo activo; el estilo se persiste en
-  `~/.config/caparazon/style.json`.
+  `~/.config/kabuto/style.json`.
 - `tests/test_second_menu_wiring.py`: la categoría `configs` está en la lista
   del raíl, con su `glyph`, y su rama existe en el `Loader`.
 - `tests/test_category_rail_contrast.py`: el glifo del raíl sigue el mismo
@@ -358,7 +358,7 @@ radios 11-16, `HoverChip`). Por ahora sólo una sección: **Estilo de color**.
 4. Cambiar a Perla → la shell se repinta en blanco perla.
 5. Cambiar el **color de énfasis de KDE** → en menos de un segundo las tres
    paletas se regeneran y la shell (con el estilo elegido) sigue al acento
-   nuevo. `~/.cache/caparazon/colors-oled.json` debe tener el acento nuevo,
+   nuevo. `~/.cache/kabuto/colors-oled.json` debe tener el acento nuevo,
    más saturado.
 6. Volver a Material → la shell vuelve al aspecto de siempre.
 
@@ -373,10 +373,10 @@ radios 11-16, `HoverChip`). Por ahora sólo una sección: **Estilo de color**.
 
 ### Publicación en GitHub
 
-- `caparazon-shell`: los cambios se commitean en la rama en la que está el
+- `kabuto-shell`: los cambios se commitean en la rama en la que está el
   trabajo (`feature/dock-inteligente`) y se sube.
 - `accent-theme`: el motor está en `main`. El cambio va en una rama propia
-  (`feature/caparazon-styles`) y se sube; el merge a `main` lo decide el
+  (`feature/kabuto-styles`) y se sube; el merge a `main` lo decide el
   usuario.
 
 ## Fuera de alcance

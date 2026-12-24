@@ -699,7 +699,7 @@ def test_extract_uses_default_xdg_cache_when_cache_flag_missing(sandbox) -> None
     env["FAKE_MATUGEN_LOG"] = str(matugen_log)
 
     payload = run_ok(env, "extract", str(source))
-    expected_cache = sandbox["cache"] / "caparazon"
+    expected_cache = sandbox["cache"] / "kabuto"
     assert all(Path(path).parent == expected_cache for path in payload["files"])
     assert (expected_cache / PALETTE_FILES["material"]).is_file()
     assert (expected_cache / PALETTE_FILES["mamba-negra"]).is_file()
@@ -1007,8 +1007,8 @@ def test_theme_style_persists_and_loads_palette_source() -> None:
     assert '\\"profile\\":' in contents
     assert "property bool auto: false" in contents
     assert "StyleProfiles.isValidId(adapter.profile)" in contents
-    # El guardado sigue siendo atómico y en config/caparazon/style.json.
-    assert "/.config/caparazon" in contents
+    # El guardado sigue siendo atómico y en config/kabuto/style.json.
+    assert "/.config/kabuto" in contents
     assert "style.json" in contents
     assert '> \\"$2.tmp\\" && mv \\"$2.tmp\\" \\"$2\\"' in contents
 

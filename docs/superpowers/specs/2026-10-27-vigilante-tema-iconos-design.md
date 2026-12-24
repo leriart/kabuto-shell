@@ -5,7 +5,7 @@ Estado: propuesto, pendiente de aprobación
 
 ## Intención y por qué
 
-Al cambiar el tema de iconos en los Ajustes del Sistema, Caparazón seguía
+Al cambiar el tema de iconos en los Ajustes del Sistema, Kabuto seguía
 mostrando los iconos del tema anterior: había que reiniciar la shell a mano.
 Este trabajo añade un vigilante que detecta el cambio y reinicia la shell
 sola, para que el escritorio quede coherente sin intervención del usuario.
@@ -56,7 +56,7 @@ configuración real:
 - El tema sale de `~/.config/kdeglobals`, sección `[Icons]`, clave `Theme`.
   Lo lee KF6 al arrancar. `QT_ICON_THEME` no tiene efecto en esta pila:
   ponerlo a un valor inexistente no cambia nada.
-- La shell corre bajo `app-caparazon@autostart.service`, una unidad
+- La shell corre bajo `app-kabuto@autostart.service`, una unidad
   **generada** por `systemd-xdg-autostart-generator` a partir del `.desktop`
   de autostart. El nombre se deduce del cgroup, no se escribe a mano.
 

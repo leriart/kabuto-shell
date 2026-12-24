@@ -10,6 +10,8 @@ Item {
     // En la barra vertical el resto de botones lleva un círculo de fondo
     // permanente; el lanzador lleva el kanji limpio.
     signal activated()
+    // Clic derecho: abre el launcher directamente en la galería de fondos.
+    signal wallpaperRequested()
 
     implicitWidth: 28
     implicitHeight: 26
@@ -48,8 +50,13 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.activated()
+        onClicked: function(mouse) {
+            if (mouse.button === Qt.RightButton)
+                root.wallpaperRequested();
+            else
+                root.activated();
+        }
     }
 }

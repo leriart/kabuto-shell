@@ -8,14 +8,14 @@ import QtQuick
   - `heroCard`: si la tarjeta del héroe muestra el calendario o los anillos.
   - `phraseCard`: si la tarjeta inferior muestra la frase o la música.
 
-  El fichero es un JSON mínimo y vive en la caché de Caparazón. Se escribe de
+  El fichero es un JSON mínimo y vive en la caché de Kabuto. Se escribe de
   forma atómica (a un .tmp y renombrando), como el resto de estado del repo.
 */
 Item {
     id: root
     visible: false
 
-    readonly property string settingsDir: Quickshell.env("HOME") + "/.cache/caparazon"
+    readonly property string settingsDir: Quickshell.env("HOME") + "/.cache/kabuto"
     readonly property string settingsPath: settingsDir + "/secondmenu.json"
 
     property string view: "notifications"

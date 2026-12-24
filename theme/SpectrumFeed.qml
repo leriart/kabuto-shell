@@ -44,7 +44,7 @@ Item {
         id: feed
         command: [
             "kabuto-spectrumfeed",
-            Quickshell.env("HOME") + "/.cache/caparazon"
+            Quickshell.env("HOME") + "/.cache/kabuto"
         ]
 
         // Si el sampler se cae mientras hay clientes (por ejemplo al

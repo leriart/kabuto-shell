@@ -21,7 +21,7 @@
 - Módulos JS puros con `.pragma library`, probados con un harness de node en `tests/support/` que imprime JSON de casos `{id: {ok, expected, value, detail}}`.
 - Tests de QML: comprobaciones estáticas de texto sobre el `.qml` (helper `contents(path)`).
 - Escrituras de configuración atómicas (`tmp` + `mv`) con permisos 600.
-- Config: `~/.config/caparazon/calendar.json`. Caché: `~/.cache/caparazon/calendar/<id>.ics` + `<id>.meta.json`. Vista recordada: `~/.cache/caparazon/secondmenu.json`.
+- Config: `~/.config/kabuto/calendar.json`. Caché: `~/.cache/kabuto/calendar/<id>.ics` + `<id>.meta.json`. Vista recordada: `~/.cache/kabuto/secondmenu.json`.
 - Rango de expansión: mes visible ± 1 mes.
 - Zona horaria: se conserva la hora de pared del evento; la clave de día se calcula en su propia zona.
 - Sin capturas de pantalla: la verificación visual la hace el usuario.
@@ -77,7 +77,7 @@
 En `pyproject.toml`: añade `pythonpath = ["."]` a `[tool.pytest.ini_options]`, `"python-dateutil>=2.9"` a `[project].dependencies`, `"types-python-dateutil"` al grupo `dev`, `"modules/secondmenu/gcal.py"` al `include` de ruff y de basedpyright.
 
 ```bash
-cd ~/Projects/caparazon-shell
+cd ~/Projects/kabuto-shell
 uv lock && uv sync
 sudo apt-get install -y python3-dateutil
 python3 -c "import dateutil; print(dateutil.__version__)"
@@ -159,7 +159,7 @@ def test_an_event_crossing_midnight_lands_on_both_days() -> None:
 
 - [ ] **Step 3: Run test to verify it fails**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_gcal.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_gcal.py -q`
 Expected: FAIL con `ModuleNotFoundError: No module named 'modules.secondmenu'`.
 
 - [ ] **Step 4: Implement `parse_ics`, `expand_events` y `group_by_day` en `modules/secondmenu/gcal.py`**
@@ -177,7 +177,7 @@ En `pyproject.toml`, si `ruff` marca reglas incompatibles con un CLI (`T201`, `T
 
 - [ ] **Step 5: Run test to verify it passes**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_gcal.py -q && uv run ruff check modules/secondmenu/gcal.py && uv run basedpyright modules/secondmenu/gcal.py`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_gcal.py -q && uv run ruff check modules/secondmenu/gcal.py && uv run basedpyright modules/secondmenu/gcal.py`
 Expected: PASS, sin avisos.
 
 - [ ] **Step 6: Commit**
@@ -199,8 +199,8 @@ git commit -m "Calendario: parseo de ICS y recurrencias"
 - Consumes: `CalendarError` de Task 1.
 - Produces:
   - `@dataclass(frozen=True, slots=True) class Calendar`: `id: str`, `name: str`, `color: str`, `enabled: bool`, `ical_url: str`
-  - `config_path() -> Path` → `~/.config/caparazon/calendar.json`
-  - `cache_dir() -> Path` → `~/.cache/caparazon/calendar`
+  - `config_path() -> Path` → `~/.config/kabuto/calendar.json`
+  - `cache_dir() -> Path` → `~/.cache/kabuto/calendar`
   - `load_config(path: Path | None = None) -> list[Calendar]` (archivo ausente o corrupto → `[]`)
   - `save_config(calendars: list[Calendar], path: Path | None = None) -> None` (atómico, 0o600, dir 0o700)
   - `slugify(name: str) -> str`
@@ -580,7 +580,7 @@ git commit -m "Calendario: servicio de eventos con el molde del clima"
   - `property string view: "notifications"` (`"notifications"` o `"events"`)
   - `property bool loaded: false`
   - `function setView(value: string)`
-  - `readonly property string settingsPath` → `~/.cache/caparazon/secondmenu.json`
+  - `readonly property string settingsPath` → `~/.cache/kabuto/secondmenu.json`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -589,9 +589,9 @@ SETTINGS = REPOSITORY_ROOT / "modules" / "secondmenu" / "PanelSettings.qml"
 
 
 def test_the_view_is_remembered_in_the_cache() -> None:
-    """La preferencia vive en la caché de Caparazón, como la de Música."""
+    """La preferencia vive en la caché de Kabuto, como la de Música."""
     settings = contents(SETTINGS)
-    assert ".cache/caparazon" in settings
+    assert ".cache/kabuto" in settings
     assert "secondmenu.json" in settings
     assert 'property string view' in settings
     assert "notifications" in settings
@@ -937,7 +937,7 @@ Añade `SHELL_APT_PACKAGES=(python3 python3-dateutil)` y `require_shell_dependen
 
 Run:
 ```bash
-cd ~/Projects/caparazon-shell
+cd ~/Projects/kabuto-shell
 uv run pytest -q
 uv run ruff check
 uv run basedpyright

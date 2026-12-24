@@ -35,7 +35,7 @@ Singleton {
         return base + "/niri/config.kdl";
     }
 
-    // El tema vive en el include (dueño de CAPARAZON_ICON_THEME): --set
+    // El tema vive en el include (dueño de KABUTO_ICON_THEME): --set
     // escribe aquí y config.kdl no cambia, así que hay que vigilarlo.
     readonly property string niriEnvConfigPath: {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
@@ -178,43 +178,78 @@ Singleton {
         return result;
     }
 
-    // Sonda síncrona para no recorrer raíces de temas que no existen.
-    FileView {
-        id: appRootProbe
-        blockAllReads: true
-        printErrors: false
+    // Índice síncrono diferido de iconos de apps: se construye una vez al
+    // arrancar en segundo plano y se publica de golpe en appIconIndex. La
+    // resolución desde bindings (DockApp.iconSource) sólo lee ese mapa, sin
+    // mutar FileViews ni llamar a QIcon::fromTheme con rutas inexistentes.
+    property bool appIndexReady: false
+    property var appIconIndex: ({})
+    property var appIconScanMap: ({})
+    property var appIconPathCache: ({})
+    property var appIconNameCache: ({})
+
+    readonly property var appIconScanCommand: {
+        const script = 'while [ "$#" -ge 2 ]; do g="$1"; d="$2"; shift 2; '
+            + '[ -d "$d" ] || continue; '
+            + 'find "$d" -maxdepth 3 \\( -type f -o -xtype f \\) -print 2>/dev/null '
+            + '| while IFS= read -r p; do printf "%s\\t%s\\n" "$g" "$p"; done; done';
+        const cmd = ["bash", "-c", script, "kabuto-app-icons"];
+        const groups = root.appIconThemeRoots;
+        for (let t = 0; t < groups.length; ++t) {
+            const themeRoots = groups[t] || [];
+            for (let r = 0; r < themeRoots.length; ++r)
+                cmd.push(String(t), String(themeRoots[r] || ""));
+        }
+        return cmd;
     }
 
-    // Raíces de temas existentes, calculadas una vez al completar el
-    // singleton (fuera de cualquier binding reactivo): así resolver un icono
-    // no muta FileView.loaded mientras QML evalúa el binding iconSource del
-    // dock y no se dispara un binding loop.
-    property var appActiveIconRoots: []
+    Process {
+        id: appIconScan
 
-    function buildActiveIconRoots() {
-        const groups = [];
-        const sourceGroups = root.appIconThemeRoots;
-        for (let t = 0; t < sourceGroups.length; ++t) {
-            const themeRoots = sourceGroups[t] || [];
-            const active = [];
-            for (let r = 0; r < themeRoots.length; ++r) {
-                const base = String(themeRoots[r] || "");
-                if (base.length === 0)
-                    continue;
-                appRootProbe.path = base;
-                appRootProbe.text();
-                // loaded es true también para un directorio existente aunque
-                // FileView no pueda leer su contenido como texto.
-                if (appRootProbe.loaded === true)
-                    active.push(base);
+        command: root.appIconScanCommand
+
+        stdout: SplitParser {
+            onRead: function(line) {
+                const tab = line.indexOf("\t");
+                if (tab < 1)
+                    return;
+                const group = parseInt(line.slice(0, tab), 10);
+                const path = line.slice(tab + 1);
+                const slash = path.lastIndexOf("/");
+                const file = slash >= 0 ? path.slice(slash + 1) : path;
+                const name = IconNames.stem(file);
+                if (name.length === 0 || !isFinite(group))
+                    return;
+                const rank = IconNames.iconRank(path, []);
+                const current = root.appIconScanMap[name];
+                if (current !== undefined) {
+                    if (current.group < group)
+                        return;
+                    if (current.group === group && current.rank >= rank)
+                        return;
+                }
+                root.appIconScanMap[name] = { group: group, rank: rank, path: path };
             }
-            groups.push(active);
         }
-        return groups;
+
+        onRunningChanged: function(running) {
+            if (running) {
+                root.appIconScanMap = ({});
+                root.appIconIndex = ({});
+                root.appIndexReady = false;
+            }
+        }
+
+        onExited: {
+            root.appIconIndex = root.appIconScanMap;
+            root.appIconPathCache = ({});
+            root.appIconNameCache = ({});
+            root.appIndexReady = true;
+        }
     }
 
     Component.onCompleted: {
-        root.appActiveIconRoots = root.buildActiveIconRoots();
+        appIconScan.running = true;
         iconScan.running = true;
         themeQuery.running = true;
     }
@@ -231,7 +266,7 @@ Singleton {
     Process {
         id: themeQuery
 
-        command: ["caparazon-wm", "icon-theme"]
+        command: ["kabuto-wm", "icon-theme"]
 
         stdout: StdioCollector {
             id: themeOutput
@@ -255,7 +290,7 @@ Singleton {
                     if (changed)
                         root.rescan();
                 } catch (error) {
-                    console.warn("caparazon: no se pudo leer el tema de iconos", error);
+                    console.warn("kabuto: no se pudo leer el tema de iconos", error);
                 }
             }
         }
@@ -300,7 +335,7 @@ Singleton {
 
         command: ["bash", "-c",
             'for d in "$@"; do depth=2; case "$d" in deep:*) depth=4; d="${d#deep:}";; esac; [ -d "$d" ] && find "$d" -maxdepth "$depth" \\( -type f -o -xtype f \\) -printf "%f\\t%p\\n"; done 2>/dev/null',
-            "caparazon-icons"].concat(root.userIconRoots).concat(root.themeIconRoots.map((path) => "deep:" + path))
+            "kabuto-icons"].concat(root.userIconRoots).concat(root.themeIconRoots.map((path) => "deep:" + path))
 
         stdout: SplitParser {
             onRead: function(line) {
@@ -327,43 +362,45 @@ Singleton {
         onExited: root.userIcons = root.scanMap
     }
 
-    // Ruta absoluta del primer icono que exista con ese nombre exacto,
-    // recorriendo temas y tamaños en el mismo orden que IconNames.iconRank.
-    // Se comprueba con Quickshell.iconPath(ruta, true), que valida el archivo
-    // de forma síncrona sin esperar a ningún proceso de indexado.
+    // Ruta absoluta del primer icono que exista con ese nombre exacto en el
+    // índice de temas rectangulares (apps, actions, status, places, mimetypes
+    // y PNG por tamaño/Flatpak). Sin FileView ni QIcon::fromTheme dentro del
+    // binding: si el índice aún no está listo se devuelve "" y el binding se
+    // reevalúa al publicarse appIndexReady.
     function appThemeIconPath(name) {
-        const suffixes = root.appIconProbeSuffixes;
-        const groups = root.appActiveIconRoots.length > 0
-            ? root.appActiveIconRoots
-            : root.appIconThemeRoots;
-        for (let t = 0; t < groups.length; ++t) {
-            const themeRoots = groups[t] || [];
-            if (themeRoots.length === 0)
-                continue;
-            for (let s = 0; s < suffixes.length; ++s) {
-                const suffix = suffixes[s];
-                for (let r = 0; r < themeRoots.length; ++r) {
-                    const path = themeRoots[r] + "/" + suffix.dir + "/apps/"
-                        + name + suffix.ext;
-                    if (String(Quickshell.iconPath(path, true)).length > 0)
-                        return String(Qt.resolvedUrl(path));
-                }
-            }
-        }
-        return "";
+        const key = String(name || "");
+        if (key.length === 0 || !root.appIndexReady)
+            return "";
+        const cache = root.appIconPathCache;
+        if (Object.prototype.hasOwnProperty.call(cache, key))
+            return String(cache[key]);
+        const entry = root.appIconIndex[key];
+        const found = entry && entry.path
+            ? String(Qt.resolvedUrl(entry.path))
+            : "";
+        cache[key] = found;
+        return found;
     }
 
     // Prueba los candidatos del nombre en orden: primero el Icon= exacto del
     // .desktop y sólo después alias o sufijos. Dentro de cada candidato manda
     // el tema rectangular y, a igual tema, el tamaño/vectorial de mayor rank.
     function appIndexedByName(name) {
-        const names = IconNames.candidates(name);
+        const key = String(name || "");
+        if (key.length === 0 || !root.appIndexReady)
+            return "";
+        const cache = root.appIconNameCache;
+        if (Object.prototype.hasOwnProperty.call(cache, key))
+            return String(cache[key]);
+        const names = IconNames.candidates(key);
+        let found = "";
         for (let i = 0; i < names.length; ++i) {
-            const found = root.appThemeIconPath(names[i]);
+            found = root.appThemeIconPath(names[i]);
             if (found.length > 0)
-                return found;
+                break;
         }
-        return "";
+        cache[key] = found;
+        return found;
     }
 
     // Icono de identidad de una app (dock, lanzador): usa el tema rectangular
@@ -437,7 +474,9 @@ Singleton {
     function byName(name) {
         const names = IconNames.candidates(name);
         for (let i = 0; i < names.length; ++i) {
-            const path = String(Quickshell.iconPath(names[i], true));
+            if (!Quickshell.hasThemeIcon(names[i]))
+                continue;
+            const path = String(Quickshell.iconPath(names[i], ""));
             if (path.length > 0)
                 return path;
         }

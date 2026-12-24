@@ -34,7 +34,7 @@ def test_theme_style_knows_the_five_styles() -> None:
 def test_theme_style_persists_in_the_config_dir() -> None:
     contents = THEME_STYLE.read_text(encoding="utf-8")
 
-    assert "/.config/caparazon" in contents
+    assert "/.config/kabuto" in contents
     assert "style.json" in contents
 
 

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Categories=System;
+Comment=Reinicia Kabuto Shell si el contexto grafico se pierde
+Exec=@HOME@/.local/bin/kabuto-guardian.sh
+Icon=video-display
+Name=Kabuto Guardian
+Terminal=false
+Type=Application
+X-GNOME-Autostart-enabled=true

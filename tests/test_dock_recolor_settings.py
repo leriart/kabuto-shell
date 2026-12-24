@@ -21,7 +21,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DOCK = REPOSITORY_ROOT / "modules" / "dock" / "Dock.qml"
 PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "BarDockPanel.qml"
 APPMENU = REPOSITORY_ROOT / "modules" / "appmenu" / "AppMenu.qml"
-DEFAULT_DOCK = REPOSITORY_ROOT / "integration" / "config" / "caparazon" / "dock.json"
+DEFAULT_DOCK = REPOSITORY_ROOT / "integration" / "config" / "kabuto" / "dock.json"
 
 
 def _contents(path: Path) -> str:

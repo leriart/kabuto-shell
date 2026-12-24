@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-CLI = REPOSITORY_ROOT / "backend" / "cmd" / "caparazon-wm"
+CLI = REPOSITORY_ROOT / "backend" / "cmd" / "kabuto-wm"
 DAEMON = REPOSITORY_ROOT / "backend" / "cmd" / "ezku-desktops-daemon"
 BRIDGE = (
     REPOSITORY_ROOT

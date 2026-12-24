@@ -21,8 +21,8 @@ iconos los controla KDE; la shell no debe escribir ahí nada nuevo.
   `icon: "preferences-desktop-theme"` y lo agrega a `categories` sólo cuando
   `CompositorService.niri` es verdadero.
 - El `Loader` monta `IconThemePanel` cuando `root.category === "iconos"`.
-- `IconThemePanel.qml` ya habla sólo con `caparazon-wm icon-theme` y
-  `caparazon-wm icon-theme --set <tema>`; no escribe ficheros ni reinicia.
+- `IconThemePanel.qml` ya habla sólo con `kabuto-wm icon-theme` y
+  `kabuto-wm icon-theme --set <tema>`; no escribe ficheros ni reinicia.
 - El cursor de niri vive en `/home/ezku/.config/niri/config.d/10-input-and-cursor.kdl`:
 
   ```kdl
@@ -38,10 +38,10 @@ iconos los controla KDE; la shell no debe escribir ahí nada nuevo.
 - Temas Xcursor detectados ahora en `/usr/share/icons/*/cursors`: Adwaita,
   breeze_cursors, Breeze_Light, KDE_Classic, Layan-white-cursors, Oxygen_Black,
   Oxygen_Blue, Oxygen_White, Oxygen_Yellow, Oxygen_Zion.
-- `caparazon-wm icon-theme` ya tiene el patrón a seguir: estado JSON, validación
+- `kabuto-wm icon-theme` ya tiene el patrón a seguir: estado JSON, validación
   contra temas instalados, escritura atómica en el fichero dueño del include y
   CLI como única puerta al sistema.
-- No se va a tocar `~/.config/autostart/caparazon.desktop` ni variables de
+- No se va a tocar `~/.config/autostart/kabuto.desktop` ni variables de
   entorno de KDE: el cambio es sólo config de niri.
 
 ## Metas
@@ -96,11 +96,11 @@ iconos los controla KDE; la shell no debe escribir ahí nada nuevo.
 
 ## Diseño de las partes
 
-### CLI — `integration/bin/caparazon-wm.py`
+### CLI — `integration/bin/kabuto-wm.py`
 
 Nuevo bloque `# --- tema de cursor ---`, espejo del de iconos.
 
-- `caparazon-wm cursor-theme` → JSON por stdout:
+- `kabuto-wm cursor-theme` → JSON por stdout:
 
   ```json
   {
@@ -116,7 +116,7 @@ Nuevo bloque `# --- tema de cursor ---`, espejo del de iconos.
   - `configured`: distingue “elegido” de “por defecto”.
   - `themes`: nombres de directorios con subdirectorio `cursors/`, ordenados.
 
-- `caparazon-wm cursor-theme --set <tema>`:
+- `kabuto-wm cursor-theme --set <tema>`:
   - valida contra `themes`;
   - llama a `write_cursor_theme(name)`;
   - ejecuta `niri msg action load-config-file`;
@@ -178,9 +178,9 @@ Nuevo bloque `# --- tema de cursor ---`, espejo del de iconos.
 
 - `modules/secondmenu/CursorThemePanel.qml` (nuevo):
   - espejo de `IconThemePanel`, sin `previews`;
-  - `Process` de carga: `["caparazon-wm", "cursor-theme"]`;
+  - `Process` de carga: `["kabuto-wm", "cursor-theme"]`;
   - `Process` de aplicación:
-    `["caparazon-wm", "cursor-theme", "--set", root.pendingTheme]`;
+    `["kabuto-wm", "cursor-theme", "--set", root.pendingTheme]`;
   - estado: `themes`, `current`, `defaultTheme`, `pendingTheme`, `errorMessage`,
     `noticeMessage`, `applying`;
   - `GridView` con celda de 104 px de alto, glifo `↖`, nombre del tema y
@@ -191,7 +191,7 @@ Nuevo bloque `# --- tema de cursor ---`, espejo del de iconos.
 
 ### Tests
 
-- `tests/test_caparazon_wm.py`:
+- `tests/test_kabuto_wm.py`:
   - estado lista temas desde `icons/<tema>/cursors` y `~/.cursors/<tema>/cursors`;
   - estado lee `xcursor-theme` desde include (`10-input-and-cursor.kdl`);
   - `--set` actualiza el include y conserva `xcursor-size` y `hide-when-typing`;
@@ -214,7 +214,7 @@ Nuevo bloque `# --- tema de cursor ---`, espejo del de iconos.
 2. Invocar `writing-plans` y escribir el plan de implementación.
 3. TDD: tests rojos de CLI y QML.
 4. Implementar CLI, luego paneles, luego rename del rail.
-5. Sincronizar `~/.local/bin/caparazon-wm`, correr suite completa, relanzar
+5. Sincronizar `~/.local/bin/kabuto-wm`, correr suite completa, relanzar
    Quickshell y verificar en vivo: pestañas visibles, lista de temas, cambio
    aplicado y `xcursor-theme` reescrito sin tocar `xcursor-size`.
 6. No commitear.

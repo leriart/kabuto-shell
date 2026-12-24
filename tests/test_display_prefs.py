@@ -15,12 +15,12 @@ def test_the_options_live_in_display_json() -> None:
     assert "property bool dockOnSecondary: true" in contents
 
 
-def test_the_primary_screen_comes_from_caparazon_wm() -> None:
-    """El principal lo resuelve caparazon-wm (kscreen vive dentro del CLI)."""
+def test_the_primary_screen_comes_from_kabuto_wm() -> None:
+    """El principal lo resuelve kabuto-wm (kscreen vive dentro del CLI)."""
     contents = LAYOUT.read_text(encoding="utf-8")
 
     assert "kscreen-doctor" not in contents
-    assert '"caparazon-wm"' in contents
+    assert '"kabuto-wm"' in contents
     assert '"primary-output"' in contents
     assert "root.primaryName" in contents
 

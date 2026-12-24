@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
@@ -21,6 +22,7 @@ Item {
     // Posición de la barra para orientar el globo de ayuda.
     property bool tipAbove: false
     property bool barAtLeft: false
+    property var barScreen: null
     // Modo captura: muestra los iconos de captura y grabación en lugar del reloj.
     property bool captureMode: false
     // Estado de la grabación en curso.
@@ -31,7 +33,7 @@ Item {
     property string screenshotMode: "full"
     property int screenshotDelay: 0
     property bool optionsOpen: false
-    property var recordCommand: ["caparazon-wm", "record", "start"]
+    property var recordCommand: ["kabuto-wm", "record", "start"]
 
     // Aviso efímero (sustituye al reloj unos segundos).
     property string toastText: ""
@@ -136,8 +138,8 @@ Item {
     function triggerScreenshot(mode) {
         // Los menús viven en WlrLayer.Overlay: se cierran antes de abrir
         // Spectacle para que su interfaz de captura no quede detrás.
-        Quickshell.execDetached(["caparazon-shell-ipc", "overlays", "close"]);
-        screenshotProcess.command = ["caparazon-wm", "screenshot", mode];
+        Quickshell.execDetached(["kabuto-shell-ipc", "overlays", "close"]);
+        screenshotProcess.command = ["kabuto-wm", "screenshot", mode];
         screenshotLaunchTimer.restart();
     }
 
@@ -537,7 +539,7 @@ Item {
                         onClicked: {
                             root.optionsOpen = false;
                             root.recordCommand = [
-                                "caparazon-wm", "record",
+                                "kabuto-wm", "record",
                                 root.recording ? "stop" : "start"
                             ];
                             recordProcess.running = true;
@@ -593,7 +595,7 @@ Item {
                         onClicked: {
                             root.optionsOpen = false;
                             root.recordCommand = [
-                                "caparazon-wm", "record",
+                                "kabuto-wm", "record",
                                 root.recordingPaused ? "resume" : "pause"
                             ];
                             recordProcess.running = true;
@@ -752,7 +754,7 @@ Item {
                 ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: {
                 if (root.toastPath !== "") {
-                    openProcess.command = ["caparazon-wm", "open", root.toastPath];
+                    openProcess.command = ["kabuto-wm", "open", root.toastPath];
                     openProcess.running = true;
                 }
                 root.dismissToast();
@@ -764,48 +766,142 @@ Item {
 
     Loader {
         active: root.optionsOpen && root.captureMode
-        sourceComponent: PopupWindow {
+        sourceComponent: PanelWindow {
             id: optionsPopup
             visible: true
+            screen: root.barScreen
+            anchors {
+                top: true
+                left: true
+                right: true
+                bottom: true
+            }
+            exclusionMode: ExclusionMode.Ignore
+            focusable: false
             color: "transparent"
-            grabFocus: false
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            WlrLayershell.namespace: "notification"
 
-            readonly property int bleed: 14
             readonly property int bodyWidth: 236
+            readonly property int edgeGap: 6
+            readonly property int screenMargin: 12
+            readonly property real screenW: screen ? screen.width : 1920
+            readonly property real screenH: screen ? screen.height : 1080
+            readonly property int barWindowThickness:
+                Theme.barHeight + Theme.shadowPad
+            property real anchorX: 0
+            property real anchorY: 0
+            property real anchorW: 1
+            property real anchorH: 1
 
-            anchor.item: optionsButton
-            anchor.edges: root.vertical
-                ? (root.barAtLeft ? Edges.Right : Edges.Left)
-                : (root.tipAbove ? Edges.Bottom : Edges.Top)
-            anchor.gravity: root.vertical
-                ? (root.barAtLeft ? Edges.Right : Edges.Left)
-                : (root.tipAbove ? Edges.Top : Edges.Bottom)
-            anchor.adjustment: root.vertical
-                ? PopupAdjustment.SlideY : PopupAdjustment.SlideX
-            anchor.rect.x: root.vertical
+            function refreshAnchor() {
+                if (!optionsButton)
+                    return;
+                const point = optionsButton.mapToItem(null, 0, 0);
+                let originX = 0;
+                let originY = 0;
+                if (root.vertical) {
+                    originX = root.barAtLeft
+                        ? 0 : screenW - barWindowThickness;
+                } else if (root.tipAbove) {
+                    originY = screenH - barWindowThickness;
+                }
+                anchorX = point.x + originX;
+                anchorY = point.y + originY;
+                anchorW = optionsButton.width;
+                anchorH = optionsButton.height;
+            }
+
+            Component.onCompleted: refreshAnchor()
+            onVisibleChanged: if (visible) refreshAnchor()
+
+            readonly property real itemCenterX: anchorX + anchorW / 2
+            readonly property real itemCenterY: anchorY + anchorH / 2
+            readonly property real barInnerX: root.vertical
                 ? (root.barAtLeft
-                    ? Math.round((Theme.barHeight + optionsButton.width) / 2 + 6)
-                    : -Math.round((Theme.barHeight - optionsButton.width) / 2 + 6))
-                : Math.round(optionsButton.width / 2)
-            anchor.rect.y: root.vertical
-                ? Math.round(optionsButton.height / 2)
+                    ? itemCenterX + Theme.barHeight / 2
+                    : itemCenterX - Theme.barHeight / 2)
+                : itemCenterX
+            readonly property real barInnerY: root.vertical
+                ? itemCenterY
                 : (root.tipAbove
-                    ? -(Theme.barHeight - optionsButton.height) / 2 - 6
-                    : Math.round((Theme.barHeight + optionsButton.height) / 2 + 6))
-            anchor.rect.width: 1
-            anchor.rect.height: 1
+                    ? itemCenterY - Theme.barHeight / 2
+                    : itemCenterY + Theme.barHeight / 2)
+            readonly property real bodyHeight: optionsColumn.implicitHeight + 24
+            readonly property real availableHeight: {
+                if (root.vertical)
+                    return Math.max(1, screenH - screenMargin * 2);
+                if (root.tipAbove)
+                    return Math.max(1, barInnerY - edgeGap - screenMargin);
+                return Math.max(1,
+                    screenH - barInnerY - edgeGap - screenMargin);
+            }
+            readonly property real usedHeight: Math.max(1,
+                Math.min(bodyHeight, availableHeight))
+            readonly property real cardX: {
+                if (root.vertical) {
+                    const x = root.barAtLeft
+                        ? barInnerX + edgeGap
+                        : barInnerX - edgeGap - bodyWidth;
+                    return Math.max(screenMargin,
+                        Math.min(x, screenW - bodyWidth - screenMargin));
+                }
+                const centered = itemCenterX - bodyWidth / 2;
+                return Math.max(screenMargin,
+                    Math.min(centered, screenW - bodyWidth - screenMargin));
+            }
+            readonly property real cardY: {
+                if (root.vertical) {
+                    const centered = itemCenterY - usedHeight / 2;
+                    return Math.max(screenMargin,
+                        Math.min(centered, screenH - usedHeight - screenMargin));
+                }
+                if (root.tipAbove)
+                    return Math.max(screenMargin,
+                        barInnerY - edgeGap - usedHeight);
+                return barInnerY + edgeGap;
+            }
 
-            implicitWidth: bodyWidth + bleed * 2
-            implicitHeight: optionsBody.height + bleed * 2
+            // Modal: captura clics fuera de la tarjeta para cerrar el menú,
+            // sin tapar la franja de la barra.
+            mask: Region {
+                x: 0
+                y: 0
+                width: optionsPopup.screenW
+                height: optionsPopup.screenH
 
-            mask: Region { item: optionsBody }
+                Region {
+                    x: root.vertical && !root.barAtLeft
+                        ? optionsPopup.screenW - Theme.barHeight : 0
+                    y: !root.vertical && root.tipAbove
+                        ? optionsPopup.screenH - Theme.barHeight : 0
+                    width: root.vertical
+                        ? Theme.barHeight : optionsPopup.screenW
+                    height: root.vertical
+                        ? optionsPopup.screenH : Theme.barHeight
+                    intersection: Intersection.Subtract
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onPressed: root.optionsOpen = false
+            }
 
             Item {
                 id: optionsBody
-                x: optionsPopup.bleed
-                y: optionsPopup.bleed
+                x: optionsPopup.cardX
+                y: optionsPopup.cardY
                 width: optionsPopup.bodyWidth
-                height: optionsColumn.implicitHeight + 24
+                height: optionsPopup.usedHeight
+
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                    onPressed: function(mouse) { mouse.accepted = true }
+                }
 
                 MultiEffect {
                     source: optionsBubble
@@ -984,85 +1080,67 @@ Item {
         }
     }
 
+    TextMetrics {
+        id: tipMetrics
+        font.family: Theme.fontUI
+        font.pixelSize: 13
+        font.weight: Font.Medium
+        text: root.tipText
+    }
+
+    readonly property int tooltipWidth: Math.max(96,
+        Math.ceil(tipMetrics.width) + 28)
+
     Loader {
         active: root.tipVisible && root.tipText !== "" && root.tipTarget !== null
-        sourceComponent: PopupWindow {
-            id: tip
-            visible: true
-            color: "transparent"
-            grabFocus: false
+        sourceComponent: BarPopup {
+            anchorItem: root.tipTarget
+            barScreen: root.barScreen
+            menusAbove: root.tipAbove
+            vertical: root.vertical
+            barAtLeft: root.barAtLeft
+            cardWidth: root.tooltipWidth
+            cardHeight: 36
 
-            readonly property int bleed: 14
-            readonly property int bodyWidth: Math.max(96, tipText.implicitWidth + 28)
-            readonly property int bodyHeight: 36
-
-            anchor.item: root.tipTarget
-            anchor.edges: root.vertical
-                ? (root.barAtLeft ? Edges.Right : Edges.Left)
-                : (root.tipAbove ? Edges.Bottom : Edges.Top)
-            anchor.gravity: root.vertical
-                ? (root.barAtLeft ? Edges.Right : Edges.Left)
-                : (root.tipAbove ? Edges.Top : Edges.Bottom)
-            anchor.adjustment: root.vertical
-                ? PopupAdjustment.SlideY : PopupAdjustment.SlideX
-            anchor.rect.x: root.vertical
-                ? (root.barAtLeft
-                    ? Math.round((Theme.barHeight + root.tipTarget.width) / 2 + 6)
-                    : -Math.round((Theme.barHeight - root.tipTarget.width) / 2 + 6))
-                : Math.round(root.tipTarget.width / 2)
-            anchor.rect.y: root.vertical
-                ? Math.round(root.tipTarget.height / 2)
-                : (root.tipAbove
-                    ? -(Theme.barHeight - root.tipTarget.height) / 2 - 6
-                    : Math.round((Theme.barHeight + root.tipTarget.height) / 2 + 6))
-            anchor.rect.width: 1
-            anchor.rect.height: 1
-
-            implicitWidth: bodyWidth + bleed * 2
-            implicitHeight: bodyHeight + bleed * 2
-
-            mask: Region { item: bubble }
-
-            Item {
-                id: body
-                x: tip.bleed
-                y: tip.bleed
-                width: tip.bodyWidth
-                height: tip.bodyHeight
-
-                MultiEffect {
-                    source: bubble
-                    anchors.fill: bubble
-                    blurMax: 24
-                    shadowEnabled: true
-                    shadowColor: Theme.shadowColor
-                    shadowOpacity: 0.20
-                    shadowBlur: 0.32
-                    shadowHorizontalOffset: root.vertical
-                        ? (root.barAtLeft ? 3 : -3)
-                        : 0
-                    shadowVerticalOffset: root.vertical
-                        ? 0 : (root.tipAbove ? -3 : 3)
-                }
-
-                Rectangle {
-                    id: bubble
+            contentComponent: Component {
+                Item {
+                    id: body
                     anchors.fill: parent
-                    radius: 16
-                    color: Theme.surface
-                }
 
-                Text {
-                    id: tipText
-                    anchors.centerIn: parent
-                    text: root.tipText
-                    color: Theme.m3OnSurface
-                    font.family: Theme.fontUI
-                    font.pixelSize: 13
-                    font.weight: Font.Medium
-                    wrapMode: Text.NoWrap
-                    elide: Text.ElideNone
-                    textFormat: Text.PlainText
+                    MultiEffect {
+                        source: bubble
+                        anchors.fill: bubble
+                        blurMax: 24
+                        shadowEnabled: true
+                        shadowColor: Theme.shadowColor
+                        shadowOpacity: 0.20
+                        shadowBlur: 0.32
+                        shadowHorizontalOffset: root.vertical
+                            ? (root.barAtLeft ? 3 : -3)
+                            : 0
+                        shadowVerticalOffset: root.vertical
+                            ? 0 : (root.tipAbove ? -3 : 3)
+                    }
+
+                    Rectangle {
+                        id: bubble
+                        anchors.fill: parent
+                        radius: 16
+                        color: Theme.surface
+                    }
+
+                    Text {
+                        id: tipText
+                        anchors.centerIn: parent
+                        text: root.tipText
+                        color: Theme.m3OnSurface
+                        font.family: Theme.fontUI
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideNone
+                        textFormat: Text.PlainText
+                    }
                 }
             }
         }
@@ -1141,7 +1219,7 @@ Item {
 
     Process {
         id: recordStatus
-        command: ["caparazon-wm", "record", "status"]
+        command: ["kabuto-wm", "record", "status"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = String(text || "").trim();

@@ -13,8 +13,8 @@ Tras `./install.sh` queda instalado como `$BIN_DIR/kabuto` (normalmente
 `~/.local/bin/kabuto`) y se desinstala junto con el resto de binarios.
 
 Respeta `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` y `XDG_DATA_HOME`; la configuración
-vive en `$XDG_CONFIG_HOME/caparazon` y la caché en
-`$XDG_CACHE_HOME/caparazon`.
+vive en `$XDG_CONFIG_HOME/kabuto` y la caché en
+`$XDG_CACHE_HOME/kabuto`.
 
 ## Comandos principales
 
@@ -41,13 +41,13 @@ kabuto logs --lines 50
 
 ## Detección de rutas
 
-- **Repositorio**: `KABUTO_REPO`, `CAPARAZON_REPO`, `update.conf` en la
+- **Repositorio**: `KABUTO_REPO`, `KABUTO_REPO`, `update.conf` en la
   configuración (`repo`), o el directorio actual/sus padres si contienen
   `install.sh` y `shell.qml`.
-- **Shell viva**: unit `caparazon-shell.service`, autostart antiguo, ruta XDG
-  `$XDG_CONFIG_HOME/quickshell/caparazon`, `caparazon-shell-path` y
+- **Shell viva**: unit `kabuto-shell.service`, autostart antiguo, ruta XDG
+  `$XDG_CONFIG_HOME/quickshell/kabuto`, `kabuto-shell-path` y
   `update.conf` (`shell`).
-- **Backend**: los binarios Go (`caparazon-wm`, `kabuto`, `kabuto-wallpaper`,
+- **Backend**: los binarios Go (`kabuto-wm`, `kabuto`, `kabuto-wallpaper`,
   `kabuto-kde-theme`, …) se instalan en `$BIN_DIR`; el CLI los resuelve desde
   `PATH` o desde `backend/bin` del repositorio.
 

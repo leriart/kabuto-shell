@@ -90,7 +90,7 @@ user_cava_find_real() {
     for path in \
         "${CAVA_PREFIX}/bin/cava" \
         "${CAVA_USER_BIN}/cava" \
-        "${HOME}/.local/opt/caparazon-steamos/bin/cava" \
+        "${HOME}/.local/opt/kabuto-steamos/bin/cava" \
         "$(command -v cava 2>/dev/null || true)" \
         /usr/bin/cava \
         /usr/local/bin/cava; do

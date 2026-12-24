@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-23 (estado del árbol de trabajo observado a las 23:24, hora
 local). Fuentes: `/tmp/opencode/ryoku` (documentación y código QML de Ryoku) y
-`/home/deck/Documents/GitHub/kabuto-shell` (fork Kabuto de Caparazón Shell).
+`/home/deck/Documents/GitHub/kabuto-shell` (fork Kabuto de Kabuto Shell).
 
 > **Licencia y alcance.** Ryoku y Kabuto son GPL-3.0. Este documento es un
 > análisis propio de arquitectura, roles, patrones y nombres de propiedades; no
@@ -699,7 +699,7 @@ Lo que sigue abierto (y es el núcleo de este documento):
      `integration/theme/quickshell-matugen.json` fijan 17;
      `scripts/wallpaper.py` (`STYLES`, `PALETTE_KEYS` al inicio) extrae/calcula
      esas 17; `tests/test_app_theme.py` y `tests/test_theme_install_contract.py`
-     fuerzan el contrato de 17 tokens para `caparazon-wm app-theme`.
+     fuerzan el contrato de 17 tokens para `kabuto-wm app-theme`.
    - Faltan `onSecondary`, `onTertiary`, `secondaryContainer`,
      `onSecondaryContainer`, `tertiaryContainer`, `onTertiaryContainer`,
      `onPrimaryContainer`, `onError`, `inverseSurface`, `inverseOnSurface`,
@@ -1249,7 +1249,7 @@ semánticos que alimente tanto fondos como controles.
      (los actuales) y mantener `watchChanges` + `reload()` sin sondeo rápido
      (`tests/test_palette_polling.py`).
    - `theme/Theme.qml` `basePalette`: incluirlos; `scripts/wallpaper.py`:
-     extraerlos/calcularlos; `integration/bin/caparazon-wm.py` `app-theme` y
+     extraerlos/calcularlos; `integration/bin/kabuto-wm.py` `app-theme` y
      sus tests: actualizar el contrato de tokens (17 → nuevo número) a la vez.
    - Si se quiere evitar romper archivos `colors*.json` antiguos, que
      `StyleProfiles.resolvePalette()` derive los ausentes de forma

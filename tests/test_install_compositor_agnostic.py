@@ -24,7 +24,7 @@ except ImportError:  # pragma: no cover - si pytest no inserta tests/ en sys.pat
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 INSTALLER = REPOSITORY_ROOT / "install.sh"
 AUTOSTART_TEMPLATE = (
-    REPOSITORY_ROOT / "integration" / "autostart" / "caparazon.desktop.in"
+    REPOSITORY_ROOT / "integration" / "autostart" / "kabuto.desktop.in"
 )
 
 
@@ -41,11 +41,11 @@ def isolated_environment(
         "XDG_CACHE_HOME": str(home / ".cache"),
         "XDG_RUNTIME_DIR": str(tmp_path / "runtime"),
         "XDG_CURRENT_DESKTOP": desktop,
-        "CAPARAZON_COMPOSITOR": compositor,
+        "KABUTO_COMPOSITOR": compositor,
         "GIT_TERMINAL_PROMPT": "0",
         # El instalador no debe tocar el gestor de paquetes en las pruebas:
         # ensure_dependencies solo avisa de lo que falta.
-        "CAPARAZON_SKIP_DEPS": "1",
+        "KABUTO_SKIP_DEPS": "1",
         # Si el instalador intentase clonar el motor, fallaría aquí de forma
         # local en vez de tocar la red.
         "ACCENT_THEME_REPO": str(tmp_path / "engine-fake"),
@@ -85,7 +85,7 @@ def test_the_installer_refuses_a_non_plasma_session(tmp_path: Path) -> None:
     assert result.returncode != 0
     assert "KDE Plasma 6" in result.stderr
     assert not (
-        tmp_path / "home" / ".config" / "quickshell" / "caparazon" / "shell.qml"
+        tmp_path / "home" / ".config" / "quickshell" / "kabuto" / "shell.qml"
     ).exists()
 
 
@@ -102,12 +102,12 @@ def test_the_installer_installs_the_go_backend_on_plasma(tmp_path: Path) -> None
 
     assert result.returncode == 0, result.stderr
     home = tmp_path / "home"
-    shell_dir = home / ".config" / "quickshell" / "caparazon"
+    shell_dir = home / ".config" / "quickshell" / "kabuto"
     bin_dir = home / ".local" / "bin"
     assert (shell_dir / "shell.qml").is_file()
     # El backend mínimo en Go queda en ~/.local/bin.
     for name in (
-        "caparazon-wm",
+        "kabuto-wm",
         "ezku-desktops-daemon",
         "kabuto",
         "kabuto-kde-theme",
@@ -119,27 +119,27 @@ def test_the_installer_installs_the_go_backend_on_plasma(tmp_path: Path) -> None
         assert (bin_dir / name).is_file(), name
         assert os.access(bin_dir / name, os.X_OK), name
     # No quedan scripts Python del backend anterior.
-    assert not (bin_dir / "caparazon-wm.py").exists()
+    assert not (bin_dir / "kabuto-wm.py").exists()
     assert not (bin_dir / "ezku-desktops-daemon.py").exists()
     assert not (shell_dir / "scripts" / "wallpaper.py").exists()
-    assert (bin_dir / "caparazon-shell-ipc").is_file()
+    assert (bin_dir / "kabuto-shell-ipc").is_file()
     # En Plasma el atajo global sigue siendo el de KDE y no se copia niri.
     assert (home / ".config" / "kglobalshortcutsrc").is_file()
     assert not (home / ".config" / "niri").exists()
     unit = (
-        home / ".config" / "systemd" / "user" / "caparazon-shell.service"
+        home / ".config" / "systemd" / "user" / "kabuto-shell.service"
     ).read_text(encoding="utf-8")
     assert "OnlyShowIn=KDE" not in unit
     assert "Type=exec" in unit
     # Plantillas propias del tema de apps (sincronizadas por kabuto-kde-theme).
-    target = home / ".config" / "caparazon" / "app-theme"
+    target = home / ".config" / "kabuto" / "app-theme"
     assert (target / "templates" / "gtk3-colors.css.tmpl").is_file()
-    assert (target / "templates.d" / "caparazon-app-gtk3.toml").is_file()
+    assert (target / "templates.d" / "kabuto-app-gtk3.toml").is_file()
     # accent-theme sólo registra las paletas de la shell, no Kvantum/GTK.
     descriptors = home / ".config" / "accent-theme" / "templates.d"
-    assert (descriptors / "caparazon-shell.toml").is_file()
-    assert not (descriptors / "caparazon-kvantum-config.toml").exists()
-    assert not (descriptors / "caparazon-kvantum-svg.toml").exists()
+    assert (descriptors / "kabuto-shell.toml").is_file()
+    assert not (descriptors / "kabuto-kvantum-config.toml").exists()
+    assert not (descriptors / "kabuto-kvantum-svg.toml").exists()
 
 
 def test_the_installed_service_points_to_an_executable_launcher(tmp_path: Path) -> None:
@@ -160,7 +160,7 @@ def test_the_installed_service_points_to_an_executable_launcher(tmp_path: Path) 
 
     assert result.returncode == 0, result.stderr
     home = tmp_path / "home"
-    unit = home / ".config" / "systemd" / "user" / "caparazon-shell.service"
+    unit = home / ".config" / "systemd" / "user" / "kabuto-shell.service"
     text = unit.read_text(encoding="utf-8")
     match = re.search(r"^ExecStart=(.+)$", text, re.MULTILINE)
     assert match is not None, "la unidad no tiene ExecStart"
@@ -173,4 +173,17 @@ def test_the_installer_clears_the_blocked_service_state() -> None:
     """Un servicio que fallo en bucle queda bloqueado: el instalador lo limpia."""
     contents = INSTALLER.read_text(encoding="utf-8")
 
-    assert "reset-failed caparazon-shell.service" in contents
+    assert "reset-failed kabuto-shell.service" in contents
+
+
+def test_install_binary_replaces_atomically() -> None:
+    """Un binario en uso no debe desaparecer entre rm e install."""
+    contents = INSTALLER.read_text(encoding="utf-8")
+    function = contents[
+        contents.index("install_binary() {"):contents.index("install_bridge() {")
+    ]
+
+    assert 'rm -f "$dest"' not in function
+    assert "mktemp" in function
+    assert "mv -f" in function
+    assert "install -m755" in function

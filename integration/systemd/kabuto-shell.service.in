@@ -1,0 +1,21 @@
+[Unit]
+Description=Kabuto Shell (fork de Kabuto; shell de escritorio)
+After=graphical-session.target
+PartOf=graphical-session.target
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=@SHELL_LAUNCHER@
+Environment=PATH=@BIN_DIR@:/usr/local/bin:/usr/bin:/bin
+Environment=QT_QPA_PLATFORMTHEME=kde
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=10
+Slice=session.slice
+
+[Install]
+Alias=kabuto-shell.service
+WantedBy=default.target
+WantedBy=graphical-session.target

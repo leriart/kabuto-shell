@@ -33,7 +33,7 @@ Tres estados, calculados en `DockSmartHide.js`:
 
 ## Configuración
 
-`~/.config/caparazon/dock.json` gana `"dockPinned": false` (por defecto `false`, es
+`~/.config/kabuto/dock.json` gana `"dockPinned": false` (por defecto `false`, es
 decir, nace oculto). Se escribe con `pinsFile.writeAdapter()`, el mismo mecanismo que
 ya usa el anclaje de apps. Se elimina la clave `smartHide`.
 

@@ -1,0 +1,3 @@
+name = "kabuto-app-qt6ct"
+input_path = "~/.config/kabuto/app-theme/templates/qt6ct-colors.conf.tmpl"
+output_path = "~/.config/qt6ct/colors/matugen.conf"

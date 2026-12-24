@@ -164,7 +164,7 @@ viajan como datos de configuración).
 
 - `VisualizerFeed` reutiliza el sampler compartido de Kabuto
   (`theme/SpectrumFeed.qml` + `kabuto-spectrumfeed`, cava a 128
-  bandas y 30 fps en `~/.cache/caparazon/waves.json`) y normaliza los bytes a
+  bandas y 30 fps en `~/.cache/kabuto/waves.json`) y normaliza los bytes a
   0..1. El sampler sólo corre mientras hay clientes; el modo compacto y Marea
   no cambian. El cava real se instala en usuario (`packaging/user-cava.sh`,
   `~/.local/opt/cava` + `~/.local/bin/cava`, respaldo del shim en

@@ -44,11 +44,11 @@ def test_resolver_indexes_user_system_and_flatpak_icon_exports() -> None:
     assert 'XDG_DATA_DIRS' in contents
     assert 'flatpak/exports/share/icons/hicolor' in contents
     assert '/var/lib/flatpak/exports/share/icons/hicolor' in contents
-    # Los iconos de apps ya no esperan a un proceso de indexado asíncrono:
-    # se resuelven por candidatos directos en el primer fotograma.
-    assert "id: appIconScan" not in contents
-    assert "appIconsScanned" not in contents
-    assert "appScanMap" not in contents
+    # El índice de apps se construye una vez al arrancar y se publica de golpe;
+    # la resolución desde bindings sólo lee appIconIndex (sin mutar FileView).
+    assert "id: appIconScan" in contents
+    assert "property var appIconIndex" in contents
+    assert "property bool appIndexReady" in contents
     assert "function appThemeIconPath(name)" in contents
     assert "function appIndexedByName(name)" in contents
     assert "readonly property var appIconThemeRoots:" in contents
@@ -62,8 +62,21 @@ def test_resolver_exposes_app_icon_with_system_fallback() -> None:
     assert "function appThemeIconPath(name)" in contents
     assert "function appIndexedByName(name)" in contents
     assert "IconNames.candidates(name)" in contents
-    assert "Quickshell.iconPath(path, true)" in contents
-    assert "Qt.resolvedUrl(path)" in contents
+    assert "id: appIconProbe" not in contents
+    assert "quickshell.iconpath(path, true)" not in contents.lower()
+    assert "Qt.resolvedUrl(entry.path)" in contents
+    assert "appIconScan.running = true" in contents
+    # La resolución desde bindings sólo consulta el índice en memoria: nunca
+    # muta FileView ni llama a QIcon::fromTheme con rutas candidatas.
+    candidate_fn = contents[
+        contents.index("function appThemeIconPath(name)"):contents.index(
+            "function appIndexedByName(name)"
+        )
+    ]
+    assert "Quickshell.iconPath" not in candidate_fn
+    assert "FileView" not in candidate_fn
+    assert "appIconPathCache" in contents
+    assert "appIconNameCache" in contents
     assert "root.appIndexedByName(raw)" in contents
     assert "return root.resolved(raw);" in contents
     assert 'if (kind === "url")' in contents
@@ -81,6 +94,40 @@ def test_resolver_exposes_app_icon_with_system_fallback() -> None:
     assert "root.appThemeIconPath(names[i])" in function_block
     assert "return found;" in function_block
     assert "iconRank" not in function_block
+
+
+def test_resolver_probes_actions_status_places_mimetypes_and_png() -> None:
+    """gaming-return vive en hicolor/scalable/actions y Flatpak trae PNG por tamaño."""
+    names = (REPOSITORY_ROOT / "modules" / "icons" / "IconNames.js").read_text(
+        encoding="utf-8"
+    )
+    resolver = RESOLVER.read_text(encoding="utf-8")
+
+    for subdir in ("apps", "actions", "status", "places", "mimetypes"):
+        assert f'"{subdir}"' in names
+    assert "ICON_SUBDIRS" in names
+    assert "find \"$d\" -maxdepth 3" in resolver
+    assert "IconNames.stem(file)" in resolver
+    # Los PNG de hicolor/<size>/apps de Flatpak entran en las extensiones.
+    assert '".png"' in resolver
+    assert "root.appIconIndex[key]" in resolver
+    assert "find \"$d\" -maxdepth 3" in resolver
+    assert "appIconScanMap" in resolver
+    assert 'data + "/flatpak/exports/share/icons/hicolor"' in resolver
+
+
+def test_by_name_skips_missing_theme_icons_before_iconpath() -> None:
+    """hasThemeIcon evita que QIcon::fromTheme registre avisos por nombres ausentes."""
+    contents = RESOLVER.read_text(encoding="utf-8")
+    by_name = contents[
+        contents.index("function byName(name) {"):contents.index(
+            "function themed(names)"
+        )
+    ]
+
+    assert "Quickshell.hasThemeIcon(names[i])" in by_name
+    assert "Quickshell.iconPath(names[i]" in by_name
+    assert "Quickshell.iconPath(names[i], true)" not in by_name
 
 
 def test_dock_uses_app_icon_resolution_and_never_returns_empty() -> None:

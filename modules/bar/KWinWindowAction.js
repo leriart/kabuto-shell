@@ -96,4 +96,4 @@ const target = "__TARGET__";
 const activeHint = "__ACTIVE__";
 
 const action = applyAction(target, activeHint);
-console.info("CAPARAZON_WINDOW_ACTION:" + JSON.stringify({ target: target, action: action }));
+console.info("KABUTO_WINDOW_ACTION:" + JSON.stringify({ target: target, action: action }));

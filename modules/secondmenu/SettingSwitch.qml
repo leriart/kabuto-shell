@@ -3,7 +3,7 @@ import "../../theme"
 import "../../components"
 
 /*
-  Fila con etiqueta, nota y interruptor para las tarjetas de niri.
+  Fila con etiqueta, nota e interruptor para las tarjetas de ajustes.
 
   Sustituye a ToggleRow en tarjetas que ya traen su propio fondo: la fila
   usa la superficie interior del perfil y deja sitio a una muestra de color

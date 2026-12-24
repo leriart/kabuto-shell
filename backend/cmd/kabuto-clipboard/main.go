@@ -39,7 +39,7 @@ func cacheDir() string {
 }
 
 func historyPath() string {
-	return filepath.Join(cacheDir(), "caparazon", "clipboard-history.json")
+	return filepath.Join(cacheDir(), "kabuto", "clipboard-history.json")
 }
 
 func decodeJSON(data []byte) interface{} {

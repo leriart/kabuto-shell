@@ -28,7 +28,7 @@ import "./WifiNetworks.js" as WifiNetworks
 // rejilla de tiles a la derecha. Los desplegables flotan sobre el contenido.
 //
 // El panel no habla con D-Bus de KDE: brillo, captura y grabación pasan por
-// `caparazon-wm`; el audio y las radios usan los servicios de Quickshell.
+// `kabuto-wm`; el audio y las radios usan los servicios de Quickshell.
 Item {
     id: root
 
@@ -158,7 +158,7 @@ Item {
 
     // ── Protección auditiva («ear-bang») ──────────────────────────────
     // Limita las subidas bruscas de volumen, persistida en
-    // ~/.config/caparazon/quick-settings.json.
+    // ~/.config/kabuto/quick-settings.json.
     readonly property real maxVolumeJump: 0.15
     property bool earBangProtection: true
     property bool quickSettingsLoaded: false
@@ -718,7 +718,7 @@ Item {
             (index + 1) % root.powerChoices.length
         ];
         root.powerProfile = next;
-        Quickshell.execDetached(["caparazon-wm", "power-profile", "--set", next]);
+        Quickshell.execDetached(["kabuto-wm", "power-profile", "--set", next]);
         profileRefresh.restart();
     }
 
@@ -741,7 +741,7 @@ Item {
             return;
         const value = Math.max(0, Math.min(100, Math.round(percent)));
         brightnessSet.command = [
-            "caparazon-wm", "brightness", "--set", String(value)
+            "kabuto-wm", "brightness", "--set", String(value)
         ];
         brightnessSet.running = true;
     }
@@ -749,13 +749,13 @@ Item {
     function takeScreenshot() {
         // Cierra los overlays (el menú abierto está en WlrLayer.Overlay)
         // antes de lanzar Spectacle para que su UI no quede detrás.
-        Quickshell.execDetached(["caparazon-shell-ipc", "overlays", "close"]);
+        Quickshell.execDetached(["kabuto-shell-ipc", "overlays", "close"]);
         screenshotLaunchTimer.restart();
     }
 
     function toggleRecording() {
         recordToggle.command = [
-            "caparazon-wm", "record", root.recording ? "stop" : "start"
+            "kabuto-wm", "record", root.recording ? "stop" : "start"
         ];
         recordToggle.running = true;
     }
@@ -763,7 +763,7 @@ Item {
     // ── Opciones de grabación ──────────────────────────────────────────
 
     function setRecordOption(key, value) {
-        recordSet.command = ["caparazon-wm", "record", "set", key, value];
+        recordSet.command = ["kabuto-wm", "record", "set", key, value];
         recordSet.running = true;
     }
 
@@ -830,8 +830,8 @@ Item {
     function applyNightLight(level) {
         root.nightLightPending = "";
         nightLightSet.command = level === "off"
-            ? ["caparazon-wm", "nightlight", "--off"]
-            : ["caparazon-wm", "nightlight", "--level", level];
+            ? ["kabuto-wm", "nightlight", "--off"]
+            : ["kabuto-wm", "nightlight", "--level", level];
         nightLightSet.running = true;
     }
 
@@ -860,7 +860,7 @@ Item {
     // ── Lecturas por CLI ──────────────────────────────────────────────
     Process {
         id: brightnessQuery
-        command: ["caparazon-wm", "brightness"]
+        command: ["kabuto-wm", "brightness"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = String(text || "").trim();
@@ -898,7 +898,7 @@ Item {
 
     Process {
         id: profileQuery
-        command: ["caparazon-wm", "power-profile"]
+        command: ["kabuto-wm", "power-profile"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = String(text || "").trim();
@@ -907,7 +907,7 @@ Item {
                 try {
                     root.applyPowerProfileState(JSON.parse(raw));
                 } catch (e) {
-                    console.log("caparazon: fallo al parsear el perfil energético:", e);
+                    console.log("kabuto: fallo al parsear el perfil energético:", e);
                 }
             }
         }
@@ -922,7 +922,7 @@ Item {
 
     Process {
         id: screenshot
-        command: ["caparazon-wm", "screenshot"]
+        command: ["kabuto-wm", "screenshot"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = String(text || "").trim();
@@ -974,7 +974,7 @@ Item {
 
     Process {
         id: recordStatus
-        command: ["caparazon-wm", "record", "status"]
+        command: ["kabuto-wm", "record", "status"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = String(text || "").trim();
@@ -991,7 +991,7 @@ Item {
 
     Process {
         id: nightLightQuery
-        command: ["caparazon-wm", "nightlight"]
+        command: ["kabuto-wm", "nightlight"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = String(text || "").trim();
@@ -1039,7 +1039,7 @@ Item {
 
     Process {
         id: recordSettingsQuery
-        command: ["caparazon-wm", "record", "settings"]
+        command: ["kabuto-wm", "record", "settings"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = String(text || "").trim();
@@ -1711,7 +1711,7 @@ Item {
                             width: parent.width
                             height: 96
 
-                            // Tarjeta tonal translúcida del Caparazón original
+                            // Tarjeta tonal translúcida del Kabuto original
                             // (no es una superficie de perfil).
                             Rectangle {
                                 id: insightBackground
@@ -2525,7 +2525,7 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 12
+                    spacing: 10
 
                     Column {
                         id: slidersColumn
@@ -2876,7 +2876,8 @@ Item {
                         color: root.statusIsError ? Theme.m3Error : Theme.textDim
                         font.family: Theme.fontUI
                         font.pixelSize: 11
-                        wrapMode: Text.WordWrap
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideRight
                     }
                 }
             }

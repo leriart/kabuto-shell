@@ -59,7 +59,7 @@ def make_env(
     env = os.environ.copy()
     for key in (
         "KABUTO_REPO",
-        "CAPARAZON_REPO",
+        "KABUTO_REPO",
         "KABUTO_NO_SYSTEMCTL",
         "FAKE_INSTALL_LOG",
         "SYSTEMCTL_LOG",
@@ -92,7 +92,7 @@ def make_env(
     )
     if extra:
         env.update(extra)
-    return env, config_home / "caparazon", cache_home / "caparazon", home
+    return env, config_home / "kabuto", cache_home / "kabuto", home
 
 
 def run_cli(
@@ -197,17 +197,17 @@ def test_path_reports_xdg_paths_repo_and_live_shell(tmp_path: Path) -> None:
     assert result.stdout.strip() == str(repo.resolve())
 
     # La shell viva se resuelve desde la unit systemd (tiene prioridad).
-    default_shell = Path(env["XDG_CONFIG_HOME"]) / "quickshell" / "caparazon"
+    default_shell = Path(env["XDG_CONFIG_HOME"]) / "quickshell" / "kabuto"
     default_shell.mkdir(parents=True, exist_ok=True)
     (default_shell / "shell.qml").write_text("// fallback\n", encoding="utf-8")
     unit_shell = tmp_path / "unit-shell"
     (unit_shell / "scripts").mkdir(parents=True)
     (unit_shell / "shell.qml").write_text("// unit\n", encoding="utf-8")
-    write_exec(unit_shell / "scripts" / "caparazon-shell", "#!/bin/sh\nexit 0\n")
+    write_exec(unit_shell / "scripts" / "kabuto-shell", "#!/bin/sh\nexit 0\n")
     unit_dir = tmp_path / "xdg-config" / "systemd" / "user"
     unit_dir.mkdir(parents=True, exist_ok=True)
-    (unit_dir / "caparazon-shell.service").write_text(
-        f"[Service]\nExecStart={unit_shell}/scripts/caparazon-shell\n",
+    (unit_dir / "kabuto-shell.service").write_text(
+        f"[Service]\nExecStart={unit_shell}/scripts/kabuto-shell\n",
         encoding="utf-8",
     )
     result = run_cli(env, "path", "shell")
@@ -215,7 +215,7 @@ def test_path_reports_xdg_paths_repo_and_live_shell(tmp_path: Path) -> None:
     assert result.stdout.strip() == str(unit_shell)
 
 
-def test_path_shell_uses_caparazon_shell_path_wrapper(tmp_path: Path) -> None:
+def test_path_shell_uses_kabuto_shell_path_wrapper(tmp_path: Path) -> None:
     env, _config, _cache, _home = make_env(tmp_path)
     shell = tmp_path / "wrapper-shell"
     shell.mkdir()
@@ -223,7 +223,7 @@ def test_path_shell_uses_caparazon_shell_path_wrapper(tmp_path: Path) -> None:
     fake_bin = tmp_path / "wrapper-bin"
     fake_bin.mkdir()
     write_exec(
-        fake_bin / "caparazon-shell-path",
+        fake_bin / "kabuto-shell-path",
         f'#!/bin/sh\necho "{shell}"\n',
     )
     env["PATH"] = str(fake_bin)
@@ -234,7 +234,7 @@ def test_path_shell_uses_caparazon_shell_path_wrapper(tmp_path: Path) -> None:
 
 def test_status_json_and_human_summary(tmp_path: Path) -> None:
     env, config, _cache, _home = make_env(tmp_path)
-    shell = Path(env["XDG_CONFIG_HOME"]) / "quickshell" / "caparazon"
+    shell = Path(env["XDG_CONFIG_HOME"]) / "quickshell" / "kabuto"
     shell.mkdir(parents=True)
     (shell / "shell.qml").write_text("// shell\n", encoding="utf-8")
     write_json(
@@ -265,7 +265,7 @@ def test_status_json_and_human_summary(tmp_path: Path) -> None:
     )
     fake_bin = tmp_path / "status-bin"
     write_exec(
-        fake_bin / "caparazon-wm",
+        fake_bin / "kabuto-wm",
         '#!/bin/sh\nif [ "$1" = "detect" ]; then echo niri; exit 0; fi\nexit 1\n',
     )
     env["PATH"] = str(fake_bin) + os.pathsep + env["PATH"]
@@ -687,11 +687,11 @@ exit 0
         assert result.returncode == 0, result.stderr
     lines = log.read_text(encoding="utf-8").splitlines()
     assert lines == [
-        "--user restart caparazon-shell.service",
-        "--user restart caparazon-shell.service",
-        "--user start caparazon-shell.service",
-        "--user stop caparazon-shell.service",
-        "--user stop caparazon-shell.service",
+        "--user restart kabuto-shell.service",
+        "--user restart kabuto-shell.service",
+        "--user start kabuto-shell.service",
+        "--user stop kabuto-shell.service",
+        "--user stop kabuto-shell.service",
     ]
 
     env_fail = dict(env)
@@ -726,14 +726,14 @@ echo "linea de journal"
     assert result.returncode == 0, result.stderr
     assert "linea de journal" in result.stdout
     recorded = journal_log.read_text(encoding="utf-8")
-    assert "--user -u caparazon-shell.service -n 5" in recorded
+    assert "--user -u kabuto-shell.service -n 5" in recorded
     assert "--no-pager" in recorded
 
     follow = run_cli(env, "logs", "--lines", "7", "--follow")
     assert follow.returncode == 0
     assert "-f" in journal_log.read_text(encoding="utf-8").splitlines()[-1]
 
-    # Sin journalctl en el PATH: usa ~/.cache/caparazon/update.log.
+    # Sin journalctl en el PATH: usa ~/.cache/kabuto/update.log.
     empty_bin = tmp_path / "empty-bin"
     empty_bin.mkdir()
     env_fallback, _config2, cache, _home2 = make_env(
@@ -754,11 +754,11 @@ def test_menu_panel_power_ipc_wm_and_fallback(tmp_path: Path) -> None:
     ipc_log = tmp_path / "ipc.log"
     wm_log = tmp_path / "wm.log"
     write_exec(
-        fake_bin / "caparazon-shell-ipc",
+        fake_bin / "kabuto-shell-ipc",
         '#!/bin/sh\necho "$*" >> "$IPC_LOG"\n',
     )
     write_exec(
-        fake_bin / "caparazon-wm",
+        fake_bin / "kabuto-wm",
         '#!/bin/sh\necho "$*" >> "$WM_LOG"\n',
     )
     env, _config, _cache, home = make_env(
@@ -810,7 +810,7 @@ def test_menu_panel_power_ipc_wm_and_fallback(tmp_path: Path) -> None:
         path=str(fallback_bin),
         extra={"QUICKSHELL_LOG": str(qs_log)},
     )
-    shell = Path(env_fb["XDG_CONFIG_HOME"]) / "quickshell" / "caparazon"
+    shell = Path(env_fb["XDG_CONFIG_HOME"]) / "quickshell" / "kabuto"
     shell.mkdir(parents=True)
     (shell / "shell.qml").write_text("// shell\n", encoding="utf-8")
     fallback = run_cli(env_fb, "menu", "toggle")
@@ -826,7 +826,7 @@ def test_repair_prefers_shell_script_and_falls_back_to_repo(tmp_path: Path) -> N
     repo = make_fake_install_repo(tmp_path)
     repo_log = tmp_path / "repo-repair.log"
     write_exec(
-        repo / "scripts" / "caparazon-repair",
+        repo / "scripts" / "kabuto-repair",
         '#!/bin/sh\necho "REPO:$*" >> "$REPAIR_LOG"\n',
     )
     env, _config, _cache, _home = make_env(
@@ -837,12 +837,12 @@ def test_repair_prefers_shell_script_and_falls_back_to_repo(tmp_path: Path) -> N
     assert result.returncode == 0, result.stderr
     assert repo_log.read_text(encoding="utf-8").strip() == "REPO:arg1"
 
-    shell = Path(env["XDG_CONFIG_HOME"]) / "quickshell" / "caparazon"
+    shell = Path(env["XDG_CONFIG_HOME"]) / "quickshell" / "kabuto"
     shell_scripts = shell / "scripts"
     shell_scripts.mkdir(parents=True)
     (shell / "shell.qml").write_text("// shell\n", encoding="utf-8")
     write_exec(
-        shell_scripts / "caparazon-repair",
+        shell_scripts / "kabuto-repair",
         '#!/bin/sh\necho "SHELL:$*" >> "$REPAIR_LOG"\n',
     )
     result = run_cli(env, "repair", "arg2")
@@ -858,7 +858,7 @@ def test_check_update_delegates_and_reports_readable_state(tmp_path: Path) -> No
     fake_bin.mkdir()
     log = tmp_path / "update-check.log"
     write_exec(
-        fake_bin / "caparazon-update-check.sh",
+        fake_bin / "kabuto-update-check.sh",
         '#!/bin/sh\necho "$*" >> "$UPDATE_CHECK_LOG"\necho "available 2 clean"\n',
     )
     env, config, _cache, _home = make_env(
@@ -901,6 +901,12 @@ def test_doctor_json_failure_and_success(tmp_path: Path) -> None:
     assert payload["warnings"]
     assert isinstance(payload["checks"], list)
     assert any(check["status"] == "error" for check in payload["checks"])
+    python_bad = next(
+        check for check in payload["checks"] if check["name"] == "binario:python3"
+    )
+    # El backend es Go: Python sólo es dependencia opcional de accent-theme.
+    assert python_bad["status"] == "warning"
+    assert "accent-theme" in python_bad["message"]
 
     human_bad = run_cli(env_bad, "doctor")
     assert human_bad.returncode == 1
@@ -910,17 +916,16 @@ def test_doctor_json_failure_and_success(tmp_path: Path) -> None:
     fake_bin = tmp_path / "doctor-bin"
     fake_bin.mkdir()
     for name in (
-        "python3",
         "quickshell",
         "matugen",
         "ffmpeg",
         "playerctl",
-        "caparazon-shell-ipc",
+        "kabuto-shell-ipc",
         "kabuto-wallpaper",
     ):
         write_exec(fake_bin / name, "#!/bin/sh\nexit 0\n")
     write_exec(
-        fake_bin / "caparazon-wm",
+        fake_bin / "kabuto-wm",
         '#!/bin/sh\nif [ "$1" = "icon-theme" ]; then echo \'{"current":"Papirus-Dark"}\'; exit 0; fi\nexit 1\n',
     )
     write_exec(
@@ -940,11 +945,11 @@ esac
     for folder in ("modules", "theme", "components", "assets", "scripts"):
         (shell / folder).mkdir(parents=True, exist_ok=True)
     (shell / "shell.qml").write_text("// shell\n", encoding="utf-8")
-    write_exec(shell / "scripts" / "caparazon-shell", "#!/bin/sh\nexit 0\n")
+    write_exec(shell / "scripts" / "kabuto-shell", "#!/bin/sh\nexit 0\n")
     unit_dir = config_ok.parent / "systemd" / "user"
     unit_dir.mkdir(parents=True, exist_ok=True)
-    (unit_dir / "caparazon-shell.service").write_text(
-        f"[Service]\nExecStart={shell}/scripts/caparazon-shell\n",
+    (unit_dir / "kabuto-shell.service").write_text(
+        f"[Service]\nExecStart={shell}/scripts/kabuto-shell\n",
         encoding="utf-8",
     )
     ok = run_cli(env_ok, "doctor", "--json")
@@ -952,6 +957,11 @@ esac
     data = json.loads(ok.stdout)
     assert data["ok"] is True
     assert data["errors"] == []
+    python_ok = next(
+        check for check in data["checks"] if check["name"] == "binario:python3"
+    )
+    assert python_ok["status"] == "warning"
+    assert any("python3" in warning for warning in data["warnings"])
 
 
 def test_installer_static_contract_for_kabuto_cli() -> None:

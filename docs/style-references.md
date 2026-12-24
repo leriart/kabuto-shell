@@ -1,7 +1,7 @@
 # Referencias de estilo para Kabuto Shell
 
 Fecha de consulta: **2026-12-23** (actualizado **2026-12-24**). Alcance: investigación de solo lectura sobre
-Kabuto/Caparazón, los checkouts locales `/tmp/opencode/ambxst`,
+Kabuto/Kabuto, los checkouts locales `/tmp/opencode/ambxst`,
 `/tmp/opencode/ryoku` y `/tmp/opencode/Ax-Less`, y documentación pública en
 internet. Kabuto es **GPL-3.0**; este documento recoge ideas y patrones, no
 código ni assets para copiar.
@@ -209,7 +209,7 @@ Notas de implementación:
   casi neutro cae a la paleta firma.
 - **Matugen**: una paleta desde imagen o color, esquema configurable y
   plantillas; Kabuto ya lo usa vía `accent-theme` y `MatugenPalette.qml`, con
-  archivos `~/.cache/caparazon/colors*.json` observados con `FileView`.
+  archivos `~/.cache/kabuto/colors*.json` observados con `FileView`.
 
 ### Implementación actual en Kabuto
 
@@ -250,12 +250,12 @@ un requisito de las transiciones.
 ### Recomendaciones para Kabuto (Plasma/KWin/SteamOS, sin dependencias pesadas)
 
 1. **Reutilizar la tubería existente de color**: el motor de wallpapers debe
-   ser solo la fuente; la extracción sigue en `caparazon-wm`/`accent-theme` +
+   ser solo la fuente; la extracción sigue en `kabuto-wm`/`accent-theme` +
    Matugen, con publicación atómica (`staging -> rename`) y selección de
    archivo según `ThemeStyle.style`. QML no escribe archivos ni habla con
    Matugen directamente.
 2. **Fuente de extracción**: para imágenes, el archivo; para vídeos/GIF, un
-   póster cacheado en `~/.cache/caparazon/wallpapers/` (clave por ruta + mtime/
+   póster cacheado en `~/.cache/kabuto/wallpapers/` (clave por ruta + mtime/
    tamaño o hash). Extraer con debounce (300–500 ms), descartar resultados
    obsoletos si cambia la selección y conservar la última paleta válida ante
    errores o imágenes casi neutras.
@@ -288,10 +288,10 @@ un requisito de las transiciones.
    interpolación ni `axvideo` salvo que se compruebe rendimiento y necesidad:
    añade Go/FFmpeg/libav y complejidad a SteamOS.
 7. **Miniaturas y caché**: JPEG/PNG pequeños por hash en
-   `~/.cache/caparazon/wallpapers/thumbs/`; generarlos una vez (FFmpeg si está
+   `~/.cache/kabuto/wallpapers/thumbs/`; generarlos una vez (FFmpeg si está
    disponible o póster de QtMultimedia) y cargarlos de forma perezosa. Limpiar
    huérfanos. Guardar selección/estado en
-   `~/.config/caparazon/wallpaper.json` (ruta real de
+   `~/.config/kabuto/wallpaper.json` (ruta real de
    `theme/WallpaperSettings.qml`) mediante el CLI. Las **carpetas de fondos no
    tienen rutas por defecto**: el usuario las añade/quita desde `WallpaperPanel`
    (selector nativo `kdialog`/`zenity`) y se persisten en `folders` dentro de

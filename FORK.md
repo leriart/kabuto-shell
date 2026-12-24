@@ -2,7 +2,7 @@
 
 **Kabuto Shell** (`Kabuto-shell`) es un fork de
 [Caparazón Shell](https://github.com/ezku100/caparazon-shell), shell de
-escritorio Quickshell para KDE Plasma 6 (Wayland) y niri creada por `ezku100` y
+escritorio Quickshell para KDE Plasma 6 (Wayland) creada por `ezku100` y
 contribuidores y publicada bajo **GPL-3.0**.
 
 - **Repositorio del fork:** <https://github.com/leriart/kabuto-shell>
@@ -12,25 +12,20 @@ contribuidores y publicada bajo **GPL-3.0**.
 - **Upstream / base:** Caparazón Shell
   (<https://github.com/ezku100/caparazon-shell>), GPL-3.0.
 - **Estado:** fork activo de Kabuto Shell. Conserva la arquitectura QML, los
-  tokens de diseño, los scripts de integración y el instalador del proyecto
-  original, y añade marca propia, documentación, aliases compatibles y mejoras
-  inspiradas en Ambxst y Ryoku.
+  tokens de diseño y el instalador del proyecto original, y añade marca
+  propia, backend Go, integración KDE-only y mejoras inspiradas en Ambxst y
+  Ryoku.
 - **Licencia:** GPL-3.0, sin cambios. Ver [`LICENSE`](LICENSE) y
   [`NOTICE`](NOTICE).
 - **Capturas:** las de `docs/screenshots/` corresponden a la base heredada de
   Caparazón Shell; se conservan como documentación de la base heredada.
 
-## Compatibilidad
+## Nombres
 
-Para no romper instalaciones existentes, los identificadores técnicos del
-upstream (`caparazon-wm`, `caparazon-shell-ipc`, `caparazon-shell.service`,
-`~/.config/caparazon`, `~/.config/quickshell/caparazon`,
-`~/.cache/caparazon`, variables `CAPARAZON_*` y plantillas
-`caparazon-shell*`) se mantienen como canónicos por compatibilidad. El
-instalador crea los alias `kabuto-wm`, `kabuto-shell`, `kabuto-shell-ipc`,
-`kabuto-shell-path`, `kabuto-guardian.sh`, `kabuto-update`,
-`kabuto-update-check.sh` y `kabuto-shell.service`; la estrategia completa está
-en [`docs/kabuto-branding.md`](docs/kabuto-branding.md).
+Kabuto Shell usa la marca y los identificadores `kabuto-*` en todo el
+proyecto: binarios (`kabuto-wm`, `kabuto`, `kabuto-kde-theme`, …), servicio
+`kabuto-shell.service`, lanzador `scripts/kabuto-shell`, configuración
+`~/.config/kabuto`, caché `~/.cache/kabuto` y variables `KABUTO_*`.
 
 ## Inspiraciones y créditos
 
@@ -48,7 +43,7 @@ sección **Inspiraciones, fork y créditos** de [`README.md`](README.md) y
 - Inspiración visual y de lenguaje de diseño: **Material 3**, **Hyprland**,
   **NothingOS** y el estilo oscuro **Mamba Negra**.
 - Ecosistema y dependencias externas: **KDE Plasma / KWin**, **Quickshell**,
-  **niri**, **matugen**, **accent-theme**, **Tela Circle** y **Papirus**.
+  **matugen**, **accent-theme**, **Tela Circle** y **Papirus**.
 - Assets de terceros incluidos en el repo: fuente **Great Vibes** (SIL OFL
   1.1, ver `assets/fonts/OFL.txt`). El logo `assets/kabuto-logo.svg` es
   original del fork (GPL-3.0): un sello de tinta oscura con el kanji 兜

@@ -10,7 +10,7 @@ El usuario pidió tres cambios en la categoría **Niri configs**:
 2. hacer que las resoluciones sean desplegables para no ocupar espacio de más;
 3. agregar un selector de idioma de teclado con las variantes más comunes —por ejemplo español y español latinoamericano— que modifique de verdad el config de niri para aplicarlo.
 
-Se eligió el enfoque **Agrupado + CLI**: Monitores arriba, Teclado en medio, separador e Iconos/Cursor abajo; resolución en un `select` compacto; teclado agrupado por idioma/variante y persistido por `caparazon-wm`.
+Se eligió el enfoque **Agrupado + CLI**: Monitores arriba, Teclado en medio, separador e Iconos/Cursor abajo; resolución en un `select` compacto; teclado agrupado por idioma/variante y persistido por `kabuto-wm`.
 
 ## Hechos verificados
 
@@ -21,15 +21,15 @@ Se eligió el enfoque **Agrupado + CLI**: Monitores arriba, Teclado en medio, se
 - Niri acepta `input.keyboard.xkb.layout` y `input.keyboard.xkb.variant` (docs: `Configuration:-Input`); ambos se pasan a libxkbcommon.
 - `latam` es un **layout** propio de xkb, no una variante de `es`; “Español (Latinoamérica)” se representa como `layout "latam"` sin `variant`.
 - La config real `/home/ezku/.config/niri/config.d/10-input-and-cursor.kdl` tiene `input { keyboard { xkb { layout "us" } } }` y además `options` en comentarios de ejemplo.
-- `caparazon-wm` ya expone `icon-theme` y `cursor-theme` con JSON de estado, validación, escritura atómica del fichero dueño del include y `reload_niri_config()`.
-- `~/.config/niri/config.d/40-environment.kdl`, `~/.config/autostart/caparazon.desktop` y la config de KDE quedan fuera de alcance.
+- `kabuto-wm` ya expone `icon-theme` y `cursor-theme` con JSON de estado, validación, escritura atómica del fichero dueño del include y `reload_niri_config()`.
+- `~/.config/niri/config.d/40-environment.kdl`, `~/.config/autostart/kabuto.desktop` y la config de KDE quedan fuera de alcance.
 
 ## Metas
 
 - Reordenar el cuerpo de `NiriConfigsPanel.qml`: Monitores primero, Teclado después, Iconos/Cursor al final.
 - Convertir la lista de resoluciones en un control compacto que muestre la resolución activa y abra la lista sólo al pulsarlo.
 - Agregar `KeyboardLayoutPanel.qml` con idiomas comunes agrupados y sus variaciones visibles.
-- Agregar el subcomando `keyboard-layout` a `caparazon-wm` para leer y escribir `layout`/`variant` en el config de niri, con recarga en vivo.
+- Agregar el subcomando `keyboard-layout` a `kabuto-wm` para leer y escribir `layout`/`variant` en el config de niri, con recarga en vivo.
 - Mantener el único scroll del panel, el patrón visual existente y el contrato de que QML nunca escribe ficheros ni invoca `niri` directamente.
 - Cubrir cada cambio con tests antes de implementarlo.
 
@@ -81,11 +81,11 @@ Se eligió el enfoque **Agrupado + CLI**: Monitores arriba, Teclado en medio, se
 - Una combinación configurada fuera del catálogo se muestra tal cual (`layout`/`variant`) y no se marca como activa en la UI; nunca se reemplaza silenciosamente.
 - El catálogo vive en Python y se serializa al JSON; QML no duplica la lista de códigos xkb.
 
-### CLI — `integration/bin/caparazon-wm.py`
+### CLI — `integration/bin/kabuto-wm.py`
 
 Nuevo bloque `# --- idioma de teclado ---`, espejo del de cursor.
 
-- `caparazon-wm keyboard-layout` imprime:
+- `kabuto-wm keyboard-layout` imprime:
 
   ```json
   {
@@ -105,7 +105,7 @@ Nuevo bloque `# --- idioma de teclado ---`, espejo del de cursor.
   }
   ```
 
-- `caparazon-wm keyboard-layout --set <layout> [variant]`:
+- `kabuto-wm keyboard-layout --set <layout> [variant]`:
   - `variant` es opcional; omitirlo equivale a `""`;
   - valida que la combinación exista en el catálogo;
   - unknown combination → código 1 y mensaje en stderr;
@@ -127,8 +127,8 @@ Nuevo bloque `# --- idioma de teclado ---`, espejo del de cursor.
 ### QML — `modules/secondmenu/KeyboardLayoutPanel.qml` (nuevo)
 
 - `Item` con `implicitHeight: content.implicitHeight + 12`, igual que los paneles hermanos.
-- `Process` de carga: `["caparazon-wm", "keyboard-layout"]`.
-- `Process` de aplicación: `["caparazon-wm", "keyboard-layout", "--set", root.pendingLayout]` o con `root.pendingVariant` como cuarto argumento cuando no esté vacío.
+- `Process` de carga: `["kabuto-wm", "keyboard-layout"]`.
+- `Process` de aplicación: `["kabuto-wm", "keyboard-layout", "--set", root.pendingLayout]` o con `root.pendingVariant` como cuarto argumento cuando no esté vacío.
 - Estado: `layout`, `variant`, `label`, `languages`, `pendingLayout`, `pendingVariant`, `pendingLabel`, `applying`, `errorMessage`, `noticeMessage`.
 - Controles sin `QtQuick.Controls`:
   - texto **Idioma** y `Grid` + `Repeater` de chips con los `languages` del JSON;
@@ -137,7 +137,7 @@ Nuevo bloque `# --- idioma de teclado ---`, espejo del de cursor.
   - botón **Aplicar**, deshabilitado si no hay cambio pendiente o mientras aplica;
   - texto de error/aviso con `Theme.m3Error` / `Theme.textDim`.
 - Al elegir idioma se toma su primera variante como pendiente; al elegir variante se actualiza la combinación pendiente.
-- No contiene `FileView`, rutas `.config/niri`, `niri` ni `caparazon-wm` fuera de los `Process`.
+- No contiene `FileView`, rutas `.config/niri`, `niri` ni `kabuto-wm` fuera de los `Process`.
 
 ### QML — `modules/secondmenu/NiriConfigsPanel.qml`
 
@@ -153,7 +153,7 @@ Orden final del `Column body`:
 
 - Se mantiene `property string tab: "iconos"`; el control segmentado sigue gobernando sólo iconos/cursor.
 - Se agregan `keyboardComponent` y `keyboardHost`, con altura从 `keyboardLoader.item.implicitHeight`.
-- El wrapper sigue sin `Process`, sin `caparazon-wm` y sin rutas de config.
+- El wrapper sigue sin `Process`, sin `kabuto-wm` y sin rutas de config.
 - Los tests de orden se invierten: `monitorsHost` antes que `keyboardHost`, y `keyboardHost` antes que `panelHost`.
 
 ### QML — `modules/secondmenu/MonitorsPanel.qml`
@@ -185,7 +185,7 @@ Como no existe `DESIGN.md`, se crea uno para codificar el sistema visual ya pres
   - combinación desconocida falla;
   - invoca `niri msg action load-config-file` con un `niri` falso.
 - `tests/test_keyboard_layout_panel.py` (nuevo):
-  - carga y aplica vía `caparazon-wm keyboard-layout`;
+  - carga y aplica vía `kabuto-wm keyboard-layout`;
   - no contiene `FileView`, `.config/niri` ni `niri`;
   - usa `Grid` + `Repeater` para idiomas y `SegmentedChoice` para variaciones;
   - el command de apply incluye la variante sólo cuando no está vacía.
@@ -196,7 +196,7 @@ Como no existe `DESIGN.md`, se crea uno para codificar el sistema visual ya pres
 - `tests/test_monitors_panel.py`:
   - verificar estado plegado, disparador, carete y lista oculta;
   - verificar que el `Repeater` y el resaltado activo siguen presentes.
-- Verificación final: tests focalizados, suite completa, `qmllint` de los QML tocados, `ruff` focalizado, `py_compile`, `git diff --check` y `caparazon-wm keyboard-layout` real. Sin QA visual automatizado.
+- Verificación final: tests focalizados, suite completa, `qmllint` de los QML tocados, `ruff` focalizado, `py_compile`, `git diff --check` y `kabuto-wm keyboard-layout` real. Sin QA visual automatizado.
 
 ## Orden de ejecución previsto
 
@@ -204,5 +204,5 @@ Como no existe `DESIGN.md`, se crea uno para codificar el sistema visual ya pres
 2. Invocar `writing-plans` y escribir el plan TDD.
 3. Tests rojos de CLI, QML de teclado, orden del wrapper y resoluciones plegables.
 4. Implementar CLI; luego `KeyboardLayoutPanel`; luego reorden del wrapper; luego resoluciones.
-5. Sincronizar `~/.local/bin/caparazon-wm` si aplica y correr verificación nativa.
+5. Sincronizar `~/.local/bin/kabuto-wm` si aplica y correr verificación nativa.
 6. No commitear.

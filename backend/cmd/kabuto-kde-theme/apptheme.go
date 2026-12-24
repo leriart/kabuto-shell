@@ -91,7 +91,7 @@ func renderAppThemeTemplate(text string, palette map[string]string, variant stri
 }
 
 func syncAppTheme(configHome string, palette map[string]string, variant string) ([]string, error) {
-	configTemplates := filepath.Join(configHome, "caparazon", "app-theme", "templates")
+	configTemplates := filepath.Join(configHome, "kabuto", "app-theme", "templates")
 	fallbackTemplates := appThemeFallbackTemplatesDir()
 	written := make([]string, 0, len(appThemeTemplates))
 	for _, spec := range appThemeTemplates {

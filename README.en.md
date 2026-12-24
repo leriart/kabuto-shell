@@ -1,5 +1,9 @@
 <div align="center">
 
+<p>
+  <img src="assets/kabuto-logo.svg" alt="Kabuto Shell logo: ink seal with the 兜 kanji" width="140">
+</p>
+
 # Kabuto Shell
 
 **QML desktop shell for KDE Plasma 6 on Wayland**
@@ -16,21 +20,48 @@
 
 Kabuto Shell is a QML interface layer for **KDE Plasma 6 on Wayland**. It does not replace Plasma: KWin and KDE services remain the desktop engine; Kabuto adds a floating bar, a smart dock, its own menus, notifications, animated wallpapers and a theme synchronized with the active palette.
 
-> **Naming compatibility:** historical identifiers (`caparazon-wm`, `caparazon-shell.service`, `~/.config/caparazon`, `CAPARAZON_*`) are preserved for existing installs. See [`docs/kabuto-branding.md`](docs/kabuto-branding.md) for aliases and [`FORK.md`](FORK.md) / [`NOTICE`](NOTICE) for legal provenance.
+> **Kabuto Shell** uses `kabuto-*` identifiers throughout the shell (`kabuto-wm`, `kabuto-shell.service`, `~/.config/kabuto`, `~/.cache/kabuto`, `KABUTO_*`). Legal provenance and credits are in [`FORK.md`](FORK.md), [`NOTICE`](NOTICE) and at the end of this document.
+
+## Screenshot gallery
+
+<div align="center">
+  <a href="docs/screenshots/01-escritorio.png"><img src="docs/screenshots/01-escritorio.png" alt="Full desktop on KDE Plasma with floating bar and dock" width="100%"></a>
+  <br><sub><strong>Desktop</strong> · floating bar and dock</sub>
+</div>
+
+<div align="center">
+  <a href="docs/screenshots/02-menu-central.png"><img src="docs/screenshots/02-menu-central.png" alt="Central app menu with search and categories" width="32%"></a>
+  <a href="docs/screenshots/03-dock-contextual.png"><img src="docs/screenshots/03-dock-contextual.png" alt="Smart dock with grouped app context menu" width="32%"></a>
+  <a href="docs/screenshots/04-ajustes-rapidos.png"><img src="docs/screenshots/04-ajustes-rapidos.png" alt="Quick settings panel" width="32%"></a>
+  <br><sub>Central menu · Smart dock · Quick settings</sub>
+</div>
+
+<div align="center">
+  <a href="docs/screenshots/05-calendario.png"><img src="docs/screenshots/05-calendario.png" alt="Calendar panel" width="32%"></a>
+  <a href="docs/screenshots/06-musica-compacto.png"><img src="docs/screenshots/06-musica-compacto.png" alt="Compact music panel" width="32%"></a>
+  <a href="docs/screenshots/06-musica-normal.png"><img src="docs/screenshots/06-musica-normal.png" alt="Full music panel" width="32%"></a>
+  <br><sub>Calendar · Compact music · Full music</sub>
+</div>
+
+<div align="center">
+  <a href="docs/screenshots/07-monitor-sistema.png"><img src="docs/screenshots/07-monitor-sistema.png" alt="System monitor with historical graphs" width="32%"></a>
+  <a href="docs/screenshots/08-configs.png"><img src="docs/screenshots/08-configs.png" alt="Kabuto Shell configuration panel" width="32%"></a>
+  <br><sub>System monitor · Kabuto Shell Configs</sub>
+</div>
 
 ## Features
 
 | Area | What you get |
 | --- | --- |
 | **Bar and dock** | Configurable bar with workspaces, active window, media, system, network, audio, battery and tray modules. Dock with pinned apps, auto-hide, anchored mode and size controls from **Kabuto Shell Configs**. |
-| **Menus and session** | Central searchable menu, app launcher, calendar, music, system monitor, configs, wallpapers and power menu. |
+| **Menus and session** | Central searchable menu, app launcher, wallpaper gallery accessible by right-clicking the launcher, calendar, music, system monitor, configs and power menu. |
 | **Appearance** | Single card with **Shape**, **Visual style** and **Palette** tabs: visual profiles, light/dark palettes, corners and consistent shadows. |
 | **Line icons** | Original family of SVG line icons inspired by kanji strokes, always tinted from the theme. |
 | **Wallpapers** | QML engine for still images, GIFs and video with overlapping transitions, palette extraction and KDE wallpaper sync. |
 | **Music** | Panel with vinyl or compact cassette, cover art, synchronized lyrics, MPRIS controls and a background audio visualizer with 16 styles and full settings. |
 | **Battery and power** | `UPower`-based battery indicator, configurable low/critical battery alerts and power profiles. |
 | **KDE theme** | `Kabuto` global theme with light and Perla variants, rounded decoration, dynamic color scheme, custom splash and sync with the latest wallpaper. |
-| **CLI** | `kabuto` and `caparazon-wm` for status, diagnostics, wallpapers, style, panels, IPC shortcuts and maintenance. |
+| **CLI** | `kabuto` and `kabuto-wm` for status, diagnostics, wallpapers, style, panels, IPC shortcuts and maintenance. |
 
 ## Installation
 
@@ -40,7 +71,7 @@ cd kabuto-shell
 ./install.sh
 ```
 
-The installer detects the distribution and keeps everything in user space (`~/.local`, `~/.config/caparazon`, `~/.cache/caparazon`). On immutable systems such as SteamOS or Bazzite it does not modify the system and never needs `sudo`.
+The installer detects the distribution and keeps everything in user space (`~/.local`, `~/.config/kabuto`, `~/.cache/kabuto`). On immutable systems such as SteamOS or Bazzite it does not modify the system and never needs `sudo`.
 
 Non-interactive install:
 
@@ -51,16 +82,16 @@ Non-interactive install:
 When finished, restart the session or reload the service:
 
 ```sh
-systemctl --user restart caparazon-shell.service
+systemctl --user restart kabuto-shell.service
 ```
 
 ### Installer options
 
 | Option | Purpose |
 | --- | --- |
-| `./install.sh` · `./install.sh -y` | Install; `-y` (or `CAPARAZON_ASSUME_YES=1`) skips prompts. |
-| `CAPARAZON_SKIP_DEPS=1` | Skip dependency installation. |
-| `CAPARAZON_STEAMOS_BOOTSTRAP=0` · `CAPARAZON_USER_BOOTSTRAP=0` | Skip user bootstrap on immutable systems. |
+| `./install.sh` · `./install.sh -y` | Install; `-y` (or `KABUTO_ASSUME_YES=1`) skips prompts. |
+| `KABUTO_SKIP_DEPS=1` | Skip dependency installation. |
+| `KABUTO_STEAMOS_BOOTSTRAP=0` · `KABUTO_USER_BOOTSTRAP=0` | Skip user bootstrap on immutable systems. |
 | `./install.sh desinstalar` | Remove what the script installed. |
 
 ### Requirements
@@ -72,7 +103,7 @@ systemctl --user restart caparazon-shell.service
 
 ## Configuration
 
-Most settings live in **Kabuto Shell Configs** (secondary menu, 猫 icon). Configuration is stored in `~/.config/caparazon/` as readable JSON and cache in `~/.cache/caparazon/`.
+Most settings live in **Kabuto Shell Configs** (secondary menu, 猫 icon). Configuration is stored in `~/.config/kabuto/` as readable JSON and cache in `~/.cache/kabuto/`.
 
 - **Appearance → Shape / Visual style / Palette:** bar, dock, rounded corners, visual profile and palette.
 - **Kabuto Shell Configs → Bar and dock:** bar modules and placement, visibility mode (hidden, anchored or auto-hide), dock and apps.
@@ -93,9 +124,9 @@ kabuto doctor                     # diagnostics
 kabuto wallpaper list             # available wallpapers
 kabuto wallpaper set <file>       # change wallpaper
 kabuto style source wallpaper     # palette from wallpaper
-caparazon-wm windows              # window list
-caparazon-shell-ipc menu toggle   # open central menu
-caparazon-shell-ipc menu2 open configs
+kabuto-wm windows              # window list
+kabuto-shell-ipc menu toggle   # open central menu
+kabuto-shell-ipc menu2 open configs
 ```
 
 More commands in [`docs/kabuto-cli.md`](docs/kabuto-cli.md).
@@ -116,7 +147,7 @@ More commands in [`docs/kabuto-cli.md`](docs/kabuto-cli.md).
 └── docs/                     # technical documentation and style guides
 ```
 
-The shell never talks to D-Bus or KWin directly: the Go backend delegates to KWin, KConfig, PowerDevil, KScreen, KGlobalAccel and the rest of KDE. QML consumes `caparazon-wm`, `kabuto` or the shell's own QML services.
+The shell never talks to D-Bus or KWin directly: the Go backend delegates to KWin, KConfig, PowerDevil, KScreen, KGlobalAccel and the rest of KDE. QML consumes `kabuto-wm`, `kabuto` or the shell's own QML services.
 
 ## Documentation
 
@@ -124,9 +155,9 @@ The shell never talks to D-Bus or KWin directly: the Go backend delegates to KWi
 | --- | --- |
 | [`docs/kde-theme.md`](docs/kde-theme.md) | KDE global theme, variants, colors, splash and wallpaper plugin. |
 | [`docs/kde-shell-integration.md`](docs/kde-shell-integration.md) | KDE Plasma, KWin, D-Bus integration and known limits. |
-| [`docs/kabuto-cli.md`](docs/kabuto-cli.md) | `kabuto` CLI, `caparazon-wm`, IPC and shortcuts. |
-| [`docs/AGENTS-estilo-caparazon.md`](docs/AGENTS-estilo-caparazon.md) | Material 3 style and menu guide. |
-| [`docs/kabuto-branding.md`](docs/kabuto-branding.md) · [`FORK.md`](FORK.md) · [`NOTICE`](NOTICE) | Branding, aliases and legal provenance. |
+| [`docs/kabuto-cli.md`](docs/kabuto-cli.md) | `kabuto` CLI, `kabuto-wm`, IPC and shortcuts. |
+| [`docs/AGENTS-estilo-kabuto.md`](docs/AGENTS-estilo-kabuto.md) | Material 3 style and menu guide. |
+| [`FORK.md`](FORK.md) · [`NOTICE`](NOTICE) | Legal provenance and project credits. |
 
 ## Development and tests
 

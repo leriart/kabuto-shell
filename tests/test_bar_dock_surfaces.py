@@ -174,7 +174,14 @@ def test_menus_use_the_themed_popup_surface(menu_path: Path) -> None:
     assert "id: bubble" in menu
     assert "radius: Theme.radius" in menu
     assert "source: bubble" in menu
-    assert "mask: Region { item: body }" in menu
+    assert "mask: Region {" in menu
+    if menu_path is TRAY_MENU:
+        # El menú overlay enmascara la tarjeta (submenú) o toda la pantalla
+        # menos la franja de la barra (menú raíz).
+        assert "width: root.parentMenu ? body.width : root.screenW" in menu
+        assert "intersection: Intersection.Subtract" in menu
+    else:
+        assert "mask: Region { item: body }" in menu
     assert "id: body" in menu
     assert "acceptedButtons: Qt.LeftButton" in menu
     assert "QtQuick.Controls" not in menu

@@ -15,7 +15,7 @@ RUNTIME = REPOSITORY_ROOT / "packaging" / "steamos-runtime.sh"
 BOOTSTRAP = REPOSITORY_ROOT / "packaging" / "user-bootstrap.sh"
 INSTALLER = REPOSITORY_ROOT / "install.sh"
 SHORTCUT_TEMPLATE = (
-    REPOSITORY_ROOT / "integration" / "shortcuts" / "caparazon-menu.desktop.in"
+    REPOSITORY_ROOT / "integration" / "shortcuts" / "kabuto-menu.desktop.in"
 )
 
 
@@ -54,7 +54,7 @@ def test_installer_resolves_quickshell_and_persists_the_plasma_path() -> None:
     installer = INSTALLER.read_text(encoding="utf-8")
     assert "command -v quickshell" in installer
     assert "install_plasma_path" in installer
-    assert "10-caparazon-path.sh" in installer
+    assert "10-kabuto-path.sh" in installer
     assert "steamos-gaming-mode.desktop" in installer
     gaming = (
         REPOSITORY_ROOT
@@ -242,7 +242,7 @@ cp "{fixtures}/$(basename "$url")" "$out"
     assert result.returncode == 0, result.stderr
 
     bin_dir = home / ".local" / "bin"
-    runtime = home / ".local" / "opt" / "caparazon-steamos"
+    runtime = home / ".local" / "opt" / "kabuto-steamos"
     assert (bin_dir / "quickshell").is_file()
     wrapper = (bin_dir / "quickshell").read_text(encoding="utf-8")
     assert "QML_IMPORT_PATH" in wrapper

@@ -1,4 +1,7 @@
 //@ pragma UseQApplication
+// Evita texturas de vídeo corruptas/invisibles con Mesa 25.1+ en SteamOS
+// (QtMultimedia + VideoOutput sobre superficies transparentes).
+//@ pragma DefaultEnv QT_DISABLE_HW_TEXTURES_CONVERSION = 1
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
@@ -14,7 +17,7 @@ import "modules/music"
 import "modules/wallpaper"
 import "theme"
 
-// Caparazón — punto de entrada.
+// Kabuto — punto de entrada.
 // Una barra por pantalla (Quickshell.screens).
 ShellRoot {
     id: shellRoot
@@ -217,12 +220,12 @@ ShellRoot {
     }
 
     // Estado persistente de notificaciones y ajustes rápidos. Respeta
-    // XDG_CONFIG_HOME y cae a ~/.config/caparazon como el resto de la shell.
+    // XDG_CONFIG_HOME y cae a ~/.config/kabuto como el resto de la shell.
     readonly property string stateConfigDir: {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
         const base = (xdg && xdg.length > 0)
             ? xdg : Quickshell.env("HOME") + "/.config";
-        return base + "/caparazon";
+        return base + "/kabuto";
     }
     readonly property string notificationsPath:
         shellRoot.stateConfigDir + "/notifications.json"
@@ -628,13 +631,17 @@ ShellRoot {
         property string mode: "apps"
         property string category: "all"
 
-        function open(screen) {
+        // El modo es opcional y compatible con las llamadas de siempre:
+        // sin él abre en Apps; con "wallpapers" entra directo en Fondos.
+        function open(screen, wantedMode) {
             if (secondMenuState.opened)
                 secondMenuState.close();
             activeScreen = screen;
             lastScreen = screen;
             closing = false;
-            mode = "apps";
+            const wanted = wantedMode ? String(wantedMode) : "apps";
+            const valid = ["apps", "emoji", "clipboard", "wallpapers"];
+            mode = valid.indexOf(wanted) !== -1 ? wanted : "apps";
             category = "all";
             opened = true;
         }
@@ -913,11 +920,11 @@ ShellRoot {
         return null;
     }
 
-    // Pantalla activa (ventana enfocada o cursor) vía caparazon-wm; el
+    // Pantalla activa (ventana enfocada o cursor) vía kabuto-wm; el
     // backend kwin/niri resuelve el nombre y el menú abre ahí.
     Process {
         id: activeOutputQuery
-        command: ["caparazon-wm", "active-output"]
+        command: ["kabuto-wm", "active-output"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const name = text.trim();
@@ -931,7 +938,7 @@ ShellRoot {
     // Igual que activeOutputQuery, pero para el menú secundario (calendario).
     Process {
         id: secondOutputQuery
-        command: ["caparazon-wm", "active-output"]
+        command: ["kabuto-wm", "active-output"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const name = text.trim();

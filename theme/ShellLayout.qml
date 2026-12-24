@@ -5,9 +5,9 @@ import QtQuick
 
 // Dónde vive la shell: qué monitores llevan barra y dock, y en qué borde
 // de la pantalla se anclan ("barra arriba/abajo", "dock abajo/arriba").
-// Todo se guarda en ~/.config/caparazon/display.json.
+// Todo se guarda en ~/.config/kabuto/display.json.
 //
-// El monitor principal lo resuelve caparazon-wm (misma prioridad KDE que
+// El monitor principal lo resuelve kabuto-wm (misma prioridad KDE que
 // Plasma), no el primero de la lista.
 Item {
     id: root
@@ -120,7 +120,7 @@ Item {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
         const base = (xdg && xdg.length > 0)
             ? xdg : Quickshell.env("HOME") + "/.config";
-        return base + "/caparazon";
+        return base + "/kabuto";
     }
     readonly property string configPath: root.configDir + "/display.json"
 
@@ -280,7 +280,7 @@ Item {
 
     Process {
         id: probe
-        command: ["caparazon-wm", "primary-output"]
+        command: ["kabuto-wm", "primary-output"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const name = text.trim();

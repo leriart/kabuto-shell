@@ -3,7 +3,7 @@ import Quickshell.Io
 import QtQuick
 
 // Servicio global de escritorios: una sola instancia para todas las barras.
-// Habla con caparazon-wm (kwin o niri); la ocupación y el estado vienen en
+// Habla con kabuto-wm (kwin o niri); la ocupación y el estado vienen en
 // el mismo JSON. El caché local sigue de respaldo si el CLI falla.
 Item {
     id: root
@@ -20,6 +20,10 @@ Item {
     // el daemon de KDE) sólo entra cuando el CLI falla; si no, una sesión de
     // niri pintaría los escritorios que KDE dejó hace días ahí.
     property bool queryOk: false
+
+    // El watcher es un proceso largo: si muere se relanza con backoff suave.
+    property int watcherRetryDelay: 1000
+    property real watcherStartedAt: 0
 
     readonly property var desks: queriedDesks.length > 0
         ? queriedDesks
@@ -123,22 +127,32 @@ Item {
 
     Process {
         id: fetch
-        command: ["caparazon-wm", "workspaces"]
+        command: ["kabuto-wm", "workspaces"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     root.applyState(JSON.parse(text));
                 } catch (e) {
-                    console.log("caparazon: fallo al parsear escritorios:", e);
+                    console.log("kabuto: fallo al parsear escritorios:", e);
                 }
             }
+        }
+    }
+
+    Timer {
+        id: watcherRestart
+        interval: root.watcherRetryDelay
+        repeat: false
+        onTriggered: {
+            if (!watcher.running)
+                watcher.running = true;
         }
     }
 
     Process {
         id: watcher
         running: true
-        command: ["caparazon-wm", "watch-workspaces"]
+        command: ["kabuto-wm", "watch-workspaces"]
         stdout: SplitParser {
             onRead: function(line) {
                 if (!line || line.length === 0)
@@ -147,6 +161,18 @@ Item {
                     root.applyState(JSON.parse(line));
                 } catch (e) { }
             }
+        }
+        onRunningChanged: {
+            if (running)
+                root.watcherStartedAt = Date.now();
+        }
+        onExited: {
+            const lived = Date.now() - root.watcherStartedAt;
+            watcherRestart.interval = lived > 30000 ? 1000 : root.watcherRetryDelay;
+            root.watcherRetryDelay = lived > 30000
+                ? 2000
+                : Math.min(root.watcherRetryDelay * 2, 30000);
+            watcherRestart.restart();
         }
     }
 

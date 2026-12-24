@@ -286,9 +286,9 @@ func kindFor(path string) string {
 
 func cacheRoot() string {
 	if value := strings.TrimSpace(os.Getenv("XDG_CACHE_HOME")); value != "" {
-		return filepath.Join(wallpaper.ExpandUser(value), "caparazon")
+		return filepath.Join(wallpaper.ExpandUser(value), "kabuto")
 	}
-	return filepath.Join(envHome(), ".cache", "caparazon")
+	return filepath.Join(envHome(), ".cache", "kabuto")
 }
 
 func pluginInstalled() bool {
@@ -801,7 +801,7 @@ func resolveRequest(opts options) (*request, int) {
 	if disabled() || !isPlasmaSession() {
 		return nil, 0
 	}
-	configPath := filepath.Join(envConfigHome(), "caparazon", "wallpaper.json")
+	configPath := filepath.Join(envConfigHome(), "kabuto", "wallpaper.json")
 	if opts.config != "" {
 		configPath = wallpaper.ExpandUser(opts.config)
 	}

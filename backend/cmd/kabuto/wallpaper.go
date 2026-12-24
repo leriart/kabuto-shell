@@ -33,7 +33,7 @@ const (
 )
 
 func wallpaperTool() string {
-	if found := kdeutil.FindAny("kabuto-wallpaper", "caparazon-wallpaper"); found != "" {
+	if found := kdeutil.FindAny("kabuto-wallpaper"); found != "" {
 		return found
 	}
 	for _, base := range []string{detectRepo(), repoRootFromScript()} {

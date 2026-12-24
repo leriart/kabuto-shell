@@ -232,6 +232,23 @@ ColumnLayout {
             ? "primary" : (card.hovered ? "focus" : "internalbg")
         showBorder: false
 
+        // En el perfil kabuto focus e internalbg comparten tono; esta capa
+        // de estado mantiene el hover visible sin salir de los tokens.
+        StyledSurface {
+            anchors.fill: parent
+            radius: 12
+            variant: "primary"
+            showBorder: false
+            opacity: card.hovered && !card.selected ? 0.16 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: Theme.durFast
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+
         Canvas {
             id: preview
 
@@ -410,7 +427,7 @@ ColumnLayout {
     SettingSwitch {
         Layout.fillWidth: true
         label: "Esquinas de pantalla"
-        note: "Cuñas redondeadas de Ambxst en las cuatro esquinas del monitor; permanecen visibles incluso con ventanas a pantalla completa."
+        note: "Cuñas redondeadas en las esquinas del monitor, también en pantalla completa."
         value: ThemeStyle.screenCorners
         available: Theme.roundness > 0 && !Theme.cutCorners
         onToggled: ThemeStyle.setScreenCorners(!ThemeStyle.screenCorners)

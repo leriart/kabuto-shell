@@ -1,6 +1,6 @@
-"""Contrato visual del rediseño de Configs de Caparazón Shell.
+"""Contrato visual del rediseño de Configs de Kabuto Shell.
 
-La propuesta original era una FloatingWindow independiente. En Caparazón la
+La propuesta original era una FloatingWindow independiente. En Kabuto la
 categoría vive dentro del menú secundario, así que el tablero debe seguir
 usando el rail global, el scroll del panel y los tokens del tema.
 """
@@ -27,7 +27,7 @@ def test_the_proposal_is_adapted_inside_the_existing_category() -> None:
     assert "ConfigCard {" in contents
     assert "Flickable {" in contents
     assert "contentHeight: body.implicitHeight" in contents
-    assert 'text: "Configs de Caparazón Shell"' not in contents
+    assert 'text: "Configs de Kabuto Shell"' not in contents
     assert "AppearancePanel {" in contents
     assert "height: Math.max(leftColumn.implicitHeight" in contents
 

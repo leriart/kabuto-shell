@@ -4,12 +4,12 @@ Fecha: 2026-11-21
 
 ## Qué se quiere
 
-Que caparazon-shell funcione igual de bien bajo **niri** (≥ 26.04) que bajo KWin,
+Que kabuto-shell funcione igual de bien bajo **niri** (≥ 26.04) que bajo KWin,
 sin bifurcar el QML por compositor, y un **dotfile `config.kdl`** de niri con
 gaps, bordes, sombras, esquinas redondeadas, animaciones y blur para que la
 sesión no se vea vacía.
 
-## Por qué una capa única (`caparazon-wm`)
+## Por qué una capa única (`kabuto-wm`)
 
 Hoy hay cinco puntos duros atados a KDE, repartidos por el QML:
 
@@ -22,7 +22,7 @@ Hoy hay cinco puntos duros atados a KDE, repartidos por el QML:
 | `modules/dock/Dock.qml` | `gdbus … org.kde.kwin.Scripting` + `KWinWindowAction.js` |
 | `modules/bar/PowerMenu.qml` (logout) | `qdbus6 org.kde.Shutdown` |
 
-En su lugar: un CLI único **`caparazon-wm`** (`integration/bin/caparazon-wm.py`)
+En su lugar: un CLI único **`kabuto-wm`** (`integration/bin/kabuto-wm.py`)
 con subcomandos estables. El QML sólo invoca ese CLI; el CLI despacha a backend
 `kwin` o `niri` según detección. Mismo patrón que ya usan
 `ezku-desktops-daemon.py` (D-Bus propio) y el bootstrap.
@@ -31,7 +31,7 @@ con subcomandos estables. El QML sólo invoca ese CLI; el CLI despacha a backend
 QML / bootstrap
       │
       ▼
-caparazon-wm <subcmd>        ← detect → kwin | niri
+kabuto-wm <subcmd>        ← detect → kwin | niri
       ├─ kwin  → busctl / gdbus / kscreen-doctor / qdbus6 / script KWin
       └─ niri  → niri msg -j / event-stream / loginctl
 ```
@@ -95,5 +95,5 @@ se reutiliza el shape, no se inventa otro.
 
 - Actividades, KRunner, atajos globales de Plasma, decoraciones KWin.
 - Plugin Noctalia de escritorios bajo niri (el daemon sigue; el empuje KWin se
-  omite en niri y la ocupación viene de `caparazon-wm workspaces`).
+  omite en niri y la ocupación viene de `kabuto-wm workspaces`).
 - Cambiar la sesión de inicio del usuario (sigue en Plasma hasta que él cambie).

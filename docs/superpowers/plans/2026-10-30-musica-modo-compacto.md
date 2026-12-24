@@ -4,7 +4,7 @@
 
 **Goal:** Añadir un modo compacto a la categoría Música del menú secundario: botón ⛶ que oculta letra, barra y botones, deja el álbum con el vinilo girando, pone un espectro de audio al pie y recuerda la elección.
 
-**Architecture:** La lógica pura (mapeo y suavizado de barras) vive en un módulo JS probado con node. Un script python adapta el sampler de cava del plugin de Noctalia (`wavefeed.py`) y publica 32 valores en `~/.cache/caparazon/waves.json`; un componente QML autónomo (`Spectrum.qml`) lo lee y dibuja. La preferencia se guarda en `~/.cache/caparazon/music-panel.json` mediante un servicio pequeño (`MusicSettings.qml`). `MusicPanel.qml` solo cablea las piezas; no contiene lógica nueva de espectro.
+**Architecture:** La lógica pura (mapeo y suavizado de barras) vive en un módulo JS probado con node. Un script python adapta el sampler de cava del plugin de Noctalia (`wavefeed.py`) y publica 32 valores en `~/.cache/kabuto/waves.json`; un componente QML autónomo (`Spectrum.qml`) lo lee y dibuja. La preferencia se guarda en `~/.cache/kabuto/music-panel.json` mediante un servicio pequeño (`MusicSettings.qml`). `MusicPanel.qml` solo cablea las piezas; no contiene lógica nueva de espectro.
 
 **Tech Stack:** QML (Quickshell), JavaScript (módulos `.pragma library`), Python 3 (script de sampler), pytest + node (tests).
 
@@ -18,7 +18,7 @@
 - Los tests de cableado QML son comprobaciones estáticas de texto sobre el `.qml` (patrón de `test_music_art.py`, con helper `contents(path)`).
 - `uv run pytest -q` debe quedar en verde; `uv run ruff check tests` limpio (`select = ["ALL"]`).
 - Escrituras de JSON: atómicas (`printf` a `.tmp` + `mv`), como `ClipboardHistoryService.qml`.
-- Ficheros de estado en `~/.cache/caparazon/` (`waves.json`, `music-panel.json`, `cava.conf`, `cava.fifo`).
+- Ficheros de estado en `~/.cache/kabuto/` (`waves.json`, `music-panel.json`, `cava.conf`, `cava.fifo`).
 - Sin capturas de pantalla: la verificación visual la hace el usuario.
 
 ## Review Focus
@@ -129,7 +129,7 @@ def test_the_spectrum_math_module_exists() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_music_spectrum_math.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_music_spectrum_math.py -q`
 Expected: FAIL — el harness `tests/support/spectrum_math_harness.js` no existe (`assert result.returncode == 0` falla al ejecutar node).
 
 - [ ] **Step 3: Write the harness**
@@ -160,7 +160,7 @@ Casos a comprobar (id → aserción):
 
 - [ ] **Step 4: Run test to verify it fails for the right reason**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_music_spectrum_math.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_music_spectrum_math.py -q`
 Expected: FAIL — node no encuentra `modules/music/SpectrumMath.js` y sale con código ≠ 0.
 
 - [ ] **Step 5: Implement `modules/music/SpectrumMath.js`**
@@ -169,7 +169,7 @@ Encabezado `.pragma library`, comentario en español explicando de dónde viene 
 
 - [ ] **Step 6: Run test to verify it passes**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_music_spectrum_math.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_music_spectrum_math.py -q`
 Expected: PASS (todos los casos + el módulo existe).
 
 - [ ] **Step 7: Commit**
@@ -248,16 +248,16 @@ def test_the_cava_config_writes_raw_8_bit_to_the_fifo() -> None:
 
 def test_the_state_files_live_in_the_datadir() -> None:
     """Config, FIFO y waves viven juntos en el datadir pedido."""
-    conf, fifo, waves = load_module().paths("/tmp/caparazon-prueba")
+    conf, fifo, waves = load_module().paths("/tmp/kabuto-prueba")
 
-    assert conf == "/tmp/caparazon-prueba/cava.conf"
-    assert fifo == "/tmp/caparazon-prueba/cava.fifo"
-    assert waves == "/tmp/caparazon-prueba/waves.json"
+    assert conf == "/tmp/kabuto-prueba/cava.conf"
+    assert fifo == "/tmp/kabuto-prueba/cava.fifo"
+    assert waves == "/tmp/kabuto-prueba/waves.json"
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_spectrumfeed.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_spectrumfeed.py -q`
 Expected: FAIL — `modules/music/spectrumfeed.py` no existe (`FileNotFoundError` al cargarlo).
 
 - [ ] **Step 3: Implement `modules/music/spectrumfeed.py`**
@@ -280,16 +280,16 @@ Adaptación directa del `wavefeed.py` del plugin de Noctalia
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_spectrumfeed.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_spectrumfeed.py -q`
 Expected: PASS.
 
 - [ ] **Step 5: Prueba manual del sampler**
 
 Run:
 ```bash
-rm -f ~/.cache/caparazon/waves.json
-setsid --fork python3 ~/Projects/caparazon-shell/modules/music/spectrumfeed.py ~/.cache/caparazon
-sleep 3; cat ~/.cache/caparazon/waves.json | head -c 200; echo
+rm -f ~/.cache/kabuto/waves.json
+setsid --fork python3 ~/Projects/kabuto-shell/modules/music/spectrumfeed.py ~/.cache/kabuto
+sleep 3; cat ~/.cache/kabuto/waves.json | head -c 200; echo
 pkill -f "spectrumfeed[.]py"
 ```
 Expected: `waves.json` con `{"ts": …, "spec": [32 números]}` (con música sonando, valores > 0; sin audio, cerca de 0). `pgrep -f "spectrumfeed[.]py"` vacío tras el `pkill`.
@@ -349,11 +349,11 @@ def test_the_settings_file_exists() -> None:
     assert MUSIC_SETTINGS.is_file()
 
 
-def test_the_settings_live_in_the_caparazon_cache() -> None:
-    """El estado vive junto al resto de la caché de Caparazón."""
+def test_the_settings_live_in_the_kabuto_cache() -> None:
+    """El estado vive junto al resto de la caché de Kabuto."""
     settings = contents(MUSIC_SETTINGS)
 
-    assert "/.cache/caparazon" in settings
+    assert "/.cache/kabuto" in settings
     assert "music-panel.json" in settings
 
 
@@ -376,14 +376,14 @@ def test_the_settings_write_atomically() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_music_compact.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_music_compact.py -q`
 Expected: FAIL — `modules/music/MusicSettings.qml` no existe.
 
 - [ ] **Step 3: Implement `modules/music/MusicSettings.qml`**
 
 `Item` invisible (`visible: false`), con:
 
-- `readonly property string settingsDir: Quickshell.env("HOME") + "/.cache/caparazon"`
+- `readonly property string settingsDir: Quickshell.env("HOME") + "/.cache/kabuto"`
 - `readonly property string settingsPath: settingsDir + "/music-panel.json"`
 - `property bool compact: false`, `property bool loaded: false`
 - `onCompactChanged: save()`
@@ -402,7 +402,7 @@ Expected: FAIL — `modules/music/MusicSettings.qml` no existe.
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_music_compact.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_music_compact.py -q`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -421,7 +421,7 @@ git commit -m "feat: persistencia del modo compacto de Música"
 - Test: `tests/test_music_compact.py` (se añaden casos)
 
 **Interfaces:**
-- Consumes: `SpectrumMath.js` (Task 1), `~/.cache/caparazon/waves.json` (Task 2), `Theme` (`m3Primary`, `m3Tertiary`).
+- Consumes: `SpectrumMath.js` (Task 1), `~/.cache/kabuto/waves.json` (Task 2), `Theme` (`m3Primary`, `m3Tertiary`).
 - Produces:
   - `Spectrum.active: bool` — visible/activo; arranca y para el sampler
   - `Spectrum.playing: bool` — puerta de los niveles (en pausa decaen a 0)
@@ -473,7 +473,7 @@ def test_the_spectrum_follows_the_theme() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_music_compact.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_music_compact.py -q`
 Expected: FAIL — `modules/music/Spectrum.qml` no existe.
 
 - [ ] **Step 3: Implement `modules/music/Spectrum.qml`**
@@ -484,11 +484,11 @@ Expected: FAIL — `modules/music/Spectrum.qml` no existe.
 - propiedades `active: false`, `playing: false`, `barCount: 32`,
   `property var levels: []`.
 - `Process` que arranca el sampler con
-  `["python3", Quickshell.shellPath("modules/music/spectrumfeed.py"), Quickshell.env("HOME") + "/.cache/caparazon"]`
+  `["python3", Quickshell.shellPath("modules/music/spectrumfeed.py"), Quickshell.env("HOME") + "/.cache/kabuto"]`
   y otro `Process` que lo para con `["pkill", "-f", "spectrumfeed[.]py"]`;
   `onActiveChanged`: activo → arranca, inactivo → para.
 - `FileView` (`watchChanges: true`, `printErrors: false`, `onFileChanged: reload()`)
-  sobre `~/.cache/caparazon/waves.json` con `JsonAdapter` de
+  sobre `~/.cache/kabuto/waves.json` con `JsonAdapter` de
   `property var spec: []`.
 - `Timer` a `interval: 83` (~12 fps) con `running: root.active` que hace
   `root.levels = SpectrumMath.nextLevels(wavesAdapter.spec, root.levels, root.playing, root.barCount, SpectrumMath.FACTOR)`.
@@ -500,7 +500,7 @@ Expected: FAIL — `modules/music/Spectrum.qml` no existe.
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_music_compact.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_music_compact.py -q`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -582,7 +582,7 @@ def test_the_panel_keeps_the_album_visible_in_compact_mode() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_music_compact.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_music_compact.py -q`
 Expected: FAIL — `MusicPanel.qml` aún no menciona `root.compact` ni `Spectrum`.
 
 - [ ] **Step 3: Implementar en `MusicPanel.qml`**
@@ -624,7 +624,7 @@ Expected: FAIL — `MusicPanel.qml` aún no menciona `root.compact` ni `Spectrum
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_music_compact.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_music_compact.py -q`
 Expected: PASS.
 
 - [ ] **Step 5: Verificar que QML carga**
@@ -632,7 +632,7 @@ Expected: PASS.
 Run:
 ```bash
 pkill -f 'quickshell -p'; sleep 1
-setsid --fork quickshell -p ~/Projects/caparazon-shell -d > /tmp/opencode/qs.log 2>&1
+setsid --fork quickshell -p ~/Projects/kabuto-shell -d > /tmp/opencode/qs.log 2>&1
 sleep 5; grep -iE "error|not a type|is not defined|Failed to load" /tmp/opencode/qs.log || echo "sin errores"
 ```
 Expected: `sin errores` y `Configuration Loaded` en el log.
@@ -680,7 +680,7 @@ def test_the_album_click_does_not_eat_the_wheel() -> None:
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_music_compact.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_music_compact.py -q`
 Expected: FAIL — el bloque `discs` no llama a `togglePlaying()`.
 
 - [ ] **Step 3: Implementar en `MusicPanel.qml`**
@@ -705,19 +705,19 @@ ahora teñiría el cursor sobre el álbum): el cursor lo fija el `MouseArea`.
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd ~/Projects/caparazon-shell && uv run pytest tests/test_music_compact.py -q`
+Run: `cd ~/Projects/kabuto-shell && uv run pytest tests/test_music_compact.py -q`
 Expected: PASS.
 
 - [ ] **Step 5: Suite completa, lint y arranque**
 
 Run:
 ```bash
-cd ~/Projects/caparazon-shell
+cd ~/Projects/kabuto-shell
 uv run pytest -q
 uv run ruff check tests
 uv run ruff format --check tests/test_music_compact.py tests/test_music_spectrum_math.py tests/test_spectrumfeed.py
 pkill -f 'quickshell -p'; sleep 1
-setsid --fork quickshell -p ~/Projects/caparazon-shell -d > /tmp/opencode/qs.log 2>&1
+setsid --fork quickshell -p ~/Projects/kabuto-shell -d > /tmp/opencode/qs.log 2>&1
 sleep 5; grep -iE "error|not a type|is not defined|Failed to load" /tmp/opencode/qs.log || echo "sin errores"
 ```
 Expected: toda la suite pasa (190 + los nuevos), ruff limpio, sin errores en el log.

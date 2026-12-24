@@ -184,7 +184,7 @@ PanelWindow {
         if (key === "lock") {
             command = ["loginctl", "lock-session"];
         } else if (key === "logout") {
-            command = ["caparazon-wm", "logout"];
+            command = ["kabuto-wm", "logout"];
         } else if (key === "suspend") {
             command = ["systemctl", "suspend"];
         } else if (key === "shutdown") {

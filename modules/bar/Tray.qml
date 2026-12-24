@@ -15,9 +15,11 @@ Item {
     id: root
 
     property var trayMenuState: null
+    // Pantalla de la barra: los menús overlay se dibujan en este monitor.
+    property var barScreen: null
 
     // Plegada o desplegada. El estado se recuerda en
-    // ~/.config/caparazon/tray.json, así que sobrevive al reinicio.
+    // ~/.config/kabuto/tray.json, así que sobrevive al reinicio.
     property bool collapsed: false
     // Barra abajo: los menús de bandeja tienen que abrir hacia arriba.
     property bool menusAbove: false
@@ -27,7 +29,7 @@ Item {
     property bool barAtLeft: false
     property bool syncing: false
 
-    readonly property string configDir: Quickshell.env("HOME") + "/.config/caparazon"
+    readonly property string configDir: Quickshell.env("HOME") + "/.config/kabuto"
     readonly property string configPath: root.configDir + "/tray.json"
 
     function setCollapsed(value) {
@@ -486,12 +488,11 @@ Item {
                 id: trayMenu
                 menuHandle: item.modelData.menu
                 anchorItem: item
+                barScreen: root.barScreen
                 menuState: root.trayMenuState
                 menusAbove: root.menusAbove
                 vertical: root.vertical
                 barAtLeft: root.barAtLeft
-                anchorEdge: root.menusAbove ? Edges.Bottom : Edges.Top
-                anchorGravity: root.menusAbove ? Edges.Top : Edges.Bottom
 
                 onSubmenuRequested: function (handle, anchor) {
                     if (!handle)
@@ -531,15 +532,10 @@ Item {
                 id: submenu
                 menuHandle: null
                 anchorItem: item
+                barScreen: root.barScreen
                 parentMenu: trayMenu
-                centerAnchor: false
-                grabFocus: false
                 vertical: root.vertical
                 barAtLeft: root.barAtLeft
-                // Se abre a la izquierda y alineado con la fila que lo invoca.
-                anchorEdge: Edges.Left | Edges.Top
-                anchorGravity: Edges.Left | Edges.Bottom
-                anchorAdjustment: PopupAdjustment.SlideY
 
                 onActivated: trayMenu.close()
             }

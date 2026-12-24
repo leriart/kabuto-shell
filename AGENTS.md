@@ -1,20 +1,20 @@
 # AGENTS.md — Guía para agentes en Kabuto Shell
 
-Kabuto Shell es un fork de **Caparazón Shell** (GPL-3.0): una shell de
+Kabuto Shell es un fork de **Kabuto Shell** (GPL-3.0): una shell de
 escritorio hecha con **Quickshell 0.3** y **Qt 6 / QML** exclusiva para
 **KDE Plasma 6 Wayland**. Aprovecha al máximo KWin, KConfig, PowerDevil,
 KScreen, KGlobalAccel y el resto de servicios de KDE; la lógica de puente vive
 en un backend mínimo en **Go** (`backend/cmd/`, sin Python de backend). Los
-identificadores técnicos heredados (`caparazon-wm`,
-`caparazon-shell.service`, `~/.config/caparazon`, etc.) se conservan por
+identificadores técnicos heredados (`kabuto-wm`,
+`kabuto-shell.service`, `~/.config/kabuto`, etc.) se conservan por
 compatibilidad; la marca visible es Kabuto Shell.
 
 Esta guía reúne las reglas de convivencia del repositorio y, sobre todo, el
 sistema de iconos. Léela antes de tocar QML, assets o tests.
 
-## Filosofía de estilo y menús (Caparazón original)
+## Filosofía de estilo y menús (Kabuto original)
 
-Kabuto hereda de **Caparazón Shell** una filosofía visual concreta: Material 3
+Kabuto hereda de **Kabuto Shell** una filosofía visual concreta: Material 3
 opaco y tonal, menús sin blur ni degradados, jerarquía por superficies,
 tipografía y espaciados consistentes, un solo `Flickable` por panel, hover por
 opacidad en dos capas y sombras sólo en las recetas permitidas. El perfil
@@ -22,7 +22,7 @@ opacidad en dos capas y sombras sólo en las recetas permitidas. El perfil
 opciones que no deben degradarla. Antes de tocar `modules/appmenu`,
 `modules/secondmenu`, `components/StyledSurface.qml`, `theme/Theme.qml` o
 cualquier tarjeta/control de menú, consulta la guía operativa
-[`docs/AGENTS-estilo-caparazon.md`](docs/AGENTS-estilo-caparazon.md).
+[`docs/AGENTS-estilo-kabuto.md`](docs/AGENTS-estilo-kabuto.md).
 
 ## Reglas del proyecto
 
@@ -30,8 +30,8 @@ cualquier tarjeta/control de menú, consulta la guía operativa
 
 - **SteamOS es inmutable.** No se toca `/usr`, `/etc`, `/opt` del sistema ni
   se instalan paquetes en el host. Los cambios viven en el repositorio y, como
-  mucho, en prefijos de usuario (`~/.local`, `~/.config/caparazon`,
-  `~/.cache/caparazon`) a través de los scripts de instalación.
+  mucho, en prefijos de usuario (`~/.local`, `~/.config/kabuto`,
+  `~/.cache/kabuto`) a través de los scripts de instalación.
 - **Nada de `sudo`, `su` ni escrituras fuera del repo.** Un agente no ejecuta
   instaladores, `systemctl`, `quickshell` real ni aplicaciones gráficas: eso
   altera la sesión del usuario. Para validar se usan los tests.
@@ -63,7 +63,7 @@ cualquier tarjeta/control de menú, consulta la guía operativa
   duraciones y tipografía salen de `theme/Theme.qml` y `theme/*.qml`. No se
   inventan colores hex, sombras o animaciones sueltas en un widget.
 - **QML no habla directamente con D-Bus ni con KWin.** Las operaciones de
-  sistema pasan por los binarios Go (`caparazon-wm`, `kabuto`, `kabuto-state`,
+  sistema pasan por los binarios Go (`kabuto-wm`, `kabuto`, `kabuto-state`,
   `kabuto-kde-theme`, `kabuto-wallpaper`, …) o por los servicios de Quickshell
   (`Quickshell.Networking`, `UPower`, `Pipewire`, `Bluetooth`, etc.). El
   backend delega en las herramientas y servicios de KDE; no se añade Python de

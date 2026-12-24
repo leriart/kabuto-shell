@@ -6,7 +6,7 @@ import "../../theme"
 /*
   Volumen de los sonidos de notificación.
 
-  Vive en ~/.config/caparazon/sound.json junto al interruptor de sonidos
+  Vive en ~/.config/kabuto/sound.json junto al interruptor de sonidos
   de la tarjeta Shell de Configs. El fichero se actualiza con `kabuto-state`
   para no perder `enabled` ni claves futuras; así el volumen sobrevive a los
   reinicios de la shell y de la PC.

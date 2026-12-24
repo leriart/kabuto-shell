@@ -13,7 +13,7 @@ import (
 	"kabuto/backend/internal/kdeutil"
 )
 
-const serviceName = "caparazon-shell.service"
+const serviceName = "kabuto-shell.service"
 const defaultVersion = "0.1.0"
 
 type cliError struct {
@@ -50,21 +50,21 @@ Instalación y sistema
   uninstall [--yes|-y]       Desinstala Kabuto Shell (alias: goodbye)
   goodbye [--yes|-y]         Alias de uninstall; no borra tu configuración
   update                     Actualiza el repo y reinstala la shell
-  restart | reload           Reinicia caparazon-shell.service
+  restart | reload           Reinicia kabuto-shell.service
   start | stop | quit        Arranca o detiene el servicio (quit = stop)
   logs [--lines N] [--follow]
                              Muestra el registro del servicio
-  repair                     Ejecuta scripts/caparazon-repair
+  repair                     Ejecuta scripts/kabuto-repair
 
 Menús, IPC y compositor
   menu [toggle|open|close]   Controla el menú central (por defecto toggle)
   panel [categoría|toggle|close]
                              Abre el menú secundario en una categoría
                              (rapidas, barra-dock, calendario, musica,
-                             fondos, sistema, configs, niri-configs)
+                             fondos, sistema, escritorio, configs)
   power [toggle|open|close]  Controla el menú de sesión
-  ipc <args...>              Pasa argumentos a caparazon-shell-ipc
-  wm <args...>               Pasa argumentos a caparazon-wm
+  ipc <args...>              Pasa argumentos a kabuto-shell-ipc
+  wm <args...>               Pasa argumentos a kabuto-wm
 
 Apariencia y contenido
   style [show|list]          Muestra el estilo actual o estilos/perfiles
@@ -80,7 +80,7 @@ Apariencia y contenido
   wallpaper extract <archivo>
 
 Variables de entorno
-  KABUTO_REPO, CAPARAZON_REPO   Ruta al repositorio de Kabuto Shell
+  KABUTO_REPO                 Ruta al repositorio de Kabuto Shell
   XDG_CONFIG_HOME, XDG_CACHE_HOME, XDG_DATA_HOME
   KABUTO_NO_SYSTEMCTL=1         Evita ejecutar systemctl --user (pruebas)
 
@@ -170,8 +170,8 @@ func dispatch(args []string) error {
 
 // --- rutas ------------------------------------------------------------------
 
-func configDir() string { return filepath.Join(kdeutil.ConfigHome(), "caparazon") }
-func cacheDir() string  { return filepath.Join(kdeutil.CacheHome(), "caparazon") }
+func configDir() string { return filepath.Join(kdeutil.ConfigHome(), "kabuto") }
+func cacheDir() string  { return filepath.Join(kdeutil.CacheHome(), "kabuto") }
 
 func updateConfPath() string { return filepath.Join(configDir(), "update.conf") }
 func stylePath() string      { return filepath.Join(configDir(), "style.json") }

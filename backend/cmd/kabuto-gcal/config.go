@@ -81,12 +81,63 @@ func homeDir() string {
 	return home
 }
 
+func configHome() string {
+	if xdg := strings.TrimSpace(os.Getenv("XDG_CONFIG_HOME")); xdg != "" {
+		return xdg
+	}
+	return filepath.Join(homeDir(), ".config")
+}
+
+func cacheHome() string {
+	if xdg := strings.TrimSpace(os.Getenv("XDG_CACHE_HOME")); xdg != "" {
+		return xdg
+	}
+	return filepath.Join(homeDir(), ".cache")
+}
+
 func configPath() string {
-	return filepath.Join(homeDir(), ".config", "caparazon", "calendar.json")
+	return filepath.Join(configHome(), "kabuto", "calendar.json")
 }
 
 func cacheDir() string {
-	return filepath.Join(homeDir(), ".cache", "caparazon", "calendar")
+	return filepath.Join(cacheHome(), "kabuto", "calendar")
+}
+
+func writeFileAtomic(path string, data []byte, mode os.FileMode) error {
+	parent := filepath.Dir(path)
+	if err := os.MkdirAll(parent, 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(parent, "."+filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpName)
+		}
+	}()
+	if _, err := tmp.Write(data); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Sync(); err != nil {
+		_ = tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	if err := os.Chmod(tmpName, mode); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpName, path); err != nil {
+		return err
+	}
+	cleanup = false
+	return nil
 }
 
 var nonSlugRe = regexp.MustCompile(`[^a-z0-9]+`)
@@ -330,13 +381,7 @@ func saveConfig(calendars []Calendar, path string) error {
 	if err != nil {
 		return err
 	}
-	temp := path + ".tmp"
-	if err := os.WriteFile(temp, encoded, 0o600); err != nil {
-		return err
-	}
-	_ = os.Chmod(temp, 0o600)
-	if err := os.Rename(temp, path); err != nil {
-		_ = os.Remove(temp)
+	if err := writeFileAtomic(path, encoded, 0o600); err != nil {
 		return err
 	}
 	_ = os.Chmod(path, 0o600)
@@ -368,7 +413,7 @@ func fetchICS(rawURL string) (string, error) {
 	if err != nil {
 		return "", calendarError("no se pudo descargar el calendario")
 	}
-	request.Header.Set("User-Agent", "Caparazon/1.0")
+	request.Header.Set("User-Agent", "Kabuto/1.0")
 	client := &http.Client{Timeout: 10 * time.Second}
 	response, err := client.Do(request)
 	if err != nil {
@@ -434,11 +479,7 @@ func writeCachedICS(calendarID, text, cachePath string) {
 	}
 	_ = os.Chmod(directory, 0o700)
 	file := filepath.Join(directory, calendarID+".ics")
-	temp := file + ".tmp"
-	if err := os.WriteFile(temp, []byte(text), 0o644); err != nil {
-		return
-	}
-	_ = os.Rename(temp, file)
+	_ = writeFileAtomic(file, []byte(text), 0o644)
 }
 
 func calendarNameFromICS(text, fallback string) string {

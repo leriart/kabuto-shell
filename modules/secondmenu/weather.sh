@@ -1,10 +1,25 @@
 #!/usr/bin/env bash
 # Clima actual con Open-Meteo (sin API key). Imprime el JSON de /forecast y lo
-# cachea 15 min. Coordenadas: ~/.config/caparazon/weather.json; si faltan, se
-# geolocaliza por IP (ipapi.co) una sola vez.
-CFG="$HOME/.config/caparazon/weather.json"
-CACHE="$HOME/.cache/caparazon/weather.json"
+# cachea 15 min. Coordenadas: $XDG_CONFIG_HOME/kabuto/weather.json (o
+# ~/.config/kabuto/weather.json); si faltan, se geolocaliza por IP
+# (ipinfo.io) una sola vez.
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/kabuto/weather.json"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/kabuto/weather.json"
 mkdir -p "$(dirname "$CACHE")"
+
+write_atomic() {
+    local target="$1" content="$2"
+    local dir tmp
+    dir="$(dirname "$target")"
+    mkdir -p "$dir" || return 1
+    tmp="$(mktemp "$dir/.$(basename "$target").XXXXXX")" || return 1
+    if printf '%s' "$content" > "$tmp"; then
+        mv -f "$tmp" "$target"
+    else
+        rm -f "$tmp"
+        return 1
+    fi
+}
 
 now=$(date +%s)
 if [ -f "$CACHE" ]; then
@@ -44,9 +59,9 @@ if [ -z "$lat" ] || [ -z "$lon" ]; then
         lon="${loc#*,}"
         city="$(printf '%s' "$loc_json" | sed -n 's/.*"city"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
         if [ -n "$lat" ] && [ -n "$lon" ] && [ "$lat" != "0" ] && [ "$lat" != "$loc" ]; then
-            mkdir -p "$(dirname "$CFG")"
-            printf '{"latitude": %s, "longitude": %s, "city": "%s"}\n' \
-                "$lat" "$lon" "$city" > "$CFG"
+            cfg_content="$(printf '{"latitude": %s, "longitude": %s, "city": "%s"}' \
+                "$lat" "$lon" "$city")"
+            write_atomic "$CFG" "$cfg_content"$'\n' || true
         fi
     fi
 fi
@@ -58,5 +73,5 @@ resp="$(curl -fsS --max-time 8 \
     2>/dev/null || true)"
 [ -z "$resp" ] && exit 1
 
-printf '%s' "$resp" > "$CACHE"
+write_atomic "$CACHE" "$resp" || exit 1
 printf '%s' "$resp"

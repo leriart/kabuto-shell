@@ -2,18 +2,18 @@
 
 ## Goal
 
-Integrar `accent-theme` y `caparazon-shell` para que, bajo Niri, el wallpaper de Waywallen genere automáticamente paleta, temas GTK, Qt6/KColorScheme/Kvantum y estado consumible por Caparazón, sin panel manual, sin segundo servicio y sin afectar KDE/Plasma.
+Integrar `accent-theme` y `kabuto-shell` para que, bajo Niri, el wallpaper de Waywallen genere automáticamente paleta, temas GTK, Qt6/KColorScheme/Kvantum y estado consumible por Kabuto, sin panel manual, sin segundo servicio y sin afectar KDE/Plasma.
 
 Estado actual: spec corregido aprobado; plan pendiente de revisión; implementación no autorizada todavía. No hay `task_id` ni delegación a subagentes premium.
 
 ## Baseline verificado
 
 - `accent-theme`: `./.venv/bin/python -m pytest -q` → `102 passed in 6.64s`.
-- `caparazon-shell`: `./.venv/bin/python -m pytest -q` → `848 passed, 1 skipped in 25.00s`.
+- `kabuto-shell`: `./.venv/bin/python -m pytest -q` → `848 passed, 1 skipped in 25.00s`.
 - `accent-theme` lint: `./.venv/bin/ruff check src tests` → `All checks passed!`.
 - `accent-theme` tipos: `./.venv/bin/basedpyright src/accent_theme` → `29 errors, 3 warnings, 0 notes` preexistentes; el subconjunto tocado por este plan da `0 errors, 0 warnings, 0 notes`.
-- `caparazon-shell` lint sobre archivos tocados: `./.venv/bin/ruff check integration/bin/caparazon-wm.py tests/test_niri_configs_panel.py tests/test_theme_install_contract.py tests/test_install_compositor_agnostic.py` → `223 errors` preexistentes; con `tests` completo → `255 errors`.
-- `caparazon-shell` tipos sobre archivos tocados: `./.venv/bin/basedpyright integration/bin/caparazon-wm.py tests/test_niri_configs_panel.py tests/test_theme_install_contract.py tests/test_install_compositor_agnostic.py` → `327 errors, 59 warnings, 0 notes` preexistentes.
+- `kabuto-shell` lint sobre archivos tocados: `./.venv/bin/ruff check integration/bin/kabuto-wm.py tests/test_niri_configs_panel.py tests/test_theme_install_contract.py tests/test_install_compositor_agnostic.py` → `223 errors` preexistentes; con `tests` completo → `255 errors`.
+- `kabuto-shell` tipos sobre archivos tocados: `./.venv/bin/basedpyright integration/bin/kabuto-wm.py tests/test_niri_configs_panel.py tests/test_theme_install_contract.py tests/test_install_compositor_agnostic.py` → `327 errors, 59 warnings, 0 notes` preexistentes.
 - Markdown sin LSP configurado; verificación de este plan será lectura directa.
 
 ## Global Constraints (verbatim)
@@ -47,10 +47,10 @@ Estado actual: spec corregido aprobado; plan pendiente de revisión; implementac
   - Valida todos los staging antes de publicar.
   - Escribe un estado JSON en `~/.cache/accent-theme/niri-state.json`.
   - Mantiene un único watcher con caché por fuente.
-- `caparazon-shell` es consumidor:
+- `kabuto-shell` es consumidor:
   - Elimina el panel manual `app-theme`.
-  - Expone `caparazon-wm theme status` como comando de sólo lectura sobre el estado de `accent-theme`.
-  - Sigue consumiendo las paletas `~/.cache/caparazon/colors*.json` mediante `FileView watchChanges: true`.
+  - Expone `kabuto-wm theme status` como comando de sólo lectura sobre el estado de `accent-theme`.
+  - Sigue consumiendo las paletas `~/.cache/kabuto/colors*.json` mediante `FileView watchChanges: true`.
 - Qt:
   - El entorno de Niri usa `QT_QPA_PLATFORMTHEME=qt6ct` y `QT_QPA_PLATFORMTHEME_QT6=qt6ct`.
   - `qt6ct` lee `~/.config/qt6ct/colors/matugen.conf`.
@@ -301,9 +301,9 @@ Comando de generación exacto del watcher:
 
 `DEFAULT_GENERATE_COMMAND` se conserva por compatibilidad; el watcher usa `generation_command()`.
 
-### `caparazon-shell`
+### `kabuto-shell`
 
-`integration/bin/caparazon-wm.py`:
+`integration/bin/kabuto-wm.py`:
 
 ```python
 @dataclass(frozen=True, slots=True)
@@ -389,7 +389,7 @@ Modificar:
 - `tests/test_watcher.py`
 - `tests/test_install_contract.py`
 
-### `caparazon-shell`
+### `kabuto-shell`
 
 Eliminar:
 
@@ -405,7 +405,7 @@ Crear:
 
 Modificar:
 
-- `integration/bin/caparazon-wm.py`
+- `integration/bin/kabuto-wm.py`
 - `install.sh`
 - `modules/secondmenu/NiriConfigsPanel.qml`
 - `README.md`
@@ -927,31 +927,31 @@ accent-theme watch [--source SOURCE] [--once]
 
 ---
 
-### Task 11: retirar panel manual de Caparazón
+### Task 11: retirar panel manual de Kabuto
 
 **Files:**
 
-- Delete `caparazon-shell/integration/theme/app-theme/`
-- Delete `caparazon-shell/modules/secondmenu/AppThemePanel.qml`
-- Delete `caparazon-shell/tests/test_app_theme.py`
-- Delete `caparazon-shell/tests/test_app_theme_assets.py`
-- Delete `caparazon-shell/tests/test_app_theme_panel.py`
-- Modify `caparazon-shell/integration/bin/caparazon-wm.py`
-- Modify `caparazon-shell/install.sh`
-- Modify `caparazon-shell/modules/secondmenu/NiriConfigsPanel.qml`
-- Modify `caparazon-shell/tests/test_niri_configs_panel.py`
-- Modify `caparazon-shell/tests/test_theme_install_contract.py`
-- Modify `caparazon-shell/tests/test_install_compositor_agnostic.py`
-- Modify `caparazon-shell/README.md`
+- Delete `kabuto-shell/integration/theme/app-theme/`
+- Delete `kabuto-shell/modules/secondmenu/AppThemePanel.qml`
+- Delete `kabuto-shell/tests/test_app_theme.py`
+- Delete `kabuto-shell/tests/test_app_theme_assets.py`
+- Delete `kabuto-shell/tests/test_app_theme_panel.py`
+- Modify `kabuto-shell/integration/bin/kabuto-wm.py`
+- Modify `kabuto-shell/install.sh`
+- Modify `kabuto-shell/modules/secondmenu/NiriConfigsPanel.qml`
+- Modify `kabuto-shell/tests/test_niri_configs_panel.py`
+- Modify `kabuto-shell/tests/test_theme_install_contract.py`
+- Modify `kabuto-shell/tests/test_install_compositor_agnostic.py`
+- Modify `kabuto-shell/README.md`
 
 **Step 1: tests rojos**
 
 - Reescribir tests para exigir:
   - `AppThemePanel.qml` no existe.
   - `NiriConfigsPanel.qml` no contiene sección `Tema`, componente `AppThemePanel` ni host de tema.
-  - `caparazon-wm.py` no contiene comando `app-theme`.
+  - `kabuto-wm.py` no contiene comando `app-theme`.
   - `install.sh` no instala assets `app-theme` ni escribe `app-theme.json`.
-  - README no recomienda `caparazon-wm app-theme`.
+  - README no recomienda `kabuto-wm app-theme`.
 - Ejecutar:
 
 ```bash
@@ -960,7 +960,7 @@ accent-theme watch [--source SOURCE] [--once]
 
 **Step 2: implementar mínimo**
 
-- Quitar de `caparazon-wm.py`:
+- Quitar de `kabuto-wm.py`:
   - Constantes `APP_THEME_*`.
   - Dataclasses y helpers `AppTheme*`.
   - Función `load_app_theme_engine`.
@@ -981,18 +981,18 @@ accent-theme watch [--source SOURCE] [--once]
 ./.venv/bin/python -m pytest -q tests/test_niri_configs_panel.py tests/test_theme_install_contract.py tests/test_install_compositor_agnostic.py
 ```
 
-- No exigir `ruff`/`basedpyright` limpios sobre `caparazon-shell`: la deuda preexistente está documentada en Baseline.
+- No exigir `ruff`/`basedpyright` limpios sobre `kabuto-shell`: la deuda preexistente está documentada en Baseline.
 - La compuerta de este task son los tests; los chequeos acotados a archivos nuevos se hacen en Task 12 y Task 14.
 
 ---
 
-### Task 12: comando `caparazon-wm theme status`
+### Task 12: comando `kabuto-wm theme status`
 
 **Files:**
 
-- Modify `caparazon-shell/integration/bin/caparazon-wm.py`
-- Modify `caparazon-shell/README.md`
-- Create `caparazon-shell/tests/test_theme_status.py`
+- Modify `kabuto-shell/integration/bin/kabuto-wm.py`
+- Modify `kabuto-shell/README.md`
+- Create `kabuto-shell/tests/test_theme_status.py`
 
 **Step 1: tests rojos**
 
@@ -1021,12 +1021,12 @@ accent-theme watch [--source SOURCE] [--once]
 
 ```bash
 ./.venv/bin/python -m pytest -q tests/test_theme_status.py tests/test_theme_install_contract.py
-./.venv/bin/python -m py_compile integration/bin/caparazon-wm.py
+./.venv/bin/python -m py_compile integration/bin/kabuto-wm.py
 ./.venv/bin/ruff check tests/test_theme_status.py
 ./.venv/bin/basedpyright tests/test_theme_status.py
 ```
 
-- No exigir `ruff`/`basedpyright` limpios sobre `integration/bin/caparazon-wm.py`: su deuda preexistente está documentada en Baseline.
+- No exigir `ruff`/`basedpyright` limpios sobre `integration/bin/kabuto-wm.py`: su deuda preexistente está documentada en Baseline.
 - `py_compile` verifica sintaxis del ejecutable modificado sin mezclar diagnósticos preexistentes.
 
 ---
@@ -1138,7 +1138,7 @@ systemctl --failed
 ```
 
 - Ejecutar en `/home/ezku/.local/share/accent-theme/source`.
-- Ejecutar en `/home/ezku/Projects/caparazon-shell`.
+- Ejecutar en `/home/ezku/Projects/kabuto-shell`.
 - Esperado: todas pasan; se conserva el skip preexistente de `power-profiles-daemon`.
 
 **Step 2: lint y tipos en archivos tocados**
@@ -1152,22 +1152,22 @@ En `accent-theme`:
 
 - Esperado: `ruff` limpio; `basedpyright` limpio en ese subconjunto, aunque `src/accent_theme` completo conserva `29 errors, 3 warnings` preexistentes.
 
-En `caparazon-shell`:
+En `kabuto-shell`:
 
 ```bash
-./.venv/bin/python -m py_compile integration/bin/caparazon-wm.py
+./.venv/bin/python -m py_compile integration/bin/kabuto-wm.py
 ./.venv/bin/ruff check tests/test_theme_status.py
 ./.venv/bin/basedpyright tests/test_theme_status.py
 ```
 
 - Esperado: compilación correcta y archivo nuevo limpio.
-- No exigir `ruff`/`basedpyright` limpios sobre `caparazon-wm.py` ni sobre la suite completa: su deuda preexistente está documentada en Baseline.
+- No exigir `ruff`/`basedpyright` limpios sobre `kabuto-wm.py` ni sobre la suite completa: su deuda preexistente está documentada en Baseline.
 
 **Step 3: smoke de CLI sin HOME real**
 
 - Usar `HOME=$(mktemp -d)` y `XDG_*` temporales para:
   - `accent-theme generate --source kde --once`.
-  - `caparazon-wm theme status`.
+  - `kabuto-wm theme status`.
 - No ejecutar `install.sh` contra HOME real.
 - No ejecutar comandos git.
 
@@ -1196,7 +1196,7 @@ dpkg-query -W -f='${Status}\n' qt6ct
 - `auto` bajo Niri pasa fuente concreta al comando hijo; no depende de env heredado en el hijo.
 - `PassEnvironment` + `try-restart` resuelven servicio ya corriente sin fijar `niri` en la unit.
 - Niri usa `qt6ct`; Plasma/KDE no recibe `QT_QPA_PLATFORMTHEME`.
-- Caparazón no conserva panel manual ni comando `app-theme`; `theme status` es de sólo lectura.
+- Kabuto no conserva panel manual ni comando `app-theme`; `theme status` es de sólo lectura.
 - Descriptores nuevos apuntan sólo a rutas bajo HOME; Kvantum se escribe pero no se activa.
 - No hay comandos git en pasos de verificación ni commits.
 - No se instala nada salvo `qt6ct` autorizado.

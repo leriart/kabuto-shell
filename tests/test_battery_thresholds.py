@@ -68,7 +68,7 @@ def test_battery_settings_is_registered_with_expected_defaults() -> None:
     assert "property bool enabled: true" in contents
     # Respeta XDG_CONFIG_HOME y cae a ~/.config si no está definido.
     assert 'Quickshell.env("XDG_CONFIG_HOME")' in contents
-    assert '"/caparazon"' in contents
+    assert '"/kabuto"' in contents
     assert 'root.configDir + "/battery.json"' in contents
     assert "Quickshell.env(\"HOME\") + \"/.config\"" in contents
 
@@ -209,7 +209,7 @@ def test_battery_json_merge_is_atomic_and_preserves_future_keys(
     assert "python3" not in contents
     assert "batteryPatch" not in contents
 
-    target = tmp_path / "caparazon" / "battery.json"
+    target = tmp_path / "kabuto" / "battery.json"
     payload = json.dumps(
         {"warningThreshold": 25, "criticalThreshold": 15, "enabled": False}
     )

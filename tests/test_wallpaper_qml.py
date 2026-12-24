@@ -73,7 +73,7 @@ def test_wallpaper_settings_is_registered_as_theme_singleton() -> None:
     assert "pragma Singleton" in settings
     assert 'import "../modules/wallpaper/WallpaperLogic.js"' in settings
     assert 'wallpaper.json' in settings
-    assert '/caparazon' in settings
+    assert '/kabuto' in settings
     assert 'XDG_CONFIG_HOME' in settings
     assert 'XDG_CACHE_HOME' in settings
 
@@ -642,9 +642,12 @@ def test_wallpaper_layer_has_two_crossfading_layers_and_renderers() -> None:
     assert "id: layerB" in layer
     assert layer.count("Image {") >= 2
     assert layer.count("AnimatedImage {") >= 2
-    assert layer.count("Video {") >= 2
-    assert "MediaPlayer {" not in layer
-    assert "VideoOutput {" not in layer
+    # Vídeo con MediaPlayer + VideoOutput explícitos (no el convenience Video,
+    # que internamente crea un AudioOutput y deja VideoOutput invisible en
+    # versiones afectadas de QtMultimedia).
+    assert layer.count("MediaPlayer {") >= 2
+    assert layer.count("VideoOutput {") >= 2
+    assert not re.search(r"\bVideo\s*\{", layer)
     assert "fillMode: Image.PreserveAspectCrop" in layer
     assert "fillMode: VideoOutput.PreserveAspectCrop" in layer
     assert "asynchronous: true" in layer
@@ -653,11 +656,18 @@ def test_wallpaper_layer_has_two_crossfading_layers_and_renderers() -> None:
     assert "function mediaKind(kind)" in layer
     assert "onSourceChanged: root.updatePlayback()" in layer
     # autoPlay desactivado: updatePlayback decide cuándo reproducir (carga,
-    # leader de varios monitores, pausa al ocultar).
+    # pausa al ocultar) y no llama play() hasta que el medio está cargado.
     assert "autoPlay: false" in layer
     assert "autoPlay: true" not in layer
     assert "loops: MediaPlayer.Infinite" in layer
-    assert "muted: true" in layer
+    assert layer.count("audioOutput: null") >= 2
+    assert "function videoCanPlay(player)" in layer
+    assert "mediaStatus !== MediaPlayer.NoMedia" in layer
+    assert "mediaStatus !== MediaPlayer.LoadingMedia" in layer
+    assert "mediaStatus !== MediaPlayer.InvalidMedia" in layer
+    assert "onMediaStatusChanged" in layer
+    assert "MediaPlayer.LoadedMedia" in layer
+    assert "MediaPlayer.InvalidMedia" in layer
     assert "MediaPlayer.NoError" in layer
     assert "Image.Ready" in layer
     assert "AnimatedImage.Ready" in layer
@@ -668,6 +678,8 @@ def test_wallpaper_layer_has_two_crossfading_layers_and_renderers() -> None:
     assert "videoA.pause()" in layer
     assert "videoB.play()" in layer
     assert "videoB.pause()" in layer
+    assert "visible: root.mediaKind(layerA.kind)" in layer
+    assert "visible: root.mediaKind(layerB.kind)" in layer
 
 
 def test_wallpaper_layer_timeout_queue_and_cleanup() -> None:
@@ -868,7 +880,7 @@ def test_wallpaper_layer_never_reveals_unready_layer_and_cleanup_waits() -> None
     assert "oldLayer.opacity = 1" in else_branch
     assert "root.cleanupIndex = oldIndex" in else_branch
 
-    cleanup = layer.split("id: cleanupTimer", 1)[1].split("id: freezeTimer", 1)[0]
+    cleanup = layer.split("id: cleanupTimer", 1)[1].split("id: safetyTimer", 1)[0]
     assert "newLayer.opacity = 1" in cleanup
     assert "newLayer.layerActive = true" in cleanup
     assert "newLayer.z = 0" in cleanup
@@ -887,31 +899,91 @@ def test_wallpaper_layer_pauses_when_hidden_and_avoids_double_decoding() -> None
     assert "root.updatePlayback()" in visible_block
     assert "abortAll" not in visible_block
 
-    # Mientras carga un GIF/vídeo sobre otro GIF/vídeo se congela la frontal:
-    # como máximo un decodificador animado por pantalla.
+    # Mientras carga un GIF/vídeo sobre otro GIF/vídeo se congela la frontal
+    # en esa misma pantalla: como máximo un decodificador animado por pantalla.
     assert "readonly property bool frontHeldForLoad" in layer
-    assert "WallpaperLogic.isAnimatedKind(root.frontLayer().kind)" in layer
-    assert "WallpaperLogic.isAnimatedKind(root.backLayer().kind)" in layer
-    assert "if (root.frontHeldForLoad && index === root.front)" in layer
+    assert "WallpaperLogic.shouldHoldFront(" in layer
+    assert "root.frontLayer().kind" in layer
+    assert "root.backLayer().kind" in layer
+    assert "WallpaperLogic.shouldPlayLayer({" in layer
+    assert "frontHeldForLoad: root.frontHeldForLoad" in layer
+    assert "isFront: index === root.front" in layer
     assert "function layerShouldAnimate(index)" in layer
     assert "function shouldPlayVideo(index)" in layer
     assert "playing: root.layerShouldAnimate(0)" in layer
     assert "playing: root.layerShouldAnimate(1)" in layer
 
 
-def test_wallpaper_layer_multimonitor_only_primary_animates_continuously() -> None:
+def test_wallpaper_layer_animates_on_every_screen_without_primary_freeze() -> None:
     layer = contents(LAYER)
 
-    assert "ShellLayout.primaryScreen" in layer
-    assert "readonly property bool continuousAnimation" in layer
-    assert "String(root.screen.name) === String(primary.name)" in layer
-    assert "onContinuousAnimationChanged: root.updatePlayback()" in layer
-    # Los monitores secundarios decodifican hasta su fotograma y se congelan
-    # (evita varios decodificadores 4K en paralelo); si cambia el principal se
-    # reanudan solos.
-    assert "if (!root.continuousAnimation && layer.ready && !freezeTimer.running)" in layer
-    assert "freezeTimer.restart()" in layer
-    assert "id: freezeTimer" in layer
+    # Todas las pantallas activas animan por defecto: no hay criterio de
+    # pantalla principal ni temporizador de congelación de secundarias.
+    assert "continuousAnimation" not in layer
+    assert "ShellLayout.primaryScreen" not in layer
+    assert "root.screen.name" not in layer
+    assert "freezeTimer" not in layer
+    assert "freeze" not in layer
+    assert "onFrontHeldForLoadChanged: root.updatePlayback()" in layer
+    assert "WallpaperLogic.shouldPlayLayer({" in layer
+
+
+def test_wallpaper_playback_logic_with_node() -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node no disponible")
+    script = f"""
+const L = require({json.dumps(str(LOGIC))});
+const base = {{
+    playbackEnabled: true,
+    kind: "video",
+    source: "/home/deck/fondo.mp4",
+    layerActive: true,
+    preloading: false,
+    frontHeldForLoad: false,
+    isFront: true
+}};
+const out = {{
+    activeVideo: L.shouldPlayLayer(base),
+    activeGif: L.shouldPlayLayer({{ ...base, kind: "animated", source: "/a.gif" }}),
+    preloadingBack: L.shouldPlayLayer({{ ...base, layerActive: false, preloading: true, isFront: false }}),
+    hidden: L.shouldPlayLayer({{ ...base, playbackEnabled: false }}),
+    inactive: L.shouldPlayLayer({{ ...base, layerActive: false, preloading: false }}),
+    heldFront: L.shouldPlayLayer({{ ...base, frontHeldForLoad: true, isFront: true }}),
+    heldBack: L.shouldPlayLayer({{ ...base, layerActive: false, preloading: true, frontHeldForLoad: true, isFront: false }}),
+    stillImage: L.shouldPlayLayer({{ ...base, kind: "image", source: "/a.jpg" }}),
+    emptySource: L.shouldPlayLayer({{ ...base, source: "" }}),
+    invalidOptions: L.shouldPlayLayer(null),
+    holdLoadingVideoVideo: L.shouldHoldFront("loading", "video", "video"),
+    holdSettlingVideoGif: L.shouldHoldFront("settling", "video", "animated"),
+    holdLoadingVideoImage: L.shouldHoldFront("loading", "video", "image"),
+    holdIdleVideoVideo: L.shouldHoldFront("idle", "video", "video")
+}};
+console.log(JSON.stringify(out));
+"""
+    result = subprocess.run(  # noqa: S603
+        [node, "-e", script],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert data["activeVideo"] is True
+    assert data["activeGif"] is True
+    assert data["preloadingBack"] is True
+    assert data["hidden"] is False
+    assert data["inactive"] is False
+    assert data["heldFront"] is False
+    assert data["heldBack"] is True
+    assert data["stillImage"] is False
+    assert data["emptySource"] is False
+    assert data["invalidOptions"] is False
+    assert data["holdLoadingVideoVideo"] is True
+    assert data["holdSettlingVideoGif"] is True
+    assert data["holdLoadingVideoImage"] is False
+    assert data["holdIdleVideoVideo"] is False
 
 
 def test_wallpaper_layer_transition_overlaps_without_black_gap_and_cleans_up() -> None:

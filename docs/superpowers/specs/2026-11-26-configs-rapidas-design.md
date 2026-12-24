@@ -5,7 +5,7 @@ Estado: aprobado por el usuario (sigue el resto mientras revisa el OSD del monit
 
 ## Objetivo
 
-Añadir al segundo menú de Caparazón Shell una categoría nueva, **Configs rápidas**,
+Añadir al segundo menú de Kabuto Shell una categoría nueva, **Configs rápidas**,
 como primera del raíl. Se abre con un botón de engranaje en la barra, justo antes
 del botón de apagado. El panel reúne, con estética de quick settings de Android:
 
@@ -89,16 +89,16 @@ conectada; el de Bluetooth, el número de dispositivos conectados.
 
 ### Perfil de energía
 
-Se reutiliza `caparazon-wm power-profile` (JSON `{profile, choices, backend}`).
+Se reutiliza `kabuto-wm power-profile` (JSON `{profile, choices, backend}`).
 El tile cicla por `choices` y refresca a los 250 ms, igual que
 `modules/bar/PowerProfile.qml`. Si `choices` está vacío, el tile se oculta.
 
 ### Brillo
 
-Nuevo subcomando `caparazon-wm brightness`:
+Nuevo subcomando `kabuto-wm brightness`:
 
 - lectura: JSON `{available, value, max, percent, display, backend, error}`;
-- escritura: `caparazon-wm brightness --set <0-100>`.
+- escritura: `kabuto-wm brightness --set <0-100>`.
 
 Backend: `ddcutil` sobre el primer display válido (`ddcutil detect`), VCP 0x10.
 Si `ddcutil` no está o no hay display válido, `available: false`. La escritura
@@ -106,7 +106,7 @@ verifica el valor leído; si el monitor lo ignora, devuelve error y el panel
 revierte el slider.
 
 > Estado actual: el Xiaomi P27FBA-RAGL ya tiene DDC/CI activo en su OSD y
-> responde a las escrituras (`caparazon-wm brightness --set 70` → rc 0 y
+> responde a las escrituras (`kabuto-wm brightness --set 70` → rc 0 y
 > readback 70). El DP2VGA no soporta DDC/CI.
 >
 > El panel recalcula "disponible" en cada lectura, así que un rechazo puntual
@@ -114,7 +114,7 @@ revierte el slider.
 
 ### Captura de pantalla
 
-Nuevo subcomando `caparazon-wm screenshot`:
+Nuevo subcomando `kabuto-wm screenshot`:
 
 - KDE: `spectacle -b -n -f -o <ruta>`.
 - niri: `niri msg action screenshot-screen`; la ruta la fija
@@ -125,7 +125,7 @@ Nuevo subcomando `caparazon-wm screenshot`:
 
 ### Grabación de pantalla
 
-Nuevo subcomando `caparazon-wm record start|stop|status`:
+Nuevo subcomando `kabuto-wm record start|stop|status`:
 
 - GPU Screen Recorder Flatpak:
   `flatpak run --command=gpu-screen-recorder com.dec05eba.gpu_screen_recorder`.
@@ -135,7 +135,7 @@ Nuevo subcomando `caparazon-wm record start|stop|status`:
 - Destino: `xdg-user-dir VIDEOS` (fallback `~/Videos`) + `Grabaciones`.
 - Nombre: `Grabación from %Y-%m-%d %H-%M-%S.mp4`.
 - `start`: `Popen` en sesión nueva, estado en
-  `~/.cache/caparazon/record.json` (`pid`, `pgid`, `path`, `started`).
+  `~/.cache/kabuto/record.json` (`pid`, `pgid`, `path`, `started`).
 - `stop`: `SIGINT` al grupo de procesos para que GPU Screen Recorder cierre el
   MP4; espera y limpia el estado.
 - `status`: comprueba que el PID sigue vivo; limpia el estado huérfano.
@@ -156,9 +156,9 @@ llama a `bar.openPowerMenu()`. El menú de energía existente hace el resto.
 - `modules/bar/BarIcons.js` (`quickSettingsNames`)
 - `modules/secondmenu/SecondMenu.qml` (categoría y panel)
 - `shell.qml` (estado DND/keep awake y ventana 1×1 con `IdleInhibitor`)
-- `integration/bin/caparazon-wm.py` (`brightness`, `screenshot`, `record`)
+- `integration/bin/kabuto-wm.py` (`brightness`, `screenshot`, `record`)
 - `integration/niri/config.kdl` (`screenshot-path`)
-- tests: `tests/test_caparazon_wm.py`, `tests/test_shell_qml_cli.py`,
+- tests: `tests/test_kabuto_wm.py`, `tests/test_shell_qml_cli.py`,
   `tests/test_bar_icon_wiring.py`, `tests/test_install_compositor_agnostic.py`
 
 ## Pruebas

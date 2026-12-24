@@ -668,7 +668,7 @@ Notas de la tabla:
   - `StyledSurface` ya dibuja `chamferPath` (cut), `roundedPath` y `lipPath`,
     y expone overrides de borde (`borderWidth`/`borderColor`); las esquinas de
     los controles que aún usan `Rectangle { radius }` no son cut-aware.
-- Ventanas: Kabuto ya tiene `caparazon-wm window-style` (niri:
+- Ventanas: Kabuto ya tiene `kabuto-wm window-style` (niri:
   `geometry-corner-radius`, `gaps`, `borderWidth`, etc.) y un radio por
   defecto 12 en `integration/niri/config.d/30-window-rules.kdl`. No hay
   sincronización automática con `Theme.roundness` todavía.
@@ -882,7 +882,7 @@ efecto es indistinguible de la franja única. La franja de GNOME usa
      `rad(4)` cerrado y cuñas laterales de `rad(4)`.
 
 4. **Ventanas**:
-   - Kabuto ya tiene `caparazon-wm window-style --set cornerRadius=N`
+   - Kabuto ya tiene `kabuto-wm window-style --set cornerRadius=N`
      (niri `geometry-corner-radius`; rango 0–64). Sincronizar el radio de
      ventana con `Theme.roundness`/`shapeCorners`: `round` → `R`; `square` →
      0; `cut` → 0 (niri no tiene chaflán; no fingir uno). Hacerlo desde el
@@ -981,7 +981,7 @@ Notas de mapeo:
    monitor, cuñas `roundness + 4`, color `Theme.screenCornerColor`, gate de
    fullscreen y `ThemeStyle.screenCorners`). Faltan `ScreenFrame` perimetral
    (geometría §4.4), reservas por lado y sincronizar ventanas vía
-   `caparazon-wm window-style` (niri), documentando KWin.
+   `kabuto-wm window-style` (niri), documentando KWin.
 5. **Contratos/tests** (parcial): los tests de barra ya fijan la geometría
    actual (`test_bar_dock_surfaces.py`, `test_bar_horizontal_centering.py`,
    `test_marea_mode.py`, `test_screen_corners.py`). Cualquier cambio de
@@ -1020,7 +1020,7 @@ Notas de mapeo:
   `modules/bar/{Bar,BarModuleSlot,LauncherButton,BarSmartHide}.qml/.js`,
   `modules/dock/{Dock,DockApp,DockFit,DockSmartHide}.qml/.js`,
   `modules/secondmenu/{FormaPanel,AppearancePanel,StyleProfilesPanel,
-  BarDockPanel}.qml`, `integration/bin/caparazon-wm.py` (window-style),
+  BarDockPanel}.qml`, `integration/bin/kabuto-wm.py` (window-style),
   `integration/niri/config.d/30-window-rules.kdl`,
   `docs/{style-references,theme-application-ambxst,ambxst-survey}.md`,
   tests de forma/perfiles.

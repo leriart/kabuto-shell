@@ -7,7 +7,7 @@ import "../../theme"
 import "../../components"
 
 // Pager de escritorios virtuales. El estado y el cambio de escritorio
-// pasan por caparazon-wm (kwin o niri); este módulo sólo pinta y delega.
+// pasan por kabuto-wm (kwin o niri); este módulo sólo pinta y delega.
 Grid {
     id: root
 
@@ -145,7 +145,7 @@ Grid {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Quickshell.execDetached([
-                    "caparazon-wm", "workspace-switch",
+                    "kabuto-wm", "workspace-switch",
                     String(pill.modelData.pos + 1)
                 ])
             }

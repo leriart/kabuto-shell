@@ -26,7 +26,7 @@ def test_the_cache_is_reused_without_network(
     lyrics: Path, tmp_path: Path
 ) -> None:
     home = tmp_path / "home"
-    cache = home / ".cache" / "caparazon" / "lyrics"
+    cache = home / ".cache" / "kabuto" / "lyrics"
     cache.mkdir(parents=True)
     key = hashlib.sha1(b"Artista|T\xc3\xadtulo").hexdigest()
     content = '{"syncedLyrics":"[00:01] hola","plainLyrics":"hola"}'

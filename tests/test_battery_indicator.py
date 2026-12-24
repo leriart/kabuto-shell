@@ -49,11 +49,15 @@ def test_the_battery_indicator_shows_state_and_time_in_a_tooltip() -> None:
     assert "tooltipText" in contents
     assert "Cargando" in contents
     assert "restantes" in contents
-    assert "PopupWindow {" in contents
+    # El globo vive en el overlay local del monitor (BarPopup), no en un
+    # xdg_popup que el compositor puede descolocar sobre la barra.
+    assert "PopupWindow {" not in contents
+    assert "sourceComponent: BarPopup {" in contents
+    assert "anchorItem: root" in contents
+    assert "barScreen: root.barScreen" in contents
     assert "property bool tipAbove: false" in contents
     assert "property bool barAtLeft: false" in contents
     assert "property bool tipVisible: false" in contents
-    assert "anchor.item: root" in contents
 
 
 def test_the_battery_indicator_fits_vertical_and_horizontal_bars() -> None:

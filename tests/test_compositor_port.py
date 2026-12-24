@@ -1,8 +1,9 @@
-"""Contrato Task 6: logout, ShellLayout y bootstrap hablan vía caparazon-wm."""
+"""Contrato Task 6: logout, ShellLayout y bootstrap hablan vía kabuto-wm."""
 
 from __future__ import annotations
 
 import os
+import shutil
 import stat
 import subprocess
 import tempfile
@@ -11,7 +12,7 @@ from pathlib import Path
 from tests.support.backend import backend_binary
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-CLI = backend_binary("caparazon-wm")
+CLI = backend_binary("kabuto-wm")
 POWER = REPOSITORY_ROOT / "modules" / "bar" / "PowerMenu.qml"
 LAYOUT = REPOSITORY_ROOT / "theme" / "ShellLayout.qml"
 BOOTSTRAP = REPOSITORY_ROOT / "integration" / "bin" / "ezku-desktops-bootstrap.sh"
@@ -73,7 +74,7 @@ esac
 def test_power_menu_logout_goes_through_cli() -> None:
     contents = POWER.read_text(encoding="utf-8")
     assert "org.kde.Shutdown" not in contents
-    assert '"caparazon-wm"' in contents
+    assert '"kabuto-wm"' in contents
     assert '"logout"' in contents
     assert 'key === "logout"' in contents
 
@@ -81,7 +82,7 @@ def test_power_menu_logout_goes_through_cli() -> None:
 def test_shell_layout_probe_uses_cli_not_kscreen() -> None:
     contents = LAYOUT.read_text(encoding="utf-8")
     assert "kscreen-doctor" not in contents
-    assert '"caparazon-wm"' in contents
+    assert '"kabuto-wm"' in contents
     assert '"primary-output"' in contents
     # el QML sólo recibe el nombre; kscreen vive dentro del CLI
     assert "parsePrimary" not in contents
@@ -90,15 +91,90 @@ def test_shell_layout_probe_uses_cli_not_kscreen() -> None:
 
 def test_bootstrap_loads_kwin_script_only_on_kwin() -> None:
     contents = BOOTSTRAP.read_text(encoding="utf-8")
-    assert "caparazon-wm" in contents
+    assert "kabuto-wm" in contents
     assert "detect" in contents
     # el bloque org.kde.KWin debe estar tras un guard de compositor
     assert "org.kde.KWin" in contents
 
 
-def test_installer_ships_caparazon_wm() -> None:
+def test_bootstrap_uses_timeout_and_valid_cache(tmp_path: Path) -> None:
+    """El bucle de espera no puede colgarse minutos con un qdbus atascado."""
+    contents = BOOTSTRAP.read_text(encoding="utf-8")
+    assert "timeout 3 qdbus6" in contents
+    assert "cache_is_current" in contents
+    assert "EZKO_DESKTOPS_BOOTSTRAP_TIMEOUT" in contents
+
+    bash = shutil.which("bash")
+    if bash is None:
+        return
+
+    boot = Path("/proc/sys/kernel/random/boot_id").read_text(encoding="utf-8").strip()
+    home = tmp_path / "home"
+    cache = home / ".cache" / "ezku-desktops.json"
+    cache.parent.mkdir(parents=True)
+    cache.write_text(f'{{"bootId":"{boot}","current":1}}', encoding="utf-8")
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    qdbus_log = tmp_path / "qdbus.log"
+    _write_exec(
+        fake_bin / "kabuto-wm",
+        '#!/bin/sh\nif [ "$1" = "detect" ]; then echo kwin; exit 0; fi\nexit 1\n',
+    )
+    _write_exec(
+        fake_bin / "qdbus6",
+        """#!/bin/sh
+echo "$*" >> "${QDBUS_LOG:?}"
+case "$*" in
+  *isScriptLoaded*) echo true ;;
+esac
+exit 0
+""",
+    )
+    _write_exec(
+        fake_bin / "timeout",
+        '#!/bin/sh\necho "timeout $*" >> "${TIMEOUT_LOG:?}"\nexit 0\n',
+    )
+    environment = os.environ.copy()
+    environment.update(
+        {
+            "HOME": str(home),
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "QDBUS_LOG": str(qdbus_log),
+            "TIMEOUT_LOG": str(tmp_path / "timeout.log"),
+        }
+    )
+    result = subprocess.run(  # noqa: S603
+        [bash, str(BOOTSTRAP)],
+        capture_output=True,
+        text=True,
+        env=environment,
+        timeout=10,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    qdbus_calls = qdbus_log.read_text(encoding="utf-8")
+    assert "org.ezku.Desktops.GetState" not in qdbus_calls
+    assert "isScriptLoaded" in qdbus_calls
+    assert not (tmp_path / "timeout.log").exists()
+
+    # Caché vieja: sí intenta GetState, pero envuelto en timeout.
+    cache.write_text('{"bootId":"viejo","current":1}', encoding="utf-8")
+    result = subprocess.run(  # noqa: S603
+        [bash, str(BOOTSTRAP)],
+        capture_output=True,
+        text=True,
+        env=environment,
+        timeout=10,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert "3 qdbus6" in (tmp_path / "timeout.log").read_text(encoding="utf-8")
+
+
+def test_installer_ships_kabuto_wm() -> None:
     contents = INSTALL.read_text(encoding="utf-8")
-    assert '"$BIN_DIR/caparazon-wm"' in contents
+    assert '"$BIN_DIR/kabuto-wm"' in contents
     assert CLI.is_file()
 
 

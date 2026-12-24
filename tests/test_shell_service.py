@@ -10,10 +10,10 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 UNIT_TEMPLATE = (
-    REPOSITORY_ROOT / "integration" / "systemd" / "caparazon-shell.service.in"
+    REPOSITORY_ROOT / "integration" / "systemd" / "kabuto-shell.service.in"
 )
 INSTALLER = REPOSITORY_ROOT / "install.sh"
-LAUNCHER = REPOSITORY_ROOT / "scripts" / "caparazon-shell"
+LAUNCHER = REPOSITORY_ROOT / "scripts" / "kabuto-shell"
 
 
 def test_the_unit_template_is_a_user_service() -> None:
@@ -39,8 +39,8 @@ def test_the_unit_carries_the_qt_platform_theme() -> None:
 def test_the_installer_writes_the_unit_and_enables_it() -> None:
     contents = INSTALLER.read_text(encoding="utf-8")
 
-    assert "caparazon-shell.service" in contents
-    assert "systemctl --user enable --now caparazon-shell.service" in contents
+    assert "kabuto-shell.service" in contents
+    assert "systemctl --user enable --now kabuto-shell.service" in contents
     assert "systemctl --user daemon-reload" in contents
     assert 'install_shell_service "$ACTIVE_SHELL_DIR"' in contents
 
@@ -48,14 +48,14 @@ def test_the_installer_writes_the_unit_and_enables_it() -> None:
 def test_the_installer_drops_the_autostart_desktop() -> None:
     contents = INSTALLER.read_text(encoding="utf-8")
 
-    assert 'rm -f "$AUTOSTART_DIR/caparazon.desktop"' in contents
-    assert "app-caparazon@autostart.service" in contents
+    assert 'rm -f "$AUTOSTART_DIR/kabuto.desktop"' in contents
+    assert "app-kabuto@autostart.service" in contents
 
 
 def test_the_installer_stops_writing_the_autostart_desktop() -> None:
     contents = INSTALLER.read_text(encoding="utf-8")
 
-    assert '> "$AUTOSTART_DIR/caparazon.desktop"' not in contents
+    assert '> "$AUTOSTART_DIR/kabuto.desktop"' not in contents
 
 
 def test_the_launcher_stays_in_the_foreground_under_systemd() -> None:

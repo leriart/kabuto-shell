@@ -127,8 +127,8 @@ Casos, con su llamada exacta:
 | `empty_value_keeps_the_previous_theme` | `themeDecision("Tela-dark", "", true)` | `{ theme: "Tela-dark", restart: false }` |
 | `first_observed_theme_is_only_a_baseline` | `themeDecision("", "breeze", false)` | `{ theme: "breeze", restart: false }` |
 | `a_theme_that_appears_later_asks_for_a_restart` | `themeDecision("", "breeze", true)` | `{ theme: "breeze", restart: true }` |
-| `the_restart_command_uses_a_transient_unit` | `restartCommand("app-caparazon@autostart.service")` | `argv[0] === "sh"`, el script contiene `systemd-run --user --on-active=0.3`, y la unidad va como argumento, no dentro del script |
-| `the_restart_command_falls_back_to_systemctl` | `restartCommand("app-caparazon@autostart.service")` | el script contiene `command -v systemd-run` y, en la alternativa, `systemctl --user restart` |
+| `the_restart_command_uses_a_transient_unit` | `restartCommand("app-kabuto@autostart.service")` | `argv[0] === "sh"`, el script contiene `systemd-run --user --on-active=0.3`, y la unidad va como argumento, no dentro del script |
+| `the_restart_command_falls_back_to_systemctl` | `restartCommand("app-kabuto@autostart.service")` | el script contiene `command -v systemd-run` y, en la alternativa, `systemctl --user restart` |
 | `the_relaunch_command_waits_for_the_pid` | `relaunchCommand(4242, ["quickshell", "-p", "/home/u/shell"])` | `argv[0] === "sh"`, el script contiene `kill -0 4242`, y las tres últimas entradas son las del `argv` original |
 
 - [ ] **Paso 2: Ejecutar los escenarios y ver que fallan**
@@ -143,8 +143,8 @@ Cuatro funciones y nada más:
 
 - `iconTheme(text)`: recorre las líneas del texto, recuerda la sección actual y sólo mira la clave `Theme` mientras la sección sea `[Icons]`. La comparación de sección y clave ignora mayúsculas y espacios alrededor; el valor va recortado y sin comillas. Una sección que empieza por `[` cierra la anterior.
 - `themeDecision(previous, current, baselineKnown)`: si `current` está vacío, devuelve `{ theme: previous, restart: false }`. Si `baselineKnown` es falso, devuelve `{ theme: current, restart: false }` (la línea base no reinicia). Si `current` es distinto de `previous`, devuelve `{ theme: current, restart: true }`; si no, `{ theme: previous, restart: false }`.
-- `restartCommand(unit)`: devuelve `["sh", "-c", <script>, "caparazon-reload", unit]`, con `<script>` = `command -v systemd-run >/dev/null 2>&1 && systemd-run --user --on-active=0.3 --unit=caparazon-icon-theme-reload systemctl --user restart "$1" || systemctl --user restart "$1"`. La unidad viaja como `$1`, nunca pegada al script: así no hay problemas de comillas.
-- `relaunchCommand(pid, argv)`: devuelve `["sh", "-c", <script>, "caparazon-relaunch", ...argv]`, con `<script>` = `while kill -0 <pid> 2>/dev/null; do sleep 0.2; done; exec "$@"`.
+- `restartCommand(unit)`: devuelve `["sh", "-c", <script>, "kabuto-reload", unit]`, con `<script>` = `command -v systemd-run >/dev/null 2>&1 && systemd-run --user --on-active=0.3 --unit=kabuto-icon-theme-reload systemctl --user restart "$1" || systemctl --user restart "$1"`. La unidad viaja como `$1`, nunca pegada al script: así no hay problemas de comillas.
+- `relaunchCommand(pid, argv)`: devuelve `["sh", "-c", <script>, "kabuto-relaunch", ...argv]`, con `<script>` = `while kill -0 <pid> 2>/dev/null; do sleep 0.2; done; exec "$@"`.
 
 El archivo lleva `pragma library` y sigue el estilo de `modules/icons/IconNames.js`: `var`, comentarios en español, sin estado global.
 
@@ -262,7 +262,7 @@ Esperado: `5 passed`.
 
 - [ ] **Paso 7: Arrancar la shell y comprobar que no hay errores de QML**
 
-Correr: `systemctl --user restart app-caparazon@autostart.service` y, en el log de Quickshell (`/run/user/1000/quickshell/by-id/`), comprobar que no aparece ningún `failed to load component` ni `IconThemeWatcher is not a type`.
+Correr: `systemctl --user restart app-kabuto@autostart.service` y, en el log de Quickshell (`/run/user/1000/quickshell/by-id/`), comprobar que no aparece ningún `failed to load component` ni `IconThemeWatcher is not a type`.
 
 Esperado: la shell vuelve a levantar la barra y el dock, y el log no muestra errores de QML.
 
@@ -374,7 +374,7 @@ Esperado: no devuelve nada.
 
 - [ ] **Paso 8: Arrancar la shell y comprobar el monitor**
 
-Correr: `systemctl --user restart app-caparazon@autostart.service`
+Correr: `systemctl --user restart app-kabuto@autostart.service`
 
 Esperado: la barra muestra CPU, RAM, GPU, Swap y Red con iconos, y el log no muestra errores de QML.
 
@@ -402,7 +402,7 @@ git commit -m "Barra: fuera la propiedad networkIcon sin uso"
 
 Copia de seguridad: `cp ~/.config/kdeglobals /tmp/opencode/kdeglobals.bak`
 
-Anota el estado actual de la unidad: `systemctl --user show app-caparazon@autostart.service -p ActiveEnterTimestamp -p MainPID`
+Anota el estado actual de la unidad: `systemctl --user show app-kabuto@autostart.service -p ActiveEnterTimestamp -p MainPID`
 
 Captura de referencia: `spectacle -b -n -o /tmp/opencode/antes.png`
 
@@ -417,7 +417,7 @@ El `mv` es la sustitución atómica que hace KConfig: con ella se comprueba tamb
 
 - [ ] **Paso 3: Comprobar que la shell se reinició sola**
 
-Correr: `systemctl --user show app-caparazon@autostart.service -p ActiveEnterTimestamp -p MainPID`
+Correr: `systemctl --user show app-kabuto@autostart.service -p ActiveEnterTimestamp -p MainPID`
 
 Esperado: `ActiveEnterTimestamp` es posterior al momento del cambio y el `MainPID` es distinto del anterior. Ésta es la prueba de que el vigilante detectó el cambio y reinició el proceso.
 
@@ -464,7 +464,7 @@ Limpiar al terminar: `pkill -f "quickshell -p /tmp/opencode/sonda"`.
 
 - [ ] **Paso 7: Documentar en el README**
 
-En `README.md`, dentro de la sección "Integración con KDE", añadir un párrafo: al cambiar el tema de iconos, Caparazón reinicia la shell sola, porque el proceso lee el tema una sola vez al arrancar; el reinicio dura un segundo y vacía el historial del portapapeles.
+En `README.md`, dentro de la sección "Integración con KDE", añadir un párrafo: al cambiar el tema de iconos, Kabuto reinicia la shell sola, porque el proceso lee el tema una sola vez al arrancar; el reinicio dura un segundo y vacía el historial del portapapeles.
 
 - [ ] **Paso 8: Puerta de calidad**
 

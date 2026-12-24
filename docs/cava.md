@@ -1,7 +1,7 @@
 # Cava: instalación de usuario y calibración del espectro
 
 Kabuto usa `kabuto-spectrumfeed` (backend Go) para arrancar `cava -p <conf>` y
-publicar 128 bandas en `waves.json` (`~/.cache/caparazon/waves.json`). El
+publicar 128 bandas en `waves.json` (`~/.cache/kabuto/waves.json`). El
 resto de la cadena (`theme/SpectrumFeed.qml`, `modules/music/Spectrum.qml`,
 `SpectrumMath.js` y `modules/music/visualizer/VisualizerFeed.qml`) lee ese
 archivo.
@@ -110,7 +110,7 @@ file ~/.local/bin/cava
 # 2) Prueba rápida de cava real con salida por stdout (0..255 en bruto).
 mkdir -p /tmp/cava-prueba
 sed 's#^raw_target = .*#raw_target = /dev/stdout#' \
-    ~/.cache/caparazon/cava.conf > /tmp/cava-prueba/cava.conf
+    ~/.cache/kabuto/cava.conf > /tmp/cava-prueba/cava.conf
 cava -p /tmp/cava-prueba/cava.conf | head -c 256 | od -An -tu1
 
 # 3) Ver el archivo que consume la shell (debe haber 128 enteros y picos ya
@@ -118,7 +118,7 @@ cava -p /tmp/cava-prueba/cava.conf | head -c 256 | od -An -tu1
 python3 - <<'PY'
 import json, pathlib
 d = json.loads(pathlib.Path.home().joinpath(
-    ".cache/caparazon/waves.json").read_text())
+    ".cache/kabuto/waves.json").read_text())
 spec = d["spec"]
 print(len(spec), min(spec), max(spec))
 PY
@@ -128,7 +128,7 @@ mv ~/.local/bin/cava.shim ~/.local/bin/cava
 ```
 
 El archivo de configuración y el FIFO se regeneran en
-`~/.cache/caparazon/` cada vez que arranca `kabuto-spectrumfeed`.
+`~/.cache/kabuto/` cada vez que arranca `kabuto-spectrumfeed`.
 
 ## Límites
 

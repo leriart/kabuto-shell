@@ -189,13 +189,13 @@ def test_sync_renders_app_theme_from_active_palette(
     palette: dict[str, str],
 ) -> None:
     env, config_home, cache_home = make_env(tmp_path)
-    caparazon_config = config_home / "caparazon"
-    caparazon_config.mkdir(parents=True)
-    (caparazon_config / "style.json").write_text(
+    kabuto_config = config_home / "kabuto"
+    kabuto_config.mkdir(parents=True)
+    (kabuto_config / "style.json").write_text(
         json.dumps({"style": style, "paletteSource": source}),
         encoding="utf-8",
     )
-    cache = cache_home / "caparazon"
+    cache = cache_home / "kabuto"
     cache.mkdir(parents=True)
     (cache / palette_file).write_text(json.dumps(palette), encoding="utf-8")
 
@@ -260,14 +260,14 @@ def test_sync_renders_app_theme_from_active_palette(
 
 def test_sync_prefers_user_app_theme_templates(tmp_path: Path) -> None:
     env, config_home, cache_home = make_env(tmp_path)
-    templates = config_home / "caparazon" / "app-theme" / "templates"
+    templates = config_home / "kabuto" / "app-theme" / "templates"
     templates.mkdir(parents=True)
     (templates / "gtk3-colors.css.tmpl").write_text(
         "bg={{colors.surface.dark.hex}} fg={{colors.on_surface.light.hex}}\n",
         encoding="utf-8",
     )
     palette = custom_palette(surface="#123456", fgSurface="#abcdef")
-    cache = cache_home / "caparazon"
+    cache = cache_home / "kabuto"
     cache.mkdir(parents=True)
     (cache / "colors.json").write_text(json.dumps(palette), encoding="utf-8")
 
@@ -282,9 +282,9 @@ def test_sync_prefers_user_app_theme_templates(tmp_path: Path) -> None:
 
 def test_install_also_syncs_app_theme_from_wallpaper_palette(tmp_path: Path) -> None:
     env, config_home, cache_home = make_env(tmp_path)
-    caparazon_config = config_home / "caparazon"
-    caparazon_config.mkdir(parents=True)
-    (caparazon_config / "style.json").write_text(
+    kabuto_config = config_home / "kabuto"
+    kabuto_config.mkdir(parents=True)
+    (kabuto_config / "style.json").write_text(
         json.dumps({"style": "oled", "paletteSource": "wallpaper"}),
         encoding="utf-8",
     )
@@ -296,7 +296,7 @@ def test_install_also_syncs_app_theme_from_wallpaper_palette(tmp_path: Path) -> 
         primary="#ffcc00",
         fgPrimary="#332200",
     )
-    cache = cache_home / "caparazon"
+    cache = cache_home / "kabuto"
     cache.mkdir(parents=True)
     (cache / "colors-wallpaper-oled.json").write_text(
         json.dumps(palette), encoding="utf-8"
@@ -317,7 +317,7 @@ def test_install_also_syncs_app_theme_from_wallpaper_palette(tmp_path: Path) -> 
 
 def test_missing_role_falls_back_to_variant_palette(tmp_path: Path) -> None:
     env, config_home, cache_home = make_env(tmp_path)
-    cache = cache_home / "caparazon"
+    cache = cache_home / "kabuto"
     cache.mkdir(parents=True)
     (cache / "colors.json").write_text(
         json.dumps({"surface": "#010203", "primary": "#a1b2c3"}),

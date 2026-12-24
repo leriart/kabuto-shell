@@ -123,7 +123,7 @@ def test_the_quick_settings_toggle_replaces_capture_without_removing_it() -> Non
     assert 'title: "Captura"' not in quick
     # La lógica de captura se queda: función y proceso siguen disponibles.
     assert "function takeScreenshot()" in quick
-    assert 'command: ["caparazon-wm", "screenshot"]' in quick
+    assert 'command: ["kabuto-wm", "screenshot"]' in quick
 
 
 def test_the_marea_bar_spans_full_width_without_background() -> None:

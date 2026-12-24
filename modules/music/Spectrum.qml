@@ -9,7 +9,7 @@ import "SpectrumMath.js" as SpectrumMath
   Espectro de audio del modo compacto de Música.
 
   Dibuja las barras que publica el sampler (kabuto-spectrumfeed) en
-  ~/.cache/caparazon/waves.json. El suavizado y el degradado del tema están
+  ~/.cache/kabuto/waves.json. El suavizado y el degradado del tema están
   en SpectrumMath.js, que se puede probar con node.
 
   El sampler sólo corre mientras `active` es true: en modo normal no gasta
@@ -119,7 +119,7 @@ Item {
         blockAllReads: true
         blockWrites: true
         Component.onCompleted: data()
-        path: Quickshell.env("HOME") + "/.cache/caparazon/waves.json"
+        path: Quickshell.env("HOME") + "/.cache/kabuto/waves.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

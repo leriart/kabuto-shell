@@ -414,8 +414,8 @@ func resolveActivePalette(env map[string]string, explicit, style, paletteSource,
 
 	styleJSON := map[string]any{}
 	candidatesStyle := []string{
-		joinPath(envConfigHome(env), "caparazon", "style.json"),
-		joinPath(envHome(env), ".config", "caparazon", "style.json"),
+		joinPath(envConfigHome(env), "kabuto", "style.json"),
+		joinPath(envHome(env), ".config", "kabuto", "style.json"),
 	}
 	for _, stylePath := range candidatesStyle {
 		stat, err := os.Stat(stylePath)
@@ -460,7 +460,7 @@ func resolveActivePalette(env map[string]string, explicit, style, paletteSource,
 	filename := styleToFilename(currentStyle, currentSource)
 	var cacheRoots []string
 	for _, root := range envCacheHomes(env) {
-		cacheRoots = append(cacheRoots, joinPath(root, "caparazon"))
+		cacheRoots = append(cacheRoots, joinPath(root, "kabuto"))
 	}
 	filenames := []string{filename}
 	if filename != "colors.json" {

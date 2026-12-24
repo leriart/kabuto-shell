@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task in the current session. No usar subagent-driven ni delegar a subagentes sin autorización explícita del usuario. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Añadir un subcomando `caparazon-wm app-theme` y una pestaña `Tema` en `Niri configs` para elegir manualmente uno de los 17 tokens de la paleta activa y regenerar themes de GTK/Qt/apps con matugen sin tocar KDE ni la shell.
+**Goal:** Añadir un subcomando `kabuto-wm app-theme` y una pestaña `Tema` en `Niri configs` para elegir manualmente uno de los 17 tokens de la paleta activa y regenerar themes de GTK/Qt/apps con matugen sin tocar KDE ni la shell.
 
-**Architecture:** La CLI amplía el único puente de sistema existente: lee `style.json` y la paleta cacheada, calcula el hex del token, usa los módulos Python de `accent-theme` para renderizar un config propio, invoca matugen, publica outputs con `staging -> os.replace` y llama a integraciones con un `Accent` derivado del hex. QML sólo ejecuta la CLI con `Process`. El instalador copia plantillas/descriptores propios a `~/.config/caparazon/app-theme` también en niri, sin registrarlos en `accent-theme`.
+**Architecture:** La CLI amplía el único puente de sistema existente: lee `style.json` y la paleta cacheada, calcula el hex del token, usa los módulos Python de `accent-theme` para renderizar un config propio, invoca matugen, publica outputs con `staging -> os.replace` y llama a integraciones con un `Accent` derivado del hex. QML sólo ejecuta la CLI con `Process`. El instalador copia plantillas/descriptores propios a `~/.config/kabuto/app-theme` también en niri, sin registrarlos en `accent-theme`.
 
 **Tech Stack:** Python 3.11, pytest, ruff, basedpyright, bash, QML/Quickshell, matugen 4.2, módulos de `accent-theme`.
 
@@ -24,7 +24,7 @@
 - `"bro estoy usando mi computadora si quieres comprobaciones visuales pidemelas porque interrumpes el trabajo al quitarme el mause y eso"`.
 - No ejecutar comprobaciones visuales ni reiniciar la shell sin permiso explícito.
 - No ejecutar `install.sh` contra el HOME real durante esta tarea; el instalador se prueba sólo con `HOME`/XDG aislados.
-- No modificar `~/.config/caparazon/style.json`, `~/.cache/caparazon/colors*.json`, `~/.config/kdeglobals` ni `~/.config/accent-theme/matugen.toml`.
+- No modificar `~/.config/kabuto/style.json`, `~/.cache/kabuto/colors*.json`, `~/.config/kdeglobals` ni `~/.config/accent-theme/matugen.toml`.
 - No registrar plantillas nuevas en `accent-theme` ni llamar a `accent-theme generate`/`read_kde_accent`.
 
 ## Review Focus
@@ -41,11 +41,11 @@
 
 **Files:**
 - Create: `tests/test_app_theme.py`
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 - Modify: `tests/test_app_theme.py` (helper compartido por_tasks posteriores)
 
 **Interfaces:**
-- Consumes: patrón `_run_cli`/`_load_cli_module` de `tests/test_caparazon_wm.py`; `integration/theme/required-tokens.txt`; `~/.config/caparazon/style.json`; `~/.cache/caparazon/colors*.json`.
+- Consumes: patrón `_run_cli`/`_load_cli_module` de `tests/test_kabuto_wm.py`; `integration/theme/required-tokens.txt`; `~/.config/kabuto/style.json`; `~/.cache/kabuto/colors*.json`.
 - Produces:
   - `APP_THEME_TOKENS: Final[tuple[tuple[str, str], ...]]` con 17 pares `(token shell, role matugen)` en el orden de `required-tokens.txt`.
   - `APP_THEME_STYLES: Final[tuple[str, ...]] = ("material", "oled", "perla")`.
@@ -70,7 +70,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from test_caparazon_wm import CLI, REPOSITORY_ROOT, _load_cli_module, _run_cli, _write_exec
+from test_kabuto_wm import CLI, REPOSITORY_ROOT, _load_cli_module, _run_cli, _write_exec
 ```
 
 Luego estos tests:
@@ -95,7 +95,7 @@ def test_app_theme_state_lists_17_tokens_for_active_style(tmp_path: Path) -> Non
 ```python
 def test_app_theme_state_follows_style_json(tmp_path: Path) -> None:
     environ, _ = _app_theme_env(tmp_path, style="oled")
-    _write_style(tmp_path / "home" / ".config" / "caparazon" / "style.json", "perla")
+    _write_style(tmp_path / "home" / ".config" / "kabuto" / "style.json", "perla")
     result = _run_app_theme_cli(["app-theme"], env_extra=environ)
     payload = json.loads(result.stdout)
     assert payload["style"] == "perla"
@@ -104,7 +104,7 @@ def test_app_theme_state_follows_style_json(tmp_path: Path) -> None:
 ```python
 def test_app_theme_state_uses_material_when_style_missing(tmp_path: Path) -> None:
     environ, _ = _app_theme_env(tmp_path, style="oled")
-    (tmp_path / "home" / ".config" / "caparazon" / "style.json").unlink()
+    (tmp_path / "home" / ".config" / "kabuto" / "style.json").unlink()
     result = _run_app_theme_cli(["app-theme"], env_extra=environ)
     payload = json.loads(result.stdout)
     assert payload["style"] == "material"
@@ -113,7 +113,7 @@ def test_app_theme_state_uses_material_when_style_missing(tmp_path: Path) -> Non
 ```python
 def test_app_theme_state_reports_invalid_palette(tmp_path: Path) -> None:
     environ, _ = _app_theme_env(tmp_path)
-    palette = tmp_path / "home" / ".cache" / "caparazon" / "colors-oled.json"
+    palette = tmp_path / "home" / ".cache" / "kabuto" / "colors-oled.json"
     palette.write_text('{"primary": "rojo"}', encoding="utf-8")
     result = _run_app_theme_cli(["app-theme"], env_extra=environ)
     payload = json.loads(result.stdout)
@@ -125,7 +125,7 @@ def test_app_theme_state_reports_invalid_palette(tmp_path: Path) -> None:
 ```python
 def test_app_theme_state_reads_selection(tmp_path: Path) -> None:
     environ, home = _app_theme_env(tmp_path)
-    (home / ".config" / "caparazon" / "app-theme.json").write_text(
+    (home / ".config" / "kabuto" / "app-theme.json").write_text(
         '{"token":"tertiary"}\n', encoding="utf-8"
     )
     result = _run_app_theme_cli(["app-theme"], env_extra=environ)
@@ -175,7 +175,7 @@ Expected: FAIL por `ModuleNotFoundError` del módulo de tests o por `app-theme` 
 
 - [x] **Step 3: Implement state and token mapping**
 
-En `integration/bin/caparazon-wm.py`:
+En `integration/bin/kabuto-wm.py`:
 - Agregar imports `Mapping` (bajo `TYPE_CHECKING` si se quiere) y `ModuleType`; `json`, `os`, `re`, `Path`, `Any`, `Final` ya existen.
 - Definir las constantes y dataclasses de Interfaces. `AppThemeToken` tiene `name: str` y `hex: str`; `AppThemeState` tiene `style: str`, `selected: str`, `engineAvailable: bool`, `tokens: tuple[AppThemeToken, ...]` y `error: str`, con `to_json()` que usa esas claves exactas.
 - `APP_THEME_TOKENS` usa este mapping exacto, en orden de `required-tokens.txt`: `surface→surface`, `surfaceContainerLowest→surface_container_lowest`, `surfaceContainerLow→surface_container_low`, `surfaceContainer→surface_container`, `surfaceContainerHigh→surface_container_high`, `surfaceContainerHighest→surface_container_highest`, `fgSurface→on_surface`, `fgSurfaceVariant→on_surface_variant`, `outline→outline`, `outlineVariant→outline_variant`, `primary→primary`, `fgPrimary→on_primary`, `secondary→secondary`, `tertiary→tertiary`, `error→error`, `errorContainer→error_container`, `fgErrorContainer→on_error_container`.
@@ -183,18 +183,18 @@ En `integration/bin/caparazon-wm.py`:
   - `config_home = Path(environ.get("XDG_CONFIG_HOME", home / ".config"))`
   - `cache_home = Path(environ.get("XDG_CACHE_HOME", home / ".cache"))`
   - `data_home = Path(environ.get("XDG_DATA_HOME", home / ".local/share"))`
-  - `style_file = config_home / "caparazon" / "style.json"`
-  - `palette_file` según estilo: `colors.json`, `colors-oled.json`, `colors-perla.json` dentro de `cache_home / "caparazon"`.
-  - `selection_file = config_home / "caparazon" / "app-theme.json"`
-  - `templates_dir = config_home / "caparazon" / "app-theme" / "templates"`
-  - `descriptors_dir = config_home / "caparazon" / "app-theme" / "templates.d"`
-  - `matugen_config = cache_home / "caparazon" / "app-theme" / "matugen.toml"`
+  - `style_file = config_home / "kabuto" / "style.json"`
+  - `palette_file` según estilo: `colors.json`, `colors-oled.json`, `colors-perla.json` dentro de `cache_home / "kabuto"`.
+  - `selection_file = config_home / "kabuto" / "app-theme.json"`
+  - `templates_dir = config_home / "kabuto" / "app-theme" / "templates"`
+  - `descriptors_dir = config_home / "kabuto" / "app-theme" / "templates.d"`
+  - `matugen_config = cache_home / "kabuto" / "app-theme" / "matugen.toml"`
   - `engine_source = Path(environ.get("ACCENT_THEME_SOURCE", data_home / "accent-theme" / "source"))`
 - `app_theme_read_palette()` valida los 17 nombres y `APP_THEME_HEX_RE`; devuelve hex en minúsculas y error acumulado que contenga la palabra `paleta`.
 - `app_theme_state(environ=None)` construye `env = dict(os.environ if environ is None else environ)`, usa `paths = app_theme_paths(env)` y `app_theme_engine_available(paths, env)` (stub `False` por ahora); construye los 17 `AppThemeToken` con hex `""` si hay error y serializa con claves exactas del test.
 - Registrar `app-theme` en docstring y `main()` con el patrón de `icon-theme`; usar textos exactos:
-  - `uso: caparazon-wm app-theme [--set <token>]` para opción inválida o `--help`.
-  - `uso: caparazon-wm app-theme --set <token>` para `--set` sin valor.
+  - `uso: kabuto-wm app-theme [--set <token>]` para opción inválida o `--help`.
+  - `uso: kabuto-wm app-theme --set <token>` para `--set` sin valor.
   Ambos escriben a `sys.stderr` y devuelven `2`.
 
 - [x] **Step 4: Run tests to verify they pass**
@@ -213,7 +213,7 @@ Expected: limpio.
 
 **Files:**
 - Modify: `tests/test_app_theme.py`
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 
 **Interfaces:**
 - Consumes: `AppThemePaths`, `app_theme_state()`, `app_theme_engine_available()` stub de Task 1.
@@ -221,12 +221,12 @@ Expected: limpio.
   - `AppThemeError(RuntimeError)`.
   - `AppThemeEngine` (`frozen=True, slots=True`) con `accent`, `matugen`, `registry`, `apps`, `live` como módulos.
   - `APP_THEME_OWN_OUTPUTS: Final[dict[str, str]]` con:
-    - `caparazon-app-gtk3` → `.config/gtk-3.0/colors.css`
-    - `caparazon-app-gtk4` → `.config/gtk-4.0/colors.css`
-    - `caparazon-app-qt5ct` → `.config/qt5ct/colors/matugen.conf`
-    - `caparazon-app-qt6ct` → `.config/qt6ct/colors/matugen.conf`
-    - `caparazon-app-kvantum-config` → `.config/Kvantum/matugen/matugen.kvconfig`
-    - `caparazon-app-kvantum-svg` → `.config/Kvantum/matugen/matugen.svg`
+    - `kabuto-app-gtk3` → `.config/gtk-3.0/colors.css`
+    - `kabuto-app-gtk4` → `.config/gtk-4.0/colors.css`
+    - `kabuto-app-qt5ct` → `.config/qt5ct/colors/matugen.conf`
+    - `kabuto-app-qt6ct` → `.config/qt6ct/colors/matugen.conf`
+    - `kabuto-app-kvantum-config` → `.config/Kvantum/matugen/matugen.kvconfig`
+    - `kabuto-app-kvantum-svg` → `.config/Kvantum/matugen/matugen.svg`
   - `APP_THEME_APP_OUTPUTS: Final[dict[str, str]]` con los 8 descriptores permitidos y sus rutas relativas: `cava-matugen` → `.cache/matugen-cava-snippet`, `ghostty-matugen` → `.config/ghostty/theme`, `heroic-matugen` → `.config/heroic/themes/dinamico.css`, `kate-matugen` → `.local/share/org.kde.syntax-highlighting/themes/dinamico.theme`, `kitty-matugen` → `.config/kitty/theme.conf`, `konsole-matugen` → `.local/share/konsole/Dinamico.colorscheme`, `steam-matugen` → `.local/share/Steam/millennium/themes/Material-Theme/css/main/colors/matugen.css`, `zen-matugen` → `.cache/matugen-zen-kde-accent.css`.
   - `load_app_theme_engine(paths: AppThemePaths) -> AppThemeEngine`.
   - `app_theme_engine_available(paths, environ) -> bool` reemplaza al stub.
@@ -260,8 +260,8 @@ def test_app_theme_config_uses_own_templates(tmp_path: Path) -> None:
     environ.update(_write_fake_engine(home))
     _write_app_theme_assets(home)
     _run_app_theme_cli(["app-theme", "--set", "primary"], env_extra=environ)
-    config = (home / ".cache" / "caparazon" / "app-theme" / "matugen.toml").read_text(encoding="utf-8")
-    assert "[templates.caparazon-app-gtk3]" in config
+    config = (home / ".cache" / "kabuto" / "app-theme" / "matugen.toml").read_text(encoding="utf-8")
+    assert "[templates.kabuto-app-gtk3]" in config
     assert str(home / ".config" / "gtk-3.0" / "colors.staging.css") in config
     assert "[templates.cava-matugen]" in config
 ```
@@ -272,8 +272,8 @@ def test_app_theme_config_excludes_shell_templates(tmp_path: Path) -> None:
     environ.update(_write_fake_engine(home))
     _write_app_theme_assets(home)
     _run_app_theme_cli(["app-theme", "--set", "primary"], env_extra=environ)
-    config = (home / ".cache" / "caparazon" / "app-theme" / "matugen.toml").read_text(encoding="utf-8")
-    assert "caparazon-shell" not in config
+    config = (home / ".cache" / "kabuto" / "app-theme" / "matugen.toml").read_text(encoding="utf-8")
+    assert "kabuto-shell" not in config
     assert "colors.staging.json" not in config
 ```
 
@@ -288,7 +288,7 @@ def test_app_theme_config_ignores_unknown_app_descriptors(tmp_path: Path) -> Non
         encoding="utf-8",
     )
     _run_app_theme_cli(["app-theme", "--set", "primary"], env_extra=environ)
-    config = (home / ".cache" / "caparazon" / "app-theme" / "matugen.toml").read_text(encoding="utf-8")
+    config = (home / ".cache" / "kabuto" / "app-theme" / "matugen.toml").read_text(encoding="utf-8")
     assert "rogue-matugen" not in config
     assert "kdeglobals" not in config
 ```
@@ -315,8 +315,8 @@ Helper `_write_fake_engine(root)` define `source_root = root / ".local" / "share
 - Crear `fake_binary` con `_write_exec(fake_binary, "#!/bin/sh\nexit 0\n")` y devolver `{"ACCENT_THEME_SOURCE": str(source_root), "MATUGEN": str(fake_binary)}`.
 
 Helper `_write_app_theme_assets(home)` debe crear:
-- 6 inputs bajo `home/.config/caparazon/app-theme/templates/` con nombres `gtk3-colors.css.tmpl`, `gtk4-colors.css.tmpl`, `qt5ct-colors.conf.tmpl`, `qt6ct-colors.conf.tmpl`, `kvantum.kvconfig.tmpl` y `kvantum.svg.tmpl`.
-- 6 descriptores bajo `home/.config/caparazon/app-theme/templates.d/` con `name`, `input_path` apuntando al input propio y `output_path` de `APP_THEME_OWN_OUTPUTS`.
+- 6 inputs bajo `home/.config/kabuto/app-theme/templates/` con nombres `gtk3-colors.css.tmpl`, `gtk4-colors.css.tmpl`, `qt5ct-colors.conf.tmpl`, `qt6ct-colors.conf.tmpl`, `kvantum.kvconfig.tmpl` y `kvantum.svg.tmpl`.
+- 6 descriptores bajo `home/.config/kabuto/app-theme/templates.d/` con `name`, `input_path` apuntando al input propio y `output_path` de `APP_THEME_OWN_OUTPUTS`.
 - 8 inputs bajo `home/.config/accent-theme/templates/<nombre>.tmpl` y 8 descriptores bajo `home/.config/accent-theme/templates.d/<nombre>.toml` con los nombres y `output_path` de `APP_THEME_APP_OUTPUTS`.
 
 - [x] **Step 2: Run tests to verify they fail**
@@ -326,12 +326,12 @@ Expected: FAIL porque `app-theme --set` aún no existe.
 
 - [x] **Step 3: Implement engine loader and registration filtering**
 
-En `integration/bin/caparazon-wm.py`:
+En `integration/bin/kabuto-wm.py`:
 - `load_app_theme_engine()` inserta `paths.engine_source / "src"` en `sys.path[0]`, limpia entradas `accent_theme*` de `sys.modules`, usa `importlib.invalidate_caches()` e `importlib.import_module`.
 - `app_theme_engine_available()` envuelve carga + `find_matugen(environ)` en `try/except (AppThemeError, ImportError, OSError, AttributeError)`.
 - `app_theme_load_registrations()`:
   - Carga descriptores propios desde `paths.descriptors_dir.glob("*.toml")` y requiere nombre en `APP_THEME_OWN_OUTPUTS`, output exactamente `home / rel`, input existente y dentro de `paths.templates_dir`.
-  - Carga descriptores externos desde `config_home/accent-theme/templates.d/*.toml`; ignora cualquier nombre que no esté en `APP_THEME_APP_OUTPUTS` (esto excluye `caparazon-shell*`); valida output exacto e input existente.
+  - Carga descriptores externos desde `config_home/accent-theme/templates.d/*.toml`; ignora cualquier nombre que no esté en `APP_THEME_APP_OUTPUTS` (esto excluye `kabuto-shell*`); valida output exacto e input existente.
   - Usa `parse_descriptor`, `expand_home_path` y `TemplateRegistration` del motor; rechaza duplicados con `AppThemeError`.
 - `app_theme_render_config()` usa `engine.registry.render_matugen_config(registrations)` y `_atomic_write_text(paths.matugen_config, ...)`.
 - Definir `app_theme_apply()` provisional: construye `paths` desde `dict(os.environ if environ is None else environ)`, carga engine, carga registros, llama a `app_theme_render_config()` y devuelve `0`. No valida token ni compositor; no invoca matugen, no publica salidas, no escribe selection.
@@ -354,7 +354,7 @@ Expected: limpio.
 
 **Files:**
 - Modify: `tests/test_app_theme.py`
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 
 **Interfaces:**
 - Consumes: `AppThemePaths`, `app_theme_read_palette()`, `app_theme_read_selection()`, `load_app_theme_engine()`, `app_theme_load_registrations()`.
@@ -414,7 +414,7 @@ def test_app_theme_set_rejects_invalid_hex_without_writes(tmp_path: Path) -> Non
     environ, home = _app_theme_env(tmp_path)
     environ.update(_write_fake_engine(home))
     _write_app_theme_assets(home)
-    palette = home / ".cache" / "caparazon" / "colors-oled.json"
+    palette = home / ".cache" / "kabuto" / "colors-oled.json"
     palette.write_text('{"primary":"#zzzzzz"}', encoding="utf-8")
     before = _tree_snapshot(home)
     result = _run_app_theme_cli(["app-theme", "--set", "primary"], env_extra=environ)
@@ -457,7 +457,7 @@ Expected: FAIL en los 4 tests de validación; los 2 tests de uso ya pueden pasar
 
 - [x] **Step 3: Implement validation path**
 
-En `integration/bin/caparazon-wm.py`:
+En `integration/bin/kabuto-wm.py`:
 - Reordenar `app_theme_apply()` de Task 2: primero validar, y sólo después ejecutar la carga de motor, registros y render de config. No debe escribirse nada —ni config de matugen— antes de validar.
 - `app_theme_apply()` usa `env = dict(os.environ if environ is None else environ)` y `paths = app_theme_paths(env)`.
 - Orden exacto de validación: `detect_compositor() == "niri"`; `token in dict(APP_THEME_TOKENS)`; `palette, error = app_theme_read_palette(paths.palette_file)` sin error; `hex_value = palette[token]` y `APP_THEME_HEX_RE.fullmatch(hex_value)`; `app_theme_engine_available(paths, env)`.
@@ -485,7 +485,7 @@ Expected: limpio.
 
 **Files:**
 - Modify: `tests/test_app_theme.py`
-- Modify: `integration/bin/caparazon-wm.py`
+- Modify: `integration/bin/kabuto-wm.py`
 
 **Interfaces:**
 - Consumes: `app_theme_apply()` validado; `app_theme_load_registrations()`, `app_theme_render_config()`; helpers de fake engine.
@@ -518,7 +518,7 @@ def test_app_theme_set_invokes_matugen_with_selected_seed(tmp_path: Path) -> Non
     assert result.returncode == 0, result.stderr
     entry = _read_log(log)[0]
     assert entry["accent"] == "#4ccfdf"
-    assert entry["config"] == str(home / ".cache" / "caparazon" / "app-theme" / "matugen.toml")
+    assert entry["config"] == str(home / ".cache" / "kabuto" / "app-theme" / "matugen.toml")
 ```
 
 ```python
@@ -528,7 +528,7 @@ def test_app_theme_set_uses_own_matugen_config(tmp_path: Path) -> None:
     _write_app_theme_assets(home)
     result = _run_app_theme_cli(["app-theme", "--set", "primary"], env_extra=environ)
     assert result.returncode == 0, result.stderr
-    generated = (home / ".cache" / "caparazon" / "app-theme" / "matugen.toml").read_text(encoding="utf-8")
+    generated = (home / ".cache" / "kabuto" / "app-theme" / "matugen.toml").read_text(encoding="utf-8")
     assert generated.startswith("[config]\n")
     assert str(home / ".config" / "accent-theme" / "matugen.toml") not in generated
 ```
@@ -597,9 +597,9 @@ def test_app_theme_set_writes_selection_and_result_json(tmp_path: Path) -> None:
     assert set(payload) == {"style", "token", "hex", "outputs", "apps", "live"}
     assert payload["token"] == "primary"
     assert payload["hex"] == "#ff908d"
-    selection = (home / ".config" / "caparazon" / "app-theme.json").read_text(encoding="utf-8")
+    selection = (home / ".config" / "kabuto" / "app-theme.json").read_text(encoding="utf-8")
     assert json.loads(selection) == {"token": "primary"}
-    assert list((home / ".config" / "caparazon").glob("app-theme.json.*")) == []
+    assert list((home / ".config" / "kabuto").glob("app-theme.json.*")) == []
 ```
 
 ```python
@@ -608,10 +608,10 @@ def test_app_theme_set_preserves_shell_and_kde_files(tmp_path: Path) -> None:
     environ.update(_write_fake_engine(home))
     _write_app_theme_assets(home)
     protected = [
-        home / ".config" / "caparazon" / "style.json",
-        home / ".cache" / "caparazon" / "colors.json",
-        home / ".cache" / "caparazon" / "colors-oled.json",
-        home / ".cache" / "caparazon" / "colors-perla.json",
+        home / ".config" / "kabuto" / "style.json",
+        home / ".cache" / "kabuto" / "colors.json",
+        home / ".cache" / "kabuto" / "colors-oled.json",
+        home / ".cache" / "kabuto" / "colors-perla.json",
         home / ".config" / "kdeglobals",
         home / ".config" / "accent-theme" / "matugen.toml",
     ]
@@ -628,7 +628,7 @@ Expected: FAIL porque `--set` aún no publica ni imprime resultado.
 
 - [x] **Step 3: Implement full apply pipeline**
 
-En `integration/bin/caparazon-wm.py`:
+En `integration/bin/kabuto-wm.py`:
 - Completar `app_theme_apply()` tras la validación de Task 3, reutilizando `env`, `paths` y `hex_value` ya calculados (no validar dos veces):
   1. `engine = load_app_theme_engine(paths)`.
   2. `binary = engine.matugen.find_matugen(dict(env))`; si falta, error.
@@ -666,12 +666,12 @@ Expected: limpio.
 - Create: `integration/theme/app-theme/templates/qt6ct-colors.conf.tmpl`
 - Create: `integration/theme/app-theme/templates/kvantum.kvconfig.tmpl`
 - Create: `integration/theme/app-theme/templates/kvantum.svg.tmpl`
-- Create: `integration/theme/app-theme/templates.d/caparazon-app-gtk3.toml`
-- Create: `integration/theme/app-theme/templates.d/caparazon-app-gtk4.toml`
-- Create: `integration/theme/app-theme/templates.d/caparazon-app-qt5ct.toml`
-- Create: `integration/theme/app-theme/templates.d/caparazon-app-qt6ct.toml`
-- Create: `integration/theme/app-theme/templates.d/caparazon-app-kvantum-config.toml`
-- Create: `integration/theme/app-theme/templates.d/caparazon-app-kvantum-svg.toml`
+- Create: `integration/theme/app-theme/templates.d/kabuto-app-gtk3.toml`
+- Create: `integration/theme/app-theme/templates.d/kabuto-app-gtk4.toml`
+- Create: `integration/theme/app-theme/templates.d/kabuto-app-qt5ct.toml`
+- Create: `integration/theme/app-theme/templates.d/kabuto-app-qt6ct.toml`
+- Create: `integration/theme/app-theme/templates.d/kabuto-app-kvantum-config.toml`
+- Create: `integration/theme/app-theme/templates.d/kabuto-app-kvantum-svg.toml`
 - Modify: `install.sh`
 - Create: `tests/test_app_theme_assets.py`
 - Modify: `tests/test_install_compositor_agnostic.py`
@@ -680,9 +680,9 @@ Expected: limpio.
 - Consumes: constantes `APP_THEME_OWN_OUTPUTS` de Task 2; helper `isolated_environment()` de `tests/test_install_compositor_agnostic.py`.
 - Produces:
   - 6 plantillas con placeholders `{{colors.<role>.dark.hex}}` derivadas de los archivos generados actuales.
-  - 6 descriptores propios con `name`, `input_path = "~/.config/caparazon/app-theme/templates/<archivo>"` y `output_path` de `APP_THEME_OWN_OUTPUTS`.
+  - 6 descriptores propios con `name`, `input_path = "~/.config/kabuto/app-theme/templates/<archivo>"` y `output_path` de `APP_THEME_OWN_OUTPUTS`.
   - `install_app_theme_assets()` en `install.sh`, llamada desde `install_theme()` antes del branch KDE.
-  - `uninstall` elimina `$CONFIG_HOME/caparazon/app-theme` y `$CONFIG_HOME/caparazon/app-theme.json`.
+  - `uninstall` elimina `$CONFIG_HOME/kabuto/app-theme` y `$CONFIG_HOME/kabuto/app-theme.json`.
 
 - [x] **Step 1: Write the failing tests**
 
@@ -691,7 +691,7 @@ Crear `tests/test_app_theme_assets.py` con estos imports:
 ```python
 import re
 
-from test_caparazon_wm import REPOSITORY_ROOT
+from test_kabuto_wm import REPOSITORY_ROOT
 ```
 
 Luego estos tests:
@@ -706,9 +706,9 @@ def test_app_theme_template_and_descriptor_files_exist() -> None:
     ):
         assert (root / "templates" / name).is_file()
     for name in (
-        "caparazon-app-gtk3.toml", "caparazon-app-gtk4.toml",
-        "caparazon-app-qt5ct.toml", "caparazon-app-qt6ct.toml",
-        "caparazon-app-kvantum-config.toml", "caparazon-app-kvantum-svg.toml",
+        "kabuto-app-gtk3.toml", "kabuto-app-gtk4.toml",
+        "kabuto-app-qt5ct.toml", "kabuto-app-qt6ct.toml",
+        "kabuto-app-kvantum-config.toml", "kabuto-app-kvantum-svg.toml",
     ):
         assert (root / "templates.d" / name).is_file()
 ```
@@ -721,12 +721,12 @@ def test_app_theme_descriptors_match_expected_outputs() -> None:
         values = dict(line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines() if "=" in line)
         parsed[values["name"].strip(' "')] = values["output_path"].strip(' "')
     assert parsed == {
-        "caparazon-app-gtk3": "~/.config/gtk-3.0/colors.css",
-        "caparazon-app-gtk4": "~/.config/gtk-4.0/colors.css",
-        "caparazon-app-qt5ct": "~/.config/qt5ct/colors/matugen.conf",
-        "caparazon-app-qt6ct": "~/.config/qt6ct/colors/matugen.conf",
-        "caparazon-app-kvantum-config": "~/.config/Kvantum/matugen/matugen.kvconfig",
-        "caparazon-app-kvantum-svg": "~/.config/Kvantum/matugen/matugen.svg",
+        "kabuto-app-gtk3": "~/.config/gtk-3.0/colors.css",
+        "kabuto-app-gtk4": "~/.config/gtk-4.0/colors.css",
+        "kabuto-app-qt5ct": "~/.config/qt5ct/colors/matugen.conf",
+        "kabuto-app-qt6ct": "~/.config/qt6ct/colors/matugen.conf",
+        "kabuto-app-kvantum-config": "~/.config/Kvantum/matugen/matugen.kvconfig",
+        "kabuto-app-kvantum-svg": "~/.config/Kvantum/matugen/matugen.svg",
     }
 ```
 
@@ -746,9 +746,9 @@ def test_installer_copies_app_theme_assets_on_niri(tmp_path: Path) -> None:
     environ = isolated_environment(tmp_path, desktop="niri")
     result = run_installer(environ, answers="y\n")
     assert result.returncode == 0, result.stderr
-    target = tmp_path / "home" / ".config" / "caparazon" / "app-theme"
+    target = tmp_path / "home" / ".config" / "kabuto" / "app-theme"
     assert (target / "templates" / "gtk3-colors.css.tmpl").is_file()
-    assert (target / "templates.d" / "caparazon-app-gtk3.toml").is_file()
+    assert (target / "templates.d" / "kabuto-app-gtk3.toml").is_file()
 ```
 
 ```python
@@ -795,11 +795,11 @@ Reglas de semántica: fondos/ventanas → `surface*`; textos foreground → `on_
 - [x] **Step 4: Implement installer asset copy**
 
 En `install.sh`:
-- Agregar variables `APP_THEME_SOURCE_DIR="$REPO/integration/theme/app-theme"` y `APP_THEME_CONFIG_DIR="$CONFIG_HOME/caparazon/app-theme"`.
+- Agregar variables `APP_THEME_SOURCE_DIR="$REPO/integration/theme/app-theme"` y `APP_THEME_CONFIG_DIR="$CONFIG_HOME/kabuto/app-theme"`.
 - Definir `install_app_theme_assets()` con `mkdir -p "$APP_THEME_CONFIG_DIR/templates" "$APP_THEME_CONFIG_DIR/templates.d"` y `cp -f` de los dos directorios fuente.
 - Llamar `install_app_theme_assets()` al inicio de `install_theme()`, antes de `if ! is_kde_session`.
-- En `remove_caparazon_theme()` agregar `rm -rf "$APP_THEME_CONFIG_DIR"` y `rm -f "$CONFIG_HOME/caparazon/app-theme.json"`.
-- No tocar `register_caparazon_theme()` ni `~/.config/accent-theme/templates.d`.
+- En `remove_kabuto_theme()` agregar `rm -rf "$APP_THEME_CONFIG_DIR"` y `rm -f "$CONFIG_HOME/kabuto/app-theme.json"`.
+- No tocar `register_kabuto_theme()` ni `~/.config/accent-theme/templates.d`.
 
 - [x] **Step 5: Run tests to verify they pass**
 
@@ -822,7 +822,7 @@ Expected: limpio.
 - Create: `tests/test_app_theme_panel.py`
 
 **Interfaces:**
-- Consumes: JSON de `caparazon-wm app-theme` de Task 1; `--set` de Task 4; patrón de `IconThemePanel.qml`.
+- Consumes: JSON de `kabuto-wm app-theme` de Task 1; `--set` de Task 4; patrón de `IconThemePanel.qml`.
 - Produces: pestaña `tema`, componente `appThemeComponent`, panel `AppThemePanel.qml` que sólo usa `Process`.
 
 - [x] **Step 1: Write the failing tests**
@@ -846,7 +846,7 @@ def test_the_panel_resolves_the_theme_component() -> None:
 Crear `tests/test_app_theme_panel.py` con imports y constante:
 
 ```python
-from test_caparazon_wm import REPOSITORY_ROOT
+from test_kabuto_wm import REPOSITORY_ROOT
 
 PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "AppThemePanel.qml"
 ```
@@ -856,8 +856,8 @@ Luego estos tests:
 ```python
 def test_app_theme_panel_uses_cli_only() -> None:
     contents = PANEL.read_text(encoding="utf-8")
-    assert 'command: ["caparazon-wm", "app-theme"]' in contents
-    assert 'command: ["caparazon-wm", "app-theme", "--set", root.pendingToken]' in contents
+    assert 'command: ["kabuto-wm", "app-theme"]' in contents
+    assert 'command: ["kabuto-wm", "app-theme", "--set", root.pendingToken]' in contents
     assert "FileIO" not in contents
     assert "Write" not in contents
     assert ".config" not in contents
@@ -895,8 +895,8 @@ En `NiriConfigsPanel.qml`:
 
 Crear `AppThemePanel.qml` siguiendo `IconThemePanel.qml`:
 - Properties: `tokens`, `selected`, `pendingToken`, `engineAvailable`, `errorMessage`, `noticeMessage`, `applying`.
-- `Process id: load` con `command: ["caparazon-wm", "app-theme"]` y `StdioCollector` que parsea JSON y llena properties.
-- `Process id: apply` con `command: ["caparazon-wm", "app-theme", "--set", root.pendingToken]`, stderr a `errorMessage`, y en `onExited` actualiza `selected`/notice sólo con exit 0.
+- `Process id: load` con `command: ["kabuto-wm", "app-theme"]` y `StdioCollector` que parsea JSON y llena properties.
+- `Process id: apply` con `command: ["kabuto-wm", "app-theme", "--set", root.pendingToken]`, stderr a `errorMessage`, y en `onExited` actualiza `selected`/notice sólo con exit 0.
 - `Grid`/`Repeater` de 17 swatches: `modelData.name` como etiqueta, `modelData.hex` como color de Rectangle, borde cuando `modelData.name === root.selected`, `MouseArea.onClicked: root.choose(modelData.name)`.
 - Footer con error/notice; si `engineAvailable === false`, mostrar "Motor accent-theme no disponible" y deshabilitar clicks.
 
@@ -937,8 +937,8 @@ def test_readme_documents_manual_app_theme() -> None:
 ```python
 def test_readme_documents_cli_contract() -> None:
     text = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "caparazon-wm app-theme" in text
-    assert "caparazon-wm app-theme --set" in text
+    assert "kabuto-wm app-theme" in text
+    assert "kabuto-wm app-theme --set" in text
 ```
 
 ```python
@@ -960,8 +960,8 @@ Agregar una sección `#### Tema de aplicaciones en niri` después de `#### Tema 
 - Mostrar:
 
 ```bash
-caparazon-wm app-theme
-caparazon-wm app-theme --set tertiary
+kabuto-wm app-theme
+kabuto-wm app-theme --set tertiary
 ```
 
 - Aclarar que no se escribe `style.json`, `colors*.json`, `kdeglobals` ni el config de `accent-theme`, y que en Plasma no se toca nada porque el comando se niega fuera de niri.

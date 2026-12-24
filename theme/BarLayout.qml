@@ -5,7 +5,7 @@ import QtQuick
 import "../modules/bar/BarConfig.js" as BarConfig
 
 // Disposición configurable de los módulos de la barra. Se guarda en
-// ~/.config/caparazon/bar.json (esquema v2: carriles left/center/right) y se
+// ~/.config/kabuto/bar.json (esquema v2: carriles left/center/right) y se
 // comparte entre todas las pantallas y el editor Barra y dock. Si el archivo
 // no existe o está incompleto, se usan los valores por defecto de
 // BarConfig.js; los archivos antiguos con carril "status" se migran al vuelo.
@@ -28,7 +28,7 @@ Item {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
         const base = (xdg && xdg.length > 0)
             ? xdg : Quickshell.env("HOME") + "/.config";
-        return base + "/caparazon";
+        return base + "/kabuto";
     }
     readonly property string configPath: root.configDir + "/bar.json"
 

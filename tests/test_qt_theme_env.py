@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-LAUNCHER = REPOSITORY_ROOT / "scripts" / "caparazon-shell"
+LAUNCHER = REPOSITORY_ROOT / "scripts" / "kabuto-shell"
 
 
 def test_the_launcher_exports_the_plasma_platform_theme() -> None:

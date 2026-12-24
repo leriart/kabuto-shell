@@ -21,7 +21,7 @@ Item {
 
     signal activated()
 
-    // Como en el Caparazón original el icono no cambia de tinta por estar
+    // Como en el Kabuto original el icono no cambia de tinta por estar
     // seleccionado: la píldora de acento marca la selección y el hover manda
     // en la tinta del glifo.
     readonly property color iconColor:

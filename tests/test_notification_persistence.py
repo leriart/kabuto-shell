@@ -1,7 +1,7 @@
 """Persistencia del historial de notificaciones y del estado rápido.
 
 El historial y "No molestar"/"Mantener despierto" viven en JSON bajo
-``$XDG_CONFIG_HOME/caparazon`` (o ``~/.config/caparazon``). El binario Go
+``$XDG_CONFIG_HOME/kabuto`` (o ``~/.config/kabuto``). El binario Go
 ``kabuto-state`` escribe de forma atómica y con bloqueo; la shell lo invoca
 con Process para no escribir archivos desde QML.
 """
@@ -269,7 +269,7 @@ def test_cli_uses_xdg_config_home_and_clears_history(
         env=env,
     )
     assert added.returncode == 0, added.stderr
-    target = tmp_path / "xdg" / "caparazon" / "notifications.json"
+    target = tmp_path / "xdg" / "kabuto" / "notifications.json"
     assert target.is_file()
     assert json.loads(target.read_text(encoding="utf-8"))[
         "notifications"
@@ -293,7 +293,7 @@ def test_cli_uses_xdg_config_home_and_clears_history(
         env=env,
     )
     assert saved.returncode == 0, saved.stderr
-    quick_target = tmp_path / "xdg" / "caparazon" / "quick.json"
+    quick_target = tmp_path / "xdg" / "kabuto" / "quick.json"
     assert json.loads(quick_target.read_text(encoding="utf-8")) == {
         "doNotDisturb": True,
         "keepAwake": True,

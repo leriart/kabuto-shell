@@ -1,15 +1,15 @@
-"""Contrato: ActiveWindowService habla con caparazon-wm (windows/watch-windows)."""
+"""Contrato: ActiveWindowService habla con kabuto-wm (windows/watch-windows)."""
 
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 SERVICE = REPOSITORY_ROOT / "modules" / "bar" / "ActiveWindowService.qml"
-CLI = REPOSITORY_ROOT / "backend" / "cmd" / "caparazon-wm"
+CLI = REPOSITORY_ROOT / "backend" / "cmd" / "kabuto-wm"
 
 
 def test_active_window_service_uses_cli() -> None:
     contents = SERVICE.read_text(encoding="utf-8")
-    assert '"caparazon-wm"' in contents
+    assert '"kabuto-wm"' in contents
     assert '"watch-windows"' in contents
 
 
@@ -25,6 +25,19 @@ def test_active_window_service_keeps_public_api() -> None:
     assert "property string appId" in contents
     assert "property string title" in contents
     assert "property var windowAppIds" in contents
+
+
+def test_watcher_restarts_with_backoff_after_exit() -> None:
+    contents = SERVICE.read_text(encoding="utf-8")
+    watcher = contents[contents.index("id: watcher\n"):]
+
+    assert "id: watcherRestart" in contents
+    assert "property int watcherRetryDelay: 1000" in contents
+    assert "repeat: false" in contents
+    assert "onExited:" in watcher
+    assert "watcherRestart.restart()" in watcher
+    assert "Math.min(root.watcherRetryDelay * 2, 30000)" in watcher
+    assert "watcher.running = true" in contents
 
 
 def test_cli_has_windows_subcommands() -> None:

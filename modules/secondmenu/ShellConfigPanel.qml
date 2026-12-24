@@ -40,13 +40,13 @@ Flickable {
     // La tarjeta Barra y dock es una entrada al panel único "Barra y dock".
     signal openBarDockRequested()
 
+    // Mensaje de error al guardar la escala (el reinicio sólo ocurre si el
+    // CLI confirma la escritura).
+    property string scaleError: ""
+
     readonly property string currentVisualizer: musicSettings
         ? musicSettings.visualizer
         : "vinyl"
-
-    readonly property string currentDesktopVisualizerMode: musicSettings
-        ? musicSettings.desktopVisualizerMode
-        : "off"
 
     readonly property var visualizerRows: [
         {
@@ -302,11 +302,12 @@ Flickable {
     function setScale(key) {
         if (root.scaleValue === key)
             return;
+        root.scaleError = "";
         scaleWriter.command = [
             "kabuto-state", "scale",
             ThemeStyle.configDir + "/scale.env",
             ThemeStyle.configDir + "/../systemd/user/"
-                + "caparazon-shell.service.d/scale.conf",
+                + "kabuto-shell.service.d/scale.conf",
             key
         ];
         scaleWriter.running = true;
@@ -376,18 +377,6 @@ Flickable {
         root.width - root.columnGap - root.rightColumnWidth)
     readonly property real rightColumnX: root.leftColumnWidth + root.columnGap
 
-    // Alturas de las tarjetas del tablero. La tarjeta Apariencia es la
-    // primera y mide su contenido según la pestaña activa; el Flickable del
-    // panel desplaza el resto sin recortar nada.
-    readonly property real layoutHeight: 190
-    readonly property real scaleHeight: Math.max(138, root.height * 0.33)
-    // Música cede un poco de alto y Shell pide más: acoge ahora el
-    // interruptor de sonidos de eventos.
-    readonly property real musicHeight: Math.max(134, root.height * 0.32)
-    readonly property real shellHeight: Math.max(148,
-        root.height - root.scaleHeight - root.musicHeight - 2 * root.dashboardGap)
-    readonly property real batteryCardHeight: 148
-
     // Interruptor de avisos de batería en el encabezado de su tarjeta.
     Component {
         id: batteryToggle
@@ -426,15 +415,15 @@ Flickable {
             }
         }
 
-        // Tablero: primera columna con Barra y dock + Batería; segunda con
-        // Escala, Música y Shell. Las alturas son dinámicas y el Flickable
-        // del panel hace el resto.
+        // Tablero: izquierda con Barra y dock, Música y Batería; derecha con
+        // Escala y Shell. Cada tarjeta mide su contenido y el Flickable único
+        // del panel hace el resto sin recortar nada.
         Item {
             id: dashboard
 
             width: root.width
             height: Math.max(leftColumn.implicitHeight,
-                rightColumn.implicitHeight)
+                rightColumn.implicitHeight) + root.dashboardGap
             implicitHeight: height
 
             Column {
@@ -444,499 +433,239 @@ Flickable {
                 spacing: root.dashboardGap
 
                 ConfigCard {
-                                id: layoutCard
-                                width: parent.width
-                                height: root.layoutHeight
-                                title: "Barra y dock"
-                                subtitle: "Módulos, posición, ancho y apps del dock"
-                                iconKind: "layout"
+                    id: layoutCard
+                    width: parent.width
+                    height: implicitHeight
+                    title: "Barra y dock"
+                    subtitle: "Módulos, posición, ancho y apps del dock"
+                    iconKind: "layout"
 
-                                ColumnLayout {
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            text: "Todas las opciones de la barra y del dock están reunidas en un único panel: modo, posición, monitores, ancho, módulos, tamaño del dock y apps ancladas."
+                            color: Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 11
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideRight
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        StyledSurface {
+                            id: openBarDockButton
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 38
+                            radius: 12
+                            variant: openBarDockHover.hovered
+                                ? "primaryFocus" : "primary"
+                            showBorder: false
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Abrir Barra y dock"
+                                color: Theme.surfaceItemColor("primary")
+                                font.family: Theme.fontUI
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                            }
+
+                            HoverHandler {
+                                id: openBarDockHover
+                                cursorShape: Qt.PointingHandCursor
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.openBarDockRequested()
+                            }
+                        }
+                    }
+                }
+
+                ConfigCard {
+                    id: musicCard
+                    width: parent.width
+                    // La tarjeta crece con su contenido: el único
+                    // Flickable del panel hace el resto sin
+                    // recortar ningún ajuste.
+                    height: implicitHeight
+                    title: "Música"
+                    subtitle: "Vinilo o cassette en modo compacto"
+                    iconKind: "music"
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        // Vinilo / Cassette: una sola línea compacta (icono
+                        // inline + texto), con la misma etiqueta a la izquierda.
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 30
+                            spacing: 6
+
+                            Text {
+                                Layout.preferredWidth: 72
+                                Layout.fillHeight: true
+                                verticalAlignment: Text.AlignVCenter
+                                text: "Compacto"
+                                color: Theme.textDim
+                                font.family: Theme.fontUI
+                                font.pixelSize: 9
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            Repeater {
+                                model: root.visualizerRows
+
+                                delegate: StyledSurface {
+                                    id: musicOption
+
+                                    required property var modelData
+
+                                    readonly property bool current:
+                                        root.currentVisualizer === musicOption.modelData.key
+
                                     Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    spacing: 10
+                                    Layout.preferredHeight: 28
+                                    radius: 13
+                                    variant: musicOption.current
+                                        ? "primary" : "chip"
+                                    showBorder: false
 
-                                    Text {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        text: "Todas las opciones de la barra y del dock están reunidas en un único panel: modo, posición, monitores, ancho, módulos, tamaño del dock y apps ancladas."
-                                        color: Theme.textDim
-                                        font.family: Theme.fontUI
-                                        font.pixelSize: 11
-                                        wrapMode: Text.WordWrap
-                                        elide: Text.ElideRight
-                                        verticalAlignment: Text.AlignVCenter
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: 5
+
+                                        ConfigIcon {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 13
+                                            height: 13
+                                            kind: musicOption.modelData.key === "retro"
+                                                ? "cassette"
+                                                : "vinyl"
+                                            color: musicOption.current
+                                                ? Theme.surfaceItemColor("primary")
+                                                : Theme.iconTint
+                                        }
+
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: musicOption.modelData.label
+                                            color: musicOption.current
+                                                ? Theme.surfaceItemColor("primary")
+                                                : Theme.text
+                                            font.family: Theme.fontUI
+                                            font.pixelSize: 10
+                                            font.weight: musicOption.current
+                                                ? Font.DemiBold
+                                                : Font.Normal
+                                        }
                                     }
 
-                                    StyledSurface {
-                                        id: openBarDockButton
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (root.musicSettings)
+                                                root.musicSettings.setVisualizer(musicOption.modelData.key);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.noteFor(root.visualizerRows, root.currentVisualizer)
+                            color: Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 10
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideRight
+                            maximumLineCount: 2
+                        }
+                    }
+                }
+
+                ConfigCard {
+                    id: batteryCard
+                    width: parent.width
+                    height: implicitHeight
+                    title: "Batería"
+                    subtitle: BatterySettings.enabled
+                        ? "Baja " + BatterySettings.warningThreshold
+                            + " % · Crítica "
+                            + BatterySettings.criticalThreshold + " %"
+                        : "Avisos desactivados"
+                    glyph: "電"
+                    headerAction: batteryToggle
+                    headerActionWidth: 96
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 12
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 4
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Batería baja · "
+                                    + BatterySettings.warningThreshold + " %"
+                                color: Theme.text
+                                font.family: Theme.fontUI
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                                wrapMode: Text.NoWrap
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                Repeater {
+                                    model: root.batteryWarningChoices
+
+                                    delegate: StyledSurface {
+                                        id: warningChip
+
+                                        required property int modelData
+
+                                        readonly property bool current:
+                                            BatterySettings.warningThreshold
+                                                === warningChip.modelData
+                                        readonly property bool available:
+                                            warningChip.modelData
+                                                > BatterySettings.criticalThreshold
+
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: 38
+                                        Layout.minimumHeight: 36
+                                        Layout.preferredHeight: 36
+                                        height: 36
                                         radius: 12
-                                        variant: openBarDockHover.hovered
-                                            ? "primaryFocus" : "primary"
-                                        showBorder: false
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "Abrir Barra y dock"
-                                            color: Theme.surfaceItemColor("primary")
-                                            font.family: Theme.fontUI
-                                            font.pixelSize: 12
-                                            font.weight: Font.DemiBold
-                                        }
-
-                                        HoverHandler {
-                                            id: openBarDockHover
-                                            cursorShape: Qt.PointingHandCursor
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.openBarDockRequested()
-                                        }
-                                    }
-                                }
-                            }
-
-                ConfigCard {
-                                id: batteryCard
-                                width: parent.width
-                                height: root.batteryCardHeight
-                                title: "Batería"
-                                subtitle: BatterySettings.enabled
-                                    ? "Baja " + BatterySettings.warningThreshold
-                                        + " % · Crítica "
-                                        + BatterySettings.criticalThreshold + " %"
-                                    : "Avisos desactivados"
-                                glyph: "電"
-                                headerAction: batteryToggle
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    spacing: 12
-
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        spacing: 4
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: "Batería baja · "
-                                                + BatterySettings.warningThreshold + " %"
-                                            color: Theme.text
-                                            font.family: Theme.fontUI
-                                            font.pixelSize: 11
-                                            font.weight: Font.DemiBold
-                                            elide: Text.ElideRight
-                                            wrapMode: Text.NoWrap
-                                        }
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 6
-
-                                            Repeater {
-                                                model: root.batteryWarningChoices
-
-                                                delegate: StyledSurface {
-                                                    id: warningChip
-
-                                                    required property int modelData
-
-                                                    readonly property bool current:
-                                                        BatterySettings.warningThreshold
-                                                            === warningChip.modelData
-                                                    readonly property bool available:
-                                                        warningChip.modelData
-                                                            > BatterySettings.criticalThreshold
-
-                                                    Layout.fillWidth: true
-                                                    Layout.minimumHeight: 36
-                                                    Layout.preferredHeight: 36
-                                                    height: 36
-                                                    radius: 12
-                                                    variant: warningChip.current
-                                                        ? "primary" : "chip"
-                                                    showBorder: false
-                                                    opacity: warningChip.available ? 1 : 0.45
-
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        width: parent.width - 4
-                                                        horizontalAlignment: Text.AlignHCenter
-                                                        text: warningChip.modelData + " %"
-                                                        color: warningChip.current
-                                                            ? Theme.surfaceItemColor("primary")
-                                                            : Theme.text
-                                                        font.family: Theme.fontUI
-                                                        font.pixelSize: 11
-                                                        font.weight: Font.DemiBold
-                                                        elide: Text.ElideRight
-                                                    }
-
-                                                    MouseArea {
-                                                        anchors.fill: parent
-                                                        enabled: warningChip.available
-                                                        cursorShape: warningChip.available
-                                                            ? Qt.PointingHandCursor
-                                                            : Qt.ArrowCursor
-                                                        onClicked: {
-                                                            BatterySettings.setWarningThreshold(
-                                                                warningChip.modelData);
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        spacing: 4
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: "Batería crítica · "
-                                                + BatterySettings.criticalThreshold + " %"
-                                            color: Theme.text
-                                            font.family: Theme.fontUI
-                                            font.pixelSize: 11
-                                            font.weight: Font.DemiBold
-                                            elide: Text.ElideRight
-                                            wrapMode: Text.NoWrap
-                                        }
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 6
-
-                                            Repeater {
-                                                model: root.batteryCriticalChoices
-
-                                                delegate: StyledSurface {
-                                                    id: criticalChip
-
-                                                    required property int modelData
-
-                                                    readonly property bool current:
-                                                        BatterySettings.criticalThreshold
-                                                            === criticalChip.modelData
-                                                    readonly property bool available:
-                                                        criticalChip.modelData
-                                                            < BatterySettings.warningThreshold
-
-                                                    Layout.fillWidth: true
-                                                    Layout.minimumHeight: 36
-                                                    Layout.preferredHeight: 36
-                                                    height: 36
-                                                    radius: 12
-                                                    variant: criticalChip.current
-                                                        ? "primary" : "chip"
-                                                    showBorder: false
-                                                    opacity: criticalChip.available ? 1 : 0.45
-
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        width: parent.width - 4
-                                                        horizontalAlignment: Text.AlignHCenter
-                                                        text: criticalChip.modelData + " %"
-                                                        color: criticalChip.current
-                                                            ? Theme.surfaceItemColor("primary")
-                                                            : Theme.text
-                                                        font.family: Theme.fontUI
-                                                        font.pixelSize: 11
-                                                        font.weight: Font.DemiBold
-                                                        elide: Text.ElideRight
-                                                    }
-
-                                                    MouseArea {
-                                                        anchors.fill: parent
-                                                        enabled: criticalChip.available
-                                                        cursorShape: criticalChip.available
-                                                            ? Qt.PointingHandCursor
-                                                            : Qt.ArrowCursor
-                                                        onClicked: {
-                                                            BatterySettings.setCriticalThreshold(
-                                                                criticalChip.modelData);
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-            }
-
-            Column {
-                id: rightColumn
-
-                x: root.rightColumnX
-                width: root.rightColumnWidth
-                spacing: root.dashboardGap
-
-                ConfigCard {
-                                id: scaleCard
-                                width: parent.width
-                                height: root.scaleHeight
-                                title: "Escala"
-                                subtitle: root.labelFor(root.scaleRows, root.scaleValue)
-                                iconKind: "scale"
-
-                                // Botones discretos en lugar de deslizador: la shell sólo
-                                // admite pasos conocidos. La cuadrícula reparte el ancho de
-                                // la tarjeta, así los chips nunca se salen de ella.
-                                GridLayout {
-                                    Layout.fillWidth: true
-                                    columns: 4
-                                    columnSpacing: 6
-                                    rowSpacing: 6
-
-                                    Repeater {
-                                        model: root.scaleRows
-
-                                        delegate: StyledSurface {
-                                            id: scaleChip
-
-                                            required property var modelData
-
-                                            readonly property bool current:
-                                                root.scaleValue === scaleChip.modelData.key
-
-                                            Layout.fillWidth: true
-                                            Layout.preferredHeight: 28
-                                            radius: 12
-                                            variant: scaleChip.current
-                                                ? "primary" : "chip"
-                                            showBorder: false
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: scaleChip.modelData.label
-                                                color: scaleChip.current
-                                                    ? Theme.surfaceItemColor("primary")
-                                                    : Theme.text
-                                                font.family: Theme.fontUI
-                                                font.pixelSize: 11
-                                                font.weight: scaleChip.current
-                                                    ? Font.DemiBold
-                                                    : Font.Normal
-                                            }
-
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: root.setScale(scaleChip.modelData.key)
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: "Se aplica al reiniciar la shell."
-                                    color: Theme.textDim
-                                    font.family: Theme.fontUI
-                                    font.pixelSize: 10
-                                    wrapMode: Text.WordWrap
-                                    elide: Text.ElideRight
-                                }
-                            }
-
-                ConfigCard {
-                                id: musicCard
-                                width: parent.width
-                                // La tarjeta crece con su contenido: el único
-                                // Flickable del panel hace el resto sin
-                                // recortar ningún ajuste.
-                                height: implicitHeight
-                                title: "Música"
-                                subtitle: "Vinilo o cassette en modo compacto"
-                                iconKind: "music"
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 6
-
-                                    // Vinilo / Cassette: una sola línea compacta (icono
-                                    // inline + texto), con la misma etiqueta a la izquierda.
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        Layout.preferredHeight: 30
-                                        spacing: 6
-
-                                        Text {
-                                            Layout.preferredWidth: 72
-                                            Layout.fillHeight: true
-                                            verticalAlignment: Text.AlignVCenter
-                                            text: "Compacto"
-                                            color: Theme.textDim
-                                            font.family: Theme.fontUI
-                                            font.pixelSize: 9
-                                            font.weight: Font.DemiBold
-                                            elide: Text.ElideRight
-                                        }
-
-                                        Repeater {
-                                            model: root.visualizerRows
-
-                                            delegate: StyledSurface {
-                                                id: musicOption
-
-                                                required property var modelData
-
-                                                readonly property bool current:
-                                                    root.currentVisualizer === musicOption.modelData.key
-
-                                                Layout.fillWidth: true
-                                                Layout.preferredHeight: 28
-                                                radius: 13
-                                                variant: musicOption.current
-                                                    ? "primary" : "chip"
-                                                showBorder: false
-
-                                                Row {
-                                                    anchors.centerIn: parent
-                                                    spacing: 5
-
-                                                    ConfigIcon {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        width: 13
-                                                        height: 13
-                                                        kind: musicOption.modelData.key === "retro"
-                                                            ? "cassette"
-                                                            : "vinyl"
-                                                        color: musicOption.current
-                                                            ? Theme.surfaceItemColor("primary")
-                                                            : Theme.iconTint
-                                                    }
-
-                                                    Text {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        text: musicOption.modelData.label
-                                                        color: musicOption.current
-                                                            ? Theme.surfaceItemColor("primary")
-                                                            : Theme.text
-                                                        font.family: Theme.fontUI
-                                                        font.pixelSize: 10
-                                                        font.weight: musicOption.current
-                                                            ? Font.DemiBold
-                                                            : Font.Normal
-                                                    }
-                                                }
-
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: {
-                                                        if (root.musicSettings)
-                                                            root.musicSettings.setVisualizer(musicOption.modelData.key);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                ConfigCard {
-                                id: shellCard
-                                width: parent.width
-                                height: root.shellHeight
-                                title: "Shell"
-                                subtitle: "Actualización de la shell"
-                                glyph: "兜"
-
-                                readonly property bool upToDate:
-                                    UpdateStatus.loaded && UpdateStatus.repo !== ""
-                                    && UpdateStatus.state === "uptodate"
-                                readonly property bool hasProblem:
-                                    UpdateStatus.dirty || UpdateStatus.state === "error"
-                                readonly property bool canCheck: UpdateStatus.loaded
-                                    && UpdateStatus.repo !== ""
-                                    && !UpdateStatus.dirty
-                                    && UpdateStatus.state !== "updating"
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    spacing: 10
-
-                                    // Indicador de estado: al día, problema o revisando.
-                                    Rectangle {
-                                        width: 26
-                                        height: 26
-                                        radius: 13
-                                        color: shellCard.upToDate
-                                            ? Theme.m3Primary
-                                            : shellCard.hasProblem
-                                                ? Theme.m3ErrorContainer
-                                                : Theme.chipHover
-
-                                        Behavior on color {
-                                            ColorAnimation { duration: Theme.durFast }
-                                        }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: shellCard.upToDate
-                                                ? "✓"
-                                                : shellCard.hasProblem
-                                                    ? "!"
-                                                    : "…"
-                                            color: shellCard.upToDate
-                                                ? Theme.m3OnPrimary
-                                                : shellCard.hasProblem
-                                                    ? Theme.m3OnErrorContainer
-                                                    : Theme.textDim
-                                            font.family: Theme.fontUI
-                                            font.pixelSize: 13
-                                            font.weight: Font.DemiBold
-                                        }
-                                    }
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: root.updateStatusText()
-                                        color: UpdateStatus.state === "error"
-                                            ? Theme.m3Error
-                                            : Theme.text
-                                        font.family: Theme.fontUI
-                                        font.pixelSize: 11
-                                        wrapMode: Text.WordWrap
-                                        elide: Text.ElideRight
-                                        verticalAlignment: Text.AlignVCenter
-                                    }
-
-                                    StyledSurface {
-                                        id: updateButton
-
-                                        Layout.preferredWidth: updateLabel.implicitWidth + 24
-                                        height: 32
-                                        radius: 11
-                                        variant: UpdateStatus.pending && !UpdateStatus.dirty
+                                        variant: warningChip.current
                                             ? "primary" : "chip"
                                         showBorder: false
-                                        opacity: shellCard.canCheck ? 1 : 0.6
+                                        opacity: warningChip.available ? 1 : 0.45
 
                                         Text {
-                                            id: updateLabel
-
                                             anchors.centerIn: parent
-                                            text: UpdateStatus.pending && !UpdateStatus.dirty
-                                                ? "Actualizar ahora"
-                                                : UpdateStatus.state === "updating"
-                                                    ? "Actualizando…"
-                                                    : UpdateStatus.state === "checking"
-                                                        ? "Buscando…"
-                                                        : "Buscar"
-                                            color: UpdateStatus.pending && !UpdateStatus.dirty
+                                            width: parent.width - 4
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: warningChip.modelData + " %"
+                                            color: warningChip.current
                                                 ? Theme.surfaceItemColor("primary")
                                                 : Theme.text
                                             font.family: Theme.fontUI
@@ -947,29 +676,315 @@ Flickable {
 
                                         MouseArea {
                                             anchors.fill: parent
-                                            enabled: shellCard.canCheck
-                                            cursorShape: Qt.PointingHandCursor
+                                            enabled: warningChip.available
+                                            cursorShape: warningChip.available
+                                                ? Qt.PointingHandCursor
+                                                : Qt.ArrowCursor
                                             onClicked: {
-                                                if (UpdateStatus.pending && !UpdateStatus.dirty)
-                                                    UpdateStatus.startUpdate();
-                                                else
-                                                    UpdateStatus.refresh();
+                                                BatterySettings.setWarningThreshold(
+                                                    warningChip.modelData);
                                             }
                                         }
                                     }
                                 }
+                            }
+                        }
 
-                                // Sonidos de la shell: el interruptor vive junto a la
-                                // tarjeta de actualización; la nota enseña el tema activo.
-                                SettingSwitch {
-                                    Layout.fillWidth: true
-                                    compact: true
-                                    label: "Sonidos de eventos"
-                                    note: "Tema: " + root.soundTheme
-                                    value: root.soundsEnabled
-                                    onToggled: root.setSoundsEnabled(!root.soundsEnabled)
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            spacing: 4
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Batería crítica · "
+                                    + BatterySettings.criticalThreshold + " %"
+                                color: Theme.text
+                                font.family: Theme.fontUI
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                                wrapMode: Text.NoWrap
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                Repeater {
+                                    model: root.batteryCriticalChoices
+
+                                    delegate: StyledSurface {
+                                        id: criticalChip
+
+                                        required property int modelData
+
+                                        readonly property bool current:
+                                            BatterySettings.criticalThreshold
+                                                === criticalChip.modelData
+                                        readonly property bool available:
+                                            criticalChip.modelData
+                                                < BatterySettings.warningThreshold
+
+                                        Layout.fillWidth: true
+                                        Layout.minimumHeight: 36
+                                        Layout.preferredHeight: 36
+                                        height: 36
+                                        radius: 12
+                                        variant: criticalChip.current
+                                            ? "primary" : "chip"
+                                        showBorder: false
+                                        opacity: criticalChip.available ? 1 : 0.45
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            width: parent.width - 4
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: criticalChip.modelData + " %"
+                                            color: criticalChip.current
+                                                ? Theme.surfaceItemColor("primary")
+                                                : Theme.text
+                                            font.family: Theme.fontUI
+                                            font.pixelSize: 11
+                                            font.weight: Font.DemiBold
+                                            elide: Text.ElideRight
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            enabled: criticalChip.available
+                                            cursorShape: criticalChip.available
+                                                ? Qt.PointingHandCursor
+                                                : Qt.ArrowCursor
+                                            onClicked: {
+                                                BatterySettings.setCriticalThreshold(
+                                                    criticalChip.modelData);
+                                            }
+                                        }
+                                    }
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            Column {
+                id: rightColumn
+
+                x: root.rightColumnX
+                width: root.rightColumnWidth
+                spacing: root.dashboardGap
+
+                ConfigCard {
+                    id: scaleCard
+                    width: parent.width
+                    height: implicitHeight
+                    title: "Escala"
+                    subtitle: root.labelFor(root.scaleRows, root.scaleValue)
+                    iconKind: "scale"
+
+                    // Botones discretos en lugar de deslizador: la shell sólo
+                    // admite pasos conocidos. La cuadrícula reparte el ancho de
+                    // la tarjeta, así los chips nunca se salen de ella.
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 4
+                        columnSpacing: 6
+                        rowSpacing: 6
+
+                        Repeater {
+                            model: root.scaleRows
+
+                            delegate: StyledSurface {
+                                id: scaleChip
+
+                                required property var modelData
+
+                                readonly property bool current:
+                                    root.scaleValue === scaleChip.modelData.key
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 28
+                                radius: 12
+                                variant: scaleChip.current
+                                    ? "primary" : "chip"
+                                showBorder: false
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: scaleChip.modelData.label
+                                    color: scaleChip.current
+                                        ? Theme.surfaceItemColor("primary")
+                                        : Theme.text
+                                    font.family: Theme.fontUI
+                                    font.pixelSize: 11
+                                    font.weight: scaleChip.current
+                                        ? Font.DemiBold
+                                        : Font.Normal
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.setScale(scaleChip.modelData.key)
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: root.scaleError.length > 0
+                            ? root.scaleError
+                            : "Se aplica al reiniciar la shell."
+                        color: root.scaleError.length > 0
+                            ? Theme.m3Error
+                            : Theme.textDim
+                        font.family: Theme.fontUI
+                        font.pixelSize: 10
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideRight
+                    }
+                }
+
+                ConfigCard {
+                    id: shellCard
+                    width: parent.width
+                    height: implicitHeight
+                    title: "Shell"
+                    subtitle: "Actualización de la shell"
+                    glyph: "兜"
+
+                    readonly property bool upToDate:
+                        UpdateStatus.loaded && UpdateStatus.repo !== ""
+                        && UpdateStatus.state === "uptodate"
+                    readonly property bool hasProblem:
+                        UpdateStatus.dirty || UpdateStatus.state === "error"
+                    readonly property bool canCheck: UpdateStatus.loaded
+                        && UpdateStatus.repo !== ""
+                        && !UpdateStatus.dirty
+                        && UpdateStatus.state !== "updating"
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            // Indicador de estado: al día, problema o revisando.
+                            Rectangle {
+                                Layout.preferredWidth: 26
+                                Layout.preferredHeight: 26
+                                width: 26
+                                height: 26
+                                radius: 13
+                                color: shellCard.upToDate
+                                    ? Theme.m3Primary
+                                    : shellCard.hasProblem
+                                        ? Theme.m3ErrorContainer
+                                        : Theme.chipHover
+
+                                Behavior on color {
+                                    ColorAnimation { duration: Theme.durFast }
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: shellCard.upToDate
+                                        ? "✓"
+                                        : shellCard.hasProblem
+                                            ? "!"
+                                            : "…"
+                                    color: shellCard.upToDate
+                                        ? Theme.m3OnPrimary
+                                        : shellCard.hasProblem
+                                            ? Theme.m3OnErrorContainer
+                                            : Theme.textDim
+                                    font.family: Theme.fontUI
+                                    font.pixelSize: 13
+                                    font.weight: Font.DemiBold
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.updateStatusText()
+                                color: UpdateStatus.state === "error"
+                                    ? Theme.m3Error
+                                    : Theme.text
+                                font.family: Theme.fontUI
+                                font.pixelSize: 11
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideRight
+                                verticalAlignment: Text.AlignVCenter
+                            }
+                        }
+
+                        // A ancho completo: en la columna estrecha el texto
+                        // largo («Actualizar ahora») no deja sitio al estado.
+                        StyledSurface {
+                            id: updateButton
+
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 32
+                            height: 32
+                            radius: 11
+                            variant: UpdateStatus.pending && !UpdateStatus.dirty
+                                ? "primary" : "chip"
+                            showBorder: false
+                            opacity: shellCard.canCheck ? 1 : 0.6
+
+                            Text {
+                                id: updateLabel
+
+                                anchors.centerIn: parent
+                                width: Math.max(0, parent.width - 16)
+                                horizontalAlignment: Text.AlignHCenter
+                                text: UpdateStatus.pending && !UpdateStatus.dirty
+                                    ? "Actualizar ahora"
+                                    : UpdateStatus.state === "updating"
+                                        ? "Actualizando…"
+                                        : UpdateStatus.state === "checking"
+                                            ? "Buscando…"
+                                            : "Buscar"
+                                color: UpdateStatus.pending && !UpdateStatus.dirty
+                                    ? Theme.surfaceItemColor("primary")
+                                    : Theme.text
+                                font.family: Theme.fontUI
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: shellCard.canCheck
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (UpdateStatus.pending && !UpdateStatus.dirty)
+                                        UpdateStatus.startUpdate();
+                                    else
+                                        UpdateStatus.refresh();
+                                }
+                            }
+                        }
+
+                        // Sonidos de la shell: el interruptor vive junto a la
+                        // tarjeta de actualización; la nota enseña el tema activo.
+                        SettingSwitch {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Sonidos de eventos"
+                            note: "Tema: " + root.soundTheme
+                            value: root.soundsEnabled
+                            onToggled: root.setSoundsEnabled(!root.soundsEnabled)
+                        }
+                    }
+                }
             }
         }
 
@@ -1021,13 +1036,14 @@ Flickable {
                     id: vizControls
 
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: 4
                     visible: root.musicSettings
                         && root.musicSettings.desktopVisualizer
 
                     // ── Estilo ───────────────────────────
                     Text {
                         Layout.fillWidth: true
+                        Layout.topMargin: 2
                         text: "Estilo"
                         color: Theme.textDim
                         font.family: Theme.fontUI
@@ -1038,7 +1054,7 @@ Flickable {
                     GridLayout {
                         id: vizStyleGrid
                         Layout.fillWidth: true
-                        columns: 3
+                        columns: 4
                         columnSpacing: 4
                         rowSpacing: 4
 
@@ -1112,12 +1128,12 @@ Flickable {
                     // ── Colocación ───────────────────────
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        Layout.topMargin: 6
+                        spacing: 4
                         visible: !root.vizAura && root.vizStyle !== "frame"
 
                         Text {
                             Layout.fillWidth: true
-                            Layout.topMargin: 2
                             text: "Colocación"
                             color: Theme.textDim
                             font.family: Theme.fontUI
@@ -1138,7 +1154,7 @@ Flickable {
                             Layout.fillWidth: true
                             compact: true
                             label: "Ancho"
-                            labelWidth: 78
+                            labelWidth: 70
                             from: 4
                             to: 100
                             step: 1
@@ -1158,7 +1174,7 @@ Flickable {
                             Layout.fillWidth: true
                             compact: true
                             label: "Alto"
-                            labelWidth: 78
+                            labelWidth: 70
                             from: 3
                             to: 100
                             step: 1
@@ -1178,7 +1194,7 @@ Flickable {
                             Layout.fillWidth: true
                             compact: true
                             label: "Centro X"
-                            labelWidth: 78
+                            labelWidth: 70
                             from: 0
                             to: 100
                             step: 1
@@ -1204,7 +1220,7 @@ Flickable {
                             Layout.fillWidth: true
                             compact: true
                             label: "Centro Y"
-                            labelWidth: 78
+                            labelWidth: 70
                             from: 0
                             to: 100
                             step: 1
@@ -1230,7 +1246,7 @@ Flickable {
                             Layout.fillWidth: true
                             compact: true
                             label: "Giro"
-                            labelWidth: 78
+                            labelWidth: 70
                             from: -180
                             to: 180
                             step: 1
@@ -1308,11 +1324,11 @@ Flickable {
                     // ── Color ────────────────────────────
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        Layout.topMargin: 6
+                        spacing: 4
 
                         Text {
                             Layout.fillWidth: true
-                            Layout.topMargin: 2
                             text: "Color"
                             color: Theme.textDim
                             font.family: Theme.fontUI
@@ -1429,11 +1445,11 @@ Flickable {
                     // ── Reproducción ─────────────────────
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        Layout.topMargin: 6
+                        spacing: 4
 
                         Text {
                             Layout.fillWidth: true
-                            Layout.topMargin: 2
                             text: "Reproducción"
                             color: Theme.textDim
                             font.family: Theme.fontUI
@@ -1460,7 +1476,7 @@ Flickable {
                             spacing: 6
 
                             Text {
-                                Layout.preferredWidth: 72
+                                Layout.preferredWidth: 84
                                 text: "Fotogramas"
                                 color: Theme.text
                                 font.family: Theme.fontUI
@@ -1500,11 +1516,11 @@ Flickable {
                     // ── Forma ────────────────────────────
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        Layout.topMargin: 6
+                        spacing: 4
 
                         Text {
                             Layout.fillWidth: true
-                            Layout.topMargin: 2
                             text: "Forma"
                             color: Theme.textDim
                             font.family: Theme.fontUI
@@ -1517,7 +1533,7 @@ Flickable {
                             compact: true
                             visible: !root.vizAura
                             label: "Bandas"
-                            labelWidth: 78
+                            labelWidth: 96
                             from: root.vizStyle === "petals" ? 4 : 16
                             to: 128
                             step: 1
@@ -1539,7 +1555,7 @@ Flickable {
                             visible: root.vizShapeSet
 
                             Text {
-                                Layout.preferredWidth: 72
+                                Layout.preferredWidth: 96
                                 text: "Esquinas"
                                 color: Theme.text
                                 font.family: Theme.fontUI
@@ -1565,7 +1581,7 @@ Flickable {
                             compact: true
                             visible: root.vizSegSet
                             label: "Segmentos"
-                            labelWidth: 78
+                            labelWidth: 96
                             from: 3
                             to: 24
                             step: 1
@@ -1588,7 +1604,7 @@ Flickable {
                                 ? Viz.thicknessApplies(root.vizStyle)
                                 : root.vizShapeSet
                             label: "Grosor"
-                            labelWidth: 78
+                            labelWidth: 96
                             from: 20
                             to: 100
                             step: 1
@@ -1610,7 +1626,7 @@ Flickable {
                             visible: root.vizGrowSet
 
                             Text {
-                                Layout.preferredWidth: 72
+                                Layout.preferredWidth: 96
                                 text: "Crecimiento"
                                 color: Theme.text
                                 font.family: Theme.fontUI
@@ -1636,7 +1652,7 @@ Flickable {
                             compact: true
                             visible: root.vizPolarSet
                             label: "Rotación"
-                            labelWidth: 78
+                            labelWidth: 96
                             from: -30
                             to: 30
                             step: 1
@@ -1657,7 +1673,7 @@ Flickable {
                             compact: true
                             visible: root.vizReflSet
                             label: "Reflejo"
-                            labelWidth: 78
+                            labelWidth: 96
                             from: 0
                             to: 30
                             step: 1
@@ -1678,7 +1694,7 @@ Flickable {
                             compact: true
                             visible: root.vizBloomSet
                             label: "Brillo"
-                            labelWidth: 78
+                            labelWidth: 96
                             from: 0
                             to: 100
                             step: 1
@@ -1802,7 +1818,7 @@ Flickable {
                             Layout.fillWidth: true
                             compact: true
                             label: "Ganancia"
-                            labelWidth: 78
+                            labelWidth: 96
                             from: 50
                             to: 200
                             step: 1
@@ -1822,7 +1838,7 @@ Flickable {
                             Layout.fillWidth: true
                             compact: true
                             label: "Suavizado"
-                            labelWidth: 78
+                            labelWidth: 96
                             from: 0
                             to: 100
                             step: 1
@@ -1842,7 +1858,7 @@ Flickable {
                             Layout.fillWidth: true
                             compact: true
                             label: "Inclinación X"
-                            labelWidth: 78
+                            labelWidth: 96
                             from: -35
                             to: 35
                             step: 1
@@ -1862,7 +1878,7 @@ Flickable {
                             Layout.fillWidth: true
                             compact: true
                             label: "Inclinación Y"
-                            labelWidth: 78
+                            labelWidth: 96
                             from: -35
                             to: 35
                             step: 1
@@ -1916,12 +1932,12 @@ Flickable {
                     // ── Campo (aura) ─────────────────────
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 6
+                        Layout.topMargin: 6
+                        spacing: 4
                         visible: root.vizAura
 
                         Text {
                             Layout.fillWidth: true
-                            Layout.topMargin: 2
                             text: "Campo"
                             color: Theme.textDim
                             font.family: Theme.fontUI
@@ -1983,36 +1999,44 @@ Flickable {
                             }
                         }
 
-                        Repeater {
-                            model: root.vizAuraEnumRows
+                        GridLayout {
+                            id: vizAuraEnumGrid
+                            Layout.fillWidth: true
+                            columns: 2
+                            columnSpacing: 12
+                            rowSpacing: 4
 
-                            delegate: RowLayout {
-                                id: vizEnumRow
+                            Repeater {
+                                model: root.vizAuraEnumRows
 
-                                required property var modelData
+                                delegate: RowLayout {
+                                    id: vizEnumRow
 
-                                Layout.fillWidth: true
-                                spacing: 6
+                                    required property var modelData
 
-                                Text {
-                                    Layout.preferredWidth: 84
-                                    text: vizEnumRow.modelData.label
-                                    color: Theme.text
-                                    font.family: Theme.fontUI
-                                    font.pixelSize: 11
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
-                                }
-
-                                DropdownChoice {
                                     Layout.fillWidth: true
-                                    compact: true
-                                    options: vizEnumRow.modelData.options
-                                    value: root.vizStringOf(vizEnumRow.modelData.key)
-                                    onPicked: (key) => {
-                                        if (root.musicSettings) {
-                                            root.musicSettings.setVizSetting(
-                                                vizEnumRow.modelData.key, key);
+                                    spacing: 6
+
+                                    Text {
+                                        Layout.preferredWidth: 104
+                                        text: vizEnumRow.modelData.label
+                                        color: Theme.text
+                                        font.family: Theme.fontUI
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                    }
+
+                                    DropdownChoice {
+                                        Layout.fillWidth: true
+                                        compact: true
+                                        options: vizEnumRow.modelData.options
+                                        value: root.vizStringOf(vizEnumRow.modelData.key)
+                                        onPicked: (key) => {
+                                            if (root.musicSettings) {
+                                                root.musicSettings.setVizSetting(
+                                                    vizEnumRow.modelData.key, key);
+                                            }
                                         }
                                     }
                                 }
@@ -2030,7 +2054,7 @@ Flickable {
                                 Layout.fillWidth: true
                                 compact: true
                                 label: vizAuraSlider.modelData.label
-                                labelWidth: 96
+                                labelWidth: 152
                                 from: vizAuraSlider.modelData.from
                                 to: vizAuraSlider.modelData.to
                                 step: vizAuraSlider.modelData.step
@@ -2073,7 +2097,13 @@ Flickable {
 
     Process {
         id: scaleWriter
-        onExited: shellRestart.running = true
+        onExited: (exitCode) => {
+            if (exitCode === 0) {
+                shellRestart.running = true;
+                return;
+            }
+            root.scaleError = "No se pudo guardar la escala.";
+        }
     }
 
     FileView {
@@ -2116,7 +2146,7 @@ Flickable {
         id: shellRestart
         command: [
             "setsid", "sh", "-c",
-            "sleep 0.5; systemctl --user daemon-reload; systemctl --user restart caparazon-shell.service"
+            "sleep 0.5; systemctl --user daemon-reload; systemctl --user restart kabuto-shell.service"
         ]
     }
 }

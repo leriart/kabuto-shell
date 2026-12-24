@@ -301,13 +301,13 @@ func cmdDoctor(args []string) error {
 		level string
 		hint  string
 	}{
-		{"python3", "error", "Necesario para ejecutar la shell y sus scripts."},
+		{"python3", "warning", "Opcional: motor externo accent-theme (scripts de paleta). La shell y su backend Go funcionan sin Python."},
 		{"quickshell", "error", "Necesario para arrancar Kabuto Shell."},
 		{"matugen", "warning", "Opcional: paletas dinámicas en Plasma."},
 		{"ffmpeg", "warning", "Opcional: miniaturas y paletas de fondos."},
 		{"playerctl", "warning", "Opcional: teclas multimedia."},
-		{"caparazon-wm", "error", "Necesario para el control del escritorio."},
-		{"caparazon-shell-ipc", "warning", "Recomendado para abrir menús desde otros programas."},
+		{"kabuto-wm", "error", "Necesario para el control del escritorio."},
+		{"kabuto-shell-ipc", "warning", "Recomendado para abrir menús desde otros programas."},
 	}
 	for _, item := range binaryChecks {
 		found := findBinary(item.name)
@@ -322,7 +322,7 @@ func cmdDoctor(args []string) error {
 	if shell == "" {
 		add("shell:instalada", "error",
 			fmt.Sprintf("No se encontró la shell instalada (ni unit, ni autostart ni %s).",
-				filepath.Join(kdeutil.ConfigHome(), "quickshell", "caparazon")))
+				filepath.Join(kdeutil.ConfigHome(), "quickshell", "kabuto")))
 	} else {
 		add("shell:instalada", "ok", fmt.Sprintf("Shell instalada: %s", shell))
 		required := []struct {
@@ -335,7 +335,7 @@ func cmdDoctor(args []string) error {
 			{"theme/", filepath.Join(shell, "theme"), "dir"},
 			{"components/", filepath.Join(shell, "components"), "dir"},
 			{"assets/", filepath.Join(shell, "assets"), "dir"},
-			{"scripts/caparazon-shell", filepath.Join(shell, "scripts", "caparazon-shell"), "exec"},
+			{"scripts/kabuto-shell", filepath.Join(shell, "scripts", "kabuto-shell"), "exec"},
 		}
 		for _, item := range required {
 			ok := false
@@ -379,9 +379,9 @@ func cmdDoctor(args []string) error {
 			add("servicio:systemd", "warning", fmt.Sprintf("%s no está activo (estado: %s).", serviceName, state))
 		}
 	}
-	wm := kdeutil.FindAny("caparazon-wm", "kabuto-wm")
+	wm := kdeutil.FindAny("kabuto-wm")
 	if wm == "" {
-		add("tema:iconos", "warning", "No se pudo comprobar el tema de iconos: falta caparazon-wm.")
+		add("tema:iconos", "warning", "No se pudo comprobar el tema de iconos: falta kabuto-wm.")
 	} else {
 		res := kdeutil.RunTimeout(5e9, wm, "icon-theme")
 		if res.Code == 0 {

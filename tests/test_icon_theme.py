@@ -104,6 +104,12 @@ def test_the_restart_command_prefers_a_transient_unit() -> None:
     assert_case(cases, "the_restart_command_uses_a_transient_unit")
 
 
+def test_the_restart_command_collects_the_transient_unit() -> None:
+    """Sin --collect, una unidad transitoria fallida queda y bloquea el nombre."""
+    cases = run_cases()
+    assert_case(cases, "the_restart_command_collects_the_transient_unit")
+
+
 def test_the_restart_command_falls_back_to_systemctl() -> None:
     cases = run_cases()
     assert_case(cases, "the_restart_command_falls_back_to_systemctl")

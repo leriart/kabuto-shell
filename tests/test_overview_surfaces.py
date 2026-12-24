@@ -24,12 +24,11 @@ VISUALIZER = REPOSITORY_ROOT / "modules" / "music" / "DesktopVisualizer.qml"
 WALLPAPER_LAYER = REPOSITORY_ROOT / "modules" / "wallpaper" / "WallpaperLayer.qml"
 SHELL = REPOSITORY_ROOT / "shell.qml"
 POPUP_MENUS = (
-    REPOSITORY_ROOT / "modules" / "bar" / "BatteryIndicator.qml",
-    REPOSITORY_ROOT / "modules" / "bar" / "Clock.qml",
-    REPOSITORY_ROOT / "modules" / "bar" / "ResourceRing.qml",
-    REPOSITORY_ROOT / "modules" / "bar" / "TrayMenu.qml",
     REPOSITORY_ROOT / "modules" / "dock" / "DockMenu.qml",
 )
+TRAY_MENU = REPOSITORY_ROOT / "modules" / "bar" / "TrayMenu.qml"
+BAR_POPUP = REPOSITORY_ROOT / "modules" / "bar" / "BarPopup.qml"
+CLOCK = REPOSITORY_ROOT / "modules" / "bar" / "Clock.qml"
 KWIN_BRIDGE = (
     REPOSITORY_ROOT
     / "integration"
@@ -136,7 +135,7 @@ def test_every_panel_window_in_repository_has_a_scope() -> None:
     files = panel_window_files()
     expected = {
         BAR, DOCK, SECOND_MENU, APP_MENU, CORNERS, POWER_MENU,
-        VISUALIZER, WALLPAPER_LAYER, SHELL,
+        VISUALIZER, WALLPAPER_LAYER, SHELL, TRAY_MENU, BAR_POPUP, CLOCK,
     }
     assert set(files) == expected, (
         "hay PanelWindow nuevos o eliminados; actualiza el contrato de scopes: "
@@ -167,6 +166,9 @@ def test_shell_chrome_uses_kwin_recognized_scopes() -> None:
         VISUALIZER: ["notification"],
         WALLPAPER_LAYER: ["notification"],
         SHELL: ["notification"],
+        TRAY_MENU: ["notification"],
+        BAR_POPUP: ["notification"],
+        CLOCK: ["notification"],
     }
     for path, wanted in expected.items():
         declared = namespaces(path)

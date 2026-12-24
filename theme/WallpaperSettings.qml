@@ -7,7 +7,7 @@ import "../modules/wallpaper/WallpaperLogic.js" as WallpaperLogic
 /*
   Ajustes del motor de fondos de Kabuto Shell.
 
-  Se guardan en ~/.config/caparazon/wallpaper.json (respetando
+  Se guardan en ~/.config/kabuto/wallpaper.json (respetando
   XDG_CONFIG_HOME) y se escriben de forma atómica (.tmp + mv) desde un
   Process de bash; FileView con watchChanges y JsonAdapter recarga los
   cambios externos sin reiniciar.
@@ -51,23 +51,23 @@ Item {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
         const base = (xdg && xdg.length > 0)
             ? xdg : Quickshell.env("HOME") + "/.config";
-        return base + "/caparazon";
+        return base + "/kabuto";
     }
     readonly property string configPath: root.configDir + "/wallpaper.json"
     readonly property string cacheDir: {
         const xdg = Quickshell.env("XDG_CACHE_HOME");
         const base = (xdg && xdg.length > 0)
             ? xdg : Quickshell.env("HOME") + "/.cache";
-        return base + "/caparazon";
+        return base + "/kabuto";
     }
     readonly property string homeDir: Quickshell.env("HOME") || ""
     // Binarios del backend Go instalados en PATH (~/.local/bin).
     readonly property string scriptPath: "kabuto-wallpaper"
     readonly property string kdeSyncPath: "kabuto-kde-wallpaper"
     readonly property string kdeThemeSyncPath: "kabuto-kde-theme"
-    // En Plasma el fondo lo dibuja el plugin org.kabuto.shell.wallpaper y
-    // WallpaperLayer no se monta; en niri la capa propia sigue siendo la
-    // encargada de mostrar y animar el fondo.
+    // En Plasma la capa QML WallpaperLayer va en WlrLayer.Bottom (sobre el
+    // escritorio de Plasma y bajo las ventanas) y el plugin
+    // org.kabuto.shell.wallpaper queda debajo como respaldo estático.
     readonly property bool plasmaSession: {
         const desktop = (String(Quickshell.env("XDG_CURRENT_DESKTOP") || "")
             + ":" + String(Quickshell.env("XDG_SESSION_DESKTOP") || ""))

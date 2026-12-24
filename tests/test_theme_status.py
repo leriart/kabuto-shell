@@ -1,4 +1,4 @@
-"""Pruebas del comando de sólo lectura ``caparazon-wm theme status``."""
+"""Pruebas del comando de sólo lectura ``kabuto-wm theme status``."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from pathlib import Path
 from tests.support.backend import backend_binary
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-CLI = backend_binary("caparazon-wm")
+CLI = backend_binary("kabuto-wm")
 
 
 def _state_file(home: Path) -> Path:

@@ -94,7 +94,7 @@ func CacheDirFor(explicit string) string {
 		}
 		base = filepath.Join(home, ".cache")
 	}
-	joined := filepath.Join(base, "caparazon")
+	joined := filepath.Join(base, "kabuto")
 	if abs, err := filepath.Abs(joined); err == nil {
 		return abs
 	}

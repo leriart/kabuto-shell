@@ -5,7 +5,7 @@ Spec: `docs/superpowers/specs/2026-11-29-luz-nocturna-y-dispositivos-audio-desig
 ## Goal
 
 Añadir a Configs rápidas: (1) tile de luz nocturna con 3 niveles y apagado,
-respaldado por `caparazon-wm nightlight` (wlsunset en niri, kwinrc en KDE);
+respaldado por `kabuto-wm nightlight` (wlsunset en niri, kwinrc en KDE);
 (2) chevron en los sliders de audio que despliega la lista de dispositivos
 inline y cambia el default vía `Pipewire.preferredDefaultAudioSink/Source`.
 
@@ -40,8 +40,8 @@ pytest.
 ### Task 1: CLI `nightlight` — niri (wlsunset)
 
 **Files:**
-- Modify: `integration/bin/caparazon-wm.py` (nuevas funciones + dispatch en `main`)
-- Test: `tests/test_caparazon_wm.py`
+- Modify: `integration/bin/kabuto-wm.py` (nuevas funciones + dispatch en `main`)
+- Test: `tests/test_kabuto_wm.py`
 
 **Interfaces:**
 - Produce: `NIGHTLIGHT_LEVELS: Final[Mapping[str, int]]`,
@@ -60,7 +60,7 @@ def test_nightlight_status_without_state_is_off(tmp_path):
     # -> available True, enabled False, level "off", temperature 0, backend None
 
 def test_nightlight_level_starts_wlsunset_with_the_temperature(tmp_path):
-    # wlsunset falso escribe argv a un archivo; caparazon-wm nightlight --level medium
+    # wlsunset falso escribe argv a un archivo; kabuto-wm nightlight --level medium
     # -> argv == ["-T","3501","-t","3500","-S","06:00","-s","18:00"]
     # -> estado con level "medium", temperature 3500, backend "wlsunset"
 
@@ -77,7 +77,7 @@ def test_nightlight_unavailable_without_wlsunset(tmp_path):
 ```
 
 - [x] **Step 2: Ejecutar y ver fallar**
-  `uv run pytest tests/test_caparazon_wm.py -k nightlight -q` → FAIL (comando desconocido).
+  `uv run pytest tests/test_kabuto_wm.py -k nightlight -q` → FAIL (comando desconocido).
 
 - [x] **Step 3: Implementar**
 
@@ -98,7 +98,7 @@ class NightLightState:
     def to_json(self) -> str: ...
 ```
 
-- `nightlight_state_path()` → `Path(os.environ.get("XDG_CACHE_HOME", "~/.cache")).expanduser() / "caparazon" / "nightlight.json"`.
+- `nightlight_state_path()` → `Path(os.environ.get("XDG_CACHE_HOME", "~/.cache")).expanduser() / "kabuto" / "nightlight.json"`.
 - `_nightlight_pid_alive(pid)` → `/proc/<pid>/comm` == `"wlsunset"` (protege contra pid reutilizado).
 - `nightlight_state()`: sin archivo → apagado; pid muerto → borra y apagado;
   `available` = `shutil.which("wlsunset")` (niri) / `kreadconfig6` (kwin).
@@ -107,13 +107,13 @@ class NightLightState:
 - `main`: añadir `nightlight` al uso y al dispatch (`status` | `--level X` | `--off`).
 
 - [x] **Step 4: Verdes**
-  `uv run pytest tests/test_caparazon_wm.py -k nightlight -q` → PASS.
+  `uv run pytest tests/test_kabuto_wm.py -k nightlight -q` → PASS.
 
 ---
 
 ### Task 2: CLI `nightlight` — KDE (kwinrc)
 
-**Files:** Modify `integration/bin/caparazon-wm.py`; Test `tests/test_caparazon_wm.py`.
+**Files:** Modify `integration/bin/kabuto-wm.py`; Test `tests/test_kabuto_wm.py`.
 
 **Interfaces:** mismas firmas; `backend: "kwin"`; estado extra `previous`:
 `{"Active": "true"|"false"|None, "Mode": str|None, "NightTemperature": str|None}`.

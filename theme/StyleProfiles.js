@@ -568,7 +568,7 @@ var PROFILES = [
             pane: solid("surfaceContainerHigh", 1, "outlineVariant", 0),
             common: solid("surfaceContainer", 1, "outlineVariant", 0),
             // Focus e interior equivalen a Theme.chipHover (surfaceContainerHighest)
-            // como en el Caparazón original: el hover tiene que separarse de chip.
+            // como en el Kabuto original: el hover tiene que separarse de chip.
             focus: solid("surfaceContainerHighest", 1, "outlineVariant", 0, "fgSurface"),
             primary: solid("primary", 1, "primary", 0, "fgPrimary"),
             primaryFocus: solid("primary", 1, "primary", 0, "fgPrimary"),

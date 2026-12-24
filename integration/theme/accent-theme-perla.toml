@@ -1,3 +1,3 @@
-name = "caparazon-shell-perla"
-input_path = "~/.config/accent-theme/templates/caparazon-shell-perla/quickshell-perla.json"
-output_path = "~/.cache/caparazon/colors-perla.json"
+name = "kabuto-shell-perla"
+input_path = "~/.config/accent-theme/templates/kabuto-shell-perla/quickshell-perla.json"
+output_path = "~/.cache/kabuto/colors-perla.json"

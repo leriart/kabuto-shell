@@ -1,4 +1,4 @@
-"""Contrato de la integración de Caparazón con el motor accent-theme."""
+"""Contrato de la integración de Kabuto con el motor accent-theme."""
 
 from __future__ import annotations
 
@@ -169,9 +169,9 @@ def isolated_environment(
         # Este contrato es de Plasma: sin esto el instalador deduce el
         # compositor de los procesos vivos y la prueba dependería de en qué
         # sesión esté la máquina.
-        "CAPARAZON_COMPOSITOR": "kde",
+        "KABUTO_COMPOSITOR": "kde",
         # Las pruebas no deben salir a la red ni al gestor de paquetes.
-        "CAPARAZON_SKIP_DEPS": "1",
+        "KABUTO_SKIP_DEPS": "1",
         "KABUTO_BACKEND_BIN": str(shared_backend_dir()),
     }
 
@@ -180,7 +180,7 @@ def run_installer(
     action: str,
     environ: Mapping[str, str],
 ) -> subprocess.CompletedProcess[str]:
-    """Ejecuta el instalador de Caparazón con la acción indicada."""
+    """Ejecuta el instalador de Kabuto con la acción indicada."""
     return subprocess.run(  # noqa: S603
         [str(INSTALLER), action],
         capture_output=True,
@@ -197,18 +197,18 @@ def test_installer_does_not_duplicate_an_existing_shell(tmp_path: Path) -> None:
     engine = make_fake_engine(tmp_path)
     environ = isolated_environment(tmp_path, engine_repository=engine)
     home = tmp_path / "home"
-    existing = home / "Projects" / "caparazon-shell"
+    existing = home / "Projects" / "kabuto-shell"
     (existing / "scripts").mkdir(parents=True)
     _ = (existing / "shell.qml").write_text(
         "// shell del clon\n",
         encoding="utf-8",
     )
-    launcher = existing / "scripts" / "caparazon-shell"
+    launcher = existing / "scripts" / "kabuto-shell"
     _ = launcher.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     launcher.chmod(0o755)
     unit_dir = home / ".config" / "systemd" / "user"
     unit_dir.mkdir(parents=True)
-    _ = (unit_dir / "caparazon-shell.service").write_text(
+    _ = (unit_dir / "kabuto-shell.service").write_text(
         f"[Service]\nExecStart={launcher}\n",
         encoding="utf-8",
     )
@@ -219,9 +219,9 @@ def test_installer_does_not_duplicate_an_existing_shell(tmp_path: Path) -> None:
     assert (
         existing / "shell.qml"
     ).read_text(encoding="utf-8") == "// shell del clon\n"
-    assert not (home / ".config" / "quickshell" / "caparazon").exists()
+    assert not (home / ".config" / "quickshell" / "kabuto").exists()
     unit = (
-        home / ".config" / "systemd" / "user" / "caparazon-shell.service"
+        home / ".config" / "systemd" / "user" / "kabuto-shell.service"
     ).read_text(encoding="utf-8")
     assert str(existing) in unit
 
@@ -235,7 +235,7 @@ def test_installer_removes_stale_autostart_entries(tmp_path: Path) -> None:
     home = tmp_path / "home"
     autostart = home / ".config" / "autostart"
     autostart.mkdir(parents=True)
-    stale = autostart / "caparazon.desktop.bak.20260101-000000"
+    stale = autostart / "kabuto.desktop.bak.20260101-000000"
     _ = stale.write_text("[Desktop Entry]\n", encoding="utf-8")
 
     result = run_installer("instalar", environ)
@@ -260,7 +260,7 @@ def test_installer_registers_the_global_menu_shortcut(tmp_path: Path) -> None:
     assert desktop.is_file()
     content = desktop.read_text(encoding="utf-8")
     assert "ipc call menu toggle" in content
-    assert str(home / ".config" / "quickshell" / "caparazon") in content
+    assert str(home / ".config" / "quickshell" / "kabuto") in content
     shortcuts = (home / ".config" / "kglobalshortcutsrc").read_text(encoding="utf-8")
     assert "[services][net.local.quickshell-2.desktop]" in shortcuts
     assert "_launch=Meta" in shortcuts
@@ -317,6 +317,79 @@ def test_installer_keeps_a_custom_plasma_launcher_shortcut(tmp_path: Path) -> No
     assert "_launch=Meta" in content
 
 
+def test_installer_cleans_legacy_shortcuts_and_keeps_the_main_shortcut(
+    tmp_path: Path,
+) -> None:
+    if shutil.which("git") is None:
+        pytest.skip("git no disponible")
+    engine = make_fake_engine(tmp_path)
+    environ = isolated_environment(tmp_path, engine_repository=engine)
+    home = tmp_path / "home"
+    applications = home / ".local" / "share" / "applications"
+    applications.mkdir(parents=True)
+    legacy = [
+        applications / "net.local.kabuto-configs.desktop",
+        applications / "net.local.kabuto-power.desktop.desktop",
+        applications / "net.local.kabuto-screenshot.desktop.bak",
+    ]
+    for path in legacy:
+        path.write_text("[Desktop Entry]\n", encoding="utf-8")
+    config = home / ".config"
+    config.mkdir(parents=True)
+    shortcuts = config / "kglobalshortcutsrc"
+    shortcuts.write_text(
+        "[services][net.local.kabuto-configs.desktop]\n"
+        "_launch=Ctrl+Alt+C\n"
+        "[services][net.local.kabuto-power.desktop.desktop]\n"
+        "_launch=Ctrl+Alt+P\n"
+        "[services][net.local.quickshell-2.desktop]\n"
+        "_launch=Meta\n"
+        "[other]\n"
+        "key=value\n",
+        encoding="utf-8",
+    )
+
+    result = run_installer("instalar", environ)
+
+    assert result.returncode == 0, result.stderr
+    for path in legacy:
+        assert not path.exists(), path
+    main = applications / "net.local.quickshell-2.desktop"
+    assert main.is_file()
+    content = shortcuts.read_text(encoding="utf-8")
+    assert "net.local.kabuto-" not in content
+    assert "[services][net.local.quickshell-2.desktop]" in content
+    assert "_launch=Meta" in content
+    assert "[other]" in content and "key=value" in content
+
+
+def test_uninstall_removes_only_managed_scale_dropins(tmp_path: Path) -> None:
+    environ = isolated_environment(tmp_path, engine_repository=tmp_path / "none")
+    home = tmp_path / "home"
+    dropin_dir = (
+        home / ".config" / "systemd" / "user" / "kabuto-shell.service.d"
+    )
+    dropin_dir.mkdir(parents=True)
+    (dropin_dir / "scale.conf").write_text("[Service]\n", encoding="utf-8")
+    (dropin_dir / "scale-xdg.conf").write_text("[Service]\n", encoding="utf-8")
+    custom = dropin_dir / "custom.conf"
+    custom.write_text("[Service]\n", encoding="utf-8")
+
+    result = run_installer("desinstalar", environ)
+
+    assert result.returncode == 0, result.stderr
+    assert not (dropin_dir / "scale.conf").exists()
+    assert not (dropin_dir / "scale-xdg.conf").exists()
+    assert custom.is_file()
+
+    custom.unlink()
+    dropin_dir.mkdir(parents=True, exist_ok=True)
+    (dropin_dir / "scale.conf").write_text("[Service]\n", encoding="utf-8")
+    result = run_installer("desinstalar", environ)
+    assert result.returncode == 0, result.stderr
+    assert not dropin_dir.exists()
+
+
 def test_template_publishes_every_required_token() -> None:
     template = cast(
         "dict[str, str]",
@@ -330,17 +403,17 @@ def test_template_publishes_every_required_token() -> None:
         assert value.endswith(".dark.hex}}")
 
 
-def test_descriptor_registers_the_caparazon_palette() -> None:
+def test_descriptor_registers_the_kabuto_palette() -> None:
     values = cast(
         "dict[str, str]",
         tomllib.loads(DESCRIPTOR_FILE.read_text(encoding="utf-8")),
     )
 
-    assert values["name"] == "caparazon-shell-matugen"
+    assert values["name"] == "kabuto-shell-matugen"
     assert values["input_path"].endswith(
-        "templates/caparazon-shell/quickshell-matugen.json",
+        "templates/kabuto-shell/quickshell-matugen.json",
     )
-    assert values["output_path"] == "~/.cache/caparazon/colors.json"
+    assert values["output_path"] == "~/.cache/kabuto/colors.json"
 
 
 def load_descriptor(filename: str) -> dict[str, object]:
@@ -375,21 +448,21 @@ def test_the_descriptors_cover_the_five_styles() -> None:
     ghost = load_descriptor("accent-theme-ghost.toml")
     mamba = load_descriptor("accent-theme-mamba-negra.toml")
 
-    assert material["name"] == "caparazon-shell-matugen"
-    assert oled["name"] == "caparazon-shell-oled"
-    assert perla["name"] == "caparazon-shell-perla"
-    assert ghost["name"] == "caparazon-shell-ghost"
-    assert mamba["name"] == "caparazon-shell-mamba-negra"
+    assert material["name"] == "kabuto-shell-matugen"
+    assert oled["name"] == "kabuto-shell-oled"
+    assert perla["name"] == "kabuto-shell-perla"
+    assert ghost["name"] == "kabuto-shell-ghost"
+    assert mamba["name"] == "kabuto-shell-mamba-negra"
     assert oled["saturation"] == 1.45
     assert ghost["saturation"] == 1.45
     assert "saturation" not in material
     assert "saturation" not in perla
     # Mamba Negra no sube la saturación: usa la intensidad de acento de Perla.
     assert "saturation" not in mamba
-    assert oled["output_path"] == "~/.cache/caparazon/colors-oled.json"
-    assert perla["output_path"] == "~/.cache/caparazon/colors-perla.json"
-    assert ghost["output_path"] == "~/.cache/caparazon/colors-ghost.json"
-    assert mamba["output_path"] == "~/.cache/caparazon/colors-mamba-negra.json"
+    assert oled["output_path"] == "~/.cache/kabuto/colors-oled.json"
+    assert perla["output_path"] == "~/.cache/kabuto/colors-perla.json"
+    assert ghost["output_path"] == "~/.cache/kabuto/colors-ghost.json"
+    assert mamba["output_path"] == "~/.cache/kabuto/colors-mamba-negra.json"
 
 
 def test_the_oled_and_perla_templates_use_their_own_backgrounds() -> None:
@@ -527,7 +600,7 @@ def test_installer_bootstraps_the_engine_repository() -> None:
 
     assert ENGINE_REPOSITORY in contents
     assert "accent-theme/source" in contents
-    assert "--app caparazon-shell" in contents
+    assert "--app kabuto-shell" in contents
 
 
 def test_installer_requires_the_theme_dependencies() -> None:
@@ -543,7 +616,7 @@ def test_installer_validates_the_generated_palette() -> None:
     contents = INSTALLER.read_text(encoding="utf-8")
 
     assert "required-tokens.txt" in contents
-    assert "caparazon/colors.json" in contents
+    assert "kabuto/colors.json" in contents
 
 
 def test_installer_registers_and_validates_the_five_palettes() -> None:
@@ -563,7 +636,7 @@ def test_installer_registers_and_validates_the_five_palettes() -> None:
         "colors-mamba-negra.json",
     ):
         assert palette in contents
-    assert contents.count("register --app caparazon-shell") == 5
+    assert contents.count("register --app kabuto-shell") == 5
 
 
 def test_palette_read_errors_are_visible() -> None:
@@ -584,7 +657,7 @@ def test_isolated_install_registers_the_palette(tmp_path: Path) -> None:
 
     home = tmp_path / "home"
     assert result.returncode == 0, result.stderr
-    palette = home / ".cache" / "caparazon" / "colors.json"
+    palette = home / ".cache" / "kabuto" / "colors.json"
     assert palette.is_file()
     payload = cast(
         "dict[str, str]",
@@ -593,7 +666,7 @@ def test_isolated_install_registers_the_palette(tmp_path: Path) -> None:
     tokens = TOKENS_FILE.read_text(encoding="utf-8").split()
     assert set(payload) == set(tokens)
     assert (
-        home / ".config" / "accent-theme" / "templates.d" / "caparazon-shell.toml"
+        home / ".config" / "accent-theme" / "templates.d" / "kabuto-shell.toml"
     ).is_file()
     for app in ("oled", "perla", "ghost", "mamba-negra"):
         assert (
@@ -601,9 +674,9 @@ def test_isolated_install_registers_the_palette(tmp_path: Path) -> None:
             / ".config"
             / "accent-theme"
             / "templates.d"
-            / f"caparazon-shell-{app}.toml"
+            / f"kabuto-shell-{app}.toml"
         ).is_file()
-        palette = home / ".cache" / "caparazon" / f"colors-{app}.json"
+        palette = home / ".cache" / "kabuto" / f"colors-{app}.json"
         assert palette.is_file(), palette
         generated = cast(
             "dict[str, str]",
@@ -627,17 +700,17 @@ def test_isolated_uninstall_removes_the_registration(tmp_path: Path) -> None:
     home = tmp_path / "home"
     assert result.returncode == 0, result.stderr
     assert not (
-        home / ".config" / "accent-theme" / "templates.d" / "caparazon-shell.toml"
+        home / ".config" / "accent-theme" / "templates.d" / "kabuto-shell.toml"
     ).exists()
-    assert not (home / ".cache" / "caparazon" / "colors.json").exists()
+    assert not (home / ".cache" / "kabuto" / "colors.json").exists()
     for app in ("oled", "perla", "ghost", "mamba-negra"):
         assert not (
             home
             / ".config"
             / "accent-theme"
             / "templates.d"
-            / f"caparazon-shell-{app}.toml"
+            / f"kabuto-shell-{app}.toml"
         ).exists()
-        assert not (home / ".cache" / "caparazon" / f"colors-{app}.json").exists()
+        assert not (home / ".cache" / "kabuto" / f"colors-{app}.json").exists()
     marker = home / ".local" / "share" / "accent-theme" / "fake-engine-marker"
     assert marker.read_text(encoding="utf-8").strip() == "desinstalado"

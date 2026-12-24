@@ -129,7 +129,7 @@ Item {
             "exit 1"
         ].join("\n");
         Quickshell.execDetached([
-            "sh", "-c", script, "caparazon-battery-alert",
+            "sh", "-c", script, "kabuto-battery-alert",
             "Kabuto",
             critical ? "critical" : "normal",
             icon,

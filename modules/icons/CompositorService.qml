@@ -22,7 +22,7 @@ Singleton {
     Process {
         id: detect
 
-        command: ["caparazon-wm", "detect"]
+        command: ["kabuto-wm", "detect"]
 
         stdout: StdioCollector {
             onStreamFinished: root.detected = String(text || "").trim()

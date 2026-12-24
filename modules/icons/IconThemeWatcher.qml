@@ -210,7 +210,7 @@ Item {
     Process {
         id: syncTheme
 
-        command: ["caparazon-wm", "kde-theme-sync"]
+        command: ["kabuto-wm", "kde-theme-sync"]
 
         onExited: {
             root.syncing = false;

@@ -59,7 +59,7 @@ Item {
         blockAllReads: true
         blockWrites: true
         Component.onCompleted: data()
-        path: Quickshell.env("HOME") + "/.cache/caparazon/waves.json"
+        path: Quickshell.env("HOME") + "/.cache/kabuto/waves.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
