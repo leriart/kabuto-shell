@@ -72,6 +72,13 @@ Item {
         return base + (time ? " · " + time + " restantes" : "");
     }
 
+    // Icono propio de la barra: contorno de batería y rayo si carga, para
+    // que no dependa del glifo sólido de algunos temas (Tela).
+    readonly property string customIconSource: Qt.resolvedUrl(
+        root.charging
+            ? "../../assets/icons/bar/battery-charging.svg"
+            : "../../assets/icons/bar/battery.svg")
+
     // Las cadenas de iconos viven en BarIcons.js, con alternativas explícitas
     // para Tela-circle-black-dark: battery-good-charging,
     // battery-full-charging, battery-full-charged, battery-full, battery-good,
@@ -127,8 +134,8 @@ Item {
                 PathAngleArc {
                     centerX: 13
                     centerY: 13
-                    radiusX: 11
-                    radiusY: 11
+                    radiusX: 12
+                    radiusY: 12
                     startAngle: -90
                     sweepAngle: 360
                 }
@@ -145,8 +152,8 @@ Item {
                 PathAngleArc {
                     centerX: 13
                     centerY: 13
-                    radiusX: 11
-                    radiusY: 11
+                    radiusX: 12
+                    radiusY: 12
                     startAngle: -90
                     sweepAngle: 360 * Math.max(0, Math.min(1,
                         root.percentage / 100))
@@ -156,10 +163,11 @@ Item {
 
         IconImage {
             anchors.centerIn: parent
-            // El glifo de batería de Tela es más estrecho que los demás;
-            // 18 px le da el mismo peso visual que el resto de iconos.
+            // El glifo de batería es más estrecho que los demás; 18 px le da
+            // el mismo peso visual que el resto de iconos.
             implicitSize: 18
-            source: IconResolver.firstOf(root.batteryIconNames())
+            source: IconResolver.firstOf(
+                [root.customIconSource].concat(root.batteryIconNames()))
             layer.enabled: true
             layer.effect: MultiEffect {
                 colorization: 1.0

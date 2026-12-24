@@ -15,9 +15,13 @@ Item {
 
     // Vertical: ocupa el ancho de la barra para quedar centrado en la columna.
     property bool vertical: false
+    // El editor de barra puede ocultar este módulo; la barra también lo
+    // desactiva si no hay sitio para él.
+    property bool allowed: true
+    property bool roomAvailable: true
 
-    readonly property bool shown: UpdateStatus.pending
-        && UpdateStatus.state !== "updating"
+    readonly property bool shown: root.allowed && root.roomAvailable
+        && UpdateStatus.pending && UpdateStatus.state !== "updating"
 
     width: shown ? (root.vertical ? Theme.barHeight : 26) : 0
     height: Theme.barHeight

@@ -266,10 +266,37 @@ Singleton {
         return "";
     }
 
-    // Primer nombre disponible o, si no hay ninguno, el genérico.
+    // Primer nombre disponible o, si no hay ninguno, el genérico. Para los
+    // iconos de interfaz (barra, menús, estados) se prefiere la variante
+    // -symbolic: los temas tipo Tela traen además glifos circulares de app
+    // que, al teñirse con MultiEffect, se convertían en manchas. Si el tema
+    // no trae la variante simbólica, se usa el nombre original.
     function firstOf(names) {
-        const found = root.themed(names);
-        return found.length > 0 ? found : root.source(root.genericIcon, "");
+        const list = Array.isArray(names) ? names : [];
+        for (let i = 0; i < list.length; ++i) {
+            const raw = String(list[i] || "").trim();
+            if (raw.length === 0)
+                continue;
+            if (IconNames.iconKind(raw) !== "name"
+                    || raw.endsWith("-symbolic")) {
+                const direct = root.resolved(raw);
+                if (direct.length > 0)
+                    return direct;
+                continue;
+            }
+            const symbolic = root.resolved(raw + "-symbolic");
+            if (symbolic.length > 0)
+                return symbolic;
+        }
+        for (let i = 0; i < list.length; ++i) {
+            const raw = String(list[i] || "").trim();
+            if (raw.length === 0)
+                continue;
+            const fallback = root.resolved(raw);
+            if (fallback.length > 0)
+                return fallback;
+        }
+        return root.source(root.genericIcon, "");
     }
 
     // Igual que themed(), pero sin el respaldo por prefijo de iconPath: sirve

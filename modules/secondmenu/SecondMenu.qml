@@ -77,6 +77,7 @@ PanelWindow {
 
     readonly property var baseCategories: [
         { key: "rapidas", icon: "preferences-system", label: "Configs rápidas" },
+        { key: "barra-dock", icon: "preferences-desktop-display", label: "Barra y dock" },
         { key: "calendario", icon: "notifications", label: "Calendario" },
         { key: "musica", icon: "audio", label: "Música" },
         { key: "sistema", icon: "utilities-system-monitor", label: "Monitor del sistema" },
@@ -459,6 +460,8 @@ PanelWindow {
                 sourceComponent: {
                     if (root.category === "rapidas")
                         return quickComponent;
+                    if (root.category === "barra-dock")
+                        return barDockComponent;
                     if (root.category === "niri-configs")
                         return niriConfigsComponent;
                     if (root.category === "configs")
@@ -484,6 +487,13 @@ PanelWindow {
                     networkUsage: root.networkUsage
                     temperature: root.temperature
                     onPowerRequested: root.powerRequested()
+                }
+            }
+
+            Component {
+                id: barDockComponent
+                BarDockPanel {
+                    anchors.fill: parent
                 }
             }
 

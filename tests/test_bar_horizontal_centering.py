@@ -25,10 +25,10 @@ def test_the_bar_defines_the_visible_vertical_center() -> None:
 
 
 def test_the_horizontal_groups_hang_from_the_visible_center() -> None:
-    """Los seis grupos horizontales se anclan al centro de la franja."""
+    """Los grupos horizontales se anclan al centro de la franja."""
     contents = BAR.read_text(encoding="utf-8")
 
-    assert contents.count("verticalCenter: barCenterV.verticalCenter") == 6
+    assert contents.count("verticalCenter: barCenterV.verticalCenter") == 4
     # El reloj ya no se centra en el frame (que incluye la sombra).
     assert "anchors.centerIn: parent" not in contents
 

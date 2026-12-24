@@ -178,6 +178,10 @@ A second panel with tabs (clock click or shortcut) that includes:
   volume jumps), external monitor brightness, night light, screenshots, screen
   recording, power profile, profile card with weather and quote of the day,
   "do not disturb" and "keep awake".
+- **Bar and dock**: show, hide and reorder bar modules and status icons,
+  change bar width, dock size and the order of pinned apps. The dock scales
+  itself down automatically when there are many apps so it never spills off
+  the screen.
 - **Niri configs** (niri sessions only): monitors, windows, keyboard and
   compositor behavior.
 
@@ -840,7 +844,8 @@ readable JSON in `~/.config/caparazon/` (compatibility path):
 | File | Content |
 | --- | --- |
 | `display.json` | Bar position (`barPosition`) and dock position (`dockPosition`), which screens show bar and dock, anchored bar |
-| `dock.json` | Pinned dock (`dockPinned`) and pinned apps |
+| `dock.json` | Anchored dock (`dockPinned`), scale (`dockScale`) and pinned apps |
+| `bar.json` | Visible bar modules and their order in the `left`, `center`, `right` and `status` lanes |
 | `hidden-apps.json` | Apps hidden from the menu (`Ctrl+H` shows them) |
 | `tray.json` | Collapsed or expanded tray |
 | `style.json` | Active color style (Material, OLED, Perla, Ghost, Mamba Negra) |

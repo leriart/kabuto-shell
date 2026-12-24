@@ -41,10 +41,19 @@ Item {
         : "off"
 
     readonly property string iconSource: root.kind === "wired"
-        ? IconResolver.firstOf(["network-wired", "network-wired-activated", "network-workgroup"])
+        ? IconResolver.firstOf([
+            "network-wired-symbolic", "network-wired",
+            "network-wired-activated", "network-workgroup"])
         : root.kind === "wifi"
-        ? IconResolver.firstOf(["network-wireless-connected", "network-wireless", "network-wifi"])
-        : IconResolver.firstOf(["network-wireless-disconnected", "network-wireless-offline", "network-wireless"])
+        ? IconResolver.firstOf([
+            Qt.resolvedUrl("../../assets/icons/bar/network-wifi.svg"),
+            "network-wireless-symbolic", "network-wireless-signal-excellent-symbolic",
+            "network-wireless-connected-symbolic", "network-wireless-connected",
+            "network-wireless"])
+        : IconResolver.firstOf([
+            "network-wireless-offline-symbolic", "network-wireless-disabled-symbolic",
+            "network-wireless-disconnected-symbolic", "network-wireless-disconnected",
+            "network-wireless-offline", "network-wireless"])
 
     // Mismo círculo de fondo que el selector de perfil de energía.
     Rectangle {

@@ -43,6 +43,9 @@ PanelWindow {
     property var resources: null
     // Estado global de la shell (no molestar, mantener despierto).
     property var quickState: null
+    // Expuesto como propiedad para que las barreras de la barra puedan
+    // parar/reiniciar el temporizador de revelado táctil.
+    property var touchHide: touchHideTimer
 
     readonly property var activeTrayMenu: trayMenuState ? trayMenuState.active : null
 
@@ -50,6 +53,11 @@ PanelWindow {
     // seis anillos no caben entre el reloj y la bandeja sin tapar el reloj.
     // Se ocultan ahí; la bandeja conserva su sitio y el resto sigue igual.
     readonly property bool compactBar: bar.screen ? bar.screen.width < 1400 : false
+    // Aún más estrecha (p. ej. 1280 lógicos): la ventana activa queda sólo con icono.
+    readonly property bool narrowBar: bar.screen ? bar.screen.width < 1100 : false
+    // En pantallas de poca altura la barra vertical no puede apilar anillos,
+    // bandeja e iconos sin chocar con el reloj: los anillos se apartan.
+    readonly property bool shortVertical: bar.screen ? bar.screen.height < 1200 : false
 
     function closeTrayMenu() {
         if (!activeTrayMenu)
@@ -92,6 +100,38 @@ PanelWindow {
             appMenuState.close();
         if (powerMenuState)
             powerMenuState.open(bar.screen);
+    }
+
+    function leftComponent(id) {
+        if (id === "launcher")
+            return launcherComponent;
+        if (id === "workspaces")
+            return workspacesComponent;
+        if (id === "activeWindow")
+            return activeWindowComponent;
+        return null;
+    }
+
+    function statusComponent(id) {
+        switch (String(id || "")) {
+        case "network":
+            return statusNetworkComponent;
+        case "battery":
+            return statusBatteryComponent;
+        case "powerProfile":
+            return statusPowerProfileComponent;
+        case "bluetooth":
+            return statusBluetoothComponent;
+        case "mic":
+            return statusMicComponent;
+        case "volume":
+            return statusVolumeComponent;
+        case "quickSettings":
+            return statusQuickSettingsComponent;
+        case "power":
+            return statusPowerComponent;
+        }
+        return null;
     }
 
     // Barra FLOTANTE: no abarca todo el ancho. Márgenes laterales simétricos
@@ -288,7 +328,7 @@ PanelWindow {
     // Tras un toque, la barra sigue disponible para pulsar sus botones y se
     // retira cuando pasa el tiempo (salvo que haya hover o un menú abierto).
     Timer {
-        id: touchHide
+        id: touchHideTimer
         interval: Theme.touchRevealHold
         onTriggered: {
             if (!bar.menuOpen && !barHover.hovered)
@@ -590,18 +630,53 @@ PanelWindow {
                     id: horizontalBar
                     anchors.fill: parent
                     property alias tray: tray
+                    // Franja útil entre el grupo izquierdo y el derecho: el
+                    // centro se mide contra ella para que nada se solape.
+                    readonly property real rightLimit: (resourceMonitor.opacity > 0.01
+                        ? resourceMonitor.x : rightCluster.x) - 12
+                    readonly property real centerRoom: {
+                        if (rightCluster.width <= 0)
+                            return 240;
+                        const leftHalf = width / 2
+                            - (leftCluster.x + leftCluster.width) - 12;
+                        const rightHalf = rightLimit - width / 2;
+                        return Math.max(0, 2 * Math.min(leftHalf, rightHalf));
+                    }
+                    readonly property bool notificationActive:
+                        notificationChip ? notificationChip.active : false
+                    readonly property real updateWidth:
+                        updateChip && updateChip.visible ? updateChip.width : 0
+                    readonly property real clockWidth:
+                        clockChip && clockChip.visible ? clockChip.width : 0
+                    readonly property real centerBaseWidth:
+                        updateWidth + clockWidth + 16
+                    readonly property real freeCenterWidth:
+                        Math.max(0, centerRoom - centerBaseWidth)
+                    // Reparte el hueco del centro: primero entra el aviso
+                    // activo (con mínimo legible), luego la música, y el
+                    // chip de notificación se limita al resto.
+                    readonly property int mediaChipMaxWidth: {
+                        if (!mediaChip || !mediaChip.active)
+                            return 320;
+                        if (notificationActive && freeCenterWidth < 260)
+                            return 0;
+                        const notif = notificationActive
+                            ? Math.min(260, Math.max(96, freeCenterWidth * 0.55)) + 8 : 0;
+                        const available = freeCenterWidth - notif;
+                        if (available < 96)
+                            return 0;
+                        return Math.round(Math.max(96, Math.min(320, available)));
+                    }
                     // Hueco disponible para el chip de notificación entre el
                     // centro y los anillos/bandeja: nunca debe taparlos.
                     readonly property int notificationChipMaxWidth: {
                         if (rightCluster.width <= 0)
                             return 180;
-                        const rightLimit = (resourceMonitor.opacity > 0.01
-                            ? resourceMonitor.x : rightCluster.x) - 12;
-                        const available = Math.max(0, 2 * (rightLimit - width / 2));
-                        const others = (updateChip.visible ? updateChip.width : 0)
-                            + clockChip.width
-                            + (mediaChip.visible ? mediaChip.width : 0) + 24;
-                        return Math.max(120, Math.min(260, Math.round(available - others)));
+                        const others = updateWidth + clockWidth
+                            + (mediaChip && mediaChip.active && mediaChip.width > 1
+                                ? mediaChip.width + 8 : 0) + 16;
+                        const available = Math.max(0, centerRoom - others);
+                        return Math.max(72, Math.min(260, Math.round(available)));
                     }
                     // Centro visible de la franja: los grupos se anclan a un
                     // hermano dentro de este componente (los anchors no
@@ -615,41 +690,34 @@ PanelWindow {
                         height: 0
                     }
 
-                        // ── Izquierda: escritorios + ventana activa ────────────────
-                        // Módulos independientes: el selector queda anclado a la
-                        // izquierda y la ventana activa crece hacia la derecha sin
-                        // desplazarlo.
-                        LauncherButton {
-                            id: launcher
+                        // ── Izquierda: módulos configurables ─────────────────
+                        // Row en lugar de anclas fijas: ocultar o reordenar un
+                        // módulo desde Barra y dock recoloca al resto sin huecos.
+                        Row {
+                            id: leftCluster
                             visible: !bar.vertical
+                            spacing: 14
                             anchors {
-                            left: parent.left; leftMargin: bar.edgeMargin
-                            verticalCenter: barCenterV.verticalCenter
-                        }
-                            onActivated: bar.openAppMenu()
-                        }
-
-                        Workspaces {
-                            id: workspaces
-                            visible: !bar.vertical
-                            vertical: bar.vertical
-                            screenName: bar.screen ? bar.screen.name : ""
-                            service: bar.workspacesService
-                            anchors {
-                                left: launcher.right; leftMargin: 14
+                                left: parent.left; leftMargin: bar.edgeMargin
                                 verticalCenter: barCenterV.verticalCenter
                             }
-                        }
 
-                        ActiveWindow {
-                            visible: !bar.vertical && appId !== ""
-                            vertical: bar.vertical
-                            anchors {
-                                left: workspaces.right; leftMargin: 20
-                                verticalCenter: barCenterV.verticalCenter
+                            Repeater {
+                                model: BarLayout.leftModules
+                                delegate: Item {
+                                    id: leftSlot
+                                    required property string modelData
+                                    readonly property var loaded: leftLoader.item
+                                    width: loaded ? loaded.implicitWidth : 0
+                                    height: Theme.barHeight
+
+                                    Loader {
+                                        id: leftLoader
+                                        y: Math.round((leftSlot.height - height) / 2)
+                                        sourceComponent: bar.leftComponent(leftSlot.modelData)
+                                    }
+                                }
                             }
-                            appId: bar.activeWindowAppId
-                            compact: bar.compactBar
                         }
 
                         // ── Centro: actualización + reloj + notificación activa ──
@@ -666,16 +734,20 @@ PanelWindow {
 
                             UpdateChip {
                                 id: updateChip
+                                allowed: BarLayout.isVisible("updates")
+                                roomAvailable: horizontalBar.centerRoom >= 230
                                 onActivated: bar.openSecondMenu("configs")
                             }
                             Clock {
                                 id: clockChip
+                                visible: BarLayout.isVisible("clock")
                                 compact: bar.compactBar
                                 tipAbove: bar.atBottom
                                 barAtLeft: bar.atLeft
                                 onActivated: bar.openSecondMenu()
                             }
                             NotificationChip {
+                                id: notificationChip
                                 maxWidth: horizontalBar.notificationChipMaxWidth
                                 server: bar.notificationServer
                                 suppressed: bar.quickState
@@ -683,6 +755,8 @@ PanelWindow {
                             }
                             MediaChip {
                                 id: mediaChip
+                                allowed: BarLayout.isVisible("media")
+                                maxWidth: horizontalBar.mediaChipMaxWidth
                             }
                         }
 
@@ -697,7 +771,8 @@ PanelWindow {
                             id: resourceMonitor
 
                             readonly property bool ringsShown:
-                                !bar.compactBar || tray.collapsed
+                                (!bar.compactBar || tray.collapsed)
+                                && BarLayout.isVisible("resources")
 
                             visible: !bar.vertical && opacity > 0
                             opacity: ringsShown ? 1 : 0
@@ -747,35 +822,22 @@ PanelWindow {
 
                             Tray {
                                 id: tray
+                                shown: BarLayout.isVisible("tray")
+                                maxWidth: bar.compactBar ? 140 : 220
                                 trayMenuState: bar.trayMenuState
                                 menusAbove: bar.atBottom
                             }
 
-                            // Iconos de estado juntos, con su ritmo interno corto.
+                            // Iconos de estado reordenables desde Barra y dock.
                             Row {
                                 spacing: 4
 
-                                Network {
-                                    onActivated: bar.openSecondMenu("rapidas")
-                                }
-                                BatteryIndicator {
-                                    tipAbove: bar.atBottom
-                                    barAtLeft: bar.atLeft
-                                    onActivated: bar.openSecondMenu("rapidas")
-                                }
-                                PowerProfile {}
-                                BluetoothIndicator {}
-                                MicVolume {
-                                    onSettingsRequested: bar.openSecondMenu("rapidas")
-                                }
-                                Volume {
-                                    onSettingsRequested: bar.openSecondMenu("rapidas")
-                                }
-                                QuickSettingsButton {
-                                    onActivated: bar.openSecondMenu("rapidas")
-                                }
-                                PowerButton {
-                                    onActivated: bar.openPowerMenu()
+                                Repeater {
+                                    model: BarLayout.statusModules
+                                    delegate: Loader {
+                                        required property string modelData
+                                        sourceComponent: bar.statusComponent(modelData)
+                                    }
                                 }
                             }
                         }
@@ -819,6 +881,7 @@ PanelWindow {
 
                             LauncherButton {
                                 id: launcherV
+                                visible: BarLayout.isVisible("launcher")
                                 Layout.fillWidth: false
                                 Layout.alignment: Qt.AlignHCenter
                                 onActivated: bar.openAppMenu()
@@ -826,6 +889,7 @@ PanelWindow {
 
                             Workspaces {
                                 id: workspacesV
+                                visible: BarLayout.isVisible("workspaces")
                                 Layout.fillWidth: false
                                 Layout.alignment: Qt.AlignHCenter
                                 vertical: true
@@ -835,11 +899,14 @@ PanelWindow {
 
                             ActiveWindow {
                                 id: activeWindowV
+                                visible: BarLayout.isVisible("activeWindow")
+                                    && activeWindowV.appId !== ""
                                 Layout.fillWidth: false
                                 Layout.alignment: Qt.AlignHCenter
                                 vertical: true
                                 appId: bar.activeWindowAppId
                                 compact: bar.compactBar
+                                tight: bar.narrowBar
                             }
                         }
 
@@ -857,11 +924,13 @@ PanelWindow {
                                 Layout.fillWidth: false
                                 Layout.alignment: Qt.AlignHCenter
                                 vertical: true
+                                allowed: BarLayout.isVisible("updates")
                                 onActivated: bar.openSecondMenu("configs")
                             }
                             Clock {
                                 Layout.fillWidth: false
                                 Layout.alignment: Qt.AlignHCenter
+                                visible: BarLayout.isVisible("clock")
                                 vertical: true
                                 tipAbove: false
                                 barAtLeft: bar.atLeft
@@ -880,6 +949,7 @@ PanelWindow {
                                 Layout.fillWidth: false
                                 Layout.alignment: Qt.AlignHCenter
                                 vertical: true
+                                allowed: BarLayout.isVisible("media")
                             }
                         }
 
@@ -899,52 +969,23 @@ PanelWindow {
                             }
                             spacing: 4
 
-                            Network {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignHCenter
-                                onActivated: bar.openSecondMenu("rapidas")
-                            }
-                            BatteryIndicator {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignHCenter
-                                vertical: true
-                                tipAbove: false
-                                barAtLeft: bar.atLeft
-                                onActivated: bar.openSecondMenu("rapidas")
-                            }
-                            PowerProfile {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            BluetoothIndicator {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignHCenter
-                            }
-                            MicVolume {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignHCenter
-                                onSettingsRequested: bar.openSecondMenu("rapidas")
-                            }
-                            Volume {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignHCenter
-                                onSettingsRequested: bar.openSecondMenu("rapidas")
-                            }
-                            QuickSettingsButton {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignHCenter
-                                onActivated: bar.openSecondMenu("rapidas")
-                            }
-                            PowerButton {
-                                Layout.fillWidth: false
-                                Layout.alignment: Qt.AlignHCenter
-                                onActivated: bar.openPowerMenu()
+                            Repeater {
+                                model: BarLayout.statusModules
+                                delegate: Loader {
+                                    required property string modelData
+                                    Layout.fillWidth: false
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: 28
+                                    Layout.preferredHeight: 26
+                                    sourceComponent: bar.statusComponent(modelData)
+                                }
                             }
                         }
 
                         Tray {
                             id: trayV
-                            shown: bar.vertical
+                            shown: bar.vertical && BarLayout.isVisible("tray")
+                            maxWidth: 220
                             vertical: true
                             barAtLeft: bar.atLeft
                             trayMenuState: bar.trayMenuState
@@ -971,7 +1012,7 @@ PanelWindow {
                             // En vertical la bandeja desplegada crece bajo los anillos y
                             // los empujaría fuera de la barra: se apartan mientras esté
                             // abierta.
-                            readonly property bool ringsShown: trayV.collapsed
+                            readonly property bool ringsShown: trayV.collapsed && BarLayout.isVisible("resources") && !bar.shortVertical
                             opacity: ringsShown ? 1 : 0
                             Behavior on opacity {
                                 NumberAnimation {
@@ -1092,5 +1133,87 @@ PanelWindow {
             onPowerRequested: bar.openPowerMenu()
         }
     }
+    // Componentes reutilizables para los carriles configurables de la barra
+    // horizontal: el Repeater de cada carril elige uno por id de módulo.
+    Component {
+        id: launcherComponent
+        LauncherButton {
+            onActivated: bar.openAppMenu()
+        }
+    }
+
+    Component {
+        id: workspacesComponent
+        Workspaces {
+            vertical: false
+            screenName: bar.screen ? bar.screen.name : ""
+            service: bar.workspacesService
+        }
+    }
+
+    Component {
+        id: activeWindowComponent
+        ActiveWindow {
+            appId: bar.activeWindowAppId
+            compact: bar.compactBar
+            tight: bar.narrowBar
+        }
+    }
+
+    Component {
+        id: statusNetworkComponent
+        Network {
+            onActivated: bar.openSecondMenu("rapidas")
+        }
+    }
+
+    Component {
+        id: statusBatteryComponent
+        BatteryIndicator {
+            vertical: bar.vertical
+            tipAbove: bar.vertical ? false : bar.atBottom
+            barAtLeft: bar.atLeft
+            onActivated: bar.openSecondMenu("rapidas")
+        }
+    }
+
+    Component {
+        id: statusPowerProfileComponent
+        PowerProfile {}
+    }
+
+    Component {
+        id: statusBluetoothComponent
+        BluetoothIndicator {}
+    }
+
+    Component {
+        id: statusMicComponent
+        MicVolume {
+            onSettingsRequested: bar.openSecondMenu("rapidas")
+        }
+    }
+
+    Component {
+        id: statusVolumeComponent
+        Volume {
+            onSettingsRequested: bar.openSecondMenu("rapidas")
+        }
+    }
+
+    Component {
+        id: statusQuickSettingsComponent
+        QuickSettingsButton {
+            onActivated: bar.openSecondMenu("rapidas")
+        }
+    }
+
+    Component {
+        id: statusPowerComponent
+        PowerButton {
+            onActivated: bar.openPowerMenu()
+        }
+    }
+
     Item { id: trayFallback; visible: false; width: 0; height: 0 }
 }

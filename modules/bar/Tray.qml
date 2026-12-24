@@ -153,7 +153,8 @@ Item {
     // sistema se iban de lado.
     width: root.vertical
         ? 26
-        : (root.collapsed ? 26 : trayRow.implicitWidth + capsulePad * 2)
+        : (root.collapsed ? 26
+            : Math.min(root.maxWidth, trayRow.implicitWidth + capsulePad * 2))
     // En vertical el alto es explícito y animado: la bandeja se abre hacia
     // arriba y los anillos que se apoyan en ella la acompañan en el mismo
     // plazo, sin saltos.
@@ -163,6 +164,9 @@ Item {
     // `shown` lo usa la barra para montar la bandeja solo en la vertical;
     // el conteo de items manda igualmente.
     property bool shown: true
+    // Desplegada no puede crecer sin límite sobre el reloj o los anillos:
+    // si hay muchos iconos se recorta dentro de la cápsula.
+    property int maxWidth: 220
     visible: root.shown && rep.count > 0
 
     Behavior on width {

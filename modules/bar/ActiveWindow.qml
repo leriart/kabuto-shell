@@ -15,6 +15,8 @@ Item {
     property bool compact: false
     // Vertical: sólo el icono; el nombre no cabe en 40 px.
     property bool vertical: false
+    // Barra estrecha: sólo el icono, sin nombre, para no empujar al centro.
+    property bool tight: false
 
     readonly property bool isDesktop: root.appId === "plasmashell"
 
@@ -103,7 +105,7 @@ Item {
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            visible: !root.vertical && root.appName !== ""
+            visible: !root.vertical && !root.tight && root.appName !== ""
             width: Math.min(root.compact ? 110 : 170, implicitWidth)
             text: root.appName
             color: Theme.text

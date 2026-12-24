@@ -67,7 +67,8 @@ def test_the_battery_indicator_fits_vertical_and_horizontal_bars() -> None:
 def test_the_bar_shows_the_battery_in_both_orientations() -> None:
     contents = BAR_QML.read_text(encoding="utf-8")
 
-    assert contents.count("BatteryIndicator {") == 2
+    assert contents.count("BatteryIndicator {") == 1
+    assert contents.count("model: BarLayout.statusModules") == 2
     assert 'onActivated: bar.openSecondMenu("rapidas")' in contents
 
 

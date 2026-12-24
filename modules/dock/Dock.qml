@@ -8,6 +8,7 @@ import "../../theme"
 import "../icons"
 import "DockEntries.js" as DockEntries
 import "DockSmartHide.js" as DockSmartHide
+import "DockFit.js" as DockFit
 
 PanelWindow {
     id: dock
@@ -119,6 +120,7 @@ PanelWindow {
             id: pinsAdapter
             property var pinned: dock.defaultPinnedApps
             property bool dockPinned: false
+            property real dockScale: 1.0
         }
     }
 
@@ -198,6 +200,16 @@ PanelWindow {
         ? dockColumn.implicitHeight
         : dockRow.implicitWidth
 
+    // Escala elegida en Barra y dock (compacto/normal/grande) y ajuste
+    // automático para que el contenido nunca se salga del monitor.
+    readonly property real userScale: DockFit.normalizeScale(pinsAdapter.dockScale)
+    readonly property real availableLength: DockFit.availableLength(
+        dock.screen ? dock.screen.width : 1920,
+        dock.screen ? dock.screen.height : 1080,
+        dock.vertical, Theme.shadowPad)
+    readonly property real visualScale: DockFit.visualScale(
+        dock.contentLength, dock.availableLength, dock.userScale)
+
     // En columna, el contenido sin los botones desplegados: el cristal se
     // calcula con esto para que su borde superior no se mueva al desplegar (si
     // se moviera, el puntero perdería la carátula y el despliegue parpadearía).
@@ -205,13 +217,17 @@ PanelWindow {
         ? dockColumn.implicitHeight - musicTile.height + musicTile.cardHeight
         : 0
     readonly property int collapsedLength: Math.max(308,
-        dock.restContent + 2 * Theme.padH + 16)
+        Math.round(dock.restContent * dock.visualScale) + 2 * Theme.padH + 16)
 
-    readonly property int targetWidth: Math.max(
-        dock.vertical
-            ? dock.collapsedLength + (dock.contentLength - dock.restContent)
-            : 308,
-        dock.contentLength + 2 * Theme.padH + 16)
+    readonly property int targetWidth: Math.min(
+        Math.round(dock.availableLength),
+        Math.max(
+            dock.vertical
+                ? dock.collapsedLength + Math.round(
+                    (dock.contentLength - dock.restContent) * dock.visualScale)
+                : 308,
+            Math.round(dock.contentLength * dock.visualScale)
+                + 2 * Theme.padH + 16))
     property int dockWidth: 308
 
     // Al cambiar el contenido, el dock se pasa un poco del ancho objetivo
@@ -265,6 +281,8 @@ PanelWindow {
 
     // El puntero está sobre el dock o sobre su franja sensible.
     property bool pointerOnDock: false
+    // Expuesto como propiedad para las MouseArea de la raíz y de hitArea.
+    property var touchHide: touchHideTimer
 
     readonly property bool dockPinned: pinsAdapter.dockPinned === true
 
@@ -425,7 +443,7 @@ PanelWindow {
     // Tras un toque, el dock sigue disponible para pulsar sus apps y se
     // retira cuando pasa el tiempo (salvo hover o menú abierto).
     Timer {
-        id: touchHide
+        id: touchHideTimer
         interval: Theme.touchRevealHold
         onTriggered: {
             if (!dock.menuOpen && !dockHover.hovered)
@@ -666,6 +684,8 @@ PanelWindow {
             Row {
                 id: dockRow
                 visible: !dock.vertical
+                scale: dock.visualScale
+                transformOrigin: Item.Center
                 anchors.verticalCenter: parent.verticalCenter
                 // Centrada en el cristal: el recorte mide dockWidth + el aire
                 // de la sombra, y centrar sobre dockWidth dejaba el margen
@@ -706,6 +726,8 @@ PanelWindow {
             Column {
                 id: dockColumn
                 visible: dock.vertical
+                scale: dock.visualScale
+                transformOrigin: Item.Center
                 anchors.horizontalCenter: parent.horizontalCenter
                 // Centrada en el cristal con el largo plegado (y su aire de
                 // sombra): al desplegar, la carátula se queda donde está y la

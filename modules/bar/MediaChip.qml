@@ -12,6 +12,10 @@ Item {
 
     // Vertical: sólo la carátula, con el ancho de la barra.
     property bool vertical: false
+    // La barra limita el ancho para no tapar el reloj ni el resto de chips.
+    property int maxWidth: 320
+    // El editor de barra puede ocultar este módulo.
+    property bool allowed: true
 
     readonly property var players: Mpris.players && Mpris.players.values
         ? Mpris.players.values
@@ -32,8 +36,9 @@ Item {
     property string shownArt: ""
     property bool active: false
 
-    width: active
-        ? (root.vertical ? Theme.barHeight : Math.min(320, content.implicitWidth + 16))
+    width: root.allowed && active && (root.vertical || root.maxWidth >= 96)
+        ? (root.vertical ? Theme.barHeight
+            : Math.min(root.maxWidth, content.implicitWidth + 16))
         : 0
     height: Theme.barHeight
     visible: active || width > 0.5

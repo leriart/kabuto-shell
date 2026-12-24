@@ -182,6 +182,10 @@ Un segundo panel con pestañas (clic en el reloj o atajo) que incluye:
   nocturna, capturas de pantalla, grabación de pantalla, perfil energético,
   tarjeta de perfil con clima y frase del día, «no molestar» y «mantener
   despierto».
+- **Barra y dock**: muestra, oculta y reordena los módulos y los iconos de
+  estado de la barra, cambia su ancho, el tamaño del dock y el orden de las
+  apps ancladas. El dock reduce su escala automáticamente si hay muchas apps
+  para no salirse de la pantalla.
 - **Niri configs** (solo en sesión niri): monitores, ventanas, teclado y
   comportamiento del compositor.
 
@@ -844,7 +848,8 @@ legibles en `~/.config/caparazon/` (ruta de compatibilidad):
 | Archivo | Contenido |
 | --- | --- |
 | `display.json` | Posición de barra (`barPosition`) y dock (`dockPosition`), qué pantallas muestran barra y dock, barra anclada |
-| `dock.json` | Dock anclado (`dockPinned`) y apps ancladas |
+| `dock.json` | Dock anclado (`dockPinned`), escala (`dockScale`) y apps ancladas |
+| `bar.json` | Módulos visibles y su orden en los carriles `left`, `center`, `right` y `status` |
 | `hidden-apps.json` | Apps ocultas del menú (`Ctrl+H` las muestra) |
 | `tray.json` | Bandeja plegada o desplegada |
 | `style.json` | Estilo de color activo (Material, OLED, Perla, Ghost, Mamba Negra) |

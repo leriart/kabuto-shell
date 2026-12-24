@@ -19,8 +19,12 @@ Item {
         && root.adapter.state === BluetoothAdapterState.Enabled
 
     readonly property string iconSource: root.active
-        ? IconResolver.firstOf(["bluetooth-active", "bluetooth", "preferences-system-bluetooth"])
-        : IconResolver.firstOf(["bluetooth-disabled", "bluetooth-off", "preferences-system-bluetooth"])
+        ? IconResolver.firstOf([
+            "bluetooth-active-symbolic", "bluetooth-active",
+            "bluetooth", "preferences-system-bluetooth"])
+        : IconResolver.firstOf([
+            "bluetooth-disabled-symbolic", "bluetooth-disabled",
+            "bluetooth-off", "preferences-system-bluetooth"])
 
     implicitWidth: 28
     implicitHeight: 26
