@@ -33,6 +33,8 @@ Item {
     property string screenshotMode: "full"
     property int screenshotDelay: 0
     property bool optionsOpen: false
+    // Mantiene montada la tarjeta de opciones mientras se desvanece al cerrar.
+    property bool optionsClosing: false
     property var recordCommand: ["kabuto-wm", "record", "start"]
 
     // Aviso efímero (sustituye al reloj unos segundos).
@@ -120,6 +122,22 @@ Item {
     }
 
     // ── Captura de pantalla ─────────────────────────────────────────────
+
+    function openOptions() {
+        root.optionsClosing = false;
+        optionsCloseTimer.stop();
+        root.optionsOpen = true;
+    }
+
+    function closeOptions() {
+        if (!root.optionsOpen)
+            return;
+        // Primero `optionsClosing`: el Loader mantiene la tarjeta mapeada
+        // mientras dura el fundido de salida.
+        root.optionsClosing = true;
+        optionsCloseTimer.restart();
+        root.optionsOpen = false;
+    }
 
     function takeScreenshot() {
         const mode = root.screenshotMode;
@@ -522,7 +540,7 @@ Item {
                                 autoExit.restart();
                         }
                         onClicked: {
-                            root.optionsOpen = false;
+                            root.closeOptions();
                             root.recordCommand = [
                                 "kabuto-wm", "record",
                                 root.recording ? "stop" : "start"
@@ -578,7 +596,7 @@ Item {
                                 autoExit.restart();
                         }
                         onClicked: {
-                            root.optionsOpen = false;
+                            root.closeOptions();
                             root.recordCommand = [
                                 "kabuto-wm", "record",
                                 root.recordingPaused ? "resume" : "pause"
@@ -634,7 +652,10 @@ Item {
                                 autoExit.restart();
                         }
                         onClicked: {
-                            root.optionsOpen = !root.optionsOpen;
+                            if (root.optionsOpen)
+                                root.closeOptions();
+                            else
+                                root.openOptions();
                             tipDelay.stop();
                             root.tipVisible = false;
                             autoExit.restart();
@@ -744,8 +765,14 @@ Item {
 
     // ── Menú de opciones de captura (modo y retardo) ─────────────────────
 
+    Timer {
+        id: optionsCloseTimer
+        interval: Theme.dur + 20
+        onTriggered: root.optionsClosing = false
+    }
+
     Loader {
-        active: root.optionsOpen && root.captureMode
+        active: (root.optionsOpen || root.optionsClosing) && root.captureMode
         sourceComponent: PanelWindow {
             id: optionsPopup
             visible: true
@@ -775,8 +802,11 @@ Item {
             property real anchorY: 0
             property real anchorW: 1
             property real anchorH: 1
-            // La tarjeta de opciones aparece con fundido en su posición.
-            property bool revealed: false
+            // La tarjeta de opciones aparece y se despide con fundido en su
+            // posición; `armed` retrasa un turno el primer fundido de entrada.
+            property bool armed: false
+            readonly property bool revealed: root.optionsOpen
+                && optionsPopup.armed && root.captureMode
 
             function refreshAnchor() {
                 if (!optionsButton)
@@ -799,21 +829,8 @@ Item {
             Component.onCompleted: {
                 refreshAnchor();
                 Qt.callLater(function() {
-                    if (optionsPopup.visible)
-                        optionsPopup.revealed = true;
+                    optionsPopup.armed = true;
                 });
-            }
-            onVisibleChanged: {
-                if (visible) {
-                    refreshAnchor();
-                    revealed = false;
-                    Qt.callLater(function() {
-                        if (optionsPopup.visible)
-                            optionsPopup.revealed = true;
-                    });
-                } else {
-                    revealed = false;
-                }
             }
 
             readonly property real itemCenterX: anchorX + anchorW / 2
@@ -886,8 +903,9 @@ Item {
 
             MouseArea {
                 anchors.fill: parent
+                enabled: root.optionsOpen
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                onPressed: root.optionsOpen = false
+                onPressed: root.closeOptions()
             }
 
             Item {
@@ -1073,18 +1091,57 @@ Item {
         onTriggered: root.tipVisible = true
     }
 
+    Timer {
+        id: tipCloseTimer
+        interval: Theme.dur + 20
+        onTriggered: {
+            if (!root.tipVisible)
+                root.tipTarget = null;
+        }
+    }
+
+    onTipVisibleChanged: {
+        if (root.tipVisible) {
+            tipCloseTimer.stop();
+        } else if (root.tipTarget !== null && root.tipText !== "") {
+            tipCloseTimer.restart();
+        }
+    }
+
     function showTip(target, text) {
+        tipDelay.stop();
+        const switching = root.tipTarget !== null
+            && root.tipTarget !== target;
+        root.tipVisible = false;
+        tipCloseTimer.stop();
+        if (switching) {
+            // Otro botón: retirar el globo anterior sin morphing y abrir el
+            // nuevo tras el retardo normal.
+            root.tipTarget = null;
+            root.tipText = "";
+            Qt.callLater(function() {
+                if (root.tipTarget === null) {
+                    root.tipTarget = target;
+                    root.tipText = text;
+                    tipDelay.restart();
+                }
+            });
+            return;
+        }
         root.tipTarget = target;
         root.tipText = text;
-        root.tipVisible = false;
         tipDelay.restart();
     }
 
     function hideTip(target) {
         if (root.tipTarget === target) {
             tipDelay.stop();
-            root.tipVisible = false;
-            root.tipTarget = null;
+            if (root.tipVisible) {
+                root.tipVisible = false;
+            } else {
+                tipCloseTimer.stop();
+                root.tipTarget = null;
+            }
         }
     }
 
@@ -1100,8 +1157,9 @@ Item {
         Math.ceil(tipMetrics.width) + 28)
 
     Loader {
-        active: root.tipVisible && root.tipText !== "" && root.tipTarget !== null
+        active: root.tipText !== "" && root.tipTarget !== null
         sourceComponent: BarPopup {
+            opened: root.tipVisible
             anchorItem: root.tipTarget
             barScreen: root.barScreen
             menusAbove: root.tipAbove
@@ -1272,8 +1330,11 @@ Item {
             autoExit.restart();
         } else {
             root.optionsOpen = false;
+            root.optionsClosing = false;
+            optionsCloseTimer.stop();
             tipDelay.stop();
             root.tipVisible = false;
+            tipCloseTimer.stop();
             root.tipTarget = null;
         }
     }

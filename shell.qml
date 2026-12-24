@@ -610,8 +610,10 @@ ShellRoot {
 
         function close() {
             if (!opened) return;
-            opened = false;
+            // `closing` va antes para que el Loader no desmonte la ventana
+            // durante el fundido de salida.
             closing = true;
+            opened = false;
         }
 
         function finishClose() {
@@ -649,8 +651,10 @@ ShellRoot {
         function close() {
             if (!opened)
                 return;
-            opened = false;
+            // Primero `closing`: el Loader conserva la ventana mientras dura
+            // el fundido de salida.
             closing = true;
+            opened = false;
         }
 
         function finishClose() {
@@ -684,8 +688,10 @@ ShellRoot {
         function close() {
             if (!opened)
                 return;
-            opened = false;
+            // Primero `closing`: el Loader conserva la ventana mientras dura
+            // el fundido de salida.
             closing = true;
+            opened = false;
         }
 
         function finishClose() {

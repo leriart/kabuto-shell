@@ -34,6 +34,8 @@ PanelWindow {
     property bool vertical: false
     property bool barAtLeft: false
     property bool opened: false
+    // La ventana sigue mapeada mientras la tarjeta se desvanece al cerrar.
+    property bool closing: false
     // El puntero está dentro de la burbuja; el icono de la bandeja lo usa
     // para no cerrar el menú al pasar del icono a la burbuja.
     property bool menuHovered: false
@@ -172,6 +174,8 @@ PanelWindow {
         refreshAnchor();
         if (menuState && typeof menuState.activate === "function")
             menuState.activate(root);
+        closing = false;
+        closeTimer.stop();
         opened = true;
         notifyOpened(menuHandle);
     }
@@ -184,6 +188,8 @@ PanelWindow {
         }
         if (!opened)
             return;
+        // `closing` va antes: la ventana sigue mapeada durante el fundido.
+        closing = true;
         opened = false;
         menuHovered = false;
         if (menuState && typeof menuState.deactivate === "function")
@@ -230,7 +236,22 @@ PanelWindow {
     }
 
     onAnchorItemChanged: if (root.opened) root.refreshAnchor()
-    onOpenedChanged: if (root.opened) root.refreshAnchor()
+    onOpenedChanged: {
+        if (root.opened) {
+            root.closing = false;
+            closeTimer.stop();
+            root.refreshAnchor();
+        } else {
+            root.closing = true;
+            closeTimer.restart();
+        }
+    }
+
+    Timer {
+        id: closeTimer
+        interval: Theme.dur + 20
+        onTriggered: root.closing = false
+    }
 
     // La barra puede estar revelándose o la bandeja animando su ancho: se
     // recalcula el ancla mientras el menú está abierto para no quedar torcido.
@@ -241,7 +262,7 @@ PanelWindow {
         onTriggered: root.refreshAnchor()
     }
 
-    visible: opened
+    visible: opened || closing
     screen: root.barScreen
     anchors {
         top: true
@@ -301,7 +322,7 @@ PanelWindow {
 
         opacity: root.opened ? 1 : 0
         Behavior on opacity {
-            NumberAnimation { duration: 110; easing.type: Easing.OutQuart }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
         // Clic fuera de la tarjeta: cierra el menú raíz. La franja de la

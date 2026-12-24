@@ -1340,7 +1340,7 @@ PanelWindow {
     PanelWindow {
         id: menuClickCatcher
         screen: dock.screen
-        visible: appMenu.opened
+        visible: appMenu.opened || appMenu.closing
         anchors {
             top: true
             left: true

@@ -21,8 +21,10 @@ PanelWindow {
     // Pantalla de la barra; se pasa desde Bar.qml.
     property var barScreen: null
     property bool opened: true
-    // La tarjeta aparece con fundido en su sitio, sin escala ni deslizamiento.
+    // La tarjeta aparece y se despide con fundido en su sitio, sin escala ni
+    // deslizamiento. `closing` mantiene mapeada la ventana el tiempo del fade.
     property bool revealed: false
+    property bool closing: false
     // La barra está abajo: la tarjeta crece hacia arriba.
     property bool menusAbove: false
     // Barra vertical: la tarjeta sale hacia el interior de la pantalla.
@@ -126,11 +128,20 @@ PanelWindow {
     onAnchorItemChanged: if (root.opened) root.refreshAnchor()
     onOpenedChanged: {
         if (root.opened) {
+            root.closing = false;
+            closeTimer.stop();
             root.refreshAnchor();
             root.refreshReveal();
         } else {
             root.revealed = false;
+            root.closing = true;
+            closeTimer.restart();
         }
+    }
+    Timer {
+        id: closeTimer
+        interval: Theme.dur + 20
+        onTriggered: root.closing = false
     }
     Component.onCompleted: {
         if (root.opened) {
@@ -148,8 +159,8 @@ PanelWindow {
         onTriggered: root.refreshAnchor()
     }
 
-    visible: root.opened && root.anchorItem !== null
-        && root.contentComponent !== null
+    visible: (root.opened || root.closing || root.revealed)
+        && root.anchorItem !== null && root.contentComponent !== null
     screen: root.barScreen
     anchors {
         top: true
@@ -220,6 +231,7 @@ PanelWindow {
 
         Loader {
             anchors.fill: parent
+            active: root.opened || root.closing
             sourceComponent: root.contentComponent
         }
     }

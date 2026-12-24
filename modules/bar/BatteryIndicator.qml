@@ -240,8 +240,9 @@ Item {
         Math.ceil(tooltipMetrics.width) + 28)
 
     Loader {
-        active: root.tipVisible && root.tooltipText !== ""
+        active: root.tooltipText !== ""
         sourceComponent: BarPopup {
+            opened: root.tipVisible
             anchorItem: root
             barScreen: root.barScreen
             menusAbove: root.tipAbove

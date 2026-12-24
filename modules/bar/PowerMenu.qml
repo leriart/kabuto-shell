@@ -210,7 +210,7 @@ PanelWindow {
 
     // La ventana vive solo mientras el menu esta abierto o cerrando (ver
     // Bar.qml): se mapea solo en la pantalla que lo abrio.
-    visible: (opened || closing)
+    visible: (opened || closing || (menuState && menuState.closing))
         && root.menuState
         && root.menuState.activeScreen === root.menuScreen
     anchors { top: true; left: true; right: true; bottom: true }
@@ -276,6 +276,7 @@ PanelWindow {
         id: content
         anchors.fill: parent
         visible: root.opened || root.closing
+            || (root.menuState && root.menuState.closing)
         enabled: root.active && !root.farewell
         opacity: root.farewell ? 0 : (root.active ? 1 : 0)
 

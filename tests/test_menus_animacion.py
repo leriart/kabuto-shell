@@ -164,6 +164,75 @@ def test_las_tarjetas_de_la_barra_aparecen_en_fundido_en_su_posicion() -> None:
     assert "scale:" not in dialog
 
 
+def test_menus_y_tarjetas_salen_con_fundido_manteniendo_la_ventana() -> None:
+    tray = source(Path("modules/bar/TrayMenu.qml"))
+    assert "property bool closing: false" in tray
+    assert "visible: opened || closing" in tray
+    assert "opacity: root.opened ? 1 : 0" in tray
+    assert re.search(
+        r"id: closeTimer\s*\n\s*interval: Theme\.dur \+ 20", tray
+    ), "TrayMenu debe esperar el fundido antes de desmapear"
+    assert "NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }" in tray
+    tray_close = tray[tray.index("function close()"):tray.index("function toggle()")]
+    assert tray_close.index("closing = true") < tray_close.index("opened = false")
+
+    dock = source(Path("modules/dock/DockMenu.qml"))
+    assert "property bool closing: false" in dock
+    assert "visible: opened || closing" in dock
+    assert "opacity: root.opened ? 1 : 0" in dock
+    assert re.search(
+        r"id: closeTimer\s*\n\s*interval: Theme\.dur \+ 20", dock
+    ), "DockMenu debe esperar el fundido antes de desmapear"
+    assert "NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }" in dock
+    dock_close = dock[dock.index("function close()"):dock.index("function launchAction")]
+    assert dock_close.index("closing = true") < dock_close.index("opened = false")
+
+    popup = source(Path("modules/bar/BarPopup.qml"))
+    assert "property bool closing: false" in popup
+    assert "visible: (root.opened || root.closing || root.revealed)" in popup
+    assert "root.revealed = false;\n            root.closing = true;" in popup
+    assert re.search(
+        r"id: closeTimer\s*\n\s*interval: Theme\.dur \+ 20", popup
+    ), "BarPopup debe mantener la ventana el tiempo del fundido de salida"
+
+    for name, text_prop in (
+        ("ResourceRing.qml", "tipText"),
+        ("BatteryIndicator.qml", "tooltipText"),
+    ):
+        card = source(Path("modules/bar") / name)
+        assert f"active: root.{text_prop} !== \"\"" in card, name
+        assert "opened: root.tipVisible" in card, name
+
+    clock = source(Path("modules/bar/Clock.qml"))
+    assert "active: root.tipText !== \"\" && root.tipTarget !== null" in clock
+    assert "opened: root.tipVisible" in clock
+    assert re.search(
+        r"id: tipCloseTimer\s*\n\s*interval: Theme\.dur \+ 20", clock
+    ), "el globo de ayuda conserva el ancla durante el fundido de salida"
+    assert "property bool optionsClosing: false" in clock
+    assert "active: (root.optionsOpen || root.optionsClosing) && root.captureMode" in clock
+    assert "readonly property bool revealed: root.optionsOpen" in clock
+    assert re.search(
+        r"id: optionsCloseTimer\s*\n\s*interval: Theme\.dur \+ 20", clock
+    ), "las opciones de captura deben mantenerse para el fundido de salida"
+    close_options = clock[
+        clock.index("function closeOptions()"):clock.index("function takeScreenshot()")
+    ]
+    assert close_options.index("root.optionsClosing = true") < close_options.index(
+        "root.optionsOpen = false"
+    )
+
+    for name in ("powerMenuState", "appMenuState", "secondMenuState"):
+        state = source(Path("shell.qml"))
+        block = state[state.index(f"property QtObject {name}"):]
+        block = block[:block.index("function finishClose")]
+        close_fn = block[block.index("function close()"):]
+        assert close_fn.index("closing = true") < close_fn.index("opened = false"), (
+            f"{name}: closing debe activarse antes de abrir=false para que "
+            "el Loader no destruya la ventana durante el fade de salida"
+        )
+
+
 def test_la_sombra_del_borde_es_estatica() -> None:
     for path in (APPMENU, SECONDMENU):
         text = source(path)

@@ -20,6 +20,8 @@ PopupWindow {
     property var entry: null
     property bool pinned: false
     property bool opened: false
+    // Mantiene la ventana mapeada mientras la burbuja se desvanece al cerrar.
+    property bool closing: false
     property var menuState: null
     // Borde de la pantalla donde está el dock: "bottom", "top", "left" o
     // "right". Decide hacia dónde crece la burbuja.
@@ -94,12 +96,16 @@ PopupWindow {
             return;
         if (menuState && typeof menuState.activate === "function")
             menuState.activate(root);
+        closing = false;
+        closeTimer.stop();
         opened = true;
     }
 
     function close() {
         if (!opened)
             return;
+        // `closing` va antes: la ventana sigue mapeada durante el fundido.
+        closing = true;
         opened = false;
         if (menuState && typeof menuState.deactivate === "function")
             menuState.deactivate(root);
@@ -136,7 +142,7 @@ PopupWindow {
         close();
     }
 
-    visible: opened
+    visible: opened || closing
     color: "transparent"
     // Igual que TrayMenu: sin grabFocus la ventana es Qt::ToolTip y no se
     // come los clics del dock. El cierre exterior lo hace el catcher del Dock.
@@ -187,7 +193,27 @@ PopupWindow {
     // Sólo la burbuja captura clics, no el margen transparente.
     mask: Region { item: body }
 
-    onClosed: close()
+    onOpenedChanged: {
+        if (root.opened) {
+            root.closing = false;
+            closeTimer.stop();
+        } else {
+            root.closing = true;
+            closeTimer.restart();
+        }
+    }
+
+    Timer {
+        id: closeTimer
+        interval: Theme.dur + 20
+        onTriggered: root.closing = false
+    }
+
+    onClosed: {
+        close();
+        closeTimer.stop();
+        root.closing = false;
+    }
 
     Shortcut {
         sequence: "Escape"
@@ -201,7 +227,7 @@ PopupWindow {
 
         opacity: root.opened ? 1 : 0
         Behavior on opacity {
-            NumberAnimation { duration: 110; easing.type: Easing.OutQuart }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
         Item {
