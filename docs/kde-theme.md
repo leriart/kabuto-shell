@@ -342,8 +342,15 @@ kabuto-kde-wallpaper --path ~/Pictures/fondo.png --print-script
   cuando existen) y escribe `wallpaperPlugin`, `currentConfigGroup =
   ["Wallpaper", <plugin>, "General"]` y las claves con `writeConfig` +
   `reloadConfig`. Usa `qdbus6`, `gdbus` o `dbus-send` en ese orden según estén
-  disponibles y prueba el siguiente si uno falla. No escribe archivos ni usa
-  `sudo`/`systemctl`.
+  disponibles y prueba el siguiente si uno falla. No usa `sudo`/`systemctl`.
+- **Pantalla de bloqueo**: tras aplicar el fondo a Plasma, actualiza
+  `~/.config/kscreenlockerrc` (`[Greeter] WallpaperPlugin=org.kde.image` y
+  `[Greeter][Wallpaper][org.kde.image][General]`) para que el greeter de
+  kscreenlocker muestre la misma imagen que el fondo elegido. Conserva las
+  demás secciones y claves del archivo y sus permisos. Las imágenes usan su
+  ruta original; los GIF conservan su animación (`ForceImageAnimation=true`);
+  los vídeos usan el primer fotograma extraído como respaldo fijo. Los modos
+  `--print-script` y `--dry-run` no escriben esta configuración.
 - **Plugin propio → respaldo fijo**: con `org.kabuto.shell.wallpaper`
   instalado, el sincronizador le pasa la ruta original si es imagen o el
   primer fotograma cacheado si es GIF/vídeo (y `Transparent=false` para
@@ -478,7 +485,9 @@ Variables de entorno para forzar la detección: `KABUTO_KDE_ICON_THEME`,
   `gdbus`/`dbus-send` y `ffmpeg` en `tests/test_wallpaper_kde.py` (parámetros,
   ruta real, primer fotograma cacheado para GIF/vídeo tanto en el plugin como
   en el fallback a `org.kde.image`, omisión fuera de Plasma o con la variable
-  de desactivación y ausencia de escrituras de configuración).
+  de desactivación y sincronización de `kscreenlockerrc` con la misma imagen,
+  conservando el resto del archivo y sin escribirla en `--print-script`,
+  `--dry-run` ni ejecuciones fallidas).
 
 Limitaciones conocidas:
 

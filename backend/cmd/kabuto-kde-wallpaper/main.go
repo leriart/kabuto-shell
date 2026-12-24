@@ -949,6 +949,12 @@ func run(argv []string) int {
 	)
 	if planned == nil {
 		fmt.Fprintln(os.Stderr, "kde-wallpaper-sync: el plugin de Kabuto no está instalado y org.kde.image no reproduce vídeo; no se toca el fondo de KDE")
+		if !opts.printScript && !opts.dryRun {
+			if err := applyLockScreenConfig(envConfigHome(), buildLockScreenPlan(req)); err != nil {
+				fmt.Fprintf(os.Stderr, "kde-wallpaper-sync: no se pudo actualizar la pantalla de bloqueo: %v\n", err)
+				return 1
+			}
+		}
 		return 0
 	}
 	if opts.printScript {
@@ -964,6 +970,13 @@ func run(argv []string) int {
 			req.transition,
 			req.durationMs,
 		)
+		if lockPlan := buildLockScreenPlan(req); lockPlan != nil {
+			fmt.Printf(
+				"kde-wallpaper-sync: bloqueo -> %s (ForceImageAnimation=%t)\n",
+				lockPlan.imageURL,
+				lockPlan.animated,
+			)
+		}
 		return 0
 	}
 	result := evaluateScript(planned.script, 10*time.Second)
@@ -973,6 +986,10 @@ func run(argv []string) int {
 			message = "error desconocido"
 		}
 		fmt.Fprintf(os.Stderr, "kde-wallpaper-sync: no se pudo aplicar el fondo a Plasma: %s\n", message)
+		return 1
+	}
+	if err := applyLockScreenConfig(envConfigHome(), buildLockScreenPlan(req)); err != nil {
+		fmt.Fprintf(os.Stderr, "kde-wallpaper-sync: no se pudo actualizar la pantalla de bloqueo: %v\n", err)
 		return 1
 	}
 	fmt.Printf(

@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -347,6 +348,10 @@ def _calls(log: Path) -> list[dict[str, Any]]:
     ]
 
 
+def _lock_config(paths: dict[str, Path]) -> Path:
+    return paths["config"] / "kscreenlockerrc"
+
+
 def test_sync_detection_and_plan_through_cli(tmp_path: Path) -> None:
     base = tmp_path / "base"
     env, paths = _make_env(base)
@@ -513,9 +518,19 @@ def test_sync_applies_plugin_with_real_path_and_options(tmp_path: Path) -> None:
         for path in root.rglob("*")
         if path.is_file()
     }
-    assert after == before
+    lock_path = _lock_config(paths)
+    assert set(after) - set(before) == {str(lock_path)}
+    assert {
+        key: value for key, value in after.items() if key != str(lock_path)
+    } == before
+    lock_text = lock_path.read_text(encoding="utf-8")
+    assert "[Greeter]\nWallpaperPlugin=org.kde.image" in lock_text
+    assert f"Image={image.as_uri()}" in lock_text
+    assert "FillMode=2" in lock_text
+    assert "ForceImageAnimation=false" in lock_text
 
-    # Idempotente: repetir produce el mismo script y no toca archivos.
+    # Idempotente: repetir produce el mismo script y la misma configuración.
+    lock_before = lock_path.read_bytes()
     result_again = _run(
         env,
         "--path", str(image),
@@ -527,6 +542,113 @@ def test_sync_applies_plugin_with_real_path_and_options(tmp_path: Path) -> None:
     calls = _calls(paths["log"])
     assert len(calls) == 2
     assert calls[0]["args"][3] == calls[1]["args"][3]
+    assert lock_path.read_bytes() == lock_before
+
+
+def test_lock_screen_uses_same_wallpaper_and_preserves_config(
+    tmp_path: Path,
+) -> None:
+    env, paths = _make_env(tmp_path)
+    image = tmp_path / "fondo #1 con espacios.png"
+    image.write_bytes(b"png")
+    lock_path = _lock_config(paths)
+    lock_path.write_text(
+        "[Daemon]\n"
+        "Timeout=0\n"
+        "OtherDaemon=keep\n"
+        "\n"
+        "[Greeter]\n"
+        "WallpaperPlugin=org.kde.slideshow\n"
+        "OtherGreeter=keep\n"
+        "\n"
+        "[Greeter][Wallpaper][org.kde.image][General]\n"
+        "Image=file:///old.gif\n"
+        "FillMode=1\n"
+        "ForceImageAnimation=true\n"
+        "PreviewImage=null\n",
+        encoding="utf-8",
+    )
+    lock_path.chmod(0o600)
+
+    result = _run(env, "--path", str(image))
+    assert result.returncode == 0, result.stderr
+    text = lock_path.read_text(encoding="utf-8")
+    assert "[Daemon]\nTimeout=0\nOtherDaemon=keep" in text
+    assert "[Greeter]\nWallpaperPlugin=org.kde.image\nOtherGreeter=keep" in text
+    assert f"Image={image.as_uri()}" in text
+    assert "Image=file:///old.gif" not in text
+    assert "FillMode=2" in text
+    assert "ForceImageAnimation=false" in text
+    assert "PreviewImage=null" in text
+    assert sum(1 for line in text.splitlines() if line.startswith("Image=")) == 1
+    assert stat.S_IMODE(lock_path.stat().st_mode) == 0o600
+
+    before = lock_path.read_bytes()
+    again = _run(env, "--path", str(image))
+    assert again.returncode == 0, again.stderr
+    assert lock_path.read_bytes() == before
+
+
+def test_lock_screen_animated_video_and_side_effect_free_modes(
+    tmp_path: Path,
+) -> None:
+    env, paths = _make_env(tmp_path)
+    lock_path = _lock_config(paths)
+
+    gif = tmp_path / "anim.gif"
+    gif.write_bytes(b"GIF89a")
+    result = _run(env, "--path", str(gif))
+    assert result.returncode == 0, result.stderr
+    text = lock_path.read_text(encoding="utf-8")
+    assert f"Image={gif.as_uri()}" in text
+    assert "ForceImageAnimation=true" in text
+
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"mp4")
+    result_video = _run(env, "--path", str(video))
+    assert result_video.returncode == 0, result_video.stderr
+    text = lock_path.read_text(encoding="utf-8")
+    frames = list(
+        (paths["cache"] / "kabuto" / "wallpapers" / "frames").glob("*.jpg")
+    )
+    assert len(frames) == 1
+    assert f"Image={frames[0].as_uri()}" in text
+    assert "ForceImageAnimation=false" in text
+
+    # Las consultas sin efecto no crean ni modifican la configuración.
+    fresh_env, fresh_paths = _make_env(tmp_path / "fresh")
+    fresh_lock = _lock_config(fresh_paths)
+    printed = _run(fresh_env, "--path", str(gif), "--print-script")
+    assert printed.returncode == 0, printed.stderr
+    assert not fresh_lock.exists()
+    dry = _run(fresh_env, "--path", str(gif), "--dry-run")
+    assert dry.returncode == 0, dry.stderr
+    assert "bloqueo ->" in dry.stdout
+    assert "ForceImageAnimation=true" in dry.stdout
+    assert not fresh_lock.exists()
+
+
+def test_lock_screen_not_written_outside_plasma_or_on_failure(
+    tmp_path: Path,
+) -> None:
+    image = tmp_path / "fondo.png"
+    image.write_bytes(b"png")
+
+    niri_env, niri_paths = _make_env(tmp_path / "niri", plasma=False)
+    assert _run(niri_env, "--path", str(image)).returncode == 0
+    assert not _lock_config(niri_paths).exists()
+
+    disabled_env, disabled_paths = _make_env(tmp_path / "disabled")
+    disabled_env["KABUTO_NO_KDE_WALLPAPER"] = "1"
+    assert _run(disabled_env, "--path", str(image)).returncode == 0
+    assert not _lock_config(disabled_paths).exists()
+
+    fail_env, fail_paths = _make_env(tmp_path / "fail", qdbus=False)
+    for tool in ("qdbus6", "gdbus", "dbus-send"):
+        _write_fake_tool(fail_paths["bin"], tool, fail_paths["log"], fail=True)
+    failed = _run(fail_env, "--path", str(image))
+    assert failed.returncode == 1
+    assert not _lock_config(fail_paths).exists()
 
 
 def test_sync_reads_wallpaper_json_and_requires_enabled(tmp_path: Path) -> None:
@@ -638,22 +760,26 @@ def test_sync_skips_outside_plasma_disabled_or_bad_file(tmp_path: Path) -> None:
     niri_env, niri_paths = _make_env(tmp_path / "niri", plasma=False)
     assert _run(niri_env, "--path", str(image)).returncode == 0
     assert _calls(niri_paths["log"]) == []
+    assert not _lock_config(niri_paths).exists()
 
     disabled_env, disabled_paths = _make_env(tmp_path / "disabled")
     disabled_env["KABUTO_NO_KDE_WALLPAPER"] = "1"
     assert _run(disabled_env, "--path", str(image)).returncode == 0
     assert _calls(disabled_paths["log"]) == []
+    assert not _lock_config(disabled_paths).exists()
 
     kde_env, kde_paths = _make_env(tmp_path / "missing")
     missing_result = _run(kde_env, "--path", str(tmp_path / "no-existe.png"))
     assert missing_result.returncode == 1
     assert _calls(kde_paths["log"]) == []
+    assert not _lock_config(kde_paths).exists()
 
-    # --print-script no llama a D-Bus.
+    # --print-script no llama a D-Bus ni toca la configuración.
     printed = _run(kde_env, "--path", str(image), "--print-script")
     assert printed.returncode == 0
     assert "// Kabuto Shell" in printed.stdout
     assert _calls(kde_paths["log"]) == []
+    assert not _lock_config(kde_paths).exists()
 
 
 def test_sync_falls_back_across_dbus_tools_and_reports_failures(
