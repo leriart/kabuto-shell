@@ -20,7 +20,10 @@ def test_the_bar_defines_the_visible_vertical_center() -> None:
     contents = BAR.read_text(encoding="utf-8")
 
     assert "readonly property real barCenterY" in contents
-    assert "Theme.shadowPad + Theme.barHeight / 2" in contents
+    # El centro sigue a la barra desplazada por la forma (labio, contenida o
+    # píldora) y descuenta el aire de la sombra por abajo.
+    assert "parent.height - bar.shapeEdgeInset - Theme.barHeight / 2" in contents
+    assert "bar.shapeEdgeInset + Theme.barHeight / 2" in contents
     assert "id: barCenterV" in contents
 
 
@@ -53,7 +56,8 @@ def test_the_horizontal_ends_keep_a_margin_from_the_lip() -> None:
     """El lanzador y el apagado no se pegan al filo del labio."""
     contents = BAR.read_text(encoding="utf-8")
 
-    margin = "Theme.shadowPad + Theme.radiusTop + Theme.padH"
-    assert f"readonly property int edgeMargin: {margin}" in contents
-    # Un margen por extremo; el valor ya descuenta el labio del trazo.
+    assert "readonly property int edgeMargin: Theme.shadowPad + Theme.radiusTop" in contents
+    assert "+ Theme.padH + bar.shapeSideInset" in contents
+    # Un margen por extremo; el valor ya descuenta el labio del trazo y la
+    # separación lateral de la forma contenida/píldora.
     assert contents.count("Margin: bar.edgeMargin") == 2

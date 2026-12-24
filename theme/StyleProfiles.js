@@ -4,10 +4,15 @@
 // tratamiento de superficies (sólido, degradado o trama halftone). Los siete
 // estilos inspirados en Ambxst están reimplementados con datos propios y
 // tokens del tema; "kabuto" conserva el aspecto clásico de la shell y absorbe
-// los antiguos Ambxst Default/Caelestiax, que no aportaban una forma distinta. Los
-// cuatro perfiles "ryoku-*" complementan el catálogo con lecturas propias de
-// los lenguajes Lithic, Material, Adwaita y Fluent (papel/tinta/oro con
-// chaflanes, tonos Material, libadwaita limpio y Mica oscuro).
+// los antiguos Ambxst Default/Caelestiax, que no aportaban una forma distinta.
+// Lithic, Material, Adwaita y Fluent completan el catálogo con lecturas
+// propias (papel/tinta/oro con chaflanes, tonos Material, libadwaita limpio y
+// Mica oscuro).
+//
+// Cada perfil tiene una identidad visual propia: paleta característica cuando
+// su lenguaje lo exige (Aero, Aqua, Manga, Retro, GNOME, Lithic, Adwaita y
+// Fluent) o paleta dinámica del sistema (Kabuto, Dotsquared, Material y
+// Liquid Glass), además de forma, tipografía y superficies distintas.
 //
 // El módulo es puro (sin QML ni acceso a archivos) y se carga tanto con node
 // como desde QML: las funciones devuelven siempre copias para que nadie
@@ -26,16 +31,25 @@ var PROFILE_IDS = [
     "liquid-glass",
     "manga",
     "retro",
-    "ryoku-lithic",
-    "ryoku-material",
-    "ryoku-adwaita",
-    "ryoku-fluent"
+    "lithic",
+    "material",
+    "adwaita",
+    "fluent"
 ];
+
+// Ids antiguos que siguen aceptándose al leer style.json o la CLI. Los
+// perfiles ya no llevan el prefijo retirado en su id ni en su nombre visible.
+var LEGACY_PROFILE_IDS = {
+    "ryoku-lithic": "lithic",
+    "ryoku-material": "material",
+    "ryoku-adwaita": "adwaita",
+    "ryoku-fluent": "fluent"
+};
 
 var SURFACE_VARIANTS = [
     "bg", "popup", "bar", "dock", "rail", "card", "chip", "pane", "common",
     // Superficies de controles y botones (equivalentes a srFocus, srPrimary,
-    // srPrimaryFocus y srInternalBg de Ambxst, y sus equivalentes Ryoku):
+    // srPrimaryFocus y srInternalBg de Ambxst, y sus equivalentes M3):
     // dejan que el tema/preset pinte también los botones, no sólo los paneles.
     "focus", "primary", "primaryFocus", "internalbg"
 ];
@@ -278,7 +292,7 @@ var RETRO_COLORS = {
     shadow: "#1B1710"
 };
 
-// Ryoku Lithic: papel cálido, tinta oscura y un oro reservado para el acento.
+// Lithic: papel cálido, tinta oscura y un oro reservado para el acento.
 // Los minerales (jade, lapis, ámbar, jasper) son estados fijos, no acentos.
 var LITHIC_COLORS = {
     background: "#EFE6D3",
@@ -329,7 +343,7 @@ var LITHIC_COLORS = {
     vein: "#A79B84"
 };
 
-// Ryoku Adwaita: gris cálido de ventana, vistas blancas y un azul sobrio.
+// Adwaita: gris cálido de ventana, vistas blancas y un azul sobrio.
 var ADWAITA_COLORS = {
     background: "#F6F5F4",
     surface: "#F6F5F4",
@@ -370,7 +384,7 @@ var ADWAITA_COLORS = {
     accent: "#3584E4"
 };
 
-// Ryoku Fluent: Mica oscuro por capas (#202020/#2B2B2B/#333333) con azul
+// Fluent: Mica oscuro por capas (#202020/#2B2B2B/#333333) con azul
 // cielo de acento y tinta clara.
 var FLUENT_COLORS = {
     background: "#1B1B1B",
@@ -578,8 +592,8 @@ var PROFILES = [
         name: "Frutiger Aero",
         kanji: "硝",
         description: "Cristal luminoso de los 2000: superficies claras con degradados azul y verde, bordes finos y dock flotante.",
-        palette: "perla",
-        colors: null,
+        palette: null,
+        colors: AERO_COLORS,
         roundness: 16,
         corners: "round",
         chamfer: 0,
@@ -629,12 +643,12 @@ var PROFILES = [
             focus: radial([["surfaceBright", 0], ["surfaceBright", 0.501],
                 ["surfaceContainerLowest", 0.5], ["surfaceContainerLowest", 1]],
                 0.5, 0.5, 0, "surfaceContainerLowest", 2, "overBackground"),
-            primary: radial([["primaryFixedDim", 0], ["surfaceContainerLowest", 0.5],
-                ["primaryContainer", 0.501], ["primaryFixedDim", 1]], 0.8, 0.5,
-                0.028425, "primaryFixed", 2, "overPrimary"),
-            primaryFocus: radial([["overPrimaryContainer", 0], ["surfaceTint", 0.501],
-                ["primaryFixed", 0.5], ["primaryContainer", 1]], 0.5, 0.5, 0,
-                "primaryFixed", 2, "overPrimary"),
+            // Botones azul-cian con tinta clara; el resto de controles usa
+            // cristal claro con tinta oscura para mantener el contraste.
+            primary: radial([["surfaceTint", 0], ["primary", 0.55],
+                ["secondary", 1]], 1, 0.5, 0, "surfaceBright", 1, "overPrimary"),
+            primaryFocus: linear([["primary", 0], ["tertiary", 1]], 1, 0,
+                "surfaceBright", 1, "overPrimary"),
             internalbg: radial([["blueContainer", 0], ["surfaceContainerLowest", 0.5],
                 ["blueContainer", 0.501], ["greenContainer", 1]], 0.8, 0.5, 0,
                 "surfaceBright", 2, "overBackground")
@@ -716,9 +730,9 @@ var PROFILES = [
         id: "gnome",
         name: "GNOME",
         kanji: "影",
-        description: "Negro OLED puro y superficies sólidas con barra superior contenida y dock flotante.",
-        palette: "oled",
-        colors: null,
+        description: "Negro OLED puro y superficies sólidas con barra superior contenida, marco fino y dock flotante.",
+        palette: null,
+        colors: GNOME_COLORS,
         roundness: 16,
         corners: "round",
         chamfer: 0,
@@ -733,18 +747,18 @@ var PROFILES = [
         },
         bar: {
             shape: "contained", pillStyle: "default", frame: true,
-            frameThickness: 0, showBorder: false, showShadow: false,
+            frameThickness: 1, showBorder: true, showShadow: false,
             contain: true, squished: false, position: "top"
         },
         dock: { variant: "floating", margin: 4, spacing: 4, position: "bottom" },
         surfaces: {
             bg: solid("background", 1, "surfaceBright", 0),
-            popup: solid("background", 1, "surfaceBright", 2),
+            popup: solid("background", 1, "surfaceBright", 1),
             bar: solid("background", 1, "surfaceBright", 0),
             dock: solid("background", 1, "surfaceBright", 0),
             rail: solid("surface", 1, "surfaceBright", 0),
             card: solid("surface", 1, "surfaceBright", 0),
-            chip: solid("surface", 1, "surfaceBright", 0),
+            chip: solid("surfaceContainerHigh", 1, "surfaceBright", 0, "fgSurface"),
             pane: solid("surface", 1, "surfaceBright", 0),
             common: solid("surface", 1, "surfaceBright", 0),
             focus: solid("surfaceBright", 1, "surfaceBright", 0, "fgSurface"),
@@ -757,7 +771,7 @@ var PROFILES = [
         id: "liquid-glass",
         name: "Liquid Glass",
         kanji: "鏡",
-        description: "Cristal oscuro y translúcido: esquinas de 14 px, degradados suaves con opacidad baja, barra contenida y dock flotante.",
+        description: "Cristal oscuro y translúcido: esquinas de 14 px, capas de superficie con brillo suave, borde fino, barra en píldora y dock flotante.",
         palette: "oled",
         colors: null,
         roundness: 14,
@@ -779,48 +793,46 @@ var PROFILES = [
         },
         dock: { variant: "floating", margin: 4, spacing: 4, position: "bottom" },
         surfaces: {
-            bg: radial([["background", 0.25], ["overBackground", 0.75]], 0.3,
-                0.401378, 0.399026, "surfaceVariant", 0),
-            popup: linear([["background", 0], ["overSurfaceVariant", 1]], 0.3,
-                0, "surfaceVariant", 1),
-            // srBarBg es transparente en Ambxst; la barra de Kabuto pinta el
-            // cristal bg para que la píldora no quede invisible.
-            bar: radial([["background", 0.25], ["overBackground", 0.75]], 0.3,
-                0.401378, 0.399026, "surfaceVariant", 0),
-            dock: radial([["background", 0.25], ["overBackground", 0.75]], 0.3,
-                0.401378, 0.399026, "surfaceVariant", 0),
-            rail: radial([["surface", 0], ["overSurfaceVariant", 1]], 0.3,
-                0.5, 0.5, "surfaceBright", 0),
-            card: radial([["surface", 0], ["overSurfaceVariant", 1]], 0.3,
-                0.5, 0.5, "surfaceBright", 0),
-            chip: radial([["background", 0], ["overSurfaceVariant", 1]], 0.2,
-                0.5, 0.5, "surfaceBright", 0),
-            pane: radial([["surface", 0], ["overSurfaceVariant", 1]], 0.3,
-                0.5, 0.5, "surfaceBright", 0),
-            common: radial([["surface", 0], ["overSurfaceVariant", 1]], 0.3,
-                0.5, 0.5, "surfaceBright", 0),
-            focus: radial([["surfaceBright", 0], ["overSurfaceVariant", 1]], 0.5,
-                0.5, 0.5, "surfaceBright", 0, "overBackground"),
-            primary: radial([["primary", 0.25], ["overBackground", 0.75]], 0.5,
-                0.600512, 0.603201, "primary", 0, "fgPrimary"),
-            primaryFocus: radial([["overPrimaryContainer", 0.25],
-                ["overBackground", 0.75]], 0.7, 0.400727, 0.403163,
-                "overBackground", 0, "fgPrimary"),
-            internalbg: radial([["background", 0], ["overSurfaceVariant", 1]], 0.2,
-                0.5, 0.5, "surfaceBright", 0, "overBackground")
+            bg: radial([["surfaceContainerHigh", 0], ["surfaceContainer", 1]],
+                0.62, 0.42, 0.38, "outlineVariant", 1, "fgSurface"),
+            popup: linear([["surfaceContainerHigh", 0], ["surfaceContainer", 1]],
+                0.72, 0, "outlineVariant", 1, "fgSurface"),
+            // El cristal se apoya en tonos de superficie (no en la tinta
+            // overBackground) para que el texto mantenga contraste sobre
+            // cualquier paleta, también en OLED sin desenfoque de compositor.
+            bar: linear([["surfaceContainerHigh", 0], ["surfaceContainer", 1]],
+                0.68, 0, "outlineVariant", 1, "fgSurface"),
+            dock: radial([["surfaceContainerHigh", 0], ["surfaceContainer", 1]],
+                0.68, 0.5, 0.35, "outlineVariant", 1, "fgSurface"),
+            rail: linear([["surfaceContainer", 0], ["surfaceContainerLow", 1]],
+                0.72, 0, "outlineVariant", 1, "fgSurface"),
+            card: radial([["surfaceContainerHigh", 0], ["surfaceContainer", 1]],
+                0.64, 0.3, 0.25, "outlineVariant", 1, "fgSurface"),
+            chip: linear([["surfaceContainer", 0], ["surfaceContainerHigh", 1]],
+                0.72, 0, "outlineVariant", 0, "fgSurface"),
+            pane: linear([["surfaceContainerLow", 0], ["surfaceContainer", 1]],
+                0.72, 0, "outlineVariant", 1, "fgSurface"),
+            common: linear([["surfaceContainerHigh", 0], ["surfaceContainer", 1]],
+                0.72, 0, "outlineVariant", 1, "fgSurface"),
+            focus: linear([["surfaceBright", 0], ["surfaceContainerHigh", 1]],
+                0.76, 0, "outline", 1, "fgSurface"),
+            primary: solid("primary", 0.96, "primary", 1, "fgPrimary"),
+            primaryFocus: solid("primary", 1, "fgPrimary", 1, "fgPrimary"),
+            internalbg: linear([["surfaceContainerLow", 0], ["surfaceContainer", 1]],
+                0.62, 0, "outlineVariant", 0, "fgSurface")
         }
     },
     {
         id: "manga",
         name: "Manga",
         kanji: "漫",
-        description: "Blanco y negro de alto contraste con acento rojo, trama halftone y barra con marco.",
-        palette: "perla",
-        colors: null,
+        description: "Cómic de alto contraste: papel blanco, tinta negra de 2 px, acento rojo, sombra dura y barra con marco.",
+        palette: null,
+        colors: MANGA_COLORS,
         roundness: 16,
         corners: "round",
         chamfer: 0,
-        shadows: { opacity: 0.5, blur: 1, offsetX: 0, offsetY: 0, color: "#000000" },
+        shadows: { opacity: 0.45, blur: 0, offsetX: 2, offsetY: 2, color: "#111111" },
         fonts: {
             kind: "condensed",
             family: "Roboto Condensed",
@@ -831,98 +843,81 @@ var PROFILES = [
         },
         bar: {
             shape: "contained", pillStyle: "default", frame: true,
-            frameThickness: 8, showBorder: false, showShadow: false,
-            contain: false, squished: false, position: "top"
+            frameThickness: 2, showBorder: true, showShadow: true,
+            contain: true, squished: false, position: "top"
         },
         dock: { variant: "default", margin: 4, spacing: 4, position: "bottom" },
         surfaces: {
-            bg: halftone([["background", 0]], 1, 0, 2, 0, 1,
-                "background", "surface", "surfaceBright", 0),
-            popup: halftone([["background", 0]], 1, 0, 2, 0, 1,
-                "surface", "background", "surfaceBright", 0),
-            bar: halftone([["background", 0]], 1, 0, 2, 0, 1,
-                "background", "surface", "surfaceBright", 0),
-            dock: halftone([["background", 0]], 1, 0, 2, 0, 1,
-                "background", "surface", "surfaceBright", 0),
-            rail: halftone([["surface", 0]], 1, 0, 2.044, 0, 1,
-                "background", "surfaceBright", "surfaceBright", 0),
-            card: halftone([["surface", 0]], 1, 0, 2.044, 0, 1,
-                "background", "surfaceBright", "surfaceBright", 0),
-            chip: halftone([["surface", 0]], 1, 0, 2.005, 0, 1,
-                "surfaceBright", "surface", "surfaceBright", 0),
-            pane: halftone([["surface", 0]], 1, 0, 2.005, 0, 1,
-                "surfaceBright", "surface", "surfaceBright", 0),
-            common: halftone([["surface", 0]], 1, 0, 2.044, 0, 1,
-                "background", "surfaceBright", "surfaceBright", 0),
-            focus: halftone([["surfaceBright", 0]], 1, 0, 2.048, 0, 1,
-                "surfaceVariant", "surfaceContainerLowest", "surfaceBright", 0,
-                "overBackground"),
-            primary: halftone([["primary", 0]], 1, 0, 2, 0, 1,
-                "primaryFixed", "primary", "primary", 0, "overPrimary"),
-            primaryFocus: halftone([["overBackground", 0]], 1, 0, 1.996, 0, 1,
-                "primary", "primaryFixed", "overBackground", 0, "overPrimary"),
-            internalbg: halftone([["background", 0]], 1, 0, 2, 0, 1,
-                "background", "surface", "surfaceBright", 0, "overBackground")
+            bg: solid("surface", 1, "outline", 1, "fgSurface"),
+            popup: solid("background", 1, "fgSurface", 2, "fgSurface"),
+            bar: solid("background", 1, "fgSurface", 2, "fgSurface"),
+            dock: linear([["background", 0], ["surfaceContainerLow", 1]], 1, 0,
+                "fgSurface", 2, "fgSurface"),
+            rail: linear([["surfaceContainer", 0], ["surfaceContainerLow", 1]], 1, 0,
+                "fgSurface", 1, "fgSurface"),
+            card: solid("surfaceContainerLowest", 1, "fgSurface", 1, "fgSurface"),
+            chip: linear([["surfaceContainerLowest", 0], ["surfaceContainer", 1]],
+                1, 0, "fgSurface", 1, "fgSurface"),
+            pane: solid("background", 1, "fgSurface", 2, "fgSurface"),
+            common: solid("surfaceContainerLowest", 1, "fgSurface", 1, "fgSurface"),
+            focus: solid("surfaceContainerHigh", 1, "fgSurface", 1, "fgSurface"),
+            primary: solid("primary", 1, "fgSurface", 1, "fgPrimary"),
+            primaryFocus: solid("secondary", 1, "primary", 1, "fgPrimary"),
+            internalbg: linear([["surfaceContainer", 0], ["surfaceContainerHigh", 1]],
+                1, 0, "outline", 1, "fgSurface")
         }
     },
     {
         id: "retro",
         name: "Retro",
         kanji: "昔",
-        description: "Papel y terminal de alto contraste: esquinas rectas, trama halftone, bordes de 1 px, sombra dura, fuente mono pequeña y dock integrado.",
-        palette: "perla",
-        colors: null,
+        description: "Papel y terminal: esquinas rectas, paneles con borde de 1 px, sombra dura, tipografía monoespaciada y dock integrado.",
+        palette: null,
+        colors: RETRO_COLORS,
         roundness: 0,
         corners: "round",
         chamfer: 0,
         shadows: { opacity: 0.5, blur: 0, offsetX: 1, offsetY: 1, color: "#1B1710" },
         fonts: {
             kind: "mono",
-            family: "Terminus",
-            serif: "Terminus",
+            family: "Noto Sans Mono",
+            serif: "Noto Sans Mono",
             jp: "Noto Sans CJK JP",
-            mono: "Terminus",
-            size: 11
+            mono: "Noto Sans Mono",
+            size: 12
         },
         bar: {
             shape: "contained", pillStyle: "default", frame: true,
-            frameThickness: 4, showBorder: true, showShadow: true,
+            frameThickness: 1, showBorder: true, showShadow: true,
             contain: true, squished: false, position: "bottom"
         },
         dock: { variant: "integrated", margin: 4, spacing: 4, position: "left" },
         surfaces: {
-            bg: halftone([["surfaceBright", 0]], 1, 2.04, 2, 0, 1,
-                "surfaceBright", "surface", "outline", 1),
-            popup: halftone([["background", 0], ["overSurfaceVariant", 1]], 1,
-                2.05, 2.01, 0, 1, "surfaceBright", "surfaceDim",
-                "surfaceTint", 1),
-            bar: halftone([["surfaceBright", 0]], 1, 2, 2, 0, 1,
-                "surfaceBright", "surfaceDim", "surfaceTint", 1),
-            dock: halftone([["surfaceBright", 0]], 1, 2.04, 2, 0, 1,
-                "surfaceBright", "surface", "outline", 1),
-            rail: linear([["outlineVariant", 0]], 1, 0, "surfaceTint", 1,
-                "overBackground"),
-            card: halftone([["surface", 0]], 1, 2.003, 2, 0, 1,
-                "background", "surface", "surfaceTint", 1),
-            chip: linear([["outlineVariant", 0]], 1, 0, "overSurfaceVariant", 1,
-                "overBackground"),
-            pane: linear([["outlineVariant", 0]], 1, 0, "surfaceTint", 1,
-                "overBackground"),
-            common: halftone([["surface", 0]], 1, 2.003, 2, 0, 1,
-                "background", "surface", "surfaceTint", 1),
-            focus: halftone([["surfaceBright", 0]], 1, 2, 2, 0, 1,
-                "surface", "surfaceBright", "surfaceTint", 1, "overBackground"),
-            primary: linear([["primary", 0]], 1, 0, "overPrimaryContainer", 1,
-                "overPrimary"),
-            primaryFocus: linear([["overPrimaryContainer", 0]], 1, 0,
-                "overBackground", 1, "overPrimary"),
-            internalbg: linear([["outlineVariant", 0]], 1, 0,
-                "overSurfaceVariant", 1, "overBackground")
+            bg: linear([["background", 0], ["surface", 1]], 1, 0,
+                "outlineVariant", 1, "fgSurface"),
+            popup: solid("surfaceContainerLowest", 1, "outline", 1, "fgSurface"),
+            bar: linear([["surfaceContainerLowest", 0], ["surfaceContainer", 1]],
+                1, 0, "outline", 1, "fgSurface"),
+            dock: solid("surfaceContainer", 1, "outline", 1, "fgSurface"),
+            rail: linear([["surfaceContainer", 0], ["surfaceContainerHigh", 1]],
+                1, 0, "outlineVariant", 1, "fgSurface"),
+            card: solid("surfaceContainerLowest", 1, "outline", 1, "fgSurface"),
+            chip: linear([["surfaceContainerHigh", 0], ["surfaceContainer", 1]],
+                1, 0, "outlineVariant", 1, "fgSurface"),
+            pane: linear([["surfaceContainerLow", 0], ["surfaceContainer", 1]],
+                1, 0, "outline", 1, "fgSurface"),
+            common: linear([["surfaceContainerLowest", 0], ["surfaceContainer", 1]],
+                1, 0, "outline", 1, "fgSurface"),
+            focus: solid("surfaceContainerHighest", 1, "outline", 1, "fgSurface"),
+            primary: solid("primary", 1, "outline", 1, "fgPrimary"),
+            primaryFocus: solid("secondary", 1, "outline", 1, "fgPrimary"),
+            internalbg: solid("surfaceContainerHigh", 1, "outlineVariant", 1,
+                "fgSurface")
         }
     },
     {
-        id: "ryoku-lithic",
-        name: "Ryoku Lithic",
+        id: "lithic",
+        name: "Lithic",
         kanji: "石",
         description: "Papel cálido, tinta y un solo acento oro: esquinas cortadas a 45°, trama de puntos fina, sombra dura y barra superior contenida.",
         palette: null,
@@ -968,8 +963,8 @@ var PROFILES = [
         }
     },
     {
-        id: "ryoku-material",
-        name: "Ryoku Material",
+        id: "material",
+        name: "Material",
         kanji: "材",
         description: "Material 3 expresivo y tonal: radios amplios, degradados suaves de superficie, barra en píldora y paleta dinámica del acento activo.",
         palette: null,
@@ -1019,8 +1014,8 @@ var PROFILES = [
         }
     },
     {
-        id: "ryoku-adwaita",
-        name: "Ryoku Adwaita",
+        id: "adwaita",
+        name: "Adwaita",
         kanji: "藍",
         description: "Libadwaita limpio y claro: fondo gris cálido, tarjetas blancas, borde fino de 1 px, azul sobrio y dock flotante.",
         palette: null,
@@ -1060,8 +1055,8 @@ var PROFILES = [
         }
     },
     {
-        id: "ryoku-fluent",
-        name: "Ryoku Fluent",
+        id: "fluent",
+        name: "Fluent",
         kanji: "流",
         description: "Fluent oscuro con capas Mica (#202020/#2B2B2B/#333333), acento azul cielo, bordes finos de 1 px, radios de 8 px y sombra suave.",
         palette: null,
@@ -1215,18 +1210,24 @@ function clamp01(value) {
     return n;
 }
 
-function isValidId(id) {
+function canonicalId(id) {
     if (typeof id !== "string")
-        return false;
+        return null;
     var key = id.trim().toLowerCase();
-    return PROFILE_IDS.indexOf(key) >= 0;
+    if (PROFILE_IDS.indexOf(key) >= 0)
+        return key;
+    if (LEGACY_PROFILE_IDS[key])
+        return LEGACY_PROFILE_IDS[key];
+    return null;
+}
+
+function isValidId(id) {
+    return canonicalId(id) !== null;
 }
 
 function normalizeId(id) {
-    if (typeof id !== "string")
-        return DEFAULT_PROFILE;
-    var key = id.trim().toLowerCase();
-    return PROFILE_IDS.indexOf(key) >= 0 ? key : DEFAULT_PROFILE;
+    var key = canonicalId(id);
+    return key === null ? DEFAULT_PROFILE : key;
 }
 
 function rawProfile(id) {

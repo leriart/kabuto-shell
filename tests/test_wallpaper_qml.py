@@ -737,6 +737,13 @@ def test_wallpaper_panel_has_header_settings_and_controls() -> None:
     assert "WallpaperSettings.setTransition(" in panel
     assert "WallpaperSettings.setTransitionMs(" in panel
     assert "WallpaperSettings.setScheme(" in panel
+    # El desplegable de esquema se eleva con su fila y su tarjeta para que
+    # la lista no quede tapada por los controles siguientes ni la galería.
+    assert "id: schemeDropdown" in panel
+    assert "id: schemeRow" in panel
+    assert "z: schemeDropdown.open ? 40 : 0" in panel
+    assert "z: schemeDropdown.open ? 20 : 0" in panel
+    assert "visibleRows: 9" in panel
     assert '"Extraer colores ahora"' in panel
     assert "WallpaperSettings.extractColors()" in panel
     assert "WallpaperSettings.extractError" in panel

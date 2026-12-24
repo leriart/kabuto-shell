@@ -283,9 +283,11 @@ Item {
     Connections {
         target: file
         function onLoaded() {
-            if (root.loaded)
-                return;
-
+            // Se aplica en cada recarga, no sólo la primera vez: así los
+            // cambios externos (CLI kabuto, edición de style.json) se ven en
+            // caliente sin reiniciar y los guardados propios no generan bucles
+            // porque asignan los mismos valores.
+            root.syncing = true;
             root.style = root.styles.indexOf(adapter.style) === -1
                 ? "material"
                 : adapter.style;
@@ -302,6 +304,7 @@ Item {
                 ? "auto" : adapter.shapeDock;
             root.shapeCorners = root.shapeCornerOptions.indexOf(adapter.shapeCorners) === -1
                 ? "auto" : adapter.shapeCorners;
+            root.syncing = false;
             root.loaded = true;
             if (root.autoStyle)
                 root.applyAutoStyle();

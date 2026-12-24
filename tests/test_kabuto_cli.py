@@ -302,7 +302,7 @@ def test_style_updates_atomically_validates_and_preserves_keys(tmp_path: Path) -
     assert listing.returncode == 0
     for style in ("material", "oled", "perla", "ghost", "mamba-negra"):
         assert style in listing.stdout
-    for profile in ("kabuto", "frutiger-aero", "ryoku-fluent"):
+    for profile in ("kabuto", "frutiger-aero", "fluent"):
         assert profile in listing.stdout
 
     result = run_cli(env, "style", "palette", "oled", "--no-restart")

@@ -98,7 +98,7 @@ Los presets de Ambxst revisados están en `/tmp/opencode/ambxst/assets/presets`
   y la rejilla/radios del halftone. Kabuto mantiene su capa M3 de 17 tokens sin
   romper las plantillas de `accent-theme`.
 
-## 3. Los cuatro estilos de Ryoku y su encaje en Kabuto
+## 3. Los cuatro estilos Lithic, Material, Adwaita y Fluent y su encaje en Kabuto
 
 | Estilo | Color y superficies | Forma | Tipografía / movimiento | Pistas de barra y dock |
 |---|---|---|---|---|
@@ -112,19 +112,19 @@ Los presets de Ambxst revisados están en `/tmp/opencode/ambxst/assets/presets`
 `manga` ni `retro` (Ambxst Default y Caelestiax se retiraron por ser
 equivalentes a `kabuto`); cubren huecos distintos:
 
-- `ryoku-lithic` aporta papel, corte, dither, kanji gated y disciplina de
+- `lithic` aporta papel, corte, dither, kanji gated y disciplina de
   acción única; no se parece a los halftone de Dotsquared/Manga/Retro.
-- `ryoku-material` aporta Material 3 Expressive con píldoras y muelles, frente
+- `material` aporta Material 3 Expressive con píldoras y muelles, frente
   al Material oscuro y sólido de `kabuto`.
-- `ryoku-adwaita` aporta GNOME **claro y gris suave** con boxed lists, frente a
+- `adwaita` aporta GNOME **claro y gris suave** con boxed lists, frente a
   `gnome`, que es OLED negro puro.
-- `ryoku-fluent` aporta Windows 11 claro con capas y contorno de 1 px, frente a
+- `fluent` aporta Windows 11 claro con capas y contorno de 1 px, frente a
   `liquid-glass`, que es cristal oscuro translúcido.
 
 ## 4. Perfiles adicionales propuestos para Kabuto
 
-Implementados en `theme/StyleProfiles.js` como `ryoku-lithic`,
-`ryoku-material`, `ryoku-adwaita` y `ryoku-fluent` (con chaflanes a 45° en
+Implementados en `theme/StyleProfiles.js` como `lithic`,
+`material`, `adwaita` y `fluent` (con chaflanes a 45° en
 `components/StyledSurface.qml`); estos son los valores de partida compatibles
 con el esquema del perfil (paleta M3 resuelta, `roundness`,
 `surfaces`, `shadows`, `fonts`, `bar`, `dock`). Evitar copiar archivos de Ryoku
@@ -134,14 +134,14 @@ están disponibles, o empaquetarlas solo si se confirma su licencia OFL.
 
 | Perfil | Paleta | Forma | Textura y sombra | Fuentes | Barra / dock |
 |---|---|---|---|---|---|
-| `ryoku-lithic` | Fija oscura (firma): `ground #0E0A07`, `stone1 #17130E`, `stone2 #211C16`, `slab #2E2820`, `stone4 #352E26`, `field #3D352C`, `outline #6D6357`, `outlineVariant #4A4138`, `fg #ECE2D7`, `fg2 #CAC1B6`, `gold/sel #CE5E32`, `onGold/onSel #000000`, `jasper #F16B7D`; minerales `#7AB8A0/#8AA2D6/#D8AD52` | `roundness: 0` como aproximación; ideal: añadir `shape: "cut"` con corte 14/8/4/3 al motor | Todo `solid`, sin degradados ni halftone; borde `outlineVariant` de 1 px en barra/cards; `shadows: {opacity:0, blur:0, offsetX:0, offsetY:0}`; opcional trama de puntos muy sutil para fondo si se implementa | Geologica + Martian Mono; respaldo Noto Sans Display + Roboto Mono; tamaño 13–15 | `bar`: arriba, `shape: "contained"`, `frame: false`, `showBorder: true`, `showShadow: false`; `dock`: `floating`, abajo, margen 6, spacing 4 |
-| `ryoku-material` | `palette: "material"`, `colors: null` para seguir la paleta extraída del wallpaper; roles M3 sin sobrescribir | `roundness: 16`; expresivo y redondeado (píldoras en chips/botones) | `solid` sobre `surfaceContainer*`; sin halftone; sombra suave solo en flotantes (`opacity .3`, `blur .55`, `offsetY 2`) | Noto Sans Display o Geologica; mono Roboto Mono; tamaño 14 | `bar`: `shape: "pill"`, arriba, `frame: false`, `showBorder: false`; `dock`: `floating`, abajo, margen 6 |
-| `ryoku-adwaita` | Fija clara: `background/surface #FAFAFB`, `surfaceContainer #F3F3F5`, `surfaceContainerHigh #EBEBED`, tarjetas `#FFFFFF`, `fg #1D1D20`, `fgVariant #5E5E62`, `outline #8B8B90`, `outlineVariant #C8C8CC`, `primary #3584E4`, `fgPrimary #FFFFFF`, `secondary #2EC27E`, `tertiary #9141AC`, `error #E01B24`, `errorContainer #FDE7E9` | `roundness: 12` (tarjeta/lista; `radiusSmall`≈8, `radiusLarge`≈16); ideal: radios por parte 15/12/9/6 | `solid`; controles rellenos con tinta al 10–15 % (por rol), borde fino `outlineVariant` solo donde haga falta; sombra casi imperceptible `opacity .16, blur .35, offsetY 1` | Noto Sans Display (o Adwaita Sans si existe); títulos negrita; tamaño 14–15 | `bar`: `contained` arriba, `frame: false`, `showBorder: false`, `showShadow: false`; `dock`: `floating`, abajo, margen 6 |
-| `ryoku-fluent` | Fija clara WinUI: base `#F3F3F3`, contenido `#F9F9F9`, tarjeta `#FDFDFD`, `fg #1A1A1A`, `fgVariant #5C5C5C`, `outline #8A8A8A`, `outlineVariant #D6D6D6`, acento `#0067C0`, `fgPrimary #FFFFFF`, `secondary #0F7B0F`, `tertiary #8764B8`, `error #C42B1C`, `errorContainer #FDE7E9` | `roundness: 8` (controles 4 y flotantes 8 aproximados con `radiusSmall`/`radiusLarge`) | `solid`; contorno de 1 px `outlineVariant` en barra/cards/dock; sin degradados; sombra solo en menús/diálogos (`opacity .2`, `blur .5`, `offsetY 2`) | Noto Sans Display (respaldo de Segoe UI Variable); tamaño 13–14; etiquetas medium | `bar`: `contained` arriba, `frame: false`, `showBorder: true`, `showShadow: false`; `dock`: `floating`, abajo, margen 6, borde 1 px |
+| `lithic` | Fija oscura (firma): `ground #0E0A07`, `stone1 #17130E`, `stone2 #211C16`, `slab #2E2820`, `stone4 #352E26`, `field #3D352C`, `outline #6D6357`, `outlineVariant #4A4138`, `fg #ECE2D7`, `fg2 #CAC1B6`, `gold/sel #CE5E32`, `onGold/onSel #000000`, `jasper #F16B7D`; minerales `#7AB8A0/#8AA2D6/#D8AD52` | `roundness: 0` como aproximación; ideal: añadir `shape: "cut"` con corte 14/8/4/3 al motor | Todo `solid`, sin degradados ni halftone; borde `outlineVariant` de 1 px en barra/cards; `shadows: {opacity:0, blur:0, offsetX:0, offsetY:0}`; opcional trama de puntos muy sutil para fondo si se implementa | Geologica + Martian Mono; respaldo Noto Sans Display + Roboto Mono; tamaño 13–15 | `bar`: arriba, `shape: "contained"`, `frame: false`, `showBorder: true`, `showShadow: false`; `dock`: `floating`, abajo, margen 6, spacing 4 |
+| `material` | `palette: "material"`, `colors: null` para seguir la paleta extraída del wallpaper; roles M3 sin sobrescribir | `roundness: 16`; expresivo y redondeado (píldoras en chips/botones) | `solid` sobre `surfaceContainer*`; sin halftone; sombra suave solo en flotantes (`opacity .3`, `blur .55`, `offsetY 2`) | Noto Sans Display o Geologica; mono Roboto Mono; tamaño 14 | `bar`: `shape: "pill"`, arriba, `frame: false`, `showBorder: false`; `dock`: `floating`, abajo, margen 6 |
+| `adwaita` | Fija clara: `background/surface #FAFAFB`, `surfaceContainer #F3F3F5`, `surfaceContainerHigh #EBEBED`, tarjetas `#FFFFFF`, `fg #1D1D20`, `fgVariant #5E5E62`, `outline #8B8B90`, `outlineVariant #C8C8CC`, `primary #3584E4`, `fgPrimary #FFFFFF`, `secondary #2EC27E`, `tertiary #9141AC`, `error #E01B24`, `errorContainer #FDE7E9` | `roundness: 12` (tarjeta/lista; `radiusSmall`≈8, `radiusLarge`≈16); ideal: radios por parte 15/12/9/6 | `solid`; controles rellenos con tinta al 10–15 % (por rol), borde fino `outlineVariant` solo donde haga falta; sombra casi imperceptible `opacity .16, blur .35, offsetY 1` | Noto Sans Display (o Adwaita Sans si existe); títulos negrita; tamaño 14–15 | `bar`: `contained` arriba, `frame: false`, `showBorder: false`, `showShadow: false`; `dock`: `floating`, abajo, margen 6 |
+| `fluent` | Fija clara WinUI: base `#F3F3F3`, contenido `#F9F9F9`, tarjeta `#FDFDFD`, `fg #1A1A1A`, `fgVariant #5C5C5C`, `outline #8A8A8A`, `outlineVariant #D6D6D6`, acento `#0067C0`, `fgPrimary #FFFFFF`, `secondary #0F7B0F`, `tertiary #8764B8`, `error #C42B1C`, `errorContainer #FDE7E9` | `roundness: 8` (controles 4 y flotantes 8 aproximados con `radiusSmall`/`radiusLarge`) | `solid`; contorno de 1 px `outlineVariant` en barra/cards/dock; sin degradados; sombra solo en menús/diálogos (`opacity .2`, `blur .5`, `offsetY 2`) | Noto Sans Display (respaldo de Segoe UI Variable); tamaño 13–14; etiquetas medium | `bar`: `contained` arriba, `frame: false`, `showBorder: true`, `showShadow: false`; `dock`: `floating`, abajo, margen 6, borde 1 px |
 
 Notas de implementación:
 
-- Si se busca variante **Mica** para `ryoku-fluent`, usar `palette: "material"`
+- Si se busca variante **Mica** para `fluent`, usar `palette: "material"`
   y derivar los grises del wallpaper, pero mantener el fallback sólido y no
   introducir blur obligatorio; Mica es opaco y se calcula una vez, no por
   fotograma.

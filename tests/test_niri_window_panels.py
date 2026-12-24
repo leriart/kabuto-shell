@@ -189,8 +189,8 @@ def test_dropdown_follows_the_quick_settings_floating_menu_style() -> None:
     assert "Behavior on scale" in dropdown
     assert "radius: Theme.radius + 4" in dropdown
     assert "StyledSurface {" in dropdown
-    assert 'variant: root.open ? "focus" : "chip"' in dropdown
-    assert "showBorder: root.open" in dropdown
+    assert 'variant: root.open ? "focus" : "internalbg"' in dropdown
+    assert "showBorder: true" in dropdown
     assert 'variant: "popup"' in dropdown
     assert "showBorder: true" in dropdown
     assert 'variant: optionRow.current ? "primary" : "focus"' in dropdown

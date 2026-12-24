@@ -42,8 +42,8 @@ Reglas:
 
 ## Forma y espacio
 
-- Radio general: `Theme.radius`, derivado del perfil activo (`16` en kabuto, `14` en Liquid Glass, `8/12/24` en Ryoku Fluent/Adwaita/Material, `0` en Dotsquared/Retro/Lithic). Segmentos: radio 12.
-- Los perfiles con `corners: "cut"` (Ryoku Lithic) dibujan chaflanes a 45° (`chamferPath` de `StyledSurface`) en lugar de esquinas redondeadas.
+- Radio general: `Theme.radius`, derivado del perfil activo (`16` en kabuto, `14` en Liquid Glass, `8/12/24` en Fluent/Adwaita/Material, `0` en Dotsquared/Retro/Lithic). Segmentos: radio 12.
+- Los perfiles con `corners: "cut"` (Lithic) dibujan chaflanes a 45° (`chamferPath` de `StyledSurface`) en lugar de esquinas redondeadas.
 - Espaciado típico: 4 px entre listas, 6 px entre chips, 8 px dentro de controles, 10 px entre bloques del `Column` raíz.
 - Alturas recurrentes: 22 px cabecera de categoría, 28 px fila de lista/chip/botón pequeño, 34 px botón principal, 44 px `SegmentedChoice`.
 - Padding lateral: 8 px dentro de chips; 14 px global (`Theme.padH`) cuando aplique.
@@ -77,8 +77,8 @@ Reglas:
 
 - **Perfiles (`theme/StyleProfiles.js`):** 12 perfiles agrupados en Kabuto,
   7 inspirados en Ambxst (Dotsquared, Frutiger Aero, Frutiger Aqua, GNOME,
-  Liquid Glass, Manga, Retro) y 4 inspirados en Ryoku (Lithic, Material,
-  Adwaita, Fluent). Ambxst Default y Caelestiax se retiraron por ser
+  Liquid Glass, Manga, Retro) y Lithic, Material,
+  Adwaita y Fluent. Ambxst Default y Caelestiax se retiraron por ser
   equivalentes a Kabuto; la escena Sumi usa el perfil Kabuto con paleta OLED. Cada perfil define paleta
   (dinámica o fija), `roundness`/`corners`/`chamfer`, sombras, tipografía,
   forma de barra (`lip`, `contained`, `pill`), variante de dock (`default`,

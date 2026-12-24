@@ -270,6 +270,9 @@ Flickable {
             id: settingsCard
 
             width: body.width
+            // El desplegable de esquema flota por encima de la galería
+            // cuando está abierto.
+            z: schemeDropdown.open ? 20 : 0
             title: "Ajustes de fondos"
             subtitle: "Motor propio, transición y paleta"
             iconKind: "wallpaper"
@@ -294,8 +297,14 @@ Flickable {
             }
 
             RowLayout {
+                id: schemeRow
+
                 Layout.fillWidth: true
                 spacing: 8
+                // La fila entera se eleva: la lista del desplegable vive
+                // dentro de este RowLayout y debe quedar por encima de los
+                // controles siguientes (Transición, Duración, Zoom…).
+                z: schemeDropdown.open ? 40 : 0
 
                 Text {
                     text: "Esquema de color"
@@ -308,10 +317,15 @@ Flickable {
                 }
 
                 DropdownChoice {
+                    id: schemeDropdown
+
                     Layout.fillWidth: true
                     options: root.schemeOptions
                     value: WallpaperSettings.scheme
                     placeholder: "Esquema"
+                    // Son nueve esquemas: mostrarlos todos evita depender de
+                    // las flechas de desplazamiento del desplegable.
+                    visibleRows: 9
                     onPicked: (key) => WallpaperSettings.setScheme(key)
                 }
             }

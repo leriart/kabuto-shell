@@ -8,7 +8,7 @@ import "../../theme/StyleProfiles.js" as StyleProfiles
   Selector de estilos visuales de Kabuto Shell.
 
   Muestra todos los perfiles de StyleProfiles.js (Kabuto, los 7 de inspiración
-  Ambxst y los 4 de inspiración Ryoku) en una cuadrícula de tarjetas
+  Ambxst y Lithic, Material, Adwaita y Fluent) en una cuadrícula de tarjetas
   compactas. Cada tarjeta enseña una vista previa real con StyledSurface
   (popup, barra, dock y chips) usando el perfil de esa tarjeta, sin cambiar el
   tema activo. Al pulsar se aplica el perfil sin tocar la paleta ni la forma

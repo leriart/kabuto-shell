@@ -306,13 +306,24 @@ PanelWindow {
     readonly property bool classicDock:
         Theme.dockVariant === "default" && dock.dockSurfaceKind === "solid"
     readonly property bool floatingDock: Theme.dockVariant === "floating"
+    // El dock flotante se separa del borde como una cápsula y se desliza más
+    // lejos al ocultarse; el integrado queda pegado al filo, como una franja.
+    readonly property int floatingLift: dock.floatingDock
+        ? Math.max(6, Math.min(10, Number(Theme.dockStyle.margin) + 2))
+        : 0
     // Margen interior sólo en flotante; los iconos y la tarjeta de música
     // conservan su geometría dentro de contentClip.
     readonly property int dockSurfaceInset: dock.floatingDock
-        ? Math.max(2, Math.min(4, Number(Theme.dockStyle.margin) || 4))
+        ? Math.max(6, Math.min(10, Number(Theme.dockStyle.margin) + 2))
         : 0
-    readonly property int dockSurfaceRadius:
-        Theme.roundness === 0 ? 0 : Theme.radius
+    readonly property int dockSurfaceInsetY: dock.floatingDock ? 2 : 0
+    readonly property int dockSurfaceRadius: {
+        if (Theme.roundness === 0)
+            return 0;
+        if (dock.floatingDock)
+            return Math.min(Theme.dockHeight / 2, Theme.radius + 4);
+        return Theme.radius;
+    }
     readonly property color dockBaseColor: {
         const surface = dock.dockSurfaceStyle;
         const stops = surface && surface.stops ? surface.stops : null;
@@ -547,20 +558,23 @@ PanelWindow {
         readonly property int thickness: Theme.dockHeight + Theme.shadowPad
         readonly property int hideOffset:
             DockSmartHide.dockOffset(dock.smartState, dock.metrics)
+                + (dock.smartState === "hidden" ? dock.floatingLift : 0)
 
         // Horizontal: centrado a lo ancho y pegado al filo superior o inferior.
         // Vertical: centrado a lo alto y el grosor crece desde el filo lateral.
         x: dock.vertical
             ? (dock.atLeft
-                ? -hideOffset
-                : parent.width - width + hideOffset)
+                ? dock.floatingLift - hideOffset
+                : parent.width - width + hideOffset - dock.floatingLift)
             : Math.round((parent.width - width) / 2)
         // En columna el alto crece con el despliegue: el borde superior se
         // ancla al largo plegado para que la carátula no se mueva.
         y: dock.vertical
             ? Math.round((parent.height
                 - (dock.collapsedLength + 2 * Theme.shadowPad)) / 2)
-            : (dock.atTop ? -hideOffset : parent.height - height + hideOffset)
+            : (dock.atTop
+                ? dock.floatingLift - hideOffset
+                : parent.height - height + hideOffset - dock.floatingLift)
         width: dock.vertical
             ? dock.reveal * thickness
             : dock.dockWidth + 2 * Theme.shadowPad
@@ -734,9 +748,9 @@ PanelWindow {
             radius: dock.dockSurfaceRadius
             showBorder: true
             x: glass.x + dock.dockSurfaceInset
-            y: glass.y + dock.dockSurfaceInset
+            y: glass.y + dock.dockSurfaceInsetY
             width: Math.max(0, glass.width - 2 * dock.dockSurfaceInset)
-            height: Math.max(0, glass.height - 2 * dock.dockSurfaceInset)
+            height: Math.max(0, glass.height - 2 * dock.dockSurfaceInsetY)
         }
 
         Item {

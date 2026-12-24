@@ -31,11 +31,12 @@ import "../theme/StyleProfiles.js" as StyleProfiles
   (shadowColor/shadowOpacity/shadowBlur/shadowOffset).
 
   Geometría: si el perfil activo o el de vista previa tiene corners === "cut"
-  (Ryoku Lithic), la silueta es siempre un CutRect con chaflanes a 45° de
-  `chamfer` px (chamferPath), y el radio se ignora —también un radius
-  explícito o el 0 de los perfiles rectos— para que barra, dock, tarjetas y
-  vistas previas compartan el mismo corte. En el resto de perfiles manda el
-  radio de siempre (roundedPath).
+  (Lithic), la silueta es siempre un CutRect con chaflanes a 45° de `chamfer`
+  px (chamferPath), y el radio se ignora —también un radius explícito o el 0 de
+  los perfiles rectos— para que barra, dock, tarjetas y vistas previas
+  compartan el mismo corte. Con `lip: true` (barra con forma Labio) se dibuja
+  la silueta cóncava clásica en el borde indicado por `lipSide`; el resto de
+  perfiles y tarjetas usa el radio de siempre (roundedPath).
 */
 Item {
     id: root
@@ -50,6 +51,10 @@ Item {
     // Si tiene alfa > 0, pinta un relleno sólido en lugar del del perfil.
     property color color: "transparent"
     property bool showBorder: true
+    // Silueta clásica de barra "labio" (borde cóncavo) para las superficies
+    // que no usan GlassPath (degradados/halftones). lipSide: top/bottom/left/right.
+    property bool lip: false
+    property string lipSide: "top"
 
     default property alias content: contentItem.data
 
@@ -98,6 +103,8 @@ Item {
     onColorChanged: canvas.requestPaint()
     onSurfaceChanged: canvas.requestPaint()
     onShowBorderChanged: canvas.requestPaint()
+    onLipChanged: canvas.requestPaint()
+    onLipSideChanged: canvas.requestPaint()
     onWidthChanged: canvas.requestPaint()
     onHeightChanged: canvas.requestPaint()
 
@@ -141,9 +148,58 @@ Item {
         ctx.closePath();
     }
 
+    // Silueta "labio" (GlassPath): borde pegado al filo con esquinas
+    // cóncavas y el lado interior redondeado. Se genera en coordenadas
+    // canónicas (filo arriba) y se mapea a top/bottom/left/right para que la
+    // barra horizontal o vertical comparta el mismo trazado.
+    function lipPath(ctx, x, y, w, h, radius) {
+        const side = String(root.lipSide || "top");
+        const vertical = side === "left" || side === "right";
+        const len = vertical ? h : w;
+        const thick = vertical ? w : h;
+        const rb = Math.max(0, Math.min(radius, thick / 2));
+        const rt = radius > 0 ? Math.max(0, Math.min(radius + 2, thick / 2)) : 0;
+
+        function map(u, v) {
+            if (side === "bottom")
+                return [x + u, y + h - v];
+            if (side === "left")
+                return [x + v, y + h - u];
+            if (side === "right")
+                return [x + w - v, y + u];
+            return [x + u, y + v];
+        }
+        function addLine(px, py) {
+            const point = map(px, py);
+            ctx.lineTo(point[0], point[1]);
+        }
+        function addArc(cx, cy, r, start, end) {
+            const steps = r <= 0 ? 0 : 6;
+            for (let i = 0; i <= steps; ++i) {
+                const angle = start + (end - start) * (i / steps);
+                addLine(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+            }
+        }
+
+        ctx.beginPath();
+        const start = map(0, 0);
+        ctx.moveTo(start[0], start[1]);
+        addLine(len, 0);
+        addArc(len - rt, 0, rt, 0, Math.PI / 2);
+        addLine(len - rt, thick - rb);
+        addArc(len - rt - rb, thick - rb, rb, 0, Math.PI / 2);
+        addLine(rt + rb, thick);
+        addArc(rt + rb, thick - rb, rb, Math.PI / 2, Math.PI);
+        addLine(rt, rt);
+        addArc(rt, 0, rt, Math.PI / 2, Math.PI);
+        ctx.closePath();
+    }
+
     function outlinePath(ctx, x, y, w, h, radius, cut) {
         if (root.cutCorners)
             root.chamferPath(ctx, x, y, w, h, cut);
+        else if (root.lip)
+            root.lipPath(ctx, x, y, w, h, radius);
         else
             root.roundedPath(ctx, x, y, w, h, radius);
     }
@@ -201,8 +257,8 @@ Item {
         // Cristal sin compositor que desenfoque detrás (p. ej. Liquid Glass
         // en Plasma/KWin): una base del primer color del cristal al 55 %
         // mantiene legible el texto sobre ventanas y deja traslucir el fondo.
-        // Los perfiles opacos o transparentes (opacidad 1 o 0) no la llevan.
-        if (!root.customColor && opacity > 0.01 && opacity < 0.6) {
+        // Los perfiles opacos (opacidad 1) o transparentes (0) no la llevan.
+        if (!root.customColor && opacity > 0.01 && opacity < 0.99) {
             ctx.globalAlpha = 0.55;
             ctx.fillStyle = root.stopColor(stops[0]);
             ctx.fillRect(0, 0, w, h);

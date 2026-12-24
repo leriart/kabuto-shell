@@ -114,8 +114,8 @@ Item {
 
         anchors.fill: parent
         radius: root.compact ? 8 : 10
-        variant: root.open ? "focus" : "chip"
-        showBorder: root.open
+        variant: root.open ? "focus" : "internalbg"
+        showBorder: true
 
         Rectangle {
             id: currentSwatch

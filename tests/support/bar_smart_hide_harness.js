@@ -30,6 +30,7 @@ const stateFor = context.stateFor;
 const smartStateFor = context.smartStateFor;
 const maskRect = context.maskRect;
 const exclusiveZone = context.exclusiveZone;
+const barOffset = context.barOffset;
 const windowNear = context.windowNear;
 const anyWindowNear = context.anyWindowNear;
 const bodyRect = context.bodyRect;
@@ -182,6 +183,18 @@ const cases = [
         detail: "a la derecha la columna deja el aire de la sombra por dentro",
         run: () => maskRect("revealed", rightMetrics),
         expected: { x: 12, y: 0, width: 40, height: 1920 },
+    },
+    {
+        id: "oculta-offset-deslizamiento",
+        detail: "oculta se desliza fuera de pantalla como el dock",
+        run: () => barOffset("hidden", topMetrics),
+        expected: 52,
+    },
+    {
+        id: "revelada-offset-cero",
+        detail: "revelada queda en su sitio",
+        run: () => barOffset("revealed", topMetrics),
+        expected: 0,
     },
     {
         id: "anclada-reserva-franja",

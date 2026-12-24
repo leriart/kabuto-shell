@@ -357,8 +357,9 @@ ConfigCard {
             text: ThemeStyle.autoStyle
                 ? "Automático: " + appearancePanel.styleLabel(ThemeStyle.style)
                     + " según la hora. Toca una paleta para fijarla en Manual."
-                : "Casi todos los estilos adoptan la paleta elegida; Frutiger "
-                    + "Aqua y Ryoku Lithic/Adwaita/Fluent conservan su paleta propia."
+                : "Kabuto, Dotsquared, Material y Liquid Glass siguen la paleta "
+                    + "elegida; Aero, Aqua, GNOME, Manga, Retro, Lithic, Adwaita y "
+                    + "Fluent conservan su paleta característica."
             color: Theme.textDim
             font.family: Theme.fontUI
             font.pixelSize: 10

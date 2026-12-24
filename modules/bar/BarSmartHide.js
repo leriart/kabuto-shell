@@ -168,6 +168,14 @@ function maskRect(state, metrics) {
     };
 }
 
+// Distancia que recorre la barra para salirse de la pantalla cuando está
+// oculta: el mismo deslizamiento que usa el dock (grosor + aire de sombra).
+function barOffset(state, metrics) {
+    var thickness = Number(metrics && metrics.barThickness) || 0;
+    var pad = Number(metrics && metrics.shadowPad) || 0;
+    return state === "hidden" ? thickness + pad : 0;
+}
+
 // Franja que el compositor le reserva: sólo en modo anclado. Revelada al
 // pasar el ratón no debe empujar las ventanas.
 function exclusiveZone(barAnchored, barThickness) {

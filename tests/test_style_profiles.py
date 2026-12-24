@@ -32,10 +32,10 @@ EXPECTED_IDS = [
     "liquid-glass",
     "manga",
     "retro",
-    "ryoku-lithic",
-    "ryoku-material",
-    "ryoku-adwaita",
-    "ryoku-fluent",
+    "lithic",
+    "material",
+    "adwaita",
+    "fluent",
 ]
 
 SURFACE_VARIANTS = [
@@ -123,11 +123,14 @@ const out = {
         radiusTopRetro: S.radiusTopOf("retro"),
         radiusGlass: S.radiusOf("liquid-glass"),
         radiusTopGlass: S.radiusTopOf("liquid-glass"),
-        radiusLithic: S.radiusOf("ryoku-lithic"),
-        radiusTopLithic: S.radiusTopOf("ryoku-lithic"),
-        radiusMaterial: S.radiusOf("ryoku-material"),
-        radiusAdwaita: S.radiusOf("ryoku-adwaita"),
-        radiusFluent: S.radiusOf("ryoku-fluent"),
+        radiusLithic: S.radiusOf("lithic"),
+        radiusTopLithic: S.radiusTopOf("lithic"),
+        radiusMaterial: S.radiusOf("material"),
+        radiusAdwaita: S.radiusOf("adwaita"),
+        radiusFluent: S.radiusOf("fluent"),
+        legacyLithicNormalize: S.normalizeId("ryoku-lithic"),
+        legacyLithicValid: S.isValidId("ryoku-lithic"),
+        legacyAdwaitaNormalize: S.normalizeId("ryoku-adwaita"),
         radiusInvalid: S.radiusOf("texto-invalido"),
         cornersOf: Object.fromEntries(
             S.ids().map((id) => [id, S.cornersOf(id)])),
@@ -304,12 +307,18 @@ def test_frutiger_aero_is_light_glass_with_gradients(data: dict) -> None:
     assert "linear" in kinds
     assert profile["roundness"] == 16
     assert profile["dock"]["variant"] == "floating"
-    assert profile["palette"] == "perla"
-    # Usa la paleta elegida (antes tenía colores fijos): los degradados se
-    # resuelven con los roles claros de la paleta activa.
-    assert profile["colors"] is None
+    assert profile["palette"] is None
+    # Color propio de cristal claro azul/verde: no depende de la paleta
+    # activa y por eso no se vuelve gris con OLED.
+    assert profile["colors"] is not None
+    assert profile["colors"]["background"].lower() == "#e8f6ff"
+    assert profile["colors"]["blueContainer"].lower() == "#b9e4ff"
+    assert profile["colors"]["greenContainer"].lower() == "#c7f2e2"
     for variant in ("bg", "popup", "pane", "common"):
         assert 0.65 <= profile["surfaces"][variant]["opacity"] <= 0.85
+    bar = profile["surfaces"]["bar"]
+    assert bar["stops"][0]["color"].lower() == "#b9e4ff"
+    assert bar["stops"][-1]["color"].lower() == "#c7f2e2"
 
 
 def test_frutiger_aqua_uses_fixed_blue_cyan_gradients(data: dict) -> None:
@@ -336,15 +345,16 @@ def test_frutiger_aqua_uses_fixed_blue_cyan_gradients(data: dict) -> None:
 
 def test_gnome_is_pure_black_oled_with_contained_top_bar(data: dict) -> None:
     profile = by_id(data)["gnome"]
-    assert profile["palette"] == "oled"
-    # Sigue la paleta elegida (en OLED parte de negro puro y deriva
-    # surface/surfaceBright igual que Ambxst Colors).
-    assert profile["colors"] is None
+    assert profile["palette"] is None
+    assert profile["colors"] is not None
+    assert profile["colors"]["background"].lower() == "#000000"
+    assert profile["colors"]["primary"].lower() == "#3584e4"
     assert all(s["kind"] == "solid" for s in profile["surfaces"].values())
     assert profile["bar"]["shape"] == "contained"
     assert profile["bar"]["frame"] is True
     assert profile["bar"]["contain"] is True
-    assert profile["bar"]["frameThickness"] == 0
+    assert profile["bar"]["frameThickness"] == 1
+    assert profile["bar"]["showBorder"] is True
     assert profile["bar"]["position"] == "top"
     assert profile["dock"]["variant"] == "floating"
 
@@ -357,42 +367,50 @@ def test_liquid_glass_is_translucent_gradient_glass(data: dict) -> None:
     kinds = {s["kind"] for s in profile["surfaces"].values()}
     assert "radial" in kinds
     assert "linear" in kinds
-    for variant in ("bg", "popup", "pane", "common", "card"):
-        assert profile["surfaces"][variant]["opacity"] <= 0.4
-    # Solo el popup lleva borde en el preset original de Ambxst; el resto
-    # de superficies de cristal se definen por el degradado y su opacidad.
+    assert profile["colors"] is None
+    for variant in ("bg", "popup", "bar", "dock", "pane", "common", "card"):
+        assert 0.55 <= profile["surfaces"][variant]["opacity"] <= 0.8
+    # Cristal legible: el relleno usa tonos de superficie (no la tinta
+    # overBackground) y lleva borde fino para separarse del fondo.
+    assert profile["surfaces"]["bar"]["border"]["width"] == 1
+    assert profile["surfaces"]["dock"]["border"]["width"] == 1
     assert profile["surfaces"]["popup"]["border"]["width"] == 1
-    for variant in ("bg", "pane", "common", "card", "chip"):
-        assert profile["surfaces"][variant]["border"]["width"] == 0
-    # El cristal arranca en background y termina en overBackground /
-    # overSurfaceVariant, con las opacidades 0.3 / 0.3 / 0.2 del preset.
-    bg = profile["surfaces"]["bg"]
-    assert bg["stops"][0]["color"].lower() == "#141218"
-    assert bg["stops"][-1]["color"].lower() == "#e6e0e9"
-    assert bg["opacity"] == pytest.approx(0.3)
-    assert bg["centerX"] == pytest.approx(0.401378)
-    assert bg["centerY"] == pytest.approx(0.399026)
-    common = profile["surfaces"]["common"]
-    assert common["kind"] == "radial"
-    assert common["stops"][0]["color"].lower() == "#29272d"
-    assert common["stops"][-1]["color"].lower() == "#cac4d0"
-    assert profile["surfaces"]["chip"]["opacity"] == pytest.approx(0.2)
+    bar = profile["surfaces"]["bar"]
+    for stop in bar["stops"]:
+        color = stop["color"].lower()
+        assert color == "#2b2930" or color == "#211f26"
+        assert color != "#e6e0e9"
+    dock = profile["surfaces"]["dock"]
+    assert dock["kind"] == "radial"
+    assert dock["centerY"] == pytest.approx(0.35)
+    assert profile["surfaces"]["focus"]["kind"] == "linear"
+    assert profile["surfaces"]["primary"]["kind"] == "solid"
     assert profile["bar"]["contain"] is True
     assert profile["dock"]["variant"] == "floating"
 
 
-def test_manga_is_high_contrast_halftone_with_framed_bar(data: dict) -> None:
+def test_manga_is_high_contrast_comic_with_framed_bar(data: dict) -> None:
     profile = by_id(data)["manga"]
     assert profile["roundness"] == 16
-    assert profile["palette"] == "perla"
-    assert profile["colors"] is None
-    assert all(s["kind"] == "halftone" for s in profile["surfaces"].values())
+    assert profile["palette"] is None
+    assert profile["colors"] is not None
+    assert profile["colors"]["background"].lower() == "#ffffff"
+    assert profile["colors"]["primary"].lower() == "#d7263d"
+    kinds = {s["kind"] for s in profile["surfaces"].values()}
+    assert "solid" in kinds
+    assert "linear" in kinds
+    assert "halftone" not in kinds
     assert profile["bar"]["frame"] is True
     assert profile["bar"]["shape"] == "contained"
+    assert profile["bar"]["frameThickness"] == 2
+    assert profile["bar"]["showBorder"] is True
+    assert profile["surfaces"]["bar"]["border"]["width"] == 2
     assert profile["dock"]["variant"] == "default"
+    assert profile["surfaces"]["dock"]["kind"] != "solid"
+    assert profile["surfaces"]["primary"]["itemColor"].lower() == "#ffffff"
 
 
-def test_retro_is_square_paper_halftone_with_integrated_dock(data: dict) -> None:
+def test_retro_is_square_paper_terminal_with_integrated_dock(data: dict) -> None:
     profile = by_id(data)["retro"]
     assert profile["roundness"] == 0
     assert data["validation"]["radiusRetro"] == 0
@@ -401,17 +419,50 @@ def test_retro_is_square_paper_halftone_with_integrated_dock(data: dict) -> None
     assert profile["shadows"]["offsetX"] == 1
     assert profile["shadows"]["offsetY"] == 1
     assert profile["fonts"]["kind"] == "mono"
+    assert profile["fonts"]["family"] == "Noto Sans Mono"
+    assert profile["fonts"]["size"] == 12
+    assert profile["palette"] is None
+    assert profile["colors"] is not None
+    assert profile["colors"]["background"].lower() == "#f2ecd9"
+    assert profile["colors"]["primary"].lower() == "#1f6f54"
     assert profile["dock"]["variant"] == "integrated"
     assert profile["bar"]["shape"] == "contained"
     assert profile["bar"]["frame"] is True
-    assert profile["bar"]["frameThickness"] == 4
+    assert profile["bar"]["frameThickness"] == 1
     assert profile["bar"]["showBorder"] is True
     assert profile["bar"]["showShadow"] is True
-    for variant in ("bg", "popup", "bar", "common"):
-        assert profile["surfaces"][variant]["kind"] == "halftone"
+    kinds = {s["kind"] for s in profile["surfaces"].values()}
+    assert "solid" in kinds
+    assert "linear" in kinds
+    assert "halftone" not in kinds
     for surface in profile["surfaces"].values():
-        if surface["border"]["width"] > 0:
-            assert surface["border"]["width"] == 1
+        assert surface["border"]["width"] <= 1
+
+
+def test_every_profile_has_a_distinct_visual_identity(data: dict) -> None:
+    profiles = data["profiles"]
+
+    assert len({p["name"] for p in profiles}) == len(profiles)
+    assert len({p["kanji"] for p in profiles}) == len(profiles)
+    signatures = set()
+    for profile in profiles:
+        surface_kinds = tuple(sorted({s["kind"] for s in profile["surfaces"].values()}))
+        signature = (
+            profile["palette"],
+            profile["colors"] is not None,
+            profile["roundness"],
+            profile["corners"],
+            profile["fonts"]["family"],
+            profile["fonts"]["size"],
+            profile["bar"]["shape"],
+            profile["bar"]["position"],
+            profile["dock"]["variant"],
+            profile["dock"]["position"],
+            surface_kinds,
+        )
+        assert signature not in signatures, f"{profile['id']} repite otra identidad"
+        signatures.add(signature)
+    assert len(signatures) == len(profiles)
 
 
 def test_profiles_return_copies_and_validate_ids(data: dict) -> None:
@@ -449,6 +500,12 @@ def test_theme_style_persists_the_visual_profile() -> None:
     assert '\\"profile\\":' in contents
     assert "StyleProfiles.isValidId(adapter.profile)" in contents
     assert "StyleProfiles.normalizeId(adapter.profile)" in contents
+    # Los cambios externos (CLI style, edición de style.json) se aplican en
+    # caliente en cada recarga, no sólo la primera vez.
+    assert "Se aplica en cada recarga" in contents
+    assert "root.syncing = true;" in contents
+    assert "if (root.loaded)\n                return;" not in contents
+    assert "root.syncing = false;" in contents
     # Los contratos previos de style/auto siguen presentes.
     assert 'property string style: "material"' in contents
     assert "property bool auto: false" in contents
@@ -544,18 +601,18 @@ def test_styled_surface_previews_any_profile(data: dict) -> None:
     assert radii["kabuto"] == 16
     assert radii["dotsquared"] == 0
     assert radii["gnome"] == 16
-    assert radii["ryoku-lithic"] == 0
-    assert radii["ryoku-material"] == 24
-    assert radii["ryoku-adwaita"] == 12
-    assert radii["ryoku-fluent"] == 8
+    assert radii["lithic"] == 0
+    assert radii["material"] == 24
+    assert radii["adwaita"] == 12
+    assert radii["fluent"] == 8
     assert data["validation"]["radiusLithic"] == 0
     assert data["validation"]["radiusTopLithic"] == 0
     assert data["validation"]["radiusMaterial"] == 24
     assert data["validation"]["radiusAdwaita"] == 12
     assert data["validation"]["radiusFluent"] == 8
     assert data["validation"]["radiusInvalid"] == 16  # id inválido cae a kabuto
-    assert data["validation"]["cornersOf"]["ryoku-lithic"] == "cut"
-    assert data["validation"]["chamferOf"]["ryoku-lithic"] == 8
+    assert data["validation"]["cornersOf"]["lithic"] == "cut"
+    assert data["validation"]["chamferOf"]["lithic"] == 8
     assert data["validation"]["cornersOf"]["kabuto"] == "round"
     assert data["validation"]["chamferOf"]["kabuto"] == 0
 
@@ -622,7 +679,8 @@ const palette = {
 const r = S.resolvePalette("liquid-glass", palette);
 const aero = S.resolvePalette("frutiger-aero", palette);
 const manga = S.resolvePalette("manga", palette);
-process.stdout.write(JSON.stringify({ r, aero, manga }));
+const dynamic = S.resolvePalette("material", palette);
+process.stdout.write(JSON.stringify({ r, aero, manga, dynamic }));
 """.replace("__MODULE__", json.dumps(str(STYLE_PROFILES)))
     result = subprocess.run(  # noqa: S603
         [node, "-e", script], capture_output=True, text=True, timeout=60, check=False
@@ -650,15 +708,18 @@ process.stdout.write(JSON.stringify({ r, aero, manga }));
     ):
         assert re.match(r"^#[0-9a-f]{6}$", r[role]), f"{role}={r[role]}"
 
-    # Los perfiles dinámicos (Manga, Frutiger Aero, GNOME…) comparten la
-    # misma derivación de roles a partir de la paleta activa.
-    assert out["manga"]["background"].lower() == "#131319"
-    assert out["manga"]["surface"].lower() == "#28282e"
-    assert out["manga"]["surfaceBright"].lower() == "#3d3c43"
-    assert out["aero"]["blueContainer"].lower() == "#48485b"
+    # Los perfiles con paleta característica conservan sus colores aunque
+    # cambie la paleta activa; los dinámicos derivan los roles de ella.
+    assert out["manga"]["background"].lower() == "#ffffff"
+    assert out["manga"]["surface"].lower() == "#ededed"
+    assert out["aero"]["background"].lower() == "#e8f6ff"
+    assert out["aero"]["blueContainer"].lower() == "#b9e4ff"
+    assert out["dynamic"]["background"].lower() == "#131319"
+    assert out["dynamic"]["surface"].lower() == "#28282e"
+    assert out["dynamic"]["surfaceBright"].lower() == "#3d3c43"
 
 
-def test_ambxst_halftone_profiles_keep_visible_contrast() -> None:
+def test_ambxst_halftone_profile_keeps_visible_contrast() -> None:
     node = shutil.which("node")
     if node is None:
         pytest.skip("node no disponible")
@@ -674,30 +735,29 @@ const dark = {
     secondary: "#adacf2", tertiary: "#ff9825", error: "#ff9285",
     errorContainer: "#930009", fgErrorContainer: "#ffc9c3"
 };
-const out = {};
-for (const id of ["dotsquared", "manga", "retro"]) {
-    const surfaces = S.resolveSurfaces(id, dark);
-    out[id] = {
-        bg: surfaces.bg.halftone,
-        common: surfaces.common.halftone,
-        bgKind: surfaces.bg.kind,
-        barKind: surfaces.bar.kind,
-    };
-}
-process.stdout.write(JSON.stringify(out));
+const surfaces = S.resolveSurfaces("dotsquared", dark);
+process.stdout.write(JSON.stringify({
+    bg: surfaces.bg.halftone,
+    common: surfaces.common.halftone,
+    bgKind: surfaces.bg.kind,
+    barKind: surfaces.bar.kind,
+    mangaKinds: Object.values(S.resolveSurfaces("manga", dark)).map(s => s.kind),
+    retroKinds: Object.values(S.resolveSurfaces("retro", dark)).map(s => s.kind)
+}));
 """.replace("__MODULE__", json.dumps(str(STYLE_PROFILES)))
     result = subprocess.run(  # noqa: S603
         [node, "-e", script], capture_output=True, text=True, timeout=60, check=False
     )
     assert result.returncode == 0, result.stderr
     out = json.loads(result.stdout)
-    for profile_id in ("dotsquared", "manga", "retro"):
-        data = out[profile_id]
-        assert data["bgKind"] == "halftone"
-        assert data["barKind"] == "halftone"
-        # El punto y el fondo de la trama no pueden colapsar al mismo color.
-        assert data["bg"]["dotColor"].lower() != data["bg"]["backgroundColor"].lower(), profile_id
-        assert data["common"]["dotColor"].lower() != data["common"]["backgroundColor"].lower(), profile_id
+    # Dotsquared mantiene la trama halftone con contraste visible.
+    assert out["bgKind"] == "halftone"
+    assert out["barKind"] == "halftone"
+    assert out["bg"]["dotColor"].lower() != out["bg"]["backgroundColor"].lower()
+    assert out["common"]["dotColor"].lower() != out["common"]["backgroundColor"].lower()
+    # Manga y Retro ya no repiten la trama de puntos: usan paneles y bordes.
+    assert "halftone" not in out["mangaKinds"]
+    assert "halftone" not in out["retroKinds"]
 
 
 def test_styled_surface_matches_ambxst_radial_and_halftone_math() -> None:

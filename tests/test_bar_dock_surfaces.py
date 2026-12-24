@@ -22,6 +22,7 @@ DOCK = REPOSITORY_ROOT / "modules" / "dock" / "Dock.qml"
 TRAY_MENU = REPOSITORY_ROOT / "modules" / "bar" / "TrayMenu.qml"
 DOCK_MENU = REPOSITORY_ROOT / "modules" / "dock" / "DockMenu.qml"
 STYLE_PROFILES = REPOSITORY_ROOT / "theme" / "StyleProfiles.js"
+STYLED_SURFACE = REPOSITORY_ROOT / "components" / "StyledSurface.qml"
 
 HEX_COLOR = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 
@@ -43,7 +44,10 @@ def test_bar_uses_themed_surfaces_and_keeps_the_classic_path() -> None:
     assert "function inverse(value)" in bar
     assert "GlassPath {" in bar
     # Geometría y sombra compartidas con la superficie temática.
-    assert "bar.marea ? parent.width : parent.width - 2 * Theme.shadowPad" in bar
+    assert "Theme.shadowPad + bar.shapeSideInset" in bar
+    assert "bar.shapeEdgeInset" in bar
+    assert "lip: bar.lipSurface" in bar
+    assert "lipSide: bar.position" in bar
     assert "shadowHorizontalOffset: bar.atLeft" in bar
     assert "(bar.atRight ? -Theme.shadowOffsetY : 0)" in bar
     assert "(bar.atBottom ? -Theme.shadowOffsetY : Theme.shadowOffsetY)" in bar
@@ -62,9 +66,14 @@ def test_bar_decides_between_lip_and_styled_surface() -> None:
     assert "Theme.surface" in bar
     assert "bar.classicBar ? glass : barSurface" in bar
     assert "bar.classicBar ? glass.x : barSurface.x" in bar
-    # Radios por forma: contained Theme.radius, pill limitado a media barra.
-    assert "Theme.roundness === 0 ? 0" in bar
-    assert "Math.min(Theme.barHeight / 2, Theme.radius + 4)" in bar
+    # Labio con degradado/halftone: StyledSurface dibuja la silueta cóncava.
+    assert "bar.lipSurface" in bar
+    # Radios y separaciones por forma: las tres formas se distinguen.
+    assert "Theme.roundness === 0 ? 0 : Math.round(Theme.barHeight / 2)" in bar
+    assert "Theme.roundness === 0 ? 0 : Math.min(Theme.radius, 12)" in bar
+    assert "Theme.barShape === \"pill\"" in bar
+    assert "Theme.barShape === \"contained\"" in bar
+    assert "* 0.06" in bar
     assert "radius: bar.barRadius" in bar
     # Borde/marco y sombra salen del perfil.
     assert "Theme.barStyle.showBorder" in bar
@@ -126,10 +135,13 @@ def test_dock_selects_variant_shape_inset_and_content_geometry() -> None:
     assert "stops[0].color" in dock
     assert 'Theme.dockVariant === "floating"' in dock
     assert "Theme.dockStyle.margin" in dock
-    assert "Theme.roundness === 0 ? 0 : Theme.radius" in dock
+    assert "if (Theme.roundness === 0)" in dock
+    assert "return Math.min(Theme.dockHeight / 2, Theme.radius + 4)" in dock
     assert "radius: dock.dockSurfaceRadius" in dock
     assert "showBorder: true" in dock
     assert "dock.classicDock ? glass : dockSurface" in dock
+    assert "dock.floatingLift" in dock
+    assert "dock.dockSurfaceInsetY" in dock
     # Geometría del contenido y del hitArea intactas.
     assert "height: dock.vertical ? parent.height : Theme.dockHeight" in dock
     assert "width: dock.vertical ? Theme.dockHeight : parent.width" in dock
@@ -197,8 +209,10 @@ const modes = S.profiles().map((p) => {
   const classicBar = bar.shape === "lip" && barSurface.kind === "solid";
   const classicDock = dock.variant === "default" && dockSurface.kind === "solid";
   const radius = bar.shape === "pill"
-    ? (p.roundness === 0 ? 0 : Math.min(40 / 2, p.roundness + 4))
-    : p.roundness;
+    ? (p.roundness === 0 ? 0 : 40 / 2)
+    : (bar.shape === "contained"
+        ? (p.roundness === 0 ? 0 : Math.min(p.roundness, 12))
+        : p.roundness);
   return {
     id: p.id,
     classicBar,
@@ -258,17 +272,44 @@ def test_profiles_map_to_the_expected_bar_and_dock_paths() -> None:
         assert modes[profile_id]["classicBar"] is False
     for profile_id in ("dotsquared", "frutiger-aero", "frutiger-aqua", "gnome", "liquid-glass", "retro"):
         assert modes[profile_id]["classicDock"] is False
-    # Manga tiene dock "default" pero trama halftone: también es moderno.
+    # Manga tiene dock "default" pero superficie degradada: también es moderno.
     assert modes["manga"]["dockVariant"] == "default"
-    assert modes["manga"]["dockKind"] == "halftone"
+    assert modes["manga"]["dockKind"] == "linear"
     assert modes["manga"]["classicDock"] is False
+    # Los perfiles con paleta propia no dependen de la paleta activa.
+    assert modes["frutiger-aero"]["barBase"].lower() == "#b9e4ff"
+    assert modes["manga"]["barBase"].lower() == "#ffffff"
+    assert modes["retro"]["barBase"].lower() == "#fbf7ea"
 
-    # Radios de forma: 0 en Dotsquared/Retro, píldora limitada en Liquid Glass.
+    # Radios de forma: 0 en Dotsquared/Retro, píldora a media barra en Liquid Glass.
     assert modes["dotsquared"]["barRadius"] == 0
     assert modes["retro"]["barRadius"] == 0
-    assert modes["liquid-glass"]["barRadius"] == 18  # min(20, 14 + 4)
+    assert modes["liquid-glass"]["barRadius"] == 20
     assert modes["kabuto"]["barRadius"] == 16
+    # Cada perfil tiene forma de barra y dock propias (no se repiten todos).
+    assert len({(m["barShape"], m["dockVariant"]) for m in modes.values()}) >= 5
     # Todos los colores base salen resueltos del perfil.
     for entry in modes.values():
         assert entry["barBase"].startswith("#")
         assert entry["dockBase"].startswith("#")
+
+
+def test_bar_shape_edges_and_lip_silhouette_are_explicit() -> None:
+    bar = contents(BAR)
+    styled = contents(STYLED_SURFACE)
+
+    # Contenida y Píldora se separan del filo y de los laterales.
+    assert "readonly property int shapeEdgeInset" in bar
+    assert "readonly property int shapeSideInset" in bar
+    assert "bar.shapeEdgeInset" in bar
+    assert "bar.shapeSideInset" in bar
+    assert "bar.lipSurface" in bar
+    # El centro de los módulos sigue al de la barra desplazada.
+    assert "bar.shapeEdgeInset + Theme.barHeight / 2" in bar
+    assert "parent.height - bar.shapeEdgeInset - Theme.barHeight / 2" in bar
+    # StyledSurface entiende la silueta de labio y la redibuja al cambiar.
+    assert "property bool lip: false" in styled
+    assert "property string lipSide: \"top\"" in styled
+    assert "function lipPath(" in styled
+    assert "onLipChanged: canvas.requestPaint()" in styled
+    assert "onLipSideChanged: canvas.requestPaint()" in styled

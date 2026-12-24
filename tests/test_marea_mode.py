@@ -140,7 +140,8 @@ def test_the_marea_bar_spans_full_width_without_background() -> None:
     assert "opacity: bar.marea ? 0 : 1" in bar
     assert bar.count("opacity: bar.marea ? 0 : 1") == 2
     assert bar.count("Behavior on opacity") >= 2
-    assert "bar.marea ? parent.width : parent.width - 2 * Theme.shadowPad" in bar
+    assert "bar.marea ? parent.width" in bar
+    assert "parent.width - 2 * (Theme.shadowPad + bar.shapeSideInset)" in bar
 
 
 def test_the_marea_visualizer_is_a_top_anchored_filled_wave() -> None:

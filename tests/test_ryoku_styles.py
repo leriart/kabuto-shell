@@ -1,13 +1,10 @@
-"""Perfiles visuales complementarios inspirados en los lenguajes de Ryoku.
+"""Perfiles visuales complementarios Lithic, Material, Adwaita y Fluent.
 
-Comprueba los cuatro perfiles ``ryoku-*``: metadatos y paletas propias,
-geometría de esquina (CutRect con chaflanes en Lithic), rasgos de cada
-lenguaje (Material tonal, Adwaita claro, Fluent Mica oscuro), resolución de
-superficies, inmutabilidad y el contrato estático de StyledSurface/Theme para
-el corte a 45°.
-
-No copia código de Ryoku: los perfiles se describen con los datos y el motor
-de superficies propios de Kabuto Shell.
+Comprueba los cuatro perfiles del final del catálogo: metadatos y paletas
+propias, geometría de esquina (CutRect con chaflanes en Lithic), rasgos de
+cada lenguaje (Material tonal, Adwaita claro, Fluent Mica oscuro), resolución
+de superficies, inmutabilidad y el contrato estático de StyledSurface/Theme
+para el corte a 45°.
 """
 
 from __future__ import annotations
@@ -25,11 +22,11 @@ STYLE_PROFILES = REPOSITORY_ROOT / "theme" / "StyleProfiles.js"
 STYLED_SURFACE = REPOSITORY_ROOT / "components" / "StyledSurface.qml"
 THEME = REPOSITORY_ROOT / "theme" / "Theme.qml"
 
-RYOKU_IDS = [
-    "ryoku-lithic",
-    "ryoku-material",
-    "ryoku-adwaita",
-    "ryoku-fluent",
+CLASSIC_IDS = [
+    "lithic",
+    "material",
+    "adwaita",
+    "fluent",
 ]
 
 SURFACE_VARIANTS = [
@@ -97,17 +94,17 @@ function surfacesFor(id, basePalette) {
         S.resolvePalette(profile, basePalette));
 }
 
-const pBefore = JSON.stringify(S.profile("ryoku-lithic"));
-const sBefore = JSON.stringify(S.resolveSurfaces("ryoku-lithic", darkPalette));
+const pBefore = JSON.stringify(S.profile("lithic"));
+const sBefore = JSON.stringify(S.resolveSurfaces("lithic", darkPalette));
 
-const pCopy = S.profile("ryoku-lithic");
+const pCopy = S.profile("lithic");
 pCopy.name = "Otro";
 pCopy.corners = "round";
 pCopy.chamfer = 0;
 pCopy.colors.primary = "#000000";
 pCopy.surfaces.popup.border.width = 99;
 pCopy.bar.shape = "lip";
-const pCopySurfaces = surfacesFor("ryoku-lithic", darkPalette);
+const pCopySurfaces = surfacesFor("lithic", darkPalette);
 pCopySurfaces.card.stops[0].color = "#000000";
 pCopySurfaces.card.border.width = 99;
 const listCopy = S.profiles();
@@ -147,16 +144,16 @@ const out = {
             id, surfacesFor(id, darkPalette)
         ])),
     kabutoSurfacesFor: surfacesFor("kabuto", darkPalette),
-    resolvedLithic: S.resolvePalette("ryoku-lithic", darkPalette),
-    resolvedAdwaita: S.resolvePalette("ryoku-adwaita", darkPalette),
-    resolvedFluent: S.resolvePalette("ryoku-fluent", darkPalette),
+    resolvedLithic: S.resolvePalette("lithic", darkPalette),
+    resolvedAdwaita: S.resolvePalette("adwaita", darkPalette),
+    resolvedFluent: S.resolvePalette("fluent", darkPalette),
     immutability: {
-        profileUnchanged: JSON.stringify(S.profile("ryoku-lithic")) === pBefore,
+        profileUnchanged: JSON.stringify(S.profile("lithic")) === pBefore,
         surfacesUnchanged:
-            JSON.stringify(S.resolveSurfaces("ryoku-lithic", darkPalette)) === sBefore,
-        cornersStillCut: S.cornersOf("ryoku-lithic") === "cut",
-        chamferStill8: S.chamferOf("ryoku-lithic") === 8,
-        nameStill: S.profile("ryoku-lithic").name === "Ryoku Lithic",
+            JSON.stringify(S.resolveSurfaces("lithic", darkPalette)) === sBefore,
+        cornersStillCut: S.cornersOf("lithic") === "cut",
+        chamferStill8: S.chamferOf("lithic") === 8,
+        nameStill: S.profile("lithic").name === "Lithic",
         listUnchanged: S.profiles().length === 12
     },
     fallbacks: {
@@ -229,18 +226,18 @@ def contrast(foreground: str, background: str) -> float:
     return (lighter + 0.05) / (darker + 0.05)
 
 
-def test_the_four_ryoku_profiles_are_at_the_end_of_the_catalog(data: dict) -> None:
-    assert data["ids"][-4:] == RYOKU_IDS
-    assert [profile["id"] for profile in data["profiles"]][-4:] == RYOKU_IDS
+def test_the_four_classic_profiles_are_at_the_end_of_the_catalog(data: dict) -> None:
+    assert data["ids"][-4:] == CLASSIC_IDS
+    assert [profile["id"] for profile in data["profiles"]][-4:] == CLASSIC_IDS
     assert len(data["ids"]) == 12
 
 
-def test_ryoku_profiles_have_their_own_metadata(data: dict) -> None:
+def test_classic_profiles_have_their_own_metadata(data: dict) -> None:
     expected = {
-        "ryoku-lithic": ("Ryoku Lithic", "石"),
-        "ryoku-material": ("Ryoku Material", "材"),
-        "ryoku-adwaita": ("Ryoku Adwaita", "藍"),
-        "ryoku-fluent": ("Ryoku Fluent", "流"),
+        "lithic": ("Lithic", "石"),
+        "material": ("Material", "材"),
+        "adwaita": ("Adwaita", "藍"),
+        "fluent": ("Fluent", "流"),
     }
     profiles = by_id(data)
 
@@ -256,11 +253,11 @@ def test_ryoku_profiles_have_their_own_metadata(data: dict) -> None:
     assert len(set(kanji)) == len(kanji), "los kanjis de los perfiles no se repiten"
 
 
-def test_every_ryoku_profile_resolves_all_surfaces_with_valid_hex(data: dict) -> None:
+def test_every_classic_profile_resolves_all_surfaces_with_valid_hex(data: dict) -> None:
     allowed_kinds = {"solid", "linear", "radial", "halftone"}
     profiles = by_id(data)
 
-    for profile_id in RYOKU_IDS:
+    for profile_id in CLASSIC_IDS:
         profile = profiles[profile_id]
         assert profile["roundness"] >= 0
         assert profile["corners"] in {"round", "cut"}
@@ -299,8 +296,8 @@ def test_every_ryoku_profile_resolves_all_surfaces_with_valid_hex(data: dict) ->
                 )
 
 
-def test_ryoku_lithic_is_paper_ink_gold_with_cut_corners(data: dict) -> None:
-    profile = by_id(data)["ryoku-lithic"]
+def test_lithic_is_paper_ink_gold_with_cut_corners(data: dict) -> None:
+    profile = by_id(data)["lithic"]
     colors = profile["colors"]
 
     assert profile["corners"] == "cut"
@@ -359,8 +356,8 @@ def test_ryoku_lithic_is_paper_ink_gold_with_cut_corners(data: dict) -> None:
         assert resolved[mineral].lower() == colors[mineral].lower()
 
 
-def test_ryoku_material_is_expressive_tonal_and_dynamic(data: dict) -> None:
-    profile = by_id(data)["ryoku-material"]
+def test_material_is_expressive_tonal_and_dynamic(data: dict) -> None:
+    profile = by_id(data)["material"]
 
     assert profile["palette"] is None
     assert profile["colors"] is None
@@ -385,8 +382,8 @@ def test_ryoku_material_is_expressive_tonal_and_dynamic(data: dict) -> None:
     assert profile["surfaces"]["popup"]["stops"][-1]["color"].lower() == "#2b2930"
 
 
-def test_ryoku_adwaita_is_clean_light_libadwaita(data: dict) -> None:
-    profile = by_id(data)["ryoku-adwaita"]
+def test_adwaita_is_clean_light_libadwaita(data: dict) -> None:
+    profile = by_id(data)["adwaita"]
     colors = profile["colors"]
 
     assert profile["palette"] is None
@@ -415,8 +412,8 @@ def test_ryoku_adwaita_is_clean_light_libadwaita(data: dict) -> None:
     assert resolved["background"].lower() == "#f6f5f4"
 
 
-def test_ryoku_fluent_is_dark_mica_with_layered_gradients(data: dict) -> None:
-    profile = by_id(data)["ryoku-fluent"]
+def test_fluent_is_dark_mica_with_layered_gradients(data: dict) -> None:
+    profile = by_id(data)["fluent"]
     colors = profile["colors"]
 
     assert profile["palette"] is None
@@ -451,7 +448,7 @@ def test_ryoku_fluent_is_dark_mica_with_layered_gradients(data: dict) -> None:
     assert resolved["micaAlt"].lower() == "#333333"
 
 
-def test_ryoku_profiles_return_copies(data: dict) -> None:
+def test_classic_profiles_return_copies(data: dict) -> None:
     assert data["immutability"] == {
         "profileUnchanged": True,
         "surfacesUnchanged": True,

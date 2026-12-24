@@ -160,15 +160,27 @@ PanelWindow {
         && bar.barSurfaceStyle.kind ? String(bar.barSurfaceStyle.kind) : "solid"
     readonly property bool classicBar:
         Theme.barShape === "lip" && bar.barSurfaceKind === "solid"
+    // Labio con degradado/halftone: StyledSurface dibuja la silueta cóncava
+    // para que la forma elegida se aplique también a esos perfiles.
+    readonly property bool lipSurface:
+        Theme.barShape === "lip" && !bar.classicBar
     readonly property int barRadius: Theme.barShape === "pill"
-        ? (Theme.roundness === 0 ? 0
-            : Math.min(Theme.barHeight / 2, Theme.radius + 4))
-        : Theme.radius
-    // La píldora flota unos píxeles dentro de la franja visible; los módulos
-    // conservan su centro y su margen, así que no se mueven.
-    readonly property int barInset: !bar.classicBar && Theme.barShape === "pill"
-        ? Math.max(2, Math.min(4, Math.round(Theme.barHeight / 10)))
-        : 0
+        ? (Theme.roundness === 0 ? 0 : Math.round(Theme.barHeight / 2))
+        : (Theme.barShape === "contained"
+            ? (Theme.roundness === 0 ? 0 : Math.min(Theme.radius, 12))
+            : Theme.radius)
+    // Forma del shell: Labio, Contenida y Píldora se separan de verdad del
+    // filo y de los laterales; Contenida es una barra compacta (6 % del
+    // monitor por lado) de esquinas moderadas y Píldora una cápsula ancha de
+    // extremos totalmente redondeados.
+    readonly property int shapeEdgeInset: bar.marea ? 0
+        : (Theme.barShape === "lip" ? 0 : 6)
+    readonly property int shapeSideInset: bar.marea ? 0
+        : (Theme.barShape === "pill" ? 18
+            : (Theme.barShape === "contained"
+                ? Math.max(48, Math.round(
+                    (bar.screen ? bar.screen.width : 1920) * 0.06))
+                : 0))
     readonly property color barBaseColor: {
         const surface = bar.barSurfaceStyle;
         const stops = surface && surface.stops ? surface.stops : null;
@@ -201,6 +213,7 @@ PanelWindow {
     }
     readonly property bool barFrameOverlay:
         !bar.classicBar
+        && !bar.lipSurface
         && Theme.barStyle.frame === true
         && bar.barSurfaceBorderWidth === 0
         && bar.barFrameBorderWidth > 0
@@ -209,7 +222,8 @@ PanelWindow {
     // la pared visible radiusTop px dentro del frame y el aire de la sombra
     // suma shadowPad; sin descontarlos el lanzador y el botón de apagado
     // quedaban a 2 px del filo.
-    readonly property int edgeMargin: Theme.shadowPad + Theme.radiusTop + Theme.padH
+    readonly property int edgeMargin: Theme.shadowPad + Theme.radiusTop
+        + Theme.padH + bar.shapeSideInset
 
     // Borde al que se pega: "top" (por defecto), "bottom", "left" o "right".
     // Todo lo que mira al borde (forma, sombra, entrada) se espeja. En los
@@ -442,16 +456,19 @@ PanelWindow {
     onMenuOpenChanged: if (!menuOpen && pointerLeft)
         hideGrace.restart()
 
-    // Efecto de entrada: "nace del borde". La barra se destapa desde el filo
-    // de la pantalla hacia dentro (crece desde el borde) con un leve fundido.
-    // En modo dinámico `reveal` vuelve a 0 cuando el puntero no está
-    // encima: la barra se retira hacia el filo (el frame encoge y recorta).
-    property real reveal: 0
-    Component.onCompleted: reveal = bar.wantsReveal ? 1 : 0
-    onWantsRevealChanged: reveal = bar.wantsReveal ? 1 : 0
+    // Mismo efecto que el dock: el show/hide es un deslizamiento fuera de
+    // pantalla con fundido corto (Behavior en frame.x/y/opacity). `reveal`
+    // sólo se usa para el repliegue al cambiar de borde en Modo Marea.
+    property real reveal: 1
+    Connections {
+        target: ShellLayout
+        function onMareaSwitchingChanged() {
+            bar.reveal = ShellLayout.mareaSwitching ? 0 : 1;
+        }
+    }
     Behavior on reveal {
         NumberAnimation {
-            duration: bar.wantsReveal ? 460 : 220
+            duration: ShellLayout.mareaSwitching ? Theme.dur : 460
             easing.type: Easing.OutCubic
         }
     }
@@ -488,10 +505,23 @@ PanelWindow {
 
     Item {
         id: frame
+        // Como el dock: oculta se desliza fuera de la pantalla por su borde
+        // (no se encoge ni parpadea); revelada vuelve con la misma curva.
+        readonly property int hideOffset:
+            BarSmartHide.barOffset(bar.smartState, {
+                barThickness: Theme.barHeight,
+                shadowPad: Theme.shadowPad
+            })
         // Horizontal: ocupa el ancho y crece en alto desde el filo. Vertical:
         // ocupa todo el alto y crece en ancho desde el filo lateral.
-        x: bar.vertical ? (bar.atLeft ? 0 : parent.width - width) : 0
-        y: bar.vertical ? 0 : (bar.atBottom ? parent.height - height : 0)
+        x: bar.vertical
+            ? (bar.atLeft ? -hideOffset : parent.width - width + hideOffset)
+            : 0
+        y: bar.vertical
+            ? 0
+            : (bar.atBottom
+                ? parent.height - height + hideOffset
+                : -hideOffset)
         width: bar.vertical
             ? bar.reveal * (Theme.barHeight + Theme.shadowPad)
             : parent.width
@@ -499,14 +529,27 @@ PanelWindow {
             ? parent.height
             : bar.reveal * (Theme.barHeight + Theme.shadowPad)
         clip: true
-        opacity: 0.25 + 0.75 * bar.reveal
+        opacity: bar.smartState === "hidden"
+            ? 0 : (0.25 + 0.75 * bar.reveal)
+
+        Behavior on x {
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+        }
+
+        Behavior on y {
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+        }
+
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+        }
         // Centro de la barra visible. El frame incluye el aire de la sombra,
         // así que centrar los módulos en él los deja pegados al borde
         // interior en vez de en el centro de la barra.
         readonly property real barCenterX: bar.vertical
             ? (bar.atLeft
-                ? Theme.barHeight / 2
-                : parent.width - Theme.barHeight / 2)
+                ? bar.shapeEdgeInset + Theme.barHeight / 2
+                : parent.width - bar.shapeEdgeInset - Theme.barHeight / 2)
             : parent.width / 2
         // Ancla en el centro de la barra: los anchors necesitan una línea de
         // anclaje, no un número.
@@ -523,8 +566,8 @@ PanelWindow {
         readonly property real barCenterY: bar.vertical
             ? parent.height / 2
             : (bar.atBottom
-                ? Theme.shadowPad + Theme.barHeight / 2
-                : Theme.barHeight / 2)
+                ? parent.height - bar.shapeEdgeInset - Theme.barHeight / 2
+                : bar.shapeEdgeInset + Theme.barHeight / 2)
         Item {
             id: barCenterV
             y: frame.barCenterY
@@ -752,12 +795,18 @@ PanelWindow {
             // lados. Vertical: ocupa el alto completo y deja ese aire hacia
             // dentro de la pantalla.
             x: bar.vertical
-                ? (bar.atLeft ? 0 : parent.width - width)
-                : (bar.marea ? 0 : Theme.shadowPad)
-            y: bar.vertical ? 0 : (bar.atBottom ? parent.height - height : 0)
+                ? (bar.atLeft
+                    ? bar.shapeEdgeInset
+                    : parent.width - width - bar.shapeEdgeInset)
+                : (bar.marea ? 0
+                    : Theme.shadowPad + bar.shapeSideInset)
+            y: bar.vertical ? 0 : (bar.atBottom
+                ? parent.height - height - bar.shapeEdgeInset
+                : bar.shapeEdgeInset)
             width: bar.vertical
                 ? Theme.barHeight
-                : (bar.marea ? parent.width : parent.width - 2 * Theme.shadowPad)
+                : (bar.marea ? parent.width
+                    : parent.width - 2 * (Theme.shadowPad + bar.shapeSideInset))
             height: bar.vertical ? parent.height : Theme.barHeight
             // El fondo de la barra desaparece en Modo Marea con fundido.
             opacity: bar.marea ? 0 : 1
@@ -795,10 +844,12 @@ PanelWindow {
             variant: "bar"
             radius: bar.barRadius
             showBorder: bar.barBorderVisible
-            x: glass.x + bar.barInset
-            y: glass.y + bar.barInset
-            width: Math.max(0, glass.width - 2 * bar.barInset)
-            height: Math.max(0, glass.height - 2 * bar.barInset)
+            lip: bar.lipSurface
+            lipSide: bar.position
+            x: glass.x
+            y: glass.y
+            width: glass.width
+            height: glass.height
         }
 
         // Marco de borde para perfiles que lo piden sin borde propio en la
@@ -1140,8 +1191,9 @@ PanelWindow {
                         Item {
                             id: barCenterV
                             y: bar.atBottom
-                                ? Theme.shadowPad + Theme.barHeight / 2
-                                : Theme.barHeight / 2
+                                ? parent.height - bar.shapeEdgeInset
+                                    - Theme.barHeight / 2
+                                : bar.shapeEdgeInset + Theme.barHeight / 2
                             width: 0
                             height: 0
                         }

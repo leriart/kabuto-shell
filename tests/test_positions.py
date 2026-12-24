@@ -115,7 +115,8 @@ def test_the_dock_follows_all_four_edges() -> None:
 
     # El escondite sale por el borde elegido y la sombra cae hacia dentro.
     assert "DockSmartHide.dockOffset(dock.smartState, dock.metrics)" in contents
-    assert "? -hideOffset" in contents
+    assert "dock.floatingLift - hideOffset" in contents
+    assert "+ hideOffset - dock.floatingLift" in contents
     assert "shadowHorizontalOffset: dock.atLeft" in contents
     assert "position: dock.position" in contents
 

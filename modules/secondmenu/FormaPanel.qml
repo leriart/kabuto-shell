@@ -26,7 +26,7 @@ ColumnLayout {
         { key: "auto", label: "Del estilo", note: "Respeta la forma de dock del perfil visual." },
         { key: "default", label: "Clásico", note: "Dock unido al borde de la pantalla." },
         { key: "floating", label: "Flotante", note: "Dock separado del borde, estilo cápsula." },
-        { key: "integrated", label: "Integrado", note: "Dock dentro de la barra, sin ventana propia." }
+        { key: "integrated", label: "Integrado", note: "Dock pegado al borde, sin labio ni margen flotante." }
     ]
 
     readonly property var cornerOptions: [

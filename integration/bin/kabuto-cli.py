@@ -44,10 +44,10 @@ FALLBACK_PROFILE_IDS = (
     "liquid-glass",
     "manga",
     "retro",
-    "ryoku-lithic",
-    "ryoku-material",
-    "ryoku-adwaita",
-    "ryoku-fluent",
+    "lithic",
+    "material",
+    "adwaita",
+    "fluent",
 )
 
 VALID_SCHEMES = (

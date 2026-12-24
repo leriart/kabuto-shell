@@ -262,8 +262,8 @@ SURFACE_CONTROLS = {
     "DropdownChoice.qml": (
         'import "../../components"',
         "StyledSurface {",
-        'variant: root.open ? "focus" : "chip"',
-        "showBorder: root.open",
+        'variant: root.open ? "focus" : "internalbg"',
+        "showBorder: true",
         'variant: "popup"',
         "showBorder: true",
         'variant: optionRow.current ? "primary" : "focus"',

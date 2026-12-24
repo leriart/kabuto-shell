@@ -25,7 +25,7 @@ QtObject {
     readonly property string profileKanji: theme.styleProfile.kanji
     readonly property int roundness: StyleProfiles.roundnessOf(theme.styleProfile)
     // Geometría de esquina del perfil activo: "round" usa radius; "cut"
-    // dibuja chaflanes a 45° de `chamfer` px (Ryoku Lithic y futuros perfiles).
+    // dibuja chaflanes a 45° de `chamfer` px (Lithic y futuros perfiles).
     readonly property string corners: StyleProfiles.cornersOf(theme.styleProfile)
     readonly property int chamfer: StyleProfiles.chamferOf(theme.styleProfile)
     readonly property bool cutCorners: theme.corners === "cut"
