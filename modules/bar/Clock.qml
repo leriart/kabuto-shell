@@ -761,7 +761,8 @@ Item {
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            WlrLayershell.namespace: "notification"
+            // "utility": fuera de Overview y sin el muelle de slidingnotifications.
+            WlrLayershell.namespace: "utility"
 
             readonly property int bodyWidth: 236
             readonly property int edgeGap: 6

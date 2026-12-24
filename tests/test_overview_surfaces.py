@@ -1,4 +1,4 @@
-"""Contrato de scopes layer-shell de Kabuto frente al efecto Overview de KWin.
+"""Contrato de scopes layer-shell de Kabuto frente a KWin.
 
 KWin mapea `WlrLayershell.namespace` (scope de zwlr_layer_shell_v1) a un
 `WindowType` en `layerShellV1Window::scopeToType()`. Un scope desconocido
@@ -6,6 +6,14 @@ KWin mapea `WlrLayershell.namespace` (scope de zwlr_layer_shell_v1) a un
 `WindowHeap` de Overview y, como las layer-shell llevan `skipSwitcher=true`,
 su miniatura se queda sin celda de layout y colapsa hacia la esquina superior
 izquierda. Las superficies de Kabuto deben usar scopes reconocidos.
+
+Además, KWin 6.7 trae `slidingnotifications` activado por defecto: su efecto
+desplaza con un muelle toda ventana `Notification`/`CriticalNotification` al
+mapearla y desmapearla. Usar `"notification"` en layer-shell hacía que los
+menús de Kabuto subieran desde el borde aunque el QML sólo animara opacidad.
+Los overlays usan `"utility"`: máscara 0 en `WindowFilterModel` (fuera de
+Overview) y fuera de `canBeAnimatedByPopupOpenCloseEffect()` (sin
+`slidingnotifications` ni `fadingpopups`).
 """
 
 from __future__ import annotations
@@ -71,6 +79,19 @@ OVERVIEW_HEAP_ACCEPTED_TYPES = {"Normal", "Dialog"}
 OVERVIEW_EXCLUDED_TYPES = (
     set(KWIN_SCOPE_TYPES.values()) - OVERVIEW_HEAP_ACCEPTED_TYPES
 )
+# `SlidingNotificationsEffect::onWindowAdded/onWindowClosed` anima estas
+# ventanas con `SlideNotificationAnimation` (muelle desde el borde).
+KWIN_SLIDING_NOTIFICATION_TYPES = {"Notification", "CriticalNotification"}
+# `Window::canBeAnimatedByPopupOpenCloseEffect()` abre la puerta a
+# popupWindow (Tooltip), Splash, Toolbar, OnScreenDisplay y Outline.
+KWIN_POPUP_OPEN_CLOSE_TYPES = {
+    "Tooltip",
+    "OnScreenDisplay",
+    "Splash",
+    "AppletPopup",
+    "Toolbar",
+    "Outline",
+}
 
 NAMESPACE_RE = re.compile(r'WlrLayershell\.namespace:\s*"([^"]+)"')
 PANEL_WINDOW_RE = re.compile(r"\bPanelWindow\s*\{")
@@ -106,6 +127,16 @@ def overview_heap_accepts_scope(scope: str) -> bool:
     window_type = KWIN_SCOPE_TYPES[scope]
     bits = KWIN_WINDOW_TYPE_BITS.get(window_type, 0)
     return bool(bits & OVERVIEW_HEAP_FILTER_BITS)
+
+
+def scope_is_kwin_compositor_neutral(scope: str) -> bool:
+    """WlrLayer que KWin no anima con muelle al mapear/desmapear."""
+    window_type = KWIN_SCOPE_TYPES[scope]
+    return (
+        not overview_heap_accepts_scope(scope)
+        and window_type not in KWIN_SLIDING_NOTIFICATION_TYPES
+        and window_type not in KWIN_POPUP_OPEN_CLOSE_TYPES
+    )
 
 
 def test_overview_window_filter_contract_matches_kwin_sources() -> None:
@@ -158,17 +189,17 @@ def test_every_panel_window_in_repository_has_a_scope() -> None:
 def test_shell_chrome_uses_kwin_recognized_scopes() -> None:
     expected = {
         BAR: ["dock"],
-        DOCK: ["dock", "notification"],
-        SECOND_MENU: ["notification"],
-        APP_MENU: ["notification"],
-        CORNERS: ["notification"],
-        POWER_MENU: ["notification"],
-        VISUALIZER: ["notification"],
-        WALLPAPER_LAYER: ["notification"],
-        SHELL: ["notification"],
-        TRAY_MENU: ["notification"],
-        BAR_POPUP: ["notification"],
-        CLOCK: ["notification"],
+        DOCK: ["dock", "utility"],
+        SECOND_MENU: ["utility"],
+        APP_MENU: ["utility"],
+        CORNERS: ["utility"],
+        POWER_MENU: ["utility"],
+        VISUALIZER: ["utility"],
+        WALLPAPER_LAYER: ["utility"],
+        SHELL: ["utility"],
+        TRAY_MENU: ["utility"],
+        BAR_POPUP: ["utility"],
+        CLOCK: ["utility"],
     }
     for path, wanted in expected.items():
         declared = namespaces(path)
@@ -184,6 +215,29 @@ def test_shell_chrome_uses_kwin_recognized_scopes() -> None:
                 f"{path.name}: scope {scope!r} -> "
                 f"{KWIN_SCOPE_TYPES[scope]} entra en el WindowHeap de Overview"
             )
+
+
+def test_overlays_avoid_the_slide_of_kwin_slidingnotifications() -> None:
+    """KWin 6.7 desliza con un muelle Notification/CriticalNotification."""
+    assert KWIN_SCOPE_TYPES["notification"] in KWIN_SLIDING_NOTIFICATION_TYPES
+    assert (
+        KWIN_SCOPE_TYPES["crititical-notification"]
+        in KWIN_SLIDING_NOTIFICATION_TYPES
+    )
+    assert scope_is_kwin_compositor_neutral("utility")
+    for path in all_qml_files():
+        for scope in namespaces(path):
+            window_type = KWIN_SCOPE_TYPES[scope]
+            assert window_type not in KWIN_SLIDING_NOTIFICATION_TYPES, (
+                f"{path.name}: scope {scope!r} -> {window_type}; KWin 6.7 "
+                "activa slidingnotifications por defecto y la deslizaría "
+                "desde el borde al mapearla (usar 'utility' para overlays)"
+            )
+            if path not in (BAR, DOCK) or scope != "dock":
+                assert window_type not in KWIN_POPUP_OPEN_CLOSE_TYPES, (
+                    f"{path.name}: scope {scope!r} -> {window_type} lo captura "
+                    "fadingpopups; los overlays usan 'utility'"
+                )
 
 
 def test_bar_and_dock_are_docks_and_overlays_are_not_normal() -> None:
@@ -239,7 +293,7 @@ def test_bar_and_dock_keep_their_layers_and_exclusion_contract() -> None:
     assert "mask: Region { item: hitArea }" in dock
     assert "WlrLayershell.layer: WlrLayer.Overlay" in corners
     assert "WlrLayershell.keyboardFocus: WlrKeyboardFocus.None" in corners
-    assert "WlrLayershell.namespace: \"notification\"" in corners
+    assert "WlrLayershell.namespace: \"utility\"" in corners
     assert "kabuto:screen-corners" not in corners
 
 
@@ -258,17 +312,18 @@ def test_integration_doc_records_scope_contract_and_limitation() -> None:
     doc = contents(INTEGRATION_DOC)
     assert "scopeToType" in doc
     assert "WlrLayershell.namespace" in doc
+    assert "slidingnotifications" in doc
     assert "489791" in doc
     assert "PowerMenu.qml" in doc
     assert "WallpaperLayer.qml" in doc
 
 
 def test_power_menu_keep_awake_and_visualizer_have_scopes() -> None:
-    assert 'WlrLayershell.namespace: "notification"' in contents(POWER_MENU)
-    assert 'WlrLayershell.namespace: "notification"' in contents(VISUALIZER)
+    assert 'WlrLayershell.namespace: "utility"' in contents(POWER_MENU)
+    assert 'WlrLayershell.namespace: "utility"' in contents(VISUALIZER)
     # La ventana auxiliar 1×1 del inhibidor de inactividad también es un
     # PanelWindow y necesita scope reconocido para no colapsar en Overview.
     shell = contents(SHELL)
     block = shell.split("id: keepAwakeWindow", 1)[1].split("IdleInhibitor", 1)[0]
-    assert 'WlrLayershell.namespace: "notification"' in block
+    assert 'WlrLayershell.namespace: "utility"' in block
     assert "WlrLayershell.keyboardFocus: WlrKeyboardFocus.None" in block

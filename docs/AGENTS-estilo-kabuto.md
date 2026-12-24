@@ -282,6 +282,15 @@ Las curvas replican el lenguaje de **AmBXST** (`tests/test_animation_curves.py`)
 | Tema automático | revisión cada `30000` ms; mañana Perla (6–12), tarde Material (12–19), noche OLED (19–6) |
 | Barra/dock | deslizamiento de revelado/ocultado y frame con `OutCubic` (AmBXST); rebote de ancho y `MusicWidget` con sus duraciones actuales |
 
+La aparición de menús/overlays es sólo fundido también a nivel compositor:
+las superficies layer-shell usan `WlrLayershell.namespace: "utility"`, nunca
+`notification`, porque KWin 6.7 trae `slidingnotifications` activo por
+defecto y desliza las ventanas `Notification`/`CriticalNotification` con un
+muelle desde el borde (eso producía el movimiento de abajo hacia arriba aun
+con el QML sin `Translate`). `utility` queda fuera del `WindowHeap` de
+Overview (máscara 0) y no lo capturan `slidingnotifications` ni
+`fadingpopups`.
+
 Regla: `Theme.durFast`/`Theme.dur` son los únicos tiempos permitidos para
 microinteracciones; las duraciones de apertura/cierre de menú son contrato de
 `test_menus_animacion.py`.
@@ -295,6 +304,7 @@ microinteracciones; las duraciones de apertura/cierre de menú son contrato de
 **Cromo y geometría**
 
 - `PanelWindow` overlay a pantalla completa, `color: "transparent"`, `aboveWindows: true`,
+  scope layer-shell `utility` (fuera de Overview y sin `slidingnotifications`),
   foco de teclado exclusivo cuando está activo; **sin** `scrim` ni
   `BackgroundEffect`.
 - Tarjeta centrada: ancho `min(860, max(640, round(screen.width * 0.60)))`,

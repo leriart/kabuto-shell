@@ -1446,9 +1446,13 @@ PanelWindow {
     // KWin mapea el scope/namespace a WindowType (scopeToType): con el
     // "quickshell" por defecto sería una ventana Normal y el efecto Overview
     // incluiría su miniatura en el WindowHeap, colapsándola hacia la esquina
-    // superior izquierda. "notification" la excluye de ese modelo; la capa
-    // Overlay conserva el apilado sobre las ventanas. En niri no cambia nada.
-    WlrLayershell.namespace: "notification"
+    // superior izquierda. "notification" también lo excluye, pero KWin 6.7
+    // activa por defecto el efecto slidingnotifications, que desliza esas
+    // ventanas con un muelle al mapearlas. "utility" queda fuera del
+    // WindowHeap (máscara 0 en WindowFilterModel), no es Notification ni
+    // popup/OSD y conserva la capa Overlay sin animación del compositor.
+    // En niri no cambia nada.
+    WlrLayershell.namespace: "utility"
 
     onOpenedChanged: {
         if (root.opened) {

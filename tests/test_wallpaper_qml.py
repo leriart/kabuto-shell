@@ -619,9 +619,11 @@ def test_wallpaper_layer_is_a_background_panel_without_input() -> None:
     assert "WallpaperSettings.plasmaSession" in layer
     assert "WlrLayer.Bottom : WlrLayer.Background" in layer
     # KWin mapea namespaces desconocidos a WindowType::Normal (la superficie
-    # puede colapsar en el Overview); "notification" es un scope reconocido y
-    # excluido del WindowHeap. No se usa "desktop" por KWin 525792.
-    assert 'WlrLayershell.namespace: "notification"' in layer
+    # puede colapsar en el Overview); "utility" es un scope reconocido y
+    # excluido del WindowHeap (máscara 0), sin ser Notification (evita que
+    # slidingnotifications deslice la capa al mapear). No se usa "desktop"
+    # por KWin 525792.
+    assert 'WlrLayershell.namespace: "utility"' in layer
     assert "kabuto-wallpaper" not in layer
     assert "exclusiveZone: -2" in layer
     assert "focusable: false" in layer

@@ -296,11 +296,11 @@ respaldo (el fondo o el primer fotograma); `WallpaperLayer.qml` se monta encima
 con `color: "transparent"` y se dibuja en `WlrLayer.Bottom` (por encima de la
 ventana del escritorio de Plasma, que se recarga al cambiar de fondo, y por
 debajo de las ventanas), siempre click-through y con `exclusiveZone: -2` y
-namespace `notification` (scope reconocido por KWin, fuera del `WindowHeap` de
-Overview). Así no hay dos GIFs a la vez, nunca se ve negro mientras carga la
-capa QML y en Overview el shell no colapsa a la esquina. Usa el namespace
-`notification` (reconocido por KWin y excluido del WindowHeap del Overview;
-no se usa `desktop` por KWin 525792). Durante el cruce la capa saliente se
+namespace `utility` (scope reconocido por KWin, excluido del `WindowHeap` del
+Overview con máscara 0 y sin ser `Notification`, que KWin 6.7 deslizaría con
+`slidingnotifications`; no se usa `desktop` por KWin 525792). Así no hay dos
+GIFs a la vez, nunca se ve negro mientras carga la capa QML y en Overview el
+shell no colapsa a la esquina. Durante el cruce la capa saliente se
 congela para no decodificar dos vídeos/GIF a la vez y reducir tirones; si la
 entrante no tiene fotograma todavía el timeout no la revela: la vieja sigue
 visible/congelada y un temporizador de limpieza la sustituye cuando la nueva

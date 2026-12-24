@@ -80,7 +80,8 @@ def test_the_visualizer_covers_the_whole_screen_without_a_strip() -> None:
     assert "height: 0" in visualizer
     assert "WlrLayershell.layer: WlrLayer.Bottom" in visualizer
     assert "WlrLayer.Background" not in visualizer
-    assert "WlrLayershell.namespace:" in visualizer
+    assert 'WlrLayershell.namespace: "utility"' in visualizer
+    assert "required property var modelData" in visualizer
     # La ventana se monta entera con el motor nuevo, no con la franja de
     # Spectrum.qml.
     assert "import \"visualizer\"" in visualizer

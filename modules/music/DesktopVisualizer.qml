@@ -30,6 +30,9 @@ import "visualizer"
 PanelWindow {
     id: root
 
+    // Variants inyecta modelData como propiedad inicial al delegado; sin
+    // declararla, el binding de shell.qml lanza ReferenceError al crearlo.
+    required property var modelData
     // El Loader de shell.qml sólo lo crea cuando está activado.
     property bool enabled: false
     // Compatibilidad con el contrato anterior: si no se pasa `settings`,
@@ -78,9 +81,9 @@ PanelWindow {
     // ventanas y de las capas Top/Overlay donde viven barra y dock.
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    // Scope reconocido por KWin: el visualizador tampoco debe colapsar en la
-    // vista de escritorios (Overview).
-    WlrLayershell.namespace: "notification"
+    // Scope reconocido por KWin: "utility" queda fuera del WindowHeap de
+    // Overview y no recibe el deslizamiento de slidingnotifications.
+    WlrLayershell.namespace: "utility"
 
     // No recibe clics: toda la superficie es transparente al puntero.
     mask: Region {

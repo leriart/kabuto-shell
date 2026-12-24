@@ -871,7 +871,8 @@ ShellRoot {
         exclusiveZone: 0
         focusable: false
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        WlrLayershell.namespace: "notification"
+        // "utility": fuera de Overview y sin el deslizamiento de KWin.
+        WlrLayershell.namespace: "utility"
     }
 
     IdleInhibitor {

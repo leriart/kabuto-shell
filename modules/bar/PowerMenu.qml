@@ -235,8 +235,9 @@ PanelWindow {
     }
     // Por encima de barra, dock y popups.
     WlrLayershell.layer: WlrLayer.Overlay
-    // Scope reconocido por KWin: los menús no entran en la vista de escritorios.
-    WlrLayershell.namespace: "notification"
+    // Scope reconocido por KWin: "utility" queda fuera del WindowHeap de
+    // Overview y evita slidingnotifications, que deslizaría el menú al mapear.
+    WlrLayershell.namespace: "utility"
     // Foco exclusivo para que Escape funcione sin tener que hacer clic dentro.
     WlrLayershell.keyboardFocus: root.active
         ? WlrKeyboardFocus.Exclusive

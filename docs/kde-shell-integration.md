@@ -372,10 +372,11 @@ KWin 6.7 son:
 | --- | --- | --- |
 | `desktop` | `Desktop` | Fuera del `WindowHeap`; reservado para el fondo del escritorio (usarlo en widgets no interactivos dispara el bug KWin 525792 antes de 6.9). |
 | `dock` | `Dock` | Fuera del `WindowHeap`; se dibuja como panel nativo y se desvanece al abrir Overview. |
-| `notification` | `Notification` | Fuera del `WindowHeap` y de los thumbnails de paneles. |
-| `crititical-notification` (sic en KWin) | `CriticalNotification` | Fuera del `WindowHeap`. |
+| `notification` | `Notification` | Fuera del `WindowHeap`, pero **no usar**: KWin 6.7 trae `slidingnotifications` activado por defecto y desliza con un muelle las ventanas `Notification`/`CriticalNotification` al mapearlas y desmapearlas. |
+| `crititical-notification` (sic en KWin) | `CriticalNotification` | Igual que `notification`: fuera del `WindowHeap`, pero dispara `slidingnotifications`. |
 | `dialog` | `Dialog` | **Sí entra** en el `WindowHeap` (máscara `0x2`); con `skipSwitcher=true` colapsaría igual que `Normal`: no usar en superficies de la shell. |
-| `tooltip`, `on-screen-display`, `splash`, `utility` | Tipos especializados | Su máscara en `WindowFilterModel` es `0`: quedan fuera del `WindowHeap`, pero no son los scopes previstos para el cromo de Kabuto. |
+| `utility` | `Utility` | Máscara `0` en `WindowFilterModel`: fuera del `WindowHeap`; no es Notification (sin `slidingnotifications`) ni popup/OSD/splash/tooltip (`canBeAnimatedByPopupOpenCloseEffect` no lo captura). Scope elegido para los overlays de Kabuto. |
+| `tooltip`, `on-screen-display`, `splash` | Tipos especializados | También fuera del `WindowHeap`, pero `fadingpopups` puede fundirlos como popups/OSD/splash; no se usan en el cromo de Kabuto. |
 | Cualquier otro (incluido el `"quickshell"` por defecto) | `Normal` | Entra en el `WindowHeap` de Overview. |
 
 El efecto Overview (`src/plugins/overview/qml/Main.qml`) filtra su
@@ -391,25 +392,40 @@ shell se oculta o salta a la esquina superior izquierda» al entrar en Overview
 (o en la vista de cuadrícula), y también el destello de selección en el modelo
 de ventanas.
 
+Además del filtro de Overview, KWin 6.7 carga por defecto el efecto
+`slidingnotifications` (`EnabledByDefault: true` en
+`/usr/share/kwin-wayland/builtin-effects/slidingnotifications.json`). Su
+`SlideNotificationAnimation` se aplica a toda ventana `isNotification()` o
+`isCriticalNotification()`: al mapear una superficie layer-shell con scope
+`notification`, KWin la desplaza con un muelle desde el borde de la pantalla
+(y la funde) antes de dejarla en su sitio. Eso se percibía como una animación
+de abajo hacia arriba aunque el QML sólo animara `opacity`. `utility` no cae
+en ese tipo (`WindowFilterModel` le asigna máscara 0) y tampoco en
+`canBeAnimatedByPopupOpenCloseEffect`, así que el compositor no añade
+movimiento ni un segundo fundido.
+
 **Contrato de Kabuto Shell:**
 
 - **Barra y dock** (`modules/bar/Bar.qml`, `modules/dock/Dock.qml`): scope
   `dock`. KWin los trata como paneles nativos (reservan su zona exclusiva,
   sobreviven a «Mostrar escritorio» y se desvanecen limpiamente en Overview).
 - **Menús y overlays modales** (`AppMenu.qml`, `SecondMenu.qml`, el capturador
-  de clics de `Dock.qml`): scope `notification`. Conservan su capa
-  `WlrLayer.Overlay`, pero quedan fuera del `WindowHeap`.
+  de clics de `Dock.qml`): scope `utility`. Conservan su capa
+  `WlrLayer.Overlay`, quedan fuera del `WindowHeap` y no disparan
+  `slidingnotifications`; nunca se usa `notification`/`crititical-notification`.
 - **Esquinas de pantalla** (`modules/corners/ScreenCorners.qml`): scope
-  `notification`; mantiene `WlrLayer.Overlay` y sale del `WindowHeap`.
+  `utility`; mantiene `WlrLayer.Overlay` y sale del `WindowHeap`.
 - En **niri** el namespace es sólo metadato de identificación de capa: no
   cambia la capa, las anclas, la zona exclusiva ni el blur (la configuración
   de niri no tiene reglas globales por `namespace="quickshell"`).
 
-Los overlays y superficies auxiliares usan también scopes reconocidos:
-`PowerMenu.qml`, la ventana `keepAwakeWindow` de `shell.qml`, el visualizador
-y la capa de fondo usan `notification` (sin cambiar su capa, anclas, máscara
-ni zona exclusiva), de modo que tampoco entren en el `WindowHeap` de Overview.
-En niri el namespace es metadato de capa y no cambia su comportamiento.
+Los overlays y superficies auxiliares usan también `utility`:
+`PowerMenu.qml`, `BarPopup.qml`, `TrayMenu.qml`, la tarjeta de opciones de
+`Clock.qml`, la ventana `keepAwakeWindow` de `shell.qml`, el visualizador y
+la capa de fondo (sin cambiar su capa, anclas, máscara ni zona exclusiva), de
+modo que tampoco entren en el `WindowHeap` de Overview ni los desplace
+`slidingnotifications`. En niri el namespace es metadato de capa y no cambia
+su comportamiento.
 
 **Límite de KWin:** el efecto Overview dibuja los paneles `Dock` con un
 `Repeater`/`WindowThumbnail` y los desvanece con

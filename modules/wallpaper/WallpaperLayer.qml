@@ -75,10 +75,11 @@ PanelWindow {
         ? WlrLayer.Bottom : WlrLayer.Background
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     // KWin mapea namespaces desconocidos a WindowType::Normal y la superficie
-    // puede colapsar en la esquina del Overview; "notification" es un scope
-    // reconocido y excluido del WindowHeap (se evita "desktop" por KWin
-    // 525792). No cambia capa, anclas ni máscara.
-    WlrLayershell.namespace: "notification"
+    // puede colapsar en la esquina del Overview; "utility" es un scope
+    // reconocido y excluido del WindowHeap (máscara 0), sin ser Notification
+    // (KWin 6.7 lo deslizaría con slidingnotifications al mapear); se evita
+    // "desktop" por KWin 525792. No cambia capa, anclas ni máscara.
+    WlrLayershell.namespace: "utility"
 
     // Toda la superficie es transparente al puntero.
     mask: Region {

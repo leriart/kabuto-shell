@@ -1351,9 +1351,9 @@ PanelWindow {
         focusable: false
         color: "transparent"
         // Superficie modal de la shell, no un panel: KWin la excluye del
-        // WindowHeap de Overview con el scope "notification" y no la hace
-        // pasar por ventana Normal.
-        WlrLayershell.namespace: "notification"
+        // WindowHeap de Overview con el scope "utility" y no la hace pasar
+        // por ventana Normal ni por Notification (slidingnotifications).
+        WlrLayershell.namespace: "utility"
 
         mask: Region {
             x: 0

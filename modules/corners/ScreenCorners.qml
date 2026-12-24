@@ -27,11 +27,11 @@ PanelWindow {
     focusable: false
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    // Scope conocido por KWin (scopeToType): "notification" mantiene la capa
-    // Overlay pero excluye la superficie del WindowHeap del efecto Overview,
-    // evitando que una miniatura a pantalla completa colapse a la esquina
-    // superior izquierda. En niri el namespace no altera la capa Overlay.
-    WlrLayershell.namespace: "notification"
+    // Scope conocido por KWin (scopeToType): "utility" mantiene la capa
+    // Overlay y excluye la superficie del WindowHeap del efecto Overview
+    // (máscara 0), sin ser Notification y sin el deslizamiento de
+    // slidingnotifications al mapear. En niri el namespace no altera la capa.
+    WlrLayershell.namespace: "utility"
     mask: Region {
         x: 0
         y: 0

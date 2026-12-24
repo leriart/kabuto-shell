@@ -253,10 +253,11 @@ PanelWindow {
     focusable: false
     color: "transparent"
     // Misma capa y scope que los demás overlays de la shell: queda por encima
-    // de las ventanas y fuera del WindowHeap de Overview.
+    // de las ventanas, fuera del WindowHeap de Overview y sin el deslizamiento
+    // de slidingnotifications (scope "utility", no "notification").
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    WlrLayershell.namespace: "notification"
+    WlrLayershell.namespace: "utility"
 
     // El menú raíz captura clics fuera de la tarjeta (sin tapar la franja de
     // la barra, para seguir cambiando de icono); el submenú sólo ocupa su

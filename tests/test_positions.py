@@ -96,7 +96,7 @@ def test_the_tray_menus_open_away_from_the_edge() -> None:
     assert "PopupWindow {" not in menu
     assert "screen: root.barScreen" in menu
     assert "WlrLayershell.layer: WlrLayer.Overlay" in menu
-    assert "WlrLayershell.namespace: \"notification\"" in menu
+    assert "WlrLayershell.namespace: \"utility\"" in menu
     assert "readonly property real barInnerY:" in menu
     assert "return root.barInnerY + root.edgeGap" in menu
     # Barra abajo: crece hacia arriba. En vertical: hacia el lado interior.

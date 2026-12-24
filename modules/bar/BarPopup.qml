@@ -162,7 +162,9 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    WlrLayershell.namespace: "notification"
+    // "utility": fuera del WindowHeap de Overview y sin el deslizamiento de
+    // slidingnotifications que KWin aplica a las superficies Notification.
+    WlrLayershell.namespace: "utility"
 
     // Modal: toda la pantalla menos la franja de la barra (los iconos siguen
     // clicables). No modal: sólo la tarjeta, para no robar eventos al resto.

@@ -139,11 +139,12 @@ PanelWindow {
     WlrLayershell.keyboardFocus: root.active
         ? WlrKeyboardFocus.Exclusive
         : WlrKeyboardFocus.None
-    // Scope reconocido por KWin: "notification" queda fuera del WindowHeap
-    // del efecto Overview (un scope desconocido sería una ventana Normal y
-    // su miniatura colapsaría a la esquina superior izquierda). La capa
-    // Overlay seguirá mandando en el apilado. En KWin es metadato de la capa.
-    WlrLayershell.namespace: "notification"
+    // Scope reconocido por KWin: "utility" queda fuera del WindowHeap del
+    // efecto Overview (máscara 0 en WindowFilterModel) sin caer en
+    // Notification, que KWin 6.7 desliza con el efecto slidingnotifications
+    // al mapear y desmapear. La capa Overlay manda en el apilado; en KWin el
+    // namespace es metadato de la capa y en niri no cambia nada.
+    WlrLayershell.namespace: "utility"
 
     onOpenedChanged: {
         if (root.opened) {
