@@ -92,7 +92,12 @@ Item {
         // Velo del modal: el color de sombra del perfil activo con la misma
         // opacidad que el scrim anterior, sin negro fijo.
         color: Qt.alpha(Theme.shadowColor, 0.66)
-        visible: root.opened
+        opacity: root.opened ? 1 : 0
+        visible: root.opened || opacity > 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
+        }
 
         MouseArea {
             anchors.fill: parent
@@ -108,7 +113,12 @@ Item {
         radius: 20
         variant: "popup"
         showBorder: true
-        visible: root.opened
+        opacity: root.opened ? 1 : 0
+        visible: root.opened || opacity > 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
+        }
 
         // Absorbe los clics dentro de la tarjeta: sin esto caen al overlay y la
         // cierran al pulsar cualquier espacio vacío.

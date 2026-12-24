@@ -34,14 +34,16 @@ def test_there_is_no_separate_notification_toast_overlay() -> None:
 
 
 def test_the_chip_animation_matches_the_ambxst_style() -> None:
+    """El aviso entra en fundido y en su sitio, sin pop ni desliz vertical."""
     contents = CHIP.read_text(encoding="utf-8")
 
     assert "property real presence: active ? 1 : 0" in contents
+    assert "opacity: presence" in contents
     assert "duration: root.active ? 280 : 150" in contents
-    assert "easing.type: root.active ? Easing.OutBack : Easing.OutQuart" in contents
-    assert "easing.overshoot: 1.12" in contents
-    assert "scale: 0.84 + 0.16 * presence" in contents
-    assert "(root.active ? 1 : -1) * (1 - root.presence) * 6" in contents
+    assert "easing.type: Easing.OutQuart" in contents
+    assert "easing.overshoot" not in contents
+    assert "scale:" not in contents
+    assert "transform: Translate" not in contents
     assert "root.notification.expire()" in contents
 
 

@@ -80,23 +80,16 @@ Item {
     height: Theme.barHeight
     visible: active || width > 0.5
 
-    // Animación del Kabuto original: entrada con pop y rebote (OutBack),
-    // salida deslizando con InCubic, escala 0.84→1 y desplazamiento de 6 px.
+    // Aparición y salida en fundido, en su posición: la tarjeta no sube ni
+    // baja ni hace pop de escala; el hueco animado del layout acompaña aparte.
     property real presence: active ? 1 : 0
     Behavior on presence {
         NumberAnimation {
             duration: root.active ? 280 : 150
-            easing.type: root.active ? Easing.OutBack : Easing.OutQuart
-            easing.overshoot: 1.12
+            easing.type: Easing.OutQuart
         }
     }
     opacity: presence
-    scale: 0.84 + 0.16 * presence
-    transformOrigin: Item.Center
-    transform: Translate {
-        x: root.vertical ? 0 : (root.active ? 1 : -1) * (1 - root.presence) * 6
-        y: root.vertical ? (root.active ? 1 : -1) * (1 - root.presence) * 6 : 0
-    }
 
     // Hueco que ocupa en la columna vertical. Se anima para que al entrar o
     // salir el aviso el reloj y la carátula se deslicen, en vez de saltar.

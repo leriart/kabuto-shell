@@ -396,22 +396,12 @@ PanelWindow {
         id: farewellLayer
         anchors.fill: parent
         visible: root.active
+        // La despedida también aparece en su sitio con un fundido, sin escala
+        // ni deslizamiento vertical.
         opacity: root.farewellVisible ? 1 : 0
-        scale: root.farewellVisible ? 1 : 0.94
-        transformOrigin: Item.Center
 
         Behavior on opacity {
             NumberAnimation { duration: 420; easing.type: Easing.OutQuart }
-        }
-        Behavior on scale {
-            NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.03 }
-        }
-
-        transform: Translate {
-            y: root.farewellVisible ? 0 : 12
-            Behavior on y {
-                NumberAnimation { duration: 420; easing.type: Easing.OutQuart }
-            }
         }
 
         TextMetrics {

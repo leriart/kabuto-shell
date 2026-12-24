@@ -235,7 +235,7 @@ luminancia de `m3SurfaceContainer`; en superficie clara `iconTint` es
 | `QuickSlider` | alto 62, radio `Theme.radius` (16), `Theme.chip`; icono 16 a la izquierda (`leftMargin 12`, `topMargin 11`), pista 12 px radio 6 `Theme.hairline`, relleno `m3Primary`, exceso `Qt.darker(m3Primary, 1.6)`, asa 16 radio 8 `m3Primary` con borde 2 `Theme.surface` |
 | `QuickTile` | alto 56, radio `Theme.radius`, `chip` normal / `chipHover` hover / `m3Primary` activo; icono 18 (`leftMargin 12`), título 12 `DemiBold`, subtítulo 10; chevron 14 |
 | `QuickMiniTile` | 128×56 implícito (la rejilla lo estira), radio `Theme.radius`, icono 18, título 11 `DemiBold`, estado 9; contenido centrado verticalmente; hover `chipHover` |
-| `ExpandableBlock` | alto `holder.implicitHeight * progress`, opacidad `progress`, `clip: true`, `Theme.durFast` `OutQuart`, desplazamiento `(1 - progress) * 6` |
+| `ExpandableBlock` | alto `holder.implicitHeight * progress`, opacidad `progress`, `clip: true`, `Theme.durFast` `OutQuart`, sin desplazamiento vertical |
 | `PillButton` | alto 34, radio `height/2`, padding lateral 14 total (`+28`), icono 15, texto 12 `DemiBold`; primario `m3Primary`/`m3OnPrimary`, secundario `Theme.chip`/`Theme.text`; disabled `opacity: 0.45` |
 | Botón principal de panel | alto 34, radio `Theme.radius`, `m3Primary`, texto `m3OnPrimary` 12 `DemiBold`; deshabilitado `Theme.chip`/`Theme.text` |
 | `PositionPicker` | alto 30, radio 10, `spacing 4`; activo `m3Primary`/`m3OnPrimary`, inactivo `Theme.chip`/`Theme.text`; 4 flechas 16 px `DemiBold` |
@@ -274,9 +274,11 @@ Las curvas replican el lenguaje de **AmBXST** (`tests/test_animation_curves.py`)
 | Raíl de SecondMenu | cascada de `index * 45 ms` por botón (`PauseAnimation`); apertura/cierre en opacidad `OutQuart` |
 | Panel de SecondMenu | sólo opacidad con `animOpen`/`animClose` (`OutQuart`), sin `y` ni escala |
 | `FloatingMenu` / `DropdownChoice` / menú contextual de tile | sólo fundido de opacidad 220 ms `OutQuart`, `visible: opacity > 0`; sin escala ni deslizamiento vertical |
-| `ExpandableBlock` | `progress` con `durFast`, altura/opacidad/desplazamiento ligados al mismo progreso |
-| `NotificationChip` | `presence`: abrir 280 ms `OutBack` overshoot 1.12, cerrar 150 ms `OutQuart`; `scale 0.84 + 0.16 * presence`; desliz 6 px; `width` con `Theme.dur`; `slot` 260 ms |
-| `PowerMenu` | scrim suave `0.32` sobre escritorio desenfocado (`BackgroundEffect.blurRegion` a pantalla completa); apertura 260 ms en fundido + blur (sin `Translate` de entrada); acciones 150 px, hover `scale 1.10`, press `0.90`, elevación `-3`; spring `spring: 4.2`, `damping: 0.42`, `mass: 1`, `epsilon: 0.005`; despedida: tipeo 70 ms, retención 900 ms, `OutQuart` |
+| `ExpandableBlock` | `progress` con `durFast`, altura y opacidad ligadas al mismo progreso; sin desplazamiento vertical |
+| `NotificationChip` / `MediaChip` | `presence`: abrir 280 ms / cerrar 150 ms `OutQuart`; sólo fundido en su posición, sin escala ni deslizamiento; `width` con `Theme.dur`; `slot` 260 ms |
+| Tarjetas de la barra | `BarPopup` y tarjeta de opciones de `Clock` aparecen con fundido (`Theme.dur` `OutQuart`) en su posición; el reloj, la píldora de captura/aviso y los chips del héroe de Configs rápidas se funden sin escala ni `Translate` |
+| `CalendarLinkDialog` | velo y tarjeta con fundido `Theme.dur` `OutQuart`, sin desplazamiento ni escala |
+| `PowerMenu` | scrim suave `0.32` sobre escritorio desenfocado (`BackgroundEffect.blurRegion` a pantalla completa); apertura 260 ms en fundido + blur (sin `Translate` de entrada); acciones 150 px, hover `scale 1.10`, press `0.90`, elevación `-3`; spring `spring: 4.2`, `damping: 0.42`, `mass: 1`, `epsilon: 0.005`; despedida en fundido (`420 ms OutQuart`) sin escala ni `Translate`, tipeo 70 ms, retención 900 ms |
 | Tema automático | revisión cada `30000` ms; mañana Perla (6–12), tarde Material (12–19), noche OLED (19–6) |
 | Barra/dock | deslizamiento de revelado/ocultado y frame con `OutCubic` (AmBXST); rebote de ancho y `MusicWidget` con sus duraciones actuales |
 
@@ -582,8 +584,9 @@ microinteracciones; las duraciones de apertura/cierre de menú son contrato de
 - **`StepperInput`**: campo numérico con flechas `▴/▾`; confirma con Enter o
   `onEditingFinished`; emite `valueEdited` y no escribe por su cuenta;
   compacto oculta etiqueta y centra el número.
-- **`ExpandableBlock`**: un solo driver `progress` para alto, opacidad y
-  desplazamiento; `clip: true`; visible mientras `expanded || progress > 0.01`.
+- **`ExpandableBlock`**: un solo driver `progress` para alto y opacidad;
+  `clip: true`; visible mientras `expanded || progress > 0.01`; sin
+  desplazamiento vertical.
 - **`PillButton` / botón principal**: `DemiBold` 12, icono 15, alto 34;
   primario acento, secundario chip; estado deshabilitado atenuado.
 - **`ConfigCard`**: único contenedor de tarjeta de configuración; el título

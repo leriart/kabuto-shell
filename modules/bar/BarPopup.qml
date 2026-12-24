@@ -21,6 +21,8 @@ PanelWindow {
     // Pantalla de la barra; se pasa desde Bar.qml.
     property var barScreen: null
     property bool opened: true
+    // La tarjeta aparece con fundido en su sitio, sin escala ni deslizamiento.
+    property bool revealed: false
     // La barra está abajo: la tarjeta crece hacia arriba.
     property bool menusAbove: false
     // Barra vertical: la tarjeta sale hacia el interior de la pantalla.
@@ -109,9 +111,33 @@ PanelWindow {
         root.anchorH = root.anchorItem.height;
     }
 
+    function refreshReveal() {
+        if (!root.opened) {
+            root.revealed = false;
+            return;
+        }
+        root.revealed = false;
+        Qt.callLater(function() {
+            if (root.opened)
+                root.revealed = true;
+        });
+    }
+
     onAnchorItemChanged: if (root.opened) root.refreshAnchor()
-    onOpenedChanged: if (root.opened) root.refreshAnchor()
-    Component.onCompleted: if (root.opened) root.refreshAnchor()
+    onOpenedChanged: {
+        if (root.opened) {
+            root.refreshAnchor();
+            root.refreshReveal();
+        } else {
+            root.revealed = false;
+        }
+    }
+    Component.onCompleted: {
+        if (root.opened) {
+            root.refreshAnchor();
+            root.refreshReveal();
+        }
+    }
 
     // La barra puede estar revelándose o animando su contenido: se recalcula
     // el ancla mientras la tarjeta está visible.
@@ -173,6 +199,14 @@ PanelWindow {
         y: root.cardY
         width: root.cardWidth
         height: root.usedHeight
+        opacity: root.revealed ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.dur
+                easing.type: Easing.OutQuart
+            }
+        }
 
         // El relleno de la tarjeta no debe llegar al fondo modal.
         MouseArea {

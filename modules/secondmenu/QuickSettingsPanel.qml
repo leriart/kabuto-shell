@@ -1716,15 +1716,8 @@ Item {
                                 anchors.margins: 12
                                 opacity: root.heroCardShowsRings ? 0 : 1
                                 visible: opacity > 0
-                                scale: root.heroCardShowsRings ? 0.96 : 1
 
                                 Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: Theme.durFast
-                                        easing.type: Easing.OutQuart
-                                    }
-                                }
-                                Behavior on scale {
                                     NumberAnimation {
                                         duration: Theme.durFast
                                         easing.type: Easing.OutQuart
@@ -1817,15 +1810,8 @@ Item {
                                 anchors.margins: 12
                                 opacity: root.heroCardShowsRings ? 1 : 0
                                 visible: opacity > 0
-                                scale: root.heroCardShowsRings ? 1 : 0.96
 
                                 Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: Theme.durFast
-                                        easing.type: Easing.OutQuart
-                                    }
-                                }
-                                Behavior on scale {
                                     NumberAnimation {
                                         duration: Theme.durFast
                                         easing.type: Easing.OutQuart
@@ -2013,15 +1999,8 @@ Item {
                                 anchors.margins: 10
                                 opacity: root.phraseCardShowsMusic ? 0 : 1
                                 visible: opacity > 0
-                                scale: root.phraseCardShowsMusic ? 0.96 : 1
 
                                 Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: Theme.durFast
-                                        easing.type: Easing.OutQuart
-                                    }
-                                }
-                                Behavior on scale {
                                     NumberAnimation {
                                         duration: Theme.durFast
                                         easing.type: Easing.OutQuart
@@ -2097,15 +2076,8 @@ Item {
                                 anchors.margins: 10
                                 opacity: root.phraseCardShowsMusic ? 1 : 0
                                 visible: opacity > 0
-                                scale: root.phraseCardShowsMusic ? 1 : 0.96
 
                                 Behavior on opacity {
-                                    NumberAnimation {
-                                        duration: Theme.durFast
-                                        easing.type: Easing.OutQuart
-                                    }
-                                }
-                                Behavior on scale {
                                     NumberAnimation {
                                         duration: Theme.durFast
                                         easing.type: Easing.OutQuart

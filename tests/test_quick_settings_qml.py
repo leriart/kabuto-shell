@@ -251,6 +251,21 @@ def test_every_dropdown_of_the_panel_uses_a_floating_menu() -> None:
     assert "open: root.networkMenuOpen" in contents
 
 
+def test_las_tarjetas_del_heroe_y_bloques_pliegan_solo_con_fundido() -> None:
+    """Sin escala ni desplazamiento vertical al alternar tarjetas o pliegues."""
+    contents = PANEL.read_text(encoding="utf-8")
+    for name in ("calendarView", "ringsView", "phraseView", "musicView"):
+        start = contents.index(f"id: {name}")
+        block = contents[start:start + 600]
+        assert "scale:" not in block, name
+        assert "Behavior on scale" not in block, name
+    expandable = EXPANDABLE.read_text(encoding="utf-8")
+    assert "transform: Translate" not in expandable
+    assert "Behavior on opacity" not in expandable
+    assert "opacity: root.progress" in expandable
+    assert "Behavior on progress" in expandable
+
+
 def test_the_floating_menu_overlays_without_pushing_the_layout() -> None:
     """El menú se pinta encima (z 30) pegado a su disparador, con borde y
     un MouseArea que se traga los clics para que no crucen a las tiles."""

@@ -44,22 +44,15 @@ Item {
     height: Theme.barHeight
     visible: active || width > 0.5
 
-    // Mismo gesto que el aviso: fundido + "pop" con rebote + desliz de 6 px
-    // desde el filo interior, todo desde un solo driver.
+    // Mismo gesto que el aviso: fundido en su posición, sin pop ni desliz.
     property real presence: active ? 1 : 0
     Behavior on presence {
         NumberAnimation {
             duration: root.active ? 280 : 150
-            easing.type: root.active ? Easing.OutBack : Easing.OutQuart
-            easing.overshoot: 1.12
+            easing.type: Easing.OutQuart
         }
     }
     opacity: presence
-    scale: 0.84 + 0.16 * presence
-    transformOrigin: Item.Center
-    transform: Translate {
-        x: (1 - root.presence) * (root.vertical ? -6 : 6)
-    }
 
     // Hueco animado en la columna vertical: la carátula entra y el resto se
     // desliza en vez de dar un salto.

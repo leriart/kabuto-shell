@@ -125,6 +125,45 @@ def test_el_menu_de_sesion_aparece_en_fundido_sin_deslizarse() -> None:
     assert "y: actionHover.hovered && !actionMouse.pressed ? -3 : 0" in text
 
 
+def test_la_despedida_del_menu_de_sesion_aparece_en_fundido() -> None:
+    text = source(POWERMENU)
+    block = text[text.index("id: farewellLayer"):text.index("TextMetrics {", text.index("id: farewellLayer"))]
+    assert "opacity: root.farewellVisible ? 1 : 0" in block
+    assert "Behavior on opacity" in block
+    assert "easing.type: Easing.OutQuart" in block
+    assert "scale:" not in block
+    assert "Behavior on scale" not in block
+    assert "transform: Translate" not in block
+    assert "Behavior on y" not in block
+
+
+def test_las_tarjetas_de_la_barra_aparecen_en_fundido_en_su_posicion() -> None:
+    popup = source(Path("modules/bar/BarPopup.qml"))
+    assert "property bool revealed: false" in popup
+    assert "opacity: root.revealed ? 1 : 0" in popup
+    assert "Behavior on opacity" in popup
+    assert "transform: Translate" not in popup
+    assert "scale:" not in popup
+
+    clock = source(Path("modules/bar/Clock.qml"))
+    options = clock[clock.index("id: optionsBody"):clock.index("MultiEffect {", clock.index("id: optionsBody"))]
+    assert "opacity: optionsPopup.revealed ? 1 : 0" in options
+    assert "Behavior on opacity" in options
+    assert "transform: Translate" not in options
+    assert "scale:" not in options
+    # El reloj y las píldoras de captura/aviso también se funden sin pop.
+    for marker in ("id: row", "id: column", "id: capturePill", "id: toastPill"):
+        block = clock[clock.index(marker):clock.index("Behavior on opacity", clock.index(marker))]
+        assert "scale:" not in block, marker
+        assert "transform: Translate" not in block, marker
+
+    dialog = source(Path("modules/secondmenu/CalendarLinkDialog.qml"))
+    assert "opacity: root.opened ? 1 : 0" in dialog
+    assert "Behavior on opacity" in dialog
+    assert "transform: Translate" not in dialog
+    assert "scale:" not in dialog
+
+
 def test_la_sombra_del_borde_es_estatica() -> None:
     for path in (APPMENU, SECONDMENU):
         text = source(path)

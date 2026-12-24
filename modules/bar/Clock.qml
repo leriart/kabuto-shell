@@ -242,15 +242,10 @@ Item {
         id: row
         visible: !root.vertical && opacity > 0
         opacity: (root.captureMode || root.showingToast) ? 0 : 1
-        scale: (root.captureMode || root.showingToast) ? 0.94 : 1.0
         anchors.centerIn: parent
         spacing: 9
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
-        }
-
-        Behavior on scale {
             NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
@@ -307,15 +302,10 @@ Item {
         id: column
         visible: root.vertical && opacity > 0
         opacity: (root.captureMode || root.showingToast) ? 0 : 1
-        scale: (root.captureMode || root.showingToast) ? 0.94 : 1.0
         anchors.centerIn: parent
         spacing: 0
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
-        }
-
-        Behavior on scale {
             NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
@@ -377,7 +367,6 @@ Item {
         id: capturePill
         anchors.centerIn: parent
         opacity: root.captureMode ? 1 : 0
-        scale: root.captureMode ? 1.0 : 0.92
         visible: opacity > 0
 
         implicitWidth: root.vertical ? 34 : captureContent.width + 12
@@ -389,10 +378,6 @@ Item {
         showBorder: false
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
-        }
-
-        Behavior on scale {
             NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
@@ -686,7 +671,6 @@ Item {
         id: toastPill
         anchors.centerIn: parent
         opacity: root.showingToast ? 1 : 0
-        scale: root.showingToast ? 1.0 : 0.92
         visible: opacity > 0
 
         implicitWidth: root.vertical
@@ -700,10 +684,6 @@ Item {
         showBorder: false
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
-        }
-
-        Behavior on scale {
             NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
@@ -794,6 +774,8 @@ Item {
             property real anchorY: 0
             property real anchorW: 1
             property real anchorH: 1
+            // La tarjeta de opciones aparece con fundido en su posición.
+            property bool revealed: false
 
             function refreshAnchor() {
                 if (!optionsButton)
@@ -813,8 +795,25 @@ Item {
                 anchorH = optionsButton.height;
             }
 
-            Component.onCompleted: refreshAnchor()
-            onVisibleChanged: if (visible) refreshAnchor()
+            Component.onCompleted: {
+                refreshAnchor();
+                Qt.callLater(function() {
+                    if (optionsPopup.visible)
+                        optionsPopup.revealed = true;
+                });
+            }
+            onVisibleChanged: {
+                if (visible) {
+                    refreshAnchor();
+                    revealed = false;
+                    Qt.callLater(function() {
+                        if (optionsPopup.visible)
+                            optionsPopup.revealed = true;
+                    });
+                } else {
+                    revealed = false;
+                }
+            }
 
             readonly property real itemCenterX: anchorX + anchorW / 2
             readonly property real itemCenterY: anchorY + anchorH / 2
@@ -896,6 +895,14 @@ Item {
                 y: optionsPopup.cardY
                 width: optionsPopup.bodyWidth
                 height: optionsPopup.usedHeight
+                opacity: optionsPopup.revealed ? 1 : 0
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Theme.dur
+                        easing.type: Easing.OutQuart
+                    }
+                }
 
                 MouseArea {
                     anchors.fill: parent
