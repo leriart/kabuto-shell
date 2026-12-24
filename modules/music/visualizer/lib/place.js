@@ -1,7 +1,7 @@
 // Geometría de colocación de la caja del visualizador: giro y perspectiva.
 //
 // Adaptada de Ryoku (https://github.com/ryoku-dev/ryoku), GPL-3.0:
-// ui/lib/place.js. Kabuto Shell es GPL-3.0; ver docs/visualizer-ryoku.md.
+// ui/lib/place.js. Kabuto Shell es GPL-3.0; ver AGENTS.md.
 // Todo trabaja en píxeles: una fracción del ancho y una del alto son
 // longitudes distintas, así que girar entre ellas no sería un giro real.
 

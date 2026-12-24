@@ -12,7 +12,7 @@
 [![KDE Plasma 6](https://img.shields.io/badge/KDE-Plasma%206-1d99f3?style=flat-square)](https://kde.org)
 [![Wayland](https://img.shields.io/badge/Wayland-native-16a34a?style=flat-square)](https://wayland.freedesktop.org)
 
-[Español](README.md) · **English** · [KDE theme](docs/kde-theme.md) · [CLI](docs/kabuto-cli.md)
+[Español](README.md) · **English** · [Agent guide](AGENTS.md) · [Design](DESIGN.md)
 
 </div>
 
@@ -139,7 +139,7 @@ kabuto-shell-ipc menu toggle   # open central menu (also abrir/cerrar/alternar)
 kabuto-shell-ipc menu2 open configs
 ```
 
-More commands in [`docs/kabuto-cli.md`](docs/kabuto-cli.md).
+More commands with `kabuto --help` and `kabuto-wm --help`.
 
 ## Repository layout
 
@@ -154,7 +154,7 @@ More commands in [`docs/kabuto-cli.md`](docs/kabuto-cli.md).
 ├── integration/              # KDE theme, app theme and system resources
 ├── scripts/                  # launcher, backend build and diagnostics
 ├── tests/                    # pytest suite and logic harnesses
-└── docs/                     # technical documentation and style guides
+└── docs/screenshots/        # shell screenshots
 ```
 
 The shell never talks to D-Bus or KWin directly: the Go backend delegates to KWin, KConfig, PowerDevil, KScreen, KGlobalAccel and the rest of KDE. QML consumes `kabuto-wm`, `kabuto` or the shell's own QML services.
@@ -163,10 +163,9 @@ The shell never talks to D-Bus or KWin directly: the Go backend delegates to KWi
 
 | Document | Contents |
 | --- | --- |
-| [`docs/kde-theme.md`](docs/kde-theme.md) | KDE global theme, variants, colors, splash and wallpaper plugin. |
-| [`docs/kde-shell-integration.md`](docs/kde-shell-integration.md) | KDE Plasma, KWin, D-Bus integration and known limits. |
-| [`docs/kabuto-cli.md`](docs/kabuto-cli.md) | `kabuto` CLI, `kabuto-wm`, IPC and shortcuts. |
-| [`docs/AGENTS-estilo-kabuto.md`](docs/AGENTS-estilo-kabuto.md) | Material 3 style and menu guide. |
+| [`AGENTS.md`](AGENTS.md) | Project rules, visual style, architecture, installer and agent guide. |
+| [`DESIGN.md`](DESIGN.md) | Visual system, tokens, components and layout. |
+| [`integration/kde/README.md`](integration/kde/README.md) | KDE global theme structure and installation. |
 | [`FORK.md`](FORK.md) · [`NOTICE`](NOTICE) | Legal provenance and project credits. |
 
 ## Development and tests

@@ -38,7 +38,7 @@ sección **Inspiraciones, fork y créditos** de [`README.md`](README.md) y
   matugen), **Ryoku** (GPL-3.0, levantamiento documentado y lenguajes de diseño
   como inspiración de perfiles) y **Ax-Less / NothingLess** (proyecto del autor
   del fork, AGPL-3.0, referencia para el crossfade de wallpapers); ver
-  `docs/style-references.md`. Sin copia de código literal.
+  `AGENTS.md`. Sin copia de código literal.
 - Inspiración visual y de lenguaje de diseño: **Material 3**, **Hyprland**,
   **NothingOS** y el estilo oscuro **Mamba Negra**.
 - Ecosistema y dependencias externas: **KDE Plasma / KWin**, **Quickshell**,

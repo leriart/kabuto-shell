@@ -8,7 +8,7 @@ import "lib/place.js" as PlaceMath
 
   Adaptado de Ryoku (https://github.com/ryoku-dev/ryoku), GPL-3.0:
   ui/SpectrumField.qml y ui/shaders/spectrum.frag(.qsb). Kabuto Shell es
-  GPL-3.0; ver docs/visualizer-ryoku.md.
+  GPL-3.0; ver AGENTS.md.
 
   Cada aspecto (los 15 estilos de barras/onda/polar; el campo `aura` tiene su
   propio shader en AuraField) vive en shaders/spectrum.frag. Este ítem

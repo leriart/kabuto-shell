@@ -27,8 +27,7 @@ VIZ_ITEM = ENGINE / "VizItem.qml"
 HEX_FIELD = ENGINE / "VizHexField.qml"
 PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "ShellConfigPanel.qml"
 CATALOG = ENGINE / "lib" / "viz.js"
-DOC = REPOSITORY_ROOT / "docs" / "visualizer-ryoku.md"
-STYLE_REFS = REPOSITORY_ROOT / "docs" / "style-references.md"
+DOC = REPOSITORY_ROOT / "AGENTS.md"
 HEX_COLOR = re.compile(r"#[0-9a-fA-F]{3,8}\b")
 
 CORE_KEYS = [
@@ -445,10 +444,5 @@ def test_attribution_and_documentation_exist() -> None:
     doc = contents(DOC)
     assert "Ryoku" in doc and "GPL-3.0" in doc
     assert "iNiR" in doc
-    assert "docs/style-references.md" in doc or "style-references" in doc
     assert "16" in doc
     assert "spectrum.frag" in doc and "aura.frag" in doc
-    # La procedencia queda también enlazada desde las referencias de estilo.
-    refs = contents(STYLE_REFS)
-    assert "visualizer-ryoku.md" in refs
-    assert "GPL-3.0" in refs

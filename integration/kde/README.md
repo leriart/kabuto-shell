@@ -2,7 +2,7 @@
 
 Contenido fuente del tema global **Kabuto** para Plasma 6. La guía completa
 (arquitectura, materialización desde Colloid, paleta dinámica, fallbacks y
-límites) está en [`docs/kde-theme.md`](../../docs/kde-theme.md).
+límites) está en [`AGENTS.md`](../../AGENTS.md).
 
 Los temas Plasma y Aurorae se construyen al instalar a partir de
 [`upstream/colloid/`](upstream/colloid/) (Colloid KDE de Vinceliuice,

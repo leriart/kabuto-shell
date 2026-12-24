@@ -15,7 +15,7 @@ import "visualizer"
   borde de la caja, también del superior.
 
   El motor es el port del visualizador de Ryoku (GPL-3.0, ver
-  docs/visualizer-ryoku.md): 16 estilos, todos sus ajustes por instancia y los
+  AGENTS.md): 16 estilos, todos sus ajustes por instancia y los
   globales de fps/adaptive. La fuente de audio es el sampler compartido de
   Kabuto (kabuto-spectrumfeed + SpectrumFeed a través de VisualizerFeed).
 

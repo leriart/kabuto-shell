@@ -9,7 +9,7 @@ import "lib/color.js" as VisualizerColor
 
   Adaptado de Ryoku (https://github.com/ryoku-dev/ryoku), GPL-3.0:
   shell/quickshell/shell/modules/visualizer/Singletons/VizItem.qml. Kabuto
-  Shell es GPL-3.0; ver docs/visualizer-ryoku.md.
+  Shell es GPL-3.0; ver AGENTS.md.
 
   Entra un objeto JSON plano (el que arma MusicSettings.desktopVisualizerConfig)
   y salen propiedades reactivas con defaults, alias normalizados y límites.

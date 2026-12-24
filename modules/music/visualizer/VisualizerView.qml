@@ -8,7 +8,7 @@ import "lib/color.js" as VisualizerColor
 
   Adaptado de Ryoku (https://github.com/ryoku-dev/ryoku), GPL-3.0:
   shell/quickshell/shell/modules/visualizer/VisualizerView.qml. Kabuto Shell
-  es GPL-3.0; ver docs/visualizer-ryoku.md.
+  es GPL-3.0; ver AGENTS.md.
 
   VisualizerMotion (o VisualizerAuraMotion para el campo de borde) suaviza las
   bandas de VisualizerFeed, SpectrumField o AuraField las pinta en un solo pase

@@ -12,7 +12,7 @@
 [![KDE Plasma 6](https://img.shields.io/badge/KDE-Plasma%206-1d99f3?style=flat-square)](https://kde.org)
 [![Wayland](https://img.shields.io/badge/Wayland-nativo-16a34a?style=flat-square)](https://wayland.freedesktop.org)
 
-[Español](README.md) · [English](README.en.md) · [Tema KDE](docs/kde-theme.md) · [CLI](docs/kabuto-cli.md)
+[Español](README.md) · [English](README.en.md) · [Guía de agentes](AGENTS.md) · [Diseño](DESIGN.md)
 
 </div>
 
@@ -139,7 +139,7 @@ kabuto-shell-ipc menu toggle   # abrir menú central (también abrir/cerrar/alte
 kabuto-shell-ipc menu2 open configs
 ```
 
-Más comandos en [`docs/kabuto-cli.md`](docs/kabuto-cli.md).
+Más comandos con `kabuto --help` y `kabuto-wm --help`.
 
 ## Estructura del repositorio
 
@@ -154,7 +154,7 @@ Más comandos en [`docs/kabuto-cli.md`](docs/kabuto-cli.md).
 ├── integration/              # tema KDE, tema de apps y recursos del sistema
 ├── scripts/                  # lanzador, build del backend y diagnóstico
 ├── tests/                    # suite pytest y harnesss de lógica
-└── docs/                     # documentación técnica y guías de estilo
+└── docs/screenshots/        # capturas de la shell
 ```
 
 La shell no habla directamente con D-Bus ni con KWin: el backend Go delega en KWin, KConfig, PowerDevil, KScreen, KGlobalAccel y el resto de servicios de KDE. El QML consume `kabuto-wm`, `kabuto` o los servicios QML de la shell.
@@ -163,10 +163,9 @@ La shell no habla directamente con D-Bus ni con KWin: el backend Go delega en KW
 
 | Documento | Contenido |
 | --- | --- |
-| [`docs/kde-theme.md`](docs/kde-theme.md) | Tema global de KDE, variantes, colores, splash y plugin de fondos. |
-| [`docs/kde-shell-integration.md`](docs/kde-shell-integration.md) | Integración con KDE Plasma, KWin, D-Bus y límites conocidos. |
-| [`docs/kabuto-cli.md`](docs/kabuto-cli.md) | CLI `kabuto`, `kabuto-wm`, IPC y atajos. |
-| [`docs/AGENTS-estilo-kabuto.md`](docs/AGENTS-estilo-kabuto.md) | Guía operativa de estilo Material 3 y menús. |
+| [`AGENTS.md`](AGENTS.md) | Reglas del proyecto, estilo visual, arquitectura, instalador y guía para agentes. |
+| [`DESIGN.md`](DESIGN.md) | Sistema visual, tokens, componentes y layout. |
+| [`integration/kde/README.md`](integration/kde/README.md) | Estructura e instalación del tema global de KDE. |
 | [`FORK.md`](FORK.md) · [`NOTICE`](NOTICE) | Procedencia legal y créditos del proyecto. |
 
 ## Desarrollo y pruebas

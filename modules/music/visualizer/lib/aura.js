@@ -4,7 +4,7 @@
 //
 // Adaptada de Ryoku (https://github.com/ryoku-dev/ryoku), GPL-3.0:
 // ui/lib/aura.js (a su vez portado del visualizador orgánico de bordes de
-// iNiR, también GPL-3.0). Ver docs/visualizer-ryoku.md. Sin imports de QML:
+// iNiR, también GPL-3.0). Ver AGENTS.md. Sin imports de QML:
 // se prueba con node y la comparten AuraMotion y los tests.
 
 // Una de las seis ponderaciones fijas del eje de frecuencias (0..1, graves a

@@ -33,7 +33,7 @@ Bundled third-party assets:
 Inspirations, ideas and external tools (Caparazón Shell, Ambxst, Ryoku,
 Ax-Less/NothingLess, Material 3, matugen, accent-theme, Quickshell, KDE
 Plasma/KWin, niri, Tela Circle, Papirus and others) are credited in README.md,
-README.en.md and docs/style-references.md. No code from Ambxst (AGPL-3.0) or
+README.en.md and AGENTS.md. No code from Ambxst (AGPL-3.0) or
 Ryoku (GPL-3.0) has been copied into this repository; they are listed as
 UX/architecture and visual-style inspiration only. External
 programs and icon themes are not bundled here and remain under their own

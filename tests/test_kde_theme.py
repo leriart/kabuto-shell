@@ -24,7 +24,7 @@ from tests.support.backend import backend_binary
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 KDE = REPOSITORY_ROOT / "integration" / "kde"
 GO_SOURCE_DIR = REPOSITORY_ROOT / "backend" / "cmd" / "kabuto-kde-theme"
-DOCS = REPOSITORY_ROOT / "docs" / "kde-theme.md"
+DOCS = REPOSITORY_ROOT / "AGENTS.md"
 LOGO = REPOSITORY_ROOT / "assets" / "kabuto-logo.svg"
 SVG_NS = "{http://www.w3.org/2000/svg}"
 KABUTO_BIN = backend_binary("kabuto-kde-theme")

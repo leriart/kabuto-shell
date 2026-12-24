@@ -10,7 +10,7 @@ import "../../../theme"
   Adaptado de Ryoku (https://github.com/ryoku-dev/ryoku), GPL-3.0:
   ui/AuraField.qml y ui/shaders/aura.frag(.qsb); a su vez el shader porta el
   visualizador orgánico de bordes de iNiR (GPL-3.0). Kabuto Shell es GPL-3.0;
-  ver docs/visualizer-ryoku.md.
+  ver AGENTS.md.
 
   Geometría y color solamente: quien llama pliega y suaviza las bandas (ver
   lib/aura.js) y pasa los doce sectores vivos con sus picos; el shader pinta

@@ -2,7 +2,7 @@
 //
 // Los 16 estilos y qué controles aplican a cada uno vienen del catálogo de
 // Ryoku (ui/Singletons/VizStyles.qml, VisualizerOptions.qml y VizItem.qml,
-// GPL-3.0; ver docs/visualizer-ryoku.md). Aquí se traducen al español y se
+// GPL-3.0; ver AGENTS.md). Aquí se traducen al español y se
 // centralizan para que la UI, la persistencia y los tests lean la misma
 // verdad. Sin colores fijos ni imports de QML: se prueba con node.
 

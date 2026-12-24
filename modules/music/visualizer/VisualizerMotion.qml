@@ -9,7 +9,7 @@ import "lib/spectrum.js" as SpectrumMath
 
   Adaptado de Ryoku (https://github.com/ryoku-dev/ryoku), GPL-3.0:
   shell/quickshell/shell/modules/visualizer/Motion.qml. Kabuto Shell es
-  GPL-3.0; ver docs/visualizer-ryoku.md.
+  GPL-3.0; ver AGENTS.md.
 
   Un único Timer lo mueve a los fps configurados (30/45/60) en vez de vsync.
   En silencio pasa brevemente a la onda de reposo si idleWave está activado y

@@ -2,7 +2,7 @@
 //
 // Adaptada de Ryoku (https://github.com/ryoku-dev/ryoku), GPL-3.0:
 // ui/lib/spectrum.js. Kabuto Shell es también GPL-3.0; el crédito y el
-// alcance del port están en docs/visualizer-ryoku.md.
+// alcance del port están en AGENTS.md.
 //
 // Sin imports de QML ni estado: se prueba con node desde
 // tests/test_visualizer_ryoku_math.py y la usan tanto el motor portado como

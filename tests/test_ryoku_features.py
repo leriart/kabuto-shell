@@ -11,7 +11,7 @@ from pathlib import Path
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 POWER_MENU = REPOSITORY_ROOT / "modules" / "bar" / "PowerMenu.qml"
 BAR_ICONS = REPOSITORY_ROOT / "modules" / "icons" / "BarIcons.js"
-SURVEY = REPOSITORY_ROOT / "docs" / "ryoku-survey.md"
+SURVEY = REPOSITORY_ROOT / "AGENTS.md"
 
 
 def test_power_menu_offers_suspend() -> None:
@@ -34,9 +34,9 @@ def test_suspend_has_theme_icon_fallbacks() -> None:
     assert "system-suspend-hibernate" in icons
 
 
-def test_ryoku_survey_is_present() -> None:
+def test_the_agent_guide_documents_ryoku_provenance() -> None:
     contents = SURVEY.read_text(encoding="utf-8")
 
     assert "Ryoku" in contents
-    assert "Top 1" in contents
     assert "GPL-3.0" in contents
+    assert "visualizador" in contents.lower()

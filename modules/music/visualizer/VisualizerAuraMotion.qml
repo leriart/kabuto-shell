@@ -10,7 +10,7 @@ import "lib/aura.js" as AuraMath
 
   Adaptado de Ryoku (https://github.com/ryoku-dev/ryoku), GPL-3.0:
   shell/quickshell/shell/modules/visualizer/AuraMotion.qml. Kabuto Shell es
-  GPL-3.0; ver docs/visualizer-ryoku.md.
+  GPL-3.0; ver AGENTS.md.
 
   El gemelo de `aura` de VisualizerMotion: un Timer en vez de vsync, ritmo
   reducido mientras se asienta el campo de reposo y parada cuando ya está

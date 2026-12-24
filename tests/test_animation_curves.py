@@ -14,7 +14,7 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 EASING = re.compile(r"Easing\.([A-Za-z]+)")
-DOC = REPOSITORY_ROOT / "docs" / "AGENTS-estilo-kabuto.md"
+DOC = REPOSITORY_ROOT / "AGENTS.md"
 
 
 def qml_files() -> list[Path]:

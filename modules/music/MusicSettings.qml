@@ -15,7 +15,7 @@ import "visualizer/lib/viz.js" as Viz
   renombrando), como el resto de estado del repo.
 
   Los ajustes del visualizador conservan los nombres de Ryoku (GPL-3.0, ver
-  docs/visualizer-ryoku.md) con prefijo `viz` para no chocar con propiedades
+  AGENTS.md) con prefijo `viz` para no chocar con propiedades
   de Item (`x`, `y`, `visible`…) y para dejar intactas las claves históricas
   `desktopVisualizer` y `desktopVisualizerStyle`. Los estilos antiguos `waves`
   y `solid` se leen como `wave` y `bars`; `circle` como `orb`.

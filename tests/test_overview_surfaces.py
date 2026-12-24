@@ -46,7 +46,7 @@ KWIN_BRIDGE = (
     / "code"
     / "main.js"
 )
-INTEGRATION_DOC = REPOSITORY_ROOT / "docs" / "kde-shell-integration.md"
+INTEGRATION_DOC = REPOSITORY_ROOT / "AGENTS.md"
 
 # Tabla de `scopeToType()` de KWin 6.7 (src/layershellv1window.cpp). Se
 # conserva el typo "crititical-notification" del código real de KWin.

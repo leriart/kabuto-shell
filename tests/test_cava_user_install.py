@@ -13,7 +13,7 @@ import pytest
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 USER_CAVA = REPOSITORY_ROOT / "packaging" / "user-cava.sh"
 STEAMOS_RUNTIME = REPOSITORY_ROOT / "packaging" / "steamos-runtime.sh"
-DOCS = REPOSITORY_ROOT / "docs" / "cava.md"
+DOCS = REPOSITORY_ROOT / "AGENTS.md"
 SYSTEM_CAVA = [Path("/usr/bin/cava"), Path("/usr/local/bin/cava")]
 
 
