@@ -181,7 +181,9 @@ def test_the_compact_exit_button_moves_bottom_left() -> None:
 
     assert "x: root.compact ? 2 : parent.width - width - 8" in button
     assert "parent.height - compactFooter.height + 5" in button
-    assert 'root.compact ? "transparent" : Theme.chip' in button
+    assert "StyledSurface {" in button
+    assert 'variant: compactHover.hovered ? "focus" : "chip"' in button
+    assert "opacity: compactHover.hovered || !root.compact ? 1 : 0" in button
     assert "window-restore" in button
     assert "view-fullscreen" in button
 

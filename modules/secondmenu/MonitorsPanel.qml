@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
+import "../../components"
 
 /*
   Tarjeta de Monitores de Niri configs.
@@ -235,7 +236,7 @@ Item {
                     Repeater {
                         model: root.outputs
 
-                        delegate: Rectangle {
+                        delegate: StyledSurface {
                             id: thumbnail
 
                             required property var modelData
@@ -270,31 +271,14 @@ Item {
                                 : landscapeHeight
                             Layout.alignment: Qt.AlignVCenter
                             radius: 6
-                            color: Theme.chipHover
-                            border.width: selected ? 2 : 0
-                            border.color: selected
-                                ? Theme.m3Primary
-                                : "transparent"
-
-                            Behavior on color {
-                                ColorAnimation { duration: Theme.durFast }
-                            }
-
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: thumbnail.border.width
-                                radius: Math.max(0,
-                                    parent.radius - thumbnail.border.width)
-                                visible: thumbnail.selected
-                                color: Theme.m3Primary
-                                opacity: 0.32
-                            }
+                            variant: thumbnail.selected ? "primary" : "chip"
+                            showBorder: false
 
                             Text {
                                 anchors.centerIn: parent
                                 text: String(thumbnail.index + 1)
                                 color: thumbnail.selected
-                                    ? Theme.text
+                                    ? Theme.surfaceItemColor("primary")
                                     : Theme.textDim
                                 font.family: Theme.fontUI
                                 font.pixelSize: 10
@@ -310,7 +294,7 @@ Item {
                                 visible: thumbnail.primary
                                 text: "★"
                                 color: thumbnail.selected
-                                    ? Theme.m3Primary
+                                    ? Theme.surfaceItemColor("primary")
                                     : Theme.textDim
                                 font.family: Theme.fontUI
                                 font.pixelSize: 8
@@ -409,7 +393,7 @@ Item {
                         onValueEdited: (value) => root.patchSelected({ y: value })
                     }
 
-                    Rectangle {
+                    StyledSurface {
                         id: applyButton
 
                         readonly property bool canApply:
@@ -419,15 +403,14 @@ Item {
                         Layout.fillHeight: true
                         Layout.preferredWidth: 92
                         radius: 8
-                        color: applyButton.canApply
-                            ? Theme.m3Primary
-                            : Theme.chipHover
+                        variant: applyButton.canApply ? "primary" : "chip"
+                        showBorder: false
 
                         Text {
                             anchors.centerIn: parent
                             text: root.applying ? "Aplicando…" : "Aplicar"
                             color: applyButton.canApply
-                                ? Theme.m3OnPrimary
+                                ? Theme.surfaceItemColor("primary")
                                 : Theme.text
                             font.family: Theme.fontUI
                             font.pixelSize: 11
@@ -473,7 +456,7 @@ Item {
             Repeater {
                 model: root.outputs
 
-                delegate: Rectangle {
+                delegate: StyledSurface {
                     required property var modelData
                     required property int index
 
@@ -486,12 +469,15 @@ Item {
                     width: (parent.width - (total - 1) * 4) / total
                     height: parent.height
                     radius: 9
-                    color: selected ? Theme.m3Primary : Theme.chipHover
+                    variant: selected ? "primary" : "chip"
+                    showBorder: false
 
                     Text {
                         anchors.centerIn: parent
                         text: String(index + 1) + (primary ? " ★" : "")
-                        color: selected ? Theme.m3OnPrimary : Theme.text
+                        color: selected
+                            ? Theme.surfaceItemColor("primary")
+                            : Theme.text
                         font.family: Theme.fontUI
                         font.pixelSize: 10
                         font.weight: Font.DemiBold

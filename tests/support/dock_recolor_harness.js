@@ -125,20 +125,33 @@ const states = ["idle", "running", "focused", "hovered", "pressed"];
 
 const plans = {};
 const repeatPlans = {};
+const disabledPlans = {};
 const contrastFromOutput = {};
+const haloContrastFromOutput = {};
 
 for (const [themeId, theme] of Object.entries(themes)) {
     plans[themeId] = {};
     repeatPlans[themeId] = {};
+    disabledPlans[themeId] = {};
     contrastFromOutput[themeId] = {};
+    haloContrastFromOutput[themeId] = {};
     for (const state of states) {
         const first = DockRecolor.plan(state, theme.tokens);
         const second = DockRecolor.plan(state, theme.tokens);
         plans[themeId][state] = first;
         repeatPlans[themeId][state] = second;
+        disabledPlans[themeId][state] = DockRecolor.plan(
+            state,
+            theme.tokens,
+            false,
+        );
         // Contraste recalculado desde el hex devuelto y la superficie real.
         contrastFromOutput[themeId][state] = DockRecolor.contrastRatio(
             first.colorizationColor,
+            theme.tokens.surface,
+        );
+        haloContrastFromOutput[themeId][state] = DockRecolor.contrastRatio(
+            first.haloColor,
             theme.tokens.surface,
         );
     }
@@ -151,6 +164,24 @@ for (const [key, value] of Object.entries(perlaTokens)) {
 }
 const qmlObjectPlan = DockRecolor.plan("focused", qmlTheme);
 const hexPlan = DockRecolor.plan("focused", perlaTokens);
+const explicitEnabledPlan = DockRecolor.plan("focused", perlaTokens, true);
+const undefinedEnabledPlan = DockRecolor.plan("focused", perlaTokens, undefined);
+const strengthPlans = {
+    low: DockRecolor.plan("idle", perlaTokens, true, 0.2),
+    mid: DockRecolor.plan("idle", perlaTokens, true, 0.5),
+    full: DockRecolor.plan("idle", perlaTokens, true, 1),
+    invalid: DockRecolor.plan("idle", perlaTokens, true, "nope"),
+    belowRange: DockRecolor.plan("idle", perlaTokens, true, -4),
+    aboveRange: DockRecolor.plan("idle", perlaTokens, true, 9),
+    normalized: {
+        missing: DockRecolor.normalizeStrength(undefined),
+        empty: DockRecolor.normalizeStrength(""),
+        low: DockRecolor.normalizeStrength(0.01),
+        high: DockRecolor.normalizeStrength(9),
+        invalid: DockRecolor.normalizeStrength("x"),
+        half: DockRecolor.normalizeStrength(0.5),
+    },
+};
 
 const ensureTarget = 4.5;
 const lowContrastTint = "#C8BEE6"; // acento lavado con poco contraste sobre Perla
@@ -258,9 +289,27 @@ const payload = {
     statesOrder: states,
     plans,
     repeatPlans,
+    disabledPlans,
     contrastFromOutput,
+    haloContrastFromOutput,
     qmlObjectPlan,
     hexPlan,
+    explicitEnabledPlan,
+    undefinedEnabledPlan,
+    strengthPlans,
+    disabledInvalid: DockRecolor.plan("nope", {
+        surface: "bad",
+        primary: null,
+        onSurface: 42,
+    }, false),
+    oddInputPlan: DockRecolor.plan(
+        { pressed: false, hovered: "yes", instanceCount: "nope" },
+        {
+            surface: { r: "x", g: 0, b: 0 },
+            primary: [1, 2],
+            iconTint: "rgb(300, -20, 20)",
+        },
+    ),
     fallbacks: {
         emptyThemeIdle: DockRecolor.plan("idle", {}),
         undefinedThemeRunning: DockRecolor.plan("running", undefined),

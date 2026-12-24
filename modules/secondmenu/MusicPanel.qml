@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Effects
 import "../profile"
 import "../../theme"
+import "../../components"
 import "../icons"
 import "../music"
 import "../music/ArtUrls.js" as ArtUrls
@@ -396,17 +397,23 @@ Item {
         width: diameter
         height: diameter
 
-        readonly property color fg: !available ? Theme.textDim
-            : filled ? Theme.m3OnPrimary
+        readonly property color fg: !available ? Theme.iconTintMuted
+            : filled ? Theme.surfaceItemColor("primary")
             : active ? Theme.m3Primary
-            : Theme.text
+            : Theme.iconTint
 
-        Rectangle {
+        StyledSurface {
             anchors.fill: parent
             radius: width / 2
-            color: btn.filled ? Theme.m3Primary
-                : (hover.hovered && btn.available ? Theme.chipHover
-                    : (btn.subtleBackground ? Theme.chip : "transparent"))
+            variant: btn.filled
+                ? (hover.hovered && btn.available ? "primaryFocus" : "primary")
+                : (hover.hovered && btn.available
+                    ? "focus"
+                    : "chip")
+            showBorder: false
+            visible: btn.filled
+                || (hover.hovered && btn.available)
+                || btn.subtleBackground
             opacity: btn.filled && !btn.available ? 0.4 : 1
         }
 
@@ -1422,14 +1429,16 @@ Item {
             NumberAnimation { duration: 120 }
         }
 
-        Rectangle {
+        StyledSurface {
             anchors.fill: parent
             radius: width / 2
-            color: compactHover.hovered
-                ? Theme.chipHover
-                : (root.compact ? "transparent" : Theme.chip)
-            border.width: root.compact && !compactHover.hovered ? 0 : 1
-            border.color: Theme.hairline
+            variant: compactHover.hovered ? "focus" : "chip"
+            showBorder: !root.compact || compactHover.hovered
+            opacity: compactHover.hovered || !root.compact ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.durFast }
+            }
         }
 
         IconImage {

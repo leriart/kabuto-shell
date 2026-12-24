@@ -3,6 +3,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
 import "../../theme"
+import "../../components"
 import "../icons"
 import "./BluetoothDevice.js" as BluetoothDevice
 
@@ -59,7 +60,7 @@ Item {
                 font.pixelSize: 11
             }
 
-            Rectangle {
+            StyledSurface {
                 id: scanButton
                 anchors.right: parent.right
                 anchors.rightMargin: 6
@@ -67,7 +68,8 @@ Item {
                 width: scanText.implicitWidth + 24
                 height: 36
                 radius: Theme.radius
-                color: scanHover.hovered ? Theme.chipHover : Theme.chip
+                variant: scanHover.hovered ? "focus" : "chip"
+                showBorder: false
                 opacity: root.discovering ? 0.5 : 1
                 enabled: !root.discovering
 
@@ -98,7 +100,7 @@ Item {
         Repeater {
             model: root.devices
 
-            delegate: Rectangle {
+            delegate: StyledSurface {
                 id: row
 
                 required property var modelData
@@ -114,7 +116,8 @@ Item {
                 width: column.width
                 height: 50
                 radius: Theme.radius
-                color: rowHover.hovered ? Theme.chipHover : "transparent"
+                variant: rowHover.hovered ? "focus" : "chip"
+                showBorder: false
 
                 HoverHandler {
                     id: rowHover
@@ -197,7 +200,7 @@ Item {
                 // Olvidar (emparejados) o emparejar (nuevos). Dos toques
                 // para olvidar: un dispositivo emparejado no se pierde por
                 // un roce en la pantalla táctil.
-                Rectangle {
+                StyledSurface {
                     id: actionButton
                     anchors.right: parent.right
                     anchors.rightMargin: 6
@@ -207,17 +210,11 @@ Item {
                     radius: 10
                     opacity: row.isBusy ? 0.45 : 1
                     enabled: !row.isBusy
-                    color: row.confirmForget
-                        ? Theme.m3ErrorContainer
-                        : (actionHover.hovered ? Theme.chipHover : Theme.chip)
+                    variant: row.confirmForget
+                        ? "primary"
+                        : (actionHover.hovered ? "focus" : "chip")
+                    showBorder: false
                     z: 2
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Theme.durFast
-                            easing.type: Easing.OutCubic
-                        }
-                    }
 
                     Text {
                         id: actionLabel
@@ -228,7 +225,7 @@ Item {
                             return "Emparejar";
                         }
                         color: row.confirmForget
-                            ? Theme.m3OnErrorContainer
+                            ? Theme.surfaceItemColor("primary")
                             : (row.isPaired ? Theme.m3Error : Theme.text)
                         font.family: Theme.fontUI
                         font.pixelSize: 10

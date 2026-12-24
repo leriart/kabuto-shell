@@ -14,6 +14,13 @@ Repo de Kabuto/Caparazón analizado:
 KDE»), con el rebranding Kabuto ya visible en `README.md`, `FORK.md` y `NOTICE`
 pero **sin features de Ryoku portadas todavía**.
 
+> **Nota de estilos (2026-12-23):** los cuatro lenguajes de diseño de Ryoku
+> (Lithic con cortes a 45°, Material, Adwaita y Fluent) se han reimplementado
+> como perfiles visuales complementarios a los estilos de Ambxst en
+> `theme/StyleProfiles.js` (ver `docs/style-references.md`), y la paleta desde
+> el wallpaper se cubre con el motor de fondos (`theme/WallpaperSettings.qml`,
+> `modules/wallpaper/`). Se mantiene el análisis original como levantamiento.
+
 > **Nota del maestro (2026-12-23):** tras este levantamiento se portó la
 > acción «Suspender» al menú de sesión de Kabuto (`modules/bar/PowerMenu.qml`,
 > iconos en `BarIcons.js`) y se documentaron las inspiraciones en README; el

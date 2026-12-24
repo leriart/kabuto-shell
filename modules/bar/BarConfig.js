@@ -322,6 +322,28 @@ function serialize(layout) {
     });
 }
 
+// Centro horizontal del carril central. Si el reloj está en ese carril, se
+// centra su propia caja en la barra y los demás módulos del carril quedan a
+// izquierda y derecha; si no hay reloj, se centra el grupo completo. Se
+// devuelve un entero para evitar desplazamientos de medio píxel.
+function centerLaneX(barWidth, clusterWidth, clockOffset, clockWidth, hasClock) {
+    var total = Number(barWidth);
+    if (!isFinite(total) || total < 0)
+        total = 0;
+    var width = Number(clusterWidth);
+    if (!isFinite(width) || width < 0)
+        width = 0;
+    var offset = Number(clockOffset);
+    if (!isFinite(offset))
+        offset = 0;
+    var clock = Number(clockWidth);
+    if (!isFinite(clock) || clock < 0)
+        clock = 0;
+    if (hasClock && clock > 0)
+        return Math.round(total / 2 - offset - clock / 2);
+    return Math.round(total / 2 - width / 2);
+}
+
 if (typeof module !== "undefined" && module && module.exports) {
     module.exports = {
         SCHEMA_VERSION: SCHEMA_VERSION,
@@ -352,6 +374,7 @@ if (typeof module !== "undefined" && module && module.exports) {
         place: place,
         toggle: toggle,
         reset: reset,
-        serialize: serialize
+        serialize: serialize,
+        centerLaneX: centerLaneX
     };
 }

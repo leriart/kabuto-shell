@@ -3,6 +3,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
 import "../../theme"
+import "../../components"
 import "../icons"
 
 // Ventana activa, alimentada por ActiveWindowService.
@@ -87,10 +88,11 @@ Item {
             height: 26
 
             // Mismo fondo circular que el indicador de perfil de energía.
-            Rectangle {
+            StyledSurface {
                 anchors.fill: parent
+                variant: "chip"
                 radius: width / 2
-                color: Qt.lighter(Theme.chipHover, 1.3)
+                showBorder: false
             }
 
             IconImage {

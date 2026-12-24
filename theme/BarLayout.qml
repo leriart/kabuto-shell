@@ -19,7 +19,9 @@ Item {
     property bool loaded: false
     property bool syncing: false
     // Mientras el panel Barra y dock está abierto, la barra permite arrastrar
-    // sus módulos para reordenarlos o cambiarlos de carril.
+    // sus módulos para reordenarlos o cambiarlos de carril. El botón «Listo»
+    // de la barra puede apagarlo antes de cerrar el panel; el panel sólo lo
+    // enciende al montarse, no en cada cambio de módulos.
     property bool editMode: false
 
     readonly property string configDir: {

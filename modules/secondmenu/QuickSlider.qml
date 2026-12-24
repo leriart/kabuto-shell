@@ -2,6 +2,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
 import "../../theme"
+import "../../components"
 
 // Slider de los ajustes rápidos: tarjeta con el nombre del control, el
 // porcentaje a la derecha y la barra rellena hasta el valor.
@@ -93,11 +94,12 @@ Item {
         onTriggered: root.protectionLimited = false
     }
 
-    Rectangle {
+    StyledSurface {
         id: card
         anchors.fill: parent
         radius: Theme.radius
-        color: Theme.chip
+        variant: "chip"
+        showBorder: false
         // Mismo apagado que los tiles sin backend (WiFi): 0.5.
         opacity: root.available ? 1 : 0.5
 

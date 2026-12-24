@@ -5,9 +5,11 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
 import "../../theme"
+import "../../components"
 import "../icons"
 import "../appmenu"
 import "../music"
+import "../wallpaper"
 
 // Menú secundario (calendario). Comparte el chrome del menú de apps pero es
 // independiente: no tiene buscador y sólo expone la categoría Calendario.
@@ -73,14 +75,24 @@ PanelWindow {
         Math.max(430, Math.round((screen ? screen.height : 1080) * 0.70)))
     readonly property int railWidth: 60
     readonly property int railInset: 8
+    // Radio de la tarjeta: 24 en kabuto (16 + 8), 22 en Liquid Glass
+    // (14 + 8) y 0 en los perfiles rectos (Dotsquared, Retro).
+    readonly property int cardRadius: Theme.roundness === 0 ? 0 : Theme.roundness + 8
     readonly property string category: menuState ? menuState.category : "calendario"
 
     readonly property var baseCategories: [
-        { key: "rapidas", icon: "preferences-system", label: "Configs rápidas" },
-        { key: "barra-dock", icon: "preferences-desktop-display", label: "Barra y dock" },
-        { key: "calendario", icon: "notifications", label: "Calendario" },
-        { key: "musica", icon: "audio", label: "Música" },
-        { key: "sistema", icon: "utilities-system-monitor", label: "Monitor del sistema" },
+        { key: "rapidas", icon: "sliders",
+          theme: ({ icon: "preferences-system" }), label: "Configs rápidas" },
+        { key: "barra-dock", icon: "layout",
+          theme: ({ icon: "preferences-desktop-display" }), label: "Barra y dock" },
+        { key: "calendario", icon: "calendar",
+          theme: ({ icon: "notifications" }), label: "Calendario" },
+        { key: "musica", icon: "music",
+          theme: ({ icon: "audio" }), label: "Música" },
+        { key: "fondos", icon: "wallpaper",
+          theme: ({ icon: "preferences-desktop-wallpaper" }), label: "Fondos" },
+        { key: "sistema", icon: "monitor",
+          theme: ({ icon: "utilities-system-monitor" }), label: "Monitor del sistema" },
         { key: "configs", glyph: "猫", label: "Configs de Kabuto Shell" }
     ]
 
@@ -88,7 +100,8 @@ PanelWindow {
     // desde las preferencias del sistema.
     readonly property var niriConfigsCategory: ({
         key: "niri-configs",
-        icon: "preferences-desktop-theme",
+        icon: "layout",
+        theme: ({ icon: "preferences-desktop-theme" }),
         label: "Niri configs"
     })
 
@@ -214,7 +227,7 @@ PanelWindow {
             anchors.fill: cardSurface
             blurMax: 16
             shadowEnabled: true
-            shadowColor: "black"
+            shadowColor: Theme.shadowColor
             shadowOpacity: 0.38
             shadowBlur: 0.5
             shadowScale: 0.97
@@ -222,13 +235,11 @@ PanelWindow {
             shadowVerticalOffset: 16
         }
 
-        Rectangle {
+        StyledSurface {
             id: cardSurface
             anchors.fill: parent
-            radius: 24
-            color: Theme.surface
-            border.width: 1
-            border.color: Theme.m3OutlineVariant
+            variant: "popup"
+            radius: root.cardRadius
             visible: false
         }
 
@@ -241,7 +252,8 @@ PanelWindow {
         ClippingRectangle {
             id: musicAmbient
             anchors.fill: parent
-            radius: 24
+            // Radio de la tarjeta del perfil (kabuto: radius: 24; rectos: 0).
+            radius: root.cardRadius
             color: "transparent"
             readonly property bool compactAmbient: root.category === "musica"
                 && panelLoader.item && panelLoader.item.compact
@@ -368,7 +380,7 @@ PanelWindow {
         // El borde de la tarjeta queda encima del fondo ambiental.
         Rectangle {
             anchors.fill: parent
-            radius: 24
+            radius: root.cardRadius
             color: "transparent"
             border.width: 1
             border.color: Theme.m3OutlineVariant
@@ -382,14 +394,14 @@ PanelWindow {
             onClicked: {}
         }
 
-        Rectangle {
+        StyledSurface {
             id: rail
             x: root.railInset
             y: root.railInset
             width: root.railWidth - 2 * root.railInset
             height: parent.height - 2 * root.railInset
-            radius: 18
-            color: Theme.chip
+            variant: "rail"
+            radius: Theme.roundness === 0 ? 0 : Theme.radius + 2
 
             Column {
                 anchors {
@@ -403,6 +415,8 @@ PanelWindow {
                     model: root.categories
                     delegate: RailButton {
                         icon: modelData.icon || ""
+                        fallbackIcon: modelData.theme && modelData.theme.icon
+                            ? modelData.theme.icon : ""
                         glyph: modelData.glyph || ""
                         selected: root.category === modelData.key
                         onActivated: {
@@ -474,6 +488,8 @@ PanelWindow {
                         return configComponent;
                     if (root.category === "musica")
                         return musicComponent;
+                    if (root.category === "fondos")
+                        return wallpaperComponent;
                     if (root.category === "sistema")
                         return systemComponent;
                     return calendarComponent;
@@ -527,6 +543,13 @@ PanelWindow {
                 MusicPanel {
                     anchors.fill: parent
                     musicSettings: root.musicSettings
+                }
+            }
+
+            Component {
+                id: wallpaperComponent
+                WallpaperPanel {
+                    anchors.fill: parent
                 }
             }
 

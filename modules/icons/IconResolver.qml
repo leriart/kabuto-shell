@@ -87,8 +87,46 @@ Singleton {
         return roots;
     }
 
+    // Temas de app para el dock: se prefieren iconos completos de temas
+    // rectangulares (Papirus/Breeze/Adwaita/hicolor) antes que los glifos
+    // circulares de Tela-circle, que en el dock parecían recortados.
+    readonly property var appIconThemeOrder: [
+        "Papirus-Dark", "Papirus", "breeze-dark", "breeze",
+        "Adwaita", "oxygen", "hicolor"
+    ]
+
+    readonly property var appIconRoots: {
+        const home = Quickshell.env("HOME") || "";
+        const xdgData = Quickshell.env("XDG_DATA_HOME");
+        const data = (xdgData && xdgData.length > 0)
+            ? xdgData : home + "/.local/share";
+        const systemDirs = (Quickshell.env("XDG_DATA_DIRS")
+            || "/usr/local/share:/usr/share").split(":");
+        const iconDirs = [data + "/icons", home + "/.icons"];
+        for (let i = 0; i < systemDirs.length; ++i) {
+            const dir = String(systemDirs[i] || "");
+            if (dir.length > 0)
+                iconDirs.push(dir + "/icons");
+        }
+        const roots = [];
+        function add(path) {
+            if (path.length > 0 && roots.indexOf(path) === -1)
+                roots.push(path);
+        }
+        for (let d = 0; d < iconDirs.length; ++d) {
+            for (let t = 0; t < root.appIconThemeOrder.length; ++t)
+                add(iconDirs[d] + "/" + root.appIconThemeOrder[t]);
+        }
+        // Los iconos de apps Flatpak viven en exports/share/icons/hicolor,
+        // que no siempre está en XDG_DATA_DIRS.
+        add(data + "/flatpak/exports/share/icons/hicolor");
+        add("/var/lib/flatpak/exports/share/icons/hicolor");
+        return roots;
+    }
+
     Component.onCompleted: {
         iconScan.running = true;
+        appIconScan.running = true;
         themeQuery.running = true;
     }
 
@@ -198,6 +236,92 @@ Singleton {
         onRunningChanged: if (running)
             root.scanMap = ({})
         onExited: root.userIcons = root.scanMap
+    }
+
+    // Índice paralelo sólo con temas de app no circulares. Se construye
+    // línea a línea para no acumular salida y se reemplaza de golpe al
+    // terminar; así no bloquea el arranque de la shell.
+    property var appScanMap: ({})
+    property var appIcons: ({})
+
+    Process {
+        id: appIconScan
+
+        command: ["bash", "-c",
+            'for d in "$@"; do [ -d "$d" ] && find "$d" -maxdepth 4 \\( -type f -o -xtype f \\) -printf "%f\\t%p\\n"; done 2>/dev/null',
+            "caparazon-app-icons"].concat(root.appIconRoots)
+
+        stdout: SplitParser {
+            onRead: function(line) {
+                const tab = line.indexOf("\t");
+                if (tab < 1)
+                    return;
+                const name = IconNames.stem(line.slice(0, tab));
+                if (name.length === 0)
+                    return;
+                const path = line.slice(tab + 1);
+                const current = root.appScanMap[name];
+                if (current !== undefined
+                        && IconNames.iconRank(path, root.appIconThemeOrder)
+                            >= IconNames.iconRank(current, root.appIconThemeOrder))
+                    return;
+                root.appScanMap[name] = path;
+            }
+        }
+
+        onRunningChanged: if (running)
+            root.appScanMap = ({})
+        onExited: root.appIcons = root.appScanMap
+    }
+
+    // Ruta resuelta en el índice de apps, sin URL, para poder ordenar por
+    // tema y tamaño.
+    function appIndexedPath(name) {
+        const map = root.appIcons;
+        const hit = map[name];
+        return hit ? String(hit) : "";
+    }
+
+    function appIndexedByName(name) {
+        const names = IconNames.candidates(name);
+        let bestPath = "";
+        let bestRank = -1;
+        for (let i = 0; i < names.length; ++i) {
+            const indexed = root.appIndexedPath(names[i]);
+            if (indexed.length > 0) {
+                const rank = IconNames.iconRank(indexed, root.appIconThemeOrder);
+                if (rank > bestRank) {
+                    bestRank = rank;
+                    bestPath = indexed;
+                }
+            }
+        }
+        return bestPath.length > 0 ? String(Qt.resolvedUrl(bestPath)) : "";
+    }
+
+    // Icono de identidad de una app (dock, lanzador): usa el tema rectangular
+    // preferido para que no salgan círculos ni recortes; si el nombre no está
+    // en ese índice se cae al resolvedor normal del sistema.
+    function appIcon(name) {
+        const raw = String(name || "").trim();
+        const kind = IconNames.iconKind(raw);
+        if (kind === "url")
+            return raw;
+        if (kind === "empty")
+            return root.appIcon(root.genericIcon);
+        if (kind === "path") {
+            const direct = String(Quickshell.iconPath(raw, true));
+            if (direct.length > 0)
+                return direct;
+            const byName = root.appIndexedByName(IconNames.nameFromPath(raw));
+            if (byName.length > 0)
+                return byName;
+            return root.resolved(raw);
+        }
+        const found = root.appIndexedByName(raw);
+        if (found.length > 0)
+            return found;
+        return root.resolved(raw);
     }
 
     // URL del icono si algo lo resuelve; "" si no hay ninguno. Las rutas se

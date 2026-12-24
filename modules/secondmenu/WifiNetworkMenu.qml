@@ -3,6 +3,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
 import "../../theme"
+import "../../components"
 import "../icons"
 import "./WifiNetworks.js" as WifiNetworks
 
@@ -125,12 +126,13 @@ Column {
             width: parent.width
             spacing: 4
 
-            Rectangle {
+            StyledSurface {
                 id: row
                 width: parent.width
                 height: 44
                 radius: Theme.radius
-                color: rowHover.hovered ? Theme.chipHover : "transparent"
+                variant: rowHover.hovered ? "focus" : "chip"
+                showBorder: false
 
                 HoverHandler {
                     id: rowHover
@@ -193,7 +195,7 @@ Column {
 
                 // Acción de olvidar: dos toques para confirmar y no perder
                 // una red guardada por accidente en la pantalla táctil.
-                Rectangle {
+                StyledSurface {
                     id: forgetButton
                     visible: entry.isKnown
                     anchors.right: parent.right
@@ -202,24 +204,19 @@ Column {
                     width: Math.max(58, forgetLabel.implicitWidth + 16)
                     height: 36
                     radius: 10
-                    color: entry.confirmForget
-                        ? Theme.m3ErrorContainer
-                        : (forgetHover.hovered ? Theme.chipHover : Theme.chip)
+                    variant: entry.confirmForget
+                        ? "primary"
+                        : (forgetHover.hovered ? "focus" : "chip")
+                    showBorder: false
                     z: 2
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Theme.durFast
-                            easing.type: Easing.OutCubic
-                        }
-                    }
 
                     Text {
                         id: forgetLabel
                         anchors.centerIn: parent
                         text: entry.confirmForget ? "¿Olvidar?" : "Olvidar"
                         color: entry.confirmForget
-                            ? Theme.m3OnErrorContainer : Theme.m3Error
+                            ? Theme.surfaceItemColor("primary")
+                            : Theme.m3Error
                         font.family: Theme.fontUI
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
@@ -246,15 +243,14 @@ Column {
             }
 
             // Formulario táctil de contraseña para redes seguras nuevas.
-            Rectangle {
+            StyledSurface {
                 id: passwordForm
                 visible: entry.passwordOpen
                 width: parent.width
                 height: visible ? passwordColumn.implicitHeight + 16 : 0
                 radius: Theme.radius
-                color: Theme.chip
-                border.width: 1
-                border.color: Theme.m3Outline
+                variant: "internalbg"
+                showBorder: true
                 clip: true
 
                 onVisibleChanged: {
@@ -274,21 +270,12 @@ Column {
                     anchors.margins: 8
                     spacing: 8
 
-                    Rectangle {
+                    StyledSurface {
                         width: parent.width
                         height: 40
                         radius: 10
-                        color: Theme.chipHover
-                        border.width: 1
-                        border.color: passwordInput.activeFocus
-                            ? Theme.m3Primary : Theme.m3Outline
-
-                        Behavior on border.color {
-                            ColorAnimation {
-                                duration: Theme.durFast
-                                easing.type: Easing.OutCubic
-                            }
-                        }
+                        variant: passwordInput.activeFocus ? "focus" : "chip"
+                        showBorder: true
 
                         Text {
                             anchors.left: parent.left
@@ -327,12 +314,12 @@ Column {
                     Row {
                         spacing: 8
 
-                        Rectangle {
+                        StyledSurface {
                             width: cancelLabel.implicitWidth + 24
                             height: 38
                             radius: 10
-                            color: cancelHover.hovered
-                                ? Theme.chipHover : "transparent"
+                            variant: cancelHover.hovered ? "focus" : "chip"
+                            showBorder: false
 
                             Text {
                                 id: cancelLabel
@@ -355,12 +342,13 @@ Column {
                             }
                         }
 
-                        Rectangle {
+                        StyledSurface {
                             width: connectLabel.implicitWidth + 28
                             height: 38
                             radius: 10
-                            color: root.passwordText.length > 0
-                                ? Theme.m3Primary : Theme.chipHover
+                            variant: root.passwordText.length > 0
+                                ? "primary" : "chip"
+                            showBorder: false
                             opacity: root.passwordText.length > 0 ? 1 : 0.55
 
                             Text {
@@ -368,7 +356,8 @@ Column {
                                 anchors.centerIn: parent
                                 text: "Conectar"
                                 color: root.passwordText.length > 0
-                                    ? Theme.m3OnPrimary : Theme.textDim
+                                    ? Theme.surfaceItemColor("primary")
+                                    : Theme.textDim
                                 font.family: Theme.fontUI
                                 font.pixelSize: 12
                                 font.weight: Font.DemiBold

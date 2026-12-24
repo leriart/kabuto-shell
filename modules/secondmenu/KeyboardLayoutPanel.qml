@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
+import "../../components"
 
 /*
   Tarjeta de Teclado de Niri configs.
@@ -214,7 +215,7 @@ Item {
                     Repeater {
                         model: chipRow.modelData
 
-                        delegate: Rectangle {
+                        delegate: StyledSurface {
                             id: chip
 
                             required property var modelData
@@ -225,13 +226,8 @@ Item {
                             width: chipText.implicitWidth + 16
                             height: 28
                             radius: 9
-                            color: selected
-                                ? Theme.m3Primary
-                                : Theme.chipHover
-
-                            Behavior on color {
-                                ColorAnimation { duration: Theme.durFast }
-                            }
+                            variant: selected ? "primary" : "chip"
+                            showBorder: false
 
                             Text {
                                 id: chipText
@@ -239,7 +235,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: chip.modelData.label
                                 color: chip.selected
-                                    ? Theme.m3OnPrimary
+                                    ? Theme.surfaceItemColor("primary")
                                     : Theme.text
                                 font.family: Theme.fontUI
                                 font.pixelSize: 11
@@ -276,7 +272,7 @@ Item {
             onPicked: (key) => root.chooseVariant(key)
         }
 
-        Rectangle {
+        StyledSurface {
             id: applyButton
 
             readonly property bool canApply:
@@ -288,15 +284,14 @@ Item {
             Layout.preferredHeight: 32
             Layout.maximumHeight: 40
             radius: 9
-            color: applyButton.canApply
-                ? Theme.m3Primary
-                : Theme.chipHover
+            variant: applyButton.canApply ? "primary" : "chip"
+            showBorder: false
 
             Text {
                 anchors.centerIn: parent
                 text: root.applying ? "Aplicando…" : "Aplicar"
                 color: applyButton.canApply
-                    ? Theme.m3OnPrimary
+                    ? Theme.surfaceItemColor("primary")
                     : Theme.text
                 font.family: Theme.fontUI
                 font.pixelSize: 11

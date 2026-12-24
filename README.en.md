@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/kabuto-logo.svg" alt="Kabuto Shell logo: linear samurai kabuto helmet" width="150">
+  <img src="assets/kabuto-logo.svg" alt="Kabuto Shell logo: white kanji 兜 (samurai helmet) on a dark ink seal" width="150">
 </p>
 
 <h1 align="center">Kabuto Shell</h1>
@@ -38,13 +38,13 @@
 
 ## What is Kabuto Shell?
 
-**Kabuto Shell** is a fork of [Caparazón Shell](https://github.com/ezku100/caparazon-shell) written in QML with [Quickshell](https://github.com/quickshell-mirror/quickshell): an interface layer for **KDE Plasma 6 on Wayland** with an **Alpha** implementation for [niri](https://github.com/YaLTeR/niri). It brings together a floating bar, smart dock, menus, notifications, dynamic Material 3 theming and system tools in a single project.
+**Kabuto Shell** is a fork of [Caparazón Shell](https://github.com/ezku100/caparazon-shell) written in QML with [Quickshell](https://github.com/quickshell-mirror/quickshell): an interface layer for **KDE Plasma 6 on Wayland** with an **Alpha** implementation for [niri](https://github.com/YaLTeR/niri). It brings together a floating bar, smart dock, menus, notifications, animated wallpapers with their own palette, visual styles inspired by Ambxst and Ryoku, and system tools in a single project.
 
 **It does not replace KDE Plasma**: KWin and the Plasma services (power, displays, global shortcuts, accent color) remain the engine; Kabuto adds the interface, animations and a coherent experience on top. The `install.sh` / `install-curl.sh` installer works across many KDE distributions and sets up the runtime under `~/.local` on immutable systems such as SteamOS or Bazzite.
 
 The goal: install, restart the session and get a modern desktop without configuring widget by widget.
 
-> **Compatibility note:** the project is **Kabuto Shell**, but Caparazón's technical identifiers (`caparazon-wm`, `caparazon-shell.service`, `~/.config/caparazon`, `CAPARAZON_*` variables, etc.) are kept so existing installations do not break. The full inventory and installed aliases (`kabuto-wm`, `kabuto-shell`, `kabuto-shell-ipc`, `kabuto-shell.service`, `KABUTO_*`) live in [`docs/kabuto-branding.md`](docs/kabuto-branding.md) (Spanish); legal provenance is in [`FORK.md`](FORK.md) and [`NOTICE`](NOTICE).
+> **Compatibility note:** the project is **Kabuto Shell**, but Caparazón's technical identifiers (`caparazon-wm`, `caparazon-shell.service`, `~/.config/caparazon`, `CAPARAZON_*` variables, etc.) are kept so existing installations do not break. The full inventory and installed aliases (`kabuto`, `kabuto-wm`, `kabuto-shell`, `kabuto-shell-ipc`, `kabuto-shell.service`, `KABUTO_*`) live in [`docs/kabuto-branding.md`](docs/kabuto-branding.md) (Spanish) and the management CLI in [`docs/kabuto-cli.md`](docs/kabuto-cli.md); legal provenance is in [`FORK.md`](FORK.md) and [`NOTICE`](NOTICE).
 
 ## Gallery
 
@@ -98,18 +98,22 @@ One command for **every KDE distribution** (Debian/Ubuntu, Arch and derivatives,
 
 ### Floating bar
 
-- **Drag & drop on the bar**: every module (clock, metric rings, tray, status icons, launcher, workspaces, active window…) can be dragged between the left, centre and right lanes or reordered within one; the clock is centred by default and can be moved like any other module. Stored in `bar.json`.
+- **Drag & drop on the bar**: every module (clock, metric rings, tray, status icons, launcher, workspaces, active window…) can be dragged between the left, centre and right lanes or reordered within one; the clock stays centred in the bar (including when the bar width changes) and can be moved like any other module. While editing, a **Listo** button on the bar cancels any drag and turns off the rounded edit frames without closing **Bar and dock**; closing the panel or switching category also clears them immediately. Stored in `bar.json`.
 - **Notifications** appear next to the clock on the side with free space, with their width clamped so they never cover other modules; they do not move the clock or the rest of the bar.
 - Clock with calendar, ephemeral song-change notices, collapsible tray with remembered state, virtual desktop pager in kanji numerals, focused app, CPU/RAM/GPU/swap/network rings with tooltips, power profile, network, Bluetooth and volume.
 - Top or bottom position per monitor; in dynamic mode it hides when a window approaches and reappears on a clear desktop or when the pointer reaches the edge.
 - Battery indicator with charge ring and icon (UPower), battery alerts with configurable thresholds and details in the tooltip; clicking it opens **Quick settings**.
-- Own iconography: linear icons inspired by kanji in `assets/icons/line/`, a linear fork logo and dock icon recoloring based on the active theme.
+- **Unified appearance without presets**: one card with three independent tabs —**Shape**, **Visual style** and **Palette**. **Shape** chooses bar (lip, contained or pill), dock (classic, floating or integrated) and corners (rounded, square or 45° chamfer) separately, with a "From style" option and persistence in `style.json` (`shapeBar`, `shapeDock`, `shapeCorners`). **Visual style** gathers the 12 profiles (Kabuto, the 7 Ambxst styles with their colour roles, gradients and halftone, and 4 inspired by Ryoku: Lithic, Material, Adwaita and Fluent) without changing the chosen palette or shape. **Palette** offers Material, OLED, Perla, Ghost and Mamba Negra with automatic mode. Ambxst profiles derive `surface`/`surfaceBright` and the `over*`, `*Container` and `*Fixed` roles like Ambxst Colors, and radial/halftone rendering follows its geometry and opacity; their control surfaces (`focus`, `primary`, `primaryFocus`, `internalbg`) bring the theme to buttons, toggles and chips too.
+- Own iconography: 76 linear kanji-inspired icons in `assets/icons/line/` for the bar, launcher, secondary menu and Configs cards; a white kanji 兜 logo on a dark ink seal.
 
 ### Smart Dock
 
 - Pinned apps and open windows grouped by application, with instance counter and context menu (new window, pin/unpin and `.desktop` actions); pinned apps can be reordered by dragging them in the dock.
 - One click focuses; the next minimizes; if it was minimized, it restores.
 - **Hidden** (auto-hide) by default: it tucks away when a window approaches its edge and slides out when the pointer reaches it; it can be set to **pinned** (always visible, reserving a strip) from **Bar and dock**.
+- **Icons 20% larger** (29 px on a 44 px touch target), with their own **Dock size** slider in the Dock card of **Bar and dock** and auto-fit so they never overflow the monitor.
+- **Full app icons, no circular theme masks**: the dock resolves icons against an index of square/icon themes (Papirus, Breeze, Adwaita, hicolor and Flatpak exports) before falling back to the session theme, avoiding Tela-circle glyphs and clipping.
+- **Palette recolouring**: icons are visibly tinted with the active palette accent and their state (rest, running, focused, hovered, pressed) through fractional tinting and a halo. The Dock card can turn it off with **Recolour icons** or soften it with the **Tint strength** slider (`dockRecolorStrength` in `dock.json`).
 - Auto-fit and scale configurable in `dock.json`: it automatically scales down when there are many apps. It lives on any of the four edges; on the sides it becomes a column with the compact music card.
 
 ### Menus and Configs
@@ -118,17 +122,18 @@ One command for **every KDE distribution** (Debian/Ubuntu, Arch and derivatives,
 - **Calendar**: read-only Google Calendar events through a secret iCal address (no OAuth), recurrences, offline cache and notification history.
 - **Music**: MPRIS with cover art, controls and mouse-wheel player switching; compact mode with vinyl and `cava` spectrum; background visualizer (bars, waves or solid) while music plays.
 - **System monitor**: historical CPU/RAM/GPU/swap/network graphs, CPU temperature and model.
-- **Kabuto Shell Configs**: Material, OLED, Perla, Ghost and Mamba Negra styles, scale, music, updates, sounds and battery thresholds. A shortcut opens the single **Bar and dock** panel.
+- **Kabuto Shell Configs**: a single **Appearance** card with **Shape** (bar, dock and corners), **Visual style** (Kabuto, 7 Ambxst and 4 Ryoku with live previews) and **Palette** (Material, OLED, Perla, Ghost and Mamba Negra, automatic mode) tabs; below it, Bar and dock, Battery, Scale, Music, Shell and updates. A shortcut opens the single **Bar and dock** panel.
+- **Wallpapers**: wallpaper picker built into the secondary menu with a thumbnail gallery for still images, GIFs and muted looping videos; smooth fade, zoom or slide transitions with adjustable duration and optional slow Ken Burns zoom; wallpaper colour extraction with matugen (9 schemes) applied to Kabuto's 5 palettes, with an ffmpeg/Python fallback; **Use KDE wallpaper** to return to the desktop wallpaper.
 - **Quick settings**: Wi-Fi (connect with password and forget networks), Bluetooth (pair and forget), per-app mixer, ear-bang protection, DDC/CI brightness, night light, screenshots and recording, power profile, profile card with weather and quote, persistent "do not disturb" and "keep awake".
-- **Bar and dock**: single place for mode, position, monitors, sliding bar width, dock size, module visibility/order and pinned apps; includes drag & drop directly on the bar (while the panel is open) and dock.
+- **Bar and dock**: single place for mode, position, monitors, sliding bar width, sliding dock size in its own card, optional recolouring with strength, module visibility/order and pinned apps; includes drag & drop directly on the bar (while the panel is open) and dock, with the **Listo** button on the bar to finish editing. The factory dock keeps the SteamOS **Modo Gaming** shortcut (`steamosctl switch-to-game-mode`).
 - **Niri configs** (niri session only): monitors, windows, keyboard and compositor behavior.
 
 ### Notifications, theme and integration
 
 - **Notifications**: the shell is an `org.freedesktop.Notifications` server; notices appear as a chip next to the clock (no toast overlay), dismiss themselves and are kept in a persistent history of the last 50 with actions; KDE event sounds with their own switch and notification volume.
-- **Dynamic Material 3 theme**: palette generated from KDE's accent color with [matugen](https://github.com/InioX/matugen) and [`accent-theme`](https://github.com/ezku100/accent-theme), live reload, five styles and consistent tinting; KDE/matugen/accent-theme dynamic accents with Kvantum, GTK and Konsole kept in sync.
+- **Dynamic Material 3 theme**: palette generated from KDE's accent colour with [matugen](https://github.com/InioX/matugen) and [`accent-theme`](https://github.com/ezku100/accent-theme) or from Kabuto's wallpaper engine, live reload, five palettes, 14 visual profiles with solid/gradient/halftone surfaces and 45° cut corners, and consistent tinting; KDE/matugen/accent-theme dynamic accents with Kvantum, GTK and Konsole kept in sync.
 - **System integration**: power profile (`steamosctl` on SteamOS, Solid on Plasma, power-profiles-daemon on niri), displays and external brightness, night light, window and virtual desktop management, multi-monitor, session with Lock/Log out/Suspend/Restart/Shut down and a letter-by-letter Japanese farewell.
-- **Tools**: `caparazon-wm` CLI (alias `kabuto-wm`), `caparazon-shell-ipc`/`kabuto-shell-ipc` IPC, built-in updater with visual notice, render watchdog and repair script.
+- **Tools**: unified `kabuto` CLI (`install`, `uninstall`/`goodbye`, `update`, `status`, `doctor`, `restart`/`quit`, `logs`, `style`, `wallpaper`, `panel`, `menu`, `ipc`, `wm`…), `caparazon-wm` CLI (alias `kabuto-wm`), `caparazon-shell-ipc`/`kabuto-shell-ipc` IPC, built-in updater with visual notice, render watchdog and repair script. See [`docs/kabuto-cli.md`](docs/kabuto-cli.md).
 
 ## Compatibility
 
@@ -163,7 +168,7 @@ Requires **Plasma 6 on Wayland** (KWin, KGlobalAccel, Solid and kscreen) or **ni
 | Tool | APT package | What it is used for |
 | --- | --- | --- |
 | `quickshell` | `quickshell` | QML engine: runs the whole shell |
-| Qt QML modules | `qml6-module-qtquick-effects`, `qml6-module-qtquick-layouts`, `qml6-module-qtquick-shapes` | Effects (`MultiEffect`, shadows and glass), layouts and shapes (dock `Shape`); `quickshell` does not pull them in |
+| Qt QML modules | `qml6-module-qtquick-effects`, `qml6-module-qtquick-layouts`, `qml6-module-qtquick-shapes`, `qml6-module-qtmultimedia` | Effects (`MultiEffect`, shadows and glass), layouts, shapes (dock `Shape`) and video for animated wallpapers; `quickshell` does not pull them in |
 | `python3` | `python3` | Google Calendar (`gcal.py`), spectrum (`spectrumfeed.py`), clipboard history, desktops daemon |
 | `bash` / `coreutils` / `sed` / `awk` | already present | Internal scripts (launcher, resource monitor, app launching) |
 | Theme fonts | `fonts-noto-core` and `fonts-noto-cjk` | Noto Sans Display, Noto Serif and Noto Sans CJK JP for UI and kanji |
@@ -258,7 +263,7 @@ curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-c
 1. Checks `quickshell` and `python3-dateutil`; if missing, prints the exact `apt` command.
 2. Copies the shell to `~/.config/quickshell/caparazon` (compatibility path; reuses the existing copy if startup already points to it).
 3. Installs the `caparazon-shell.service` user unit, which starts with the session and restarts the shell if it crashes; the launcher (`scripts/caparazon-shell`) applies scale and session environment.
-4. Installs into `~/.local/bin` (`caparazon-wm`, `caparazon-shell-ipc`, `caparazon-shell-path`, watchdog, updater, `ezku-desktops` daemon) and the KWin script `ezkudesktops`; creates the `kabuto-*` aliases.
+4. Installs into `~/.local/bin` (`kabuto`, `caparazon-wm`, `caparazon-shell-ipc`, `caparazon-shell-path`, watchdog, updater, `ezku-desktops` daemon) and the KWin script `ezkudesktops`; creates the `kabuto-*` aliases.
 5. Registers the **Meta** global shortcut in `kglobalshortcutsrc` (moves Plasma's launcher to `Alt+F1`). On niri shortcuts live in the `binds` block.
 6. Clones the [`accent-theme`](https://github.com/ezku100/accent-theme) engine, registers the templates for the five styles, generates the palettes and validates that no token is missing. On niri this is skipped and the shell uses its fallback palette.
 7. Asks before copying the niri dotfile (only if `~/.config/niri/config.kdl` does not exist). On Plasma answer `n`.
@@ -312,6 +317,7 @@ sudo apt update
 sudo apt install -y \
   quickshell \
   qml6-module-qtquick-effects qml6-module-qtquick-layouts qml6-module-qtquick-shapes \
+  qml6-module-qtmultimedia \
   qdbus-qt6 dbus-bin libglib2.0-bin libkscreen-bin libkf6config-bin libkf6service-bin \
   wl-clipboard python3 python3-dateutil python3-gi matugen \
   inotify-tools util-linux git curl xdg-utils xdg-user-dirs procps \
@@ -377,11 +383,12 @@ Almost everything is adjusted from the shell itself, in **Kabuto Shell Configs**
 | File | Content |
 | --- | --- |
 | `display.json` | Bar position (`barPosition`) and dock position (`dockPosition`), screens showing bar and dock, anchored bar |
-| `dock.json` | Anchored dock (`dockPinned`), scale (`dockScale`) and pinned apps |
+| `dock.json` | Anchored dock (`dockPinned`), scale (`dockScale`), recolouring and strength (`dockRecolor`, `dockRecolorStrength`) and pinned apps |
 | `bar.json` | Visible modules and their order in the free `left`, `center` and `right` lanes |
 | `hidden-apps.json` | Apps hidden from the menu (`Ctrl+H` shows them) |
 | `tray.json` | Collapsed or expanded tray |
-| `style.json` | Active color style (Material, OLED, Perla, Ghost, Mamba Negra) |
+| `style.json` | Palette (Material, OLED, Perla, Ghost, Mamba Negra), visual profile (`profile`), palette source (`accent` or `wallpaper`), auto mode and shell shape (`shapeBar`, `shapeDock`, `shapeCorners`) |
+| `wallpaper.json` | Kabuto wallpaper engine: current wallpaper, folders, matugen scheme, wallpaper colours, transition and slow zoom |
 | `scale.env` | Interface scale (`QT_SCALE_FACTOR`, chosen with the scale selector) |
 | `sound.json` | Event sounds switch and notification volume |
 | `calendar.json` | Connected Google calendars (iCal addresses; permissions 600) |
@@ -392,7 +399,7 @@ Almost everything is adjusted from the shell itself, in **Kabuto Shell Configs**
 | `quick-settings.json` | Persistent Quick settings preferences (e.g. ear-bang protection) |
 | `update.conf` | Clone path, branch and active copy for the updater |
 
-In `~/.cache/caparazon/` live the generated palettes (`colors.json` and the ones for each style), clipboard history, calendar and weather cache, and the updater log (`update.log`).
+In `~/.cache/caparazon/` live the generated palettes (`colors.json`, the per-style ones and the wallpaper's `colors-wallpaper-*.json`), wallpaper thumbnails, clipboard history, calendar and weather cache, and the updater log (`update.log`).
 
 ### Positions, monitors and scale
 
@@ -403,7 +410,7 @@ In `~/.cache/caparazon/` live the generated palettes (`colors.json` and the ones
 ### Theme and color styles
 
 - The palette is generated by the `accent-theme` engine from KDE's accent color; the shell reads `~/.cache/caparazon/colors.json` and reloads live. Engine status: `~/.local/bin/accent-theme doctor`.
-- Five styles switchable live in Configs → *Appearance*: **Material**, **OLED**, **Perla** (light), **Ghost** and **Mamba Negra**.
+- Five palettes switchable live in Configs → *Appearance → Palette*: **Material**, **OLED**, **Perla** (light), **Ghost** and **Mamba Negra**; they combine with the visual style chosen in *Appearance → Visual style*.
 - KDE/matugen/accent-theme dynamic accents are synced with Kvantum, GTK and Konsole. On niri, icon and cursor themes are changed from Configs (`caparazon-wm icon-theme --set Papirus`, `caparazon-wm cursor-theme --set …`); watching `kdeglobals` propagates KDE theme changes to niri and GTK.
 
 ### Battery and power profile
@@ -473,6 +480,7 @@ Menus open from the terminal or scripts with `caparazon-shell-ipc` or its `kabut
 
 ```bash
 caparazon-shell-ipc menu2 open configs     # Kabuto Shell Configs
+caparazon-shell-ipc menu2 open fondos      # wallpaper picker
 caparazon-shell-ipc menu toggle            # central menu
 caparazon-shell-ipc power toggle           # session menu
 ```
@@ -595,13 +603,14 @@ kabuto-shell/
 │   ├── appmenu/           # central menu, emojis, clipboard, pins
 │   ├── secondmenu/        # calendar, music, system, configs, niri configs…
 │   ├── music/             # spectrum, covers, vinyl, visualizer
+│   ├── wallpaper/         # wallpaper engine, A/B layer, transitions and picker
 │   ├── icons/             # icon resolution and theme watching
 │   └── profile/           # user avatar and name
-├── theme/                 # Material 3 tokens, palettes and styles
-├── components/            # shared visual pieces
-├── scripts/               # shell launcher, repair, sounds, lyrics
+├── theme/                 # tokens, palettes, StyleProfiles.js, WallpaperSettings
+├── components/            # shared visual pieces (StyledSurface, HoverChip)
+├── scripts/               # launcher, repair, sounds, lyrics and wallpaper
 ├── integration/
-│   ├── bin/               # caparazon-wm, watchdog, updater, IPC
+│   ├── bin/               # kabuto, caparazon-wm, watchdog, updater, IPC
 │   ├── kwin/              # KWin scripts (windows and desktops)
 │   ├── niri/              # modular niri dotfile (config.d/)
 │   ├── systemd/           # caparazon-shell.service user unit
@@ -610,12 +619,13 @@ kabuto-shell/
 ├── assets/
 │   ├── fonts/             # signature typography (Great Vibes, OFL)
 │   ├── icons/bar/         # bar SVG icons
-│   ├── icons/line/        # linear icons inspired by kanji
-│   └── kabuto-logo.svg    # fork logo
+│   ├── icons/line/        # 76 linear kanji-inspired icons
+│   └── kabuto-logo.svg    # fork logo: dark ink seal with white kanji 兜
 ├── docs/
 │   ├── kabuto-branding.md # inventory, rebranding and compatibility aliases (ES)
 │   ├── ambxst-survey.md   # Ambxst ideas survey (ES)
 │   ├── ryoku-survey.md    # Ryoku ideas survey (ES)
+│   ├── style-references.md # style references (Ryoku, Ambxst, Ax-Less, M3…) (ES)
 │   └── screenshots/       # screenshots
 ├── tests/                 # pytest suite (QML, CLI and dotfile contracts)
 ├── AGENTS.md              # contribution guide and icon style guide
@@ -629,6 +639,13 @@ kabuto-shell/
 ### CLI and integration
 
 ```bash
+kabuto status                  # service, live shell, compositor and config
+kabuto doctor                  # dependency and service diagnostics
+kabuto wallpaper set fondo.png # set wallpaper and extract its palette
+kabuto style palette oled      # live palette switch
+kabuto install                 # run the repository installer
+kabuto logs --lines 50         # service journal
+
 caparazon-wm detect            # kwin | niri
 caparazon-wm workspaces        # desktops (same JSON in both)
 caparazon-wm windows           # active window: appId, title, appIds
@@ -679,9 +696,9 @@ niri validate -c integration/niri/config.kdl        # niri dotfile
 
 Kabuto Shell is a fork of [Caparazón Shell](https://github.com/ezku100/caparazon-shell) (GPL-3.0, `ezku100` and contributors), from which it inherits the QML base, style and screenshots. Legal provenance in [`FORK.md`](FORK.md) and [`NOTICE`](NOTICE).
 
-- **UX ideas:** **Ambxst** ([Axenide/Ambxst](https://github.com/Axenide/Ambxst), AGPL-3.0) — battery ring and alerts, notifications in the bar, Quick settings, power profile and persistent history; **Ryoku** ([Ryoku-dev/ryoku](https://github.com/Ryoku-dev/ryoku), GPL-3.0) — "Suspend" action and persistent notification state. Reimplemented without copying code; surveys in [`docs/ambxst-survey.md`](docs/ambxst-survey.md) and [`docs/ryoku-survey.md`](docs/ryoku-survey.md) (Spanish).
+- **UX ideas and styles:** **Ambxst** ([Axenide/Ambxst](https://github.com/Axenide/Ambxst), AGPL-3.0) — battery ring and alerts, notifications, Quick settings, the 9 visual styles (colours, gradients, halftone and bar/dock shapes) and the matugen wallpaper engine; **Ryoku** ([Ryoku-dev/ryoku](https://github.com/Ryoku-dev/ryoku), GPL-3.0) — "Suspend" action, persistent state and its four design languages (Lithic, Material, Adwaita and Fluent) as profile inspiration; **Ax-Less / NothingLess** ([leriart/Ax-Less](https://github.com/leriart/Ax-Less), project by this fork's author) — reference for the two-layer crossfade and wallpaper transitions; **Matugen** ([InioX/matugen](https://github.com/InioX/matugen), GPL-2.0) — image-based palettes. All reimplemented without copying code; surveys and references in [`docs/ambxst-survey.md`](docs/ambxst-survey.md), [`docs/ryoku-survey.md`](docs/ryoku-survey.md), [`docs/style-references.md`](docs/style-references.md), [`docs/theme-application-ambxst.md`](docs/theme-application-ambxst.md) and [`docs/theme-application-ryoku.md`](docs/theme-application-ryoku.md) (Spanish).
 - **Design:** Material 3, Hyprland, NothingOS and the Mamba Negra style inherited from Caparazón.
 - **Ecosystem and dependencies:** KDE Plasma/KWin, Quickshell (LGPL-3.0), niri, matugen and accent-theme (MIT), Tela Circle and Papirus, Dux Labs; credits inherited from caelestia-dots/shell, ladybug-me/caelestia-kde and ekremx25/quickshell.
-- **Assets:** Great Vibes font (SIL OFL 1.1, [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)), [`assets/kabuto-logo.svg`](assets/kabuto-logo.svg) logo and the fork's linear icons (GPL-3.0; style guide in `AGENTS.md`) and inherited screenshots (GPL-3.0).
+- **Assets:** Great Vibes font (SIL OFL 1.1, [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)), [`assets/kabuto-logo.svg`](assets/kabuto-logo.svg) logo (white kanji 兜 on a dark ink seal; outline derived from Noto Serif CJK JP, SIL OFL 1.1), the fork's linear icons (GPL-3.0; style guide in `AGENTS.md`) and inherited screenshots (GPL-3.0).
 
 No literal code from Ambxst or Ryoku. Mentioned brands and projects belong to their respective authors; this fork is not affiliated with them.

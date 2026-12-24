@@ -433,8 +433,69 @@ def test_config_panel_has_touch_battery_card() -> None:
     assert "Theme.chipHover" in battery
     assert "Theme.m3OnPrimary" in battery
 
-    # La tarjeta vive debajo del tablero y el Flickable puede desplazarse.
-    assert contents.index("id: dashboard") < contents.index("id: batterySection")
+    # La tarjeta vive dentro del tablero (columna izquierda) y el Flickable
+    # puede desplazarse.
+    assert "id: dashboard" in contents
+    assert "id: batteryCard" in contents
+    assert "id: batterySection" not in contents
     assert "contentHeight: body.implicitHeight" in contents
     assert "height: implicitHeight" in contents
     assert "interactive: contentHeight > height" in contents
+
+
+def test_alert_service_does_not_alert_on_startup_zero_reading(
+    tmp_path: Path,
+) -> None:
+    contents = ALERT.read_text(encoding="utf-8")
+    functions = "\n".join(
+        extract_function(contents, name)
+        for name in ("thresholdFor", "levelFor", "evaluate")
+    )
+    source = f"""
+const BatterySettings = {{ loaded: true }};
+const root = {{
+    available: false,
+    pluggedIn: false,
+    alertsEnabled: true,
+    percentage: 0,
+    warningThreshold: 20,
+    criticalThreshold: 10,
+    lastAlertThreshold: 0,
+    lastAlertLevel: 0,
+    alerts: [],
+    sendAlert(threshold, pct) {{ this.alerts.push([threshold, pct]); }},
+}};
+{functions}
+root.thresholdFor = thresholdFor;
+root.levelFor = levelFor;
+root.evaluate = evaluate;
+function step(pct, available = true, pluggedIn = false) {{
+    root.available = available;
+    root.pluggedIn = pluggedIn;
+    root.percentage = pct;
+    root.evaluate();
+}}
+const out = {{}};
+// Proxy UPower recién creado: aún no listo, 0 %.
+step(0, false, false);
+out.beforeReady = root.alerts.length;
+// Llega ready=true pero el primer porcentaje sigue siendo 0.
+step(0, true, false);
+out.zeroReady = root.alerts.length;
+// Ya con lectura real y cargador conectado (99 %): no avisa.
+step(99, true, true);
+out.plugged = root.alerts.length;
+// Batería real al 9 % sin cargador: avisa una sola vez.
+step(9, true, false);
+out.realCritical = root.alerts.slice();
+step(8, true, false);
+out.noDuplicate = root.alerts.length;
+console.log(JSON.stringify(out));
+"""
+    assert run_node(tmp_path, source) == {
+        "beforeReady": 0,
+        "zeroReady": 0,
+        "plugged": 0,
+        "realCritical": [[10, 9]],
+        "noDuplicate": 1,
+    }

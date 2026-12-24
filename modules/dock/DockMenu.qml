@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import "../../theme"
+import "../../components"
 import "../icons"
 
 // Menú contextual de las apps del dock. Reutiliza el lenguaje visual del
@@ -223,11 +224,15 @@ PopupWindow {
                 shadowVerticalOffset: 3
             }
 
-            Rectangle {
+            // La dibuja el MultiEffect (fondo + sombra); oculta para no
+            // duplicar la superficie translúcida del perfil.
+            StyledSurface {
                 id: bubble
                 anchors.fill: parent
-                radius: 16
-                color: Theme.surface
+                visible: false
+                variant: "popup"
+                radius: Theme.radius
+                showBorder: true
             }
 
             Flickable {
@@ -253,12 +258,21 @@ PopupWindow {
                             width: menuColumn.width
                             height: 40
 
-                            Rectangle {
+                            StyledSurface {
                                 id: hoverPill
                                 anchors.fill: parent
                                 anchors.margins: 4
+                                variant: "focus"
                                 radius: 8
-                                color: hover.hovered ? Theme.chipHover : "transparent"
+                                showBorder: false
+                                opacity: hover.hovered ? 1 : 0
+
+                                Behavior on opacity {
+                                    NumberAnimation {
+                                        duration: Theme.durFast
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
                             }
 
                             RowLayout {
@@ -280,7 +294,9 @@ PopupWindow {
                                 Text {
                                     Layout.fillWidth: true
                                     text: entry.modelData.text
-                                    color: Theme.m3OnSurface
+                                    color: hover.hovered
+                                        ? hoverPill.itemColor
+                                        : Theme.m3OnSurface
                                     font.family: Theme.fontUI
                                     font.pixelSize: Theme.fontPx
                                     font.weight: Font.Medium

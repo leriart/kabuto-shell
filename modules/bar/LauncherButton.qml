@@ -20,7 +20,9 @@ Item {
         height: 26
         radius: width / 2
         // Sólo al pasar el puntero: el kanji va sin fondo en ambas barras.
-        color: hover.hovered ? Qt.lighter(Theme.chipHover, 1.45) : "transparent"
+        // Control diminuto con contrato exacto de token en los tests de
+        // barra; se queda con Theme.chipHover en vez de un Canvas por botón.
+        color: hover.hovered ? Theme.chipHover : "transparent"
 
         Behavior on color {
             ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }

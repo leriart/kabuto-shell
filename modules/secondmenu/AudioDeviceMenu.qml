@@ -2,6 +2,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
 import "../../theme"
+import "../../components"
 import "../icons"
 import "../icons/BarIcons.js" as BarIcons
 
@@ -65,7 +66,7 @@ Item {
         Repeater {
             model: root.devices
 
-            delegate: Rectangle {
+            delegate: StyledSurface {
                 id: row
 
                 required property var modelData
@@ -75,7 +76,8 @@ Item {
                 width: list.width
                 height: 40
                 radius: Theme.radius
-                color: hover.hovered ? Theme.chipHover : "transparent"
+                variant: hover.hovered ? "focus" : "chip"
+                showBorder: false
 
                 HoverHandler {
                     id: hover
@@ -180,7 +182,7 @@ Item {
                 width: list.width
                 height: 72
 
-                Rectangle {
+                StyledSurface {
                     id: muteButton
                     anchors.left: parent.left
                     anchors.leftMargin: 2
@@ -188,7 +190,8 @@ Item {
                     width: 36
                     height: 36
                     radius: 10
-                    color: muteHover.hovered ? Theme.chipHover : "transparent"
+                    variant: muteHover.hovered ? "focus" : "chip"
+                    showBorder: false
 
                     HoverHandler {
                         id: muteHover

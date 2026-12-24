@@ -271,6 +271,11 @@ install_shell() {
     mkdir -p "$SHELL_DIR"
     cp -r "$REPO/shell.qml" "$REPO/modules" "$REPO/theme" \
         "$REPO/components" "$REPO/assets" "$REPO/scripts" "$SHELL_DIR/"
+    # Restos de versiones anteriores: los presets/escenas se retiraron y no
+    # deben quedar copiados en la shell instalada.
+    rm -f "$SHELL_DIR/scripts/presets.py" \
+        "$SHELL_DIR/modules/secondmenu/PresetsPanel.qml"
+    rm -rf "$SHELL_DIR/assets/presets"
     # El lanzador lo ejecuta systemd como ExecStart. Sin el, el servicio
     # falla con 203/EXEC, entra en bucle de reinicios y systemd lo bloquea
     # ("start of the service was attempted too often").
@@ -287,6 +292,8 @@ install_bridge() {
     install -m755 "$REPO/integration/bin/caparazon-wm.py" "$BIN_DIR/caparazon-wm"
     install -m755 "$REPO/integration/bin/caparazon-shell-ipc.sh" "$BIN_DIR/caparazon-shell-ipc"
     install -m755 "$REPO/integration/bin/caparazon-shell-path.sh" "$BIN_DIR/caparazon-shell-path"
+    # CLI unificado de gestión (`kabuto`); se actualiza en cada reinstalación.
+    install -m755 "$REPO/integration/bin/kabuto-cli.py" "$BIN_DIR/kabuto"
     install -m755 "$REPO/integration/bin/niri-solo-maximize" "$BIN_DIR/"
     install -m644 \
         "$REPO/integration/kwin/ezkudesktops/contents/code/main.js" \
@@ -557,6 +564,11 @@ install_shell_service() {
     fi
     systemctl --user enable --now caparazon-shell.service \
         || echo "AVISO: no se pudo habilitar caparazon-shell.service" >&2
+    # El escáner QML de Quickshell cachea la lista de tipos por carpeta; tras
+    # quitar/renombrar archivos (p. ej. PresetsPanel) una caché vieja puede
+    # dejar tipos nuevos como "not a type". Es caché regenerable: se limpia
+    # antes de reiniciar la shell.
+    rm -rf "$CACHE_HOME/quickshell/qmlcache"
     # Reinstalar con la shell ya abierta debe cargar los archivos nuevos ya:
     # enable --now no reinicia un servicio activo.
     if [ "$was_active" = "1" ]; then
@@ -885,6 +897,7 @@ uninstall() {
         "$BIN_DIR/kabuto-shell-ipc" "$BIN_DIR/kabuto-shell-path" \
         "$BIN_DIR/kabuto-guardian.sh" "$BIN_DIR/kabuto-update" \
         "$BIN_DIR/kabuto-update-check.sh"
+    rm -f "$BIN_DIR/kabuto"
     rm -f "$CONFIG_HOME/systemd/user/kabuto-shell.service"
     rm -f "$BIN_DIR/niri-solo-maximize"
     rm -f "$UPDATE_CONF"

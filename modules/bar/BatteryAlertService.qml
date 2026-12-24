@@ -13,15 +13,24 @@ Item {
     id: root
 
     readonly property var device: UPower.displayDevice
+    // No alertar con el valor por defecto del proxy UPower: al arrancar el
+    // servicio, displayDevice existe con type Battery pero aún no ha llegado
+    // su primera lectura (ready=false, percentage=0, state Unknown). Ese 0 %
+    // transitorio disparaba una notificación crítica falsa en cada arranque.
     readonly property bool available: root.device !== null
         && root.device !== undefined
+        && root.device.ready === true
+        && root.device.isPresent !== false
         && root.device.type === UPowerDeviceType.Battery
+        && root.device.state !== UPowerDeviceState.Unknown
     readonly property int percentage: root.available
         ? Math.max(0, Math.min(100, Math.round(root.device.percentage * 100)))
         : 0
     readonly property bool pluggedIn: root.available
         && (root.device.state === UPowerDeviceState.Charging
-            || root.device.state === UPowerDeviceState.FullyCharged)
+            || root.device.state === UPowerDeviceState.FullyCharged
+            || root.device.state === UPowerDeviceState.PendingCharge
+            || UPower.onBattery === false)
 
     // Fallback a los umbrales históricos mientras BatterySettings aún no ha
     // terminado de leer battery.json.
@@ -62,6 +71,13 @@ Item {
             return;
         }
         const pct = root.percentage;
+        // Un 0 % real es imposible en un sistema operativo en marcha; si
+        // llega, es una lectura incompleta y no debe convertirse en aviso.
+        if (!(pct > 0)) {
+            root.lastAlertThreshold = 0;
+            root.lastAlertLevel = 0;
+            return;
+        }
         const threshold = root.thresholdFor(pct);
         const level = root.levelFor(threshold);
         if (level === 0) {

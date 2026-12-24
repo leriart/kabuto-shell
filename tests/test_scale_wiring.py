@@ -48,10 +48,12 @@ def test_the_panel_writes_the_scale_file_and_restarts() -> None:
     assert '"setsid", "sh", "-c"' in contents
 
 
-def test_the_scale_sits_before_the_colour_style() -> None:
+def test_the_unified_appearance_sits_above_the_dashboard() -> None:
     contents = PANEL.read_text(encoding="utf-8")
 
-    assert contents.index('title: "Escala"') < contents.index('title: "Apariencia"')
+    assert contents.index("id: appearanceSection") < contents.index("id: dashboard")
+    assert contents.index("id: dashboard") < contents.index("id: scaleCard")
+    assert "AppearancePanel {" in contents
 
 
 def test_bar_and_dock_wait_for_the_saved_layout_before_mapping() -> None:

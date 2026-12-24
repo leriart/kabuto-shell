@@ -3,6 +3,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
 import "../../theme"
+import "../../components"
 import "../icons"
 import "../icons/BarIcons.js" as BarIcons
 
@@ -43,19 +44,11 @@ Item {
         width: 26
         height: 26
 
-        Rectangle {
+        StyledSurface {
             anchors.fill: parent
+            variant: hover.hovered ? "primaryFocus" : "primary"
             radius: width / 2
-            color: hover.hovered
-                ? Qt.lighter(Theme.m3Primary, 1.08)
-                : Theme.m3Primary
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: Theme.durFast
-                    easing.type: Easing.OutCubic
-                }
-            }
+            showBorder: false
         }
 
         LineIcon {
@@ -63,7 +56,7 @@ Item {
             anchors.centerIn: parent
             name: BarIcons.updateLineName()
             size: 16
-            color: Theme.m3OnPrimary
+            color: Theme.surfaceItemColor("primary")
         }
 
         // Respaldo temático si algún día falta el SVG lineal.
@@ -79,7 +72,7 @@ Item {
             layer.enabled: true
             layer.effect: MultiEffect {
                 colorization: 1.0
-                colorizationColor: Theme.m3OnPrimary
+                colorizationColor: Theme.surfaceItemColor("primary")
             }
         }
 

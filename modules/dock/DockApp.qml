@@ -12,6 +12,11 @@ Item {
     property var app: ({})
     property int instanceCount: 0
     property bool focused: false
+    // El recolor de iconos se puede apagar desde Barra y dock; apagado deja
+    // el icono original intacto (sin tinte, ajustes ni halo). La fuerza
+    // permite suavizar el tinte sin volver al recolor imperceptible.
+    property bool recolorEnabled: true
+    property real recolorStrength: 1.0
     // Borde de la pantalla donde vive el dock: "bottom", "top", "left" o
     // "right". Coloca el punto de app abierta del lado exterior del icono,
     // hacia el filo del cristal.
@@ -75,7 +80,9 @@ Item {
     })
     // Plan reactivo (colorización fraccional + ajustes + halo) generado por
     // lógica pura y testeable en modules/dock/DockRecolor.js.
-    readonly property var recolorPlan: DockRecolor.plan(root.iconState, root.recolorTheme)
+    readonly property var recolorPlan: DockRecolor.plan(
+        root.iconState, root.recolorTheme, root.recolorEnabled,
+        root.recolorStrength)
     readonly property color dotColor: root.focused
         ? Theme.m3Primary
         : Theme.textDim
@@ -89,12 +96,14 @@ readonly property string iconSource: iconSourceFromCandidates()
 // el appId tal cual (los nombres de tema distinguen mayúsculas) y, por
 // último, el icono genérico.
 function iconSourceFromCandidates() {
+    // appIcon prefiere el índice de temas rectangulares (Papirus, Breeze,
+    // Adwaita, hicolor) para que el dock no muestre los círculos de Tela.
     for (let i = 0; i < root.iconCandidates.length; ++i) {
-        const found = IconResolver.resolved(String(root.iconCandidates[i] || ""));
+        const found = IconResolver.appIcon(String(root.iconCandidates[i] || ""));
         if (found.length > 0)
             return found;
     }
-    return IconResolver.source("application-x-executable", "");
+    return IconResolver.appIcon("application-x-executable");
 }
 
     implicitWidth: 44
@@ -102,7 +111,9 @@ function iconSourceFromCandidates() {
     IconImage {
         id: appIcon
         anchors.centerIn: parent
-        implicitSize: 24
+        implicitSize: 29
+        // Icono de la app un 20 % mayor: 24 × 1.2 = 28.8 → 29 px. El
+        // contenedor táctil sigue siendo de 44×44 (antes implicitSize: 24).
         transformOrigin: Item.Center
         scale: root.highlighted ? 1.07 : 1.0
         transform: Translate {
@@ -268,7 +279,7 @@ function iconSourceFromCandidates() {
         Text {
             anchors.centerIn: parent
             text: root.instanceCount > 9 ? "9+" : String(root.instanceCount)
-            color: Theme.m3Surface
+            color: Theme.m3OnPrimary
             font.family: Theme.fontUI
             font.pixelSize: 9
             font.weight: Font.Bold

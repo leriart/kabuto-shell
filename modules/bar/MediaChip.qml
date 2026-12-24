@@ -3,6 +3,7 @@ import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
+import "../../components"
 
 // Aviso efímero al cambiar de canción. Los reproductores MPRIS no mandan
 // una notificación de escritorio por cada track, así que la barra escucha
@@ -112,14 +113,15 @@ Item {
         function onMetadataChanged() { root.showTrack(); }
     }
 
-    Rectangle {
+    StyledSurface {
         id: pill
         anchors.verticalCenter: parent.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.vertical ? 26 : root.width
         height: root.vertical ? 26 : 30
         radius: root.vertical ? width / 2 : 10
-        color: Theme.chip
+        variant: "chip"
+        showBorder: false
         clip: true
 
         Row {

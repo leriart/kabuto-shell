@@ -32,6 +32,8 @@ HoverChip {
     readonly property real overdriveValue: root.overdriven
         ? Math.max(0, Math.min(1, (root.level - 1) / 0.5))
         : 0
+    // Derivado del acento del tema activo: no es un color fijo y reacciona
+    // al cambiar de paleta o perfil.
     readonly property color overdriveColor: Qt.darker(Theme.m3Primary, 1.6)
 
     // El icono lineal es el preferido; la cadena de tema de BarIcons.js queda
@@ -41,11 +43,20 @@ HoverChip {
     readonly property string iconSource: IconResolver.firstOf(
         BarIcons.volumeNames(root.muted, root.level, root.microphone))
 
-    // El chip conserva su tamaño (28×26) para no desplazar nada.
+    // El chip conserva su tamaño (28×26) para no desplazar nada. El fondo
+    // activo/hover sale de las superficies de control del perfil.
     radius: 13
+    color: "transparent"
 
     PwObjectTracker {
         objects: root.audioNode ? [root.audioNode] : []
+    }
+
+    StyledSurface {
+        anchors.fill: parent
+        variant: input.containsMouse ? "focus" : "chip"
+        radius: root.radius
+        showBorder: false
     }
 
     Item {
@@ -135,6 +146,7 @@ HoverChip {
     MouseArea {
         id: input
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         property bool longPressHandled: false
 

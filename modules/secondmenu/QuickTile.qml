@@ -2,10 +2,11 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
 import "../../theme"
+import "../../components"
 
 // Tile de los ajustes rápidos: icono, título y subtítulo. Activo = relleno
 // de acento con texto inverso; inactivo = chip del tema.
-Rectangle {
+StyledSurface {
     id: root
 
     property string iconSource: ""
@@ -30,11 +31,19 @@ Rectangle {
     // ellos, el chip se fundía mientras el icono saltaba de golpe: se veía
     // el desajuste, sobre todo al cambiar el nivel de la luz nocturna.
     // No son de sólo lectura: un Behavior asigna el valor que anima.
-    property color iconColor: root.accented ? Theme.m3OnPrimary : Theme.iconTint
-    property color textColor: root.accented ? Theme.m3OnPrimary : Theme.text
+    property color iconColor: root.accented
+        ? Theme.surfaceItemColor("primary") : Theme.iconTint
+    property color textColor: root.accented
+        ? Theme.surfaceItemColor("primary") : Theme.text
     property color subtitleColor: root.accented
-        ? Qt.alpha(Theme.m3OnPrimary, 0.75)
+        ? Qt.alpha(Theme.surfaceItemColor("primary"), 0.75)
         : Theme.textDim
+    // El icono del subtítulo es un icono, no texto: usa los tokens de tinte.
+    property color subtitleIconColor: root.accented
+        ? Qt.alpha(Theme.surfaceItemColor("primary"), 0.75)
+        : Theme.iconTintMuted
+    property color chevronColor: root.accented
+        ? Theme.surfaceItemColor("primary") : Theme.iconTint
 
     Behavior on iconColor {
         ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
@@ -48,20 +57,25 @@ Rectangle {
         ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
     }
 
+    Behavior on subtitleIconColor {
+        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+    }
+
+    Behavior on chevronColor {
+        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+    }
+
     signal activated()
     signal toggled()
 
     implicitHeight: 56
     radius: Theme.radius
+    variant: root.accented
+        ? "primary"
+        : (hover.hovered ? "focus" : "chip")
+    showBorder: false
     enabled: root.available
-    color: root.accented
-        ? Theme.m3Primary
-        : (hover.hovered ? Theme.chipHover : Theme.chip)
     opacity: root.available ? 1 : 0.5
-
-    Behavior on color {
-        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
-    }
 
     HoverHandler {
         id: hover
@@ -117,7 +131,7 @@ Rectangle {
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization: 1.0
-                    colorizationColor: root.subtitleColor
+                    colorizationColor: root.subtitleIconColor
                 }
             }
 
@@ -164,7 +178,7 @@ Rectangle {
         layer.enabled: true
         layer.effect: MultiEffect {
             colorization: 1.0
-            colorizationColor: Theme.iconTint
+            colorizationColor: root.chevronColor
         }
 
         Behavior on rotation {

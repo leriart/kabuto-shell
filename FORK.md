@@ -39,16 +39,21 @@ sección **Inspiraciones, fork y créditos** de [`README.md`](README.md) y
 [`README.en.md`](README.en.md). En resumen:
 
 - Base y código heredado: **Caparazón Shell** (GPL-3.0).
-- Ideas de UX reimplementadas o catalogadas: **Ambxst** (AGPL-3.0, sin copia de
-  código) y **Ryoku** (GPL-3.0, levantamiento documentado y primeras ideas
-  portadas, sin copia de código).
+- Ideas de UX y estilos reimplementados o catalogados: **Ambxst** (AGPL-3.0,
+  sin copia de código: presets visuales, superficie y motor de fondos con
+  matugen), **Ryoku** (GPL-3.0, levantamiento documentado y lenguajes de diseño
+  como inspiración de perfiles) y **Ax-Less / NothingLess** (proyecto del autor
+  del fork, AGPL-3.0, referencia para el crossfade de wallpapers); ver
+  `docs/style-references.md`. Sin copia de código literal.
 - Inspiración visual y de lenguaje de diseño: **Material 3**, **Hyprland**,
   **NothingOS** y el estilo oscuro **Mamba Negra**.
 - Ecosistema y dependencias externas: **KDE Plasma / KWin**, **Quickshell**,
   **niri**, **matugen**, **accent-theme**, **Tela Circle** y **Papirus**.
 - Assets de terceros incluidos en el repo: fuente **Great Vibes** (SIL OFL
   1.1, ver `assets/fonts/OFL.txt`). El logo `assets/kabuto-logo.svg` es
-  original del fork (GPL-3.0).
+  original del fork (GPL-3.0): un sello de tinta oscura con el kanji 兜
+  (kabuto, casco samurái) en blanco, cuyo contorno vectorial deriva de Noto
+  Serif CJK JP Black (SIL OFL 1.1).
 
 Este es un proyecto comunitario no oficial y no está afiliado a los proyectos
 mencionados ni a sus autores.

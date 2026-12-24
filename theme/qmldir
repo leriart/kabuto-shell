@@ -6,3 +6,4 @@ singleton ShellLayout 1.0 ShellLayout.qml
 singleton SpectrumFeed 1.0 SpectrumFeed.qml
 singleton BarLayout 1.0 BarLayout.qml
 singleton BatterySettings 1.0 BatterySettings.qml
+singleton WallpaperSettings 1.0 WallpaperSettings.qml

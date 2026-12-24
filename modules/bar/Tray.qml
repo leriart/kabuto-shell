@@ -97,8 +97,7 @@ Item {
     // medidores de audio, con baja opacidad para no competir con los iconos.
     readonly property int capsulePad: 6
     readonly property int capsuleHeight: 32
-    readonly property color capsuleColor: Qt.rgba(
-        Theme.m3Primary.r, Theme.m3Primary.g, Theme.m3Primary.b, 0.16)
+    readonly property color capsuleColor: Qt.alpha(Theme.m3Primary, 0.16)
 
     // Plegado: la cápsula se encoge, recorta a los iconos y éstos se funden
     // escalonados empezando por el borde de la flecha. `open` va de 1
@@ -202,13 +201,15 @@ Item {
         radius: Math.min(width, height) / 2
         clip: true
         // Plegada usa el acento de los círculos de estado; desplegada,
-        // el tinte translúcido de la cápsula.
+        // el tinte translúcido de la cápsula. Se conservan los tokens
+        // directos: la cápsula anima su recorte y los tests de plegado fijan
+        // estas expresiones; no se añade un Canvas al contenedor.
         color: root.collapsed
             ? (toggleHover.hovered
                 ? Qt.lighter(Theme.m3Primary, 1.08)
                 : Theme.m3Primary)
-            : Qt.rgba(Theme.m3Primary.r, Theme.m3Primary.g,
-                Theme.m3Primary.b, toggleHover.hovered ? 0.22 : 0.16)
+            : Qt.alpha(Theme.m3Primary,
+                toggleHover.hovered ? 0.22 : 0.16)
 
         Behavior on height {
             enabled: !root.vertical

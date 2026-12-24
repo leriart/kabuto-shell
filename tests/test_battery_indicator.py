@@ -111,3 +111,30 @@ def test_the_readme_mentions_the_battery_control() -> None:
 
     assert "batería" in contents
     assert "upower" in contents or "indicador de batería" in contents
+
+
+def test_battery_widgets_wait_for_a_ready_upower_reading() -> None:
+    """Al arrancar, UPower expone el proxy con 0 % y estado Unknown.
+
+    Ningún indicador ni el servicio de avisos deben tomar esa lectura por
+    defecto como batería vacía: esperan a `ready`, `isPresent` y un estado
+    conocido, y los avisos ignoran además un porcentaje 0.
+    """
+    alert = ALERT.read_text(encoding="utf-8")
+    indicator = INDICATOR.read_text(encoding="utf-8")
+    quick = QUICK.read_text(encoding="utf-8")
+
+    assert "root.device.ready === true" in alert
+    assert "root.device.isPresent !== false" in alert
+    assert "root.device.state !== UPowerDeviceState.Unknown" in alert
+    assert "if (!(pct > 0))" in alert
+    assert "UPower.onBattery === false" in alert
+    assert "UPowerDeviceState.PendingCharge" in alert
+
+    assert "root.device.ready === true" in indicator
+    assert "root.device.isPresent !== false" in indicator
+    assert "UPower.onBattery === false" in indicator
+
+    assert "root.batteryDevice.ready === true" in quick
+    assert "root.batteryDevice.isPresent !== false" in quick
+    assert "UPower.onBattery === false" in quick

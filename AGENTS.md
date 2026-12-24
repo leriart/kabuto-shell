@@ -227,14 +227,19 @@ Reglas:
    `BAR_INTEGRATION` en `tests/test_line_icons.py`. Ejecuta los tests de
    iconos y de la barra.
 
-Nombres canónicos actuales (45): `wifi`, `wifi-off`, `wired`, `battery`,
-`battery-charging`, `battery-low`, `power`, `saver`, `balanced`,
-`performance`, `bluetooth`, `bluetooth-off`, `mic`, `mic-muted`,
-`volume-high`, `volume-medium`, `volume-low`, `volume-muted`, `settings`,
-`brightness`, `nightlight`, `screenshot`, `record`, `stop`, `airplane`, `dnd`,
-`awake`, `lock`, `logout`, `suspend`, `shutdown`, `reboot`, `notifications`,
-`calendar`, `music`, `monitor`, `tray`, `search`, `launcher`, `workspaces`,
-`active-window`, `chevron-down`, `chevron-up`, `update`, `refresh`.
+Nombres canónicos actuales (76): `active-window`, `airplane`, `apps`,
+`awake`, `balanced`, `battery`, `battery-charging`, `battery-low`,
+`behavior`, `bluetooth`, `bluetooth-off`, `brightness`, `calendar`,
+`cassette`, `chevron-down`, `chevron-up`, `clipboard`, `code`, `dnd`,
+`emoji`, `eye`, `eye-off`, `folder`, `games`, `globe`, `grid`, `keyboard`,
+`launcher`, `layout`, `list`, `lock`, `logout`, `mic`, `mic-muted`,
+`monitor`, `multimedia`, `music`, `nightlight`, `notifications`, `office`,
+`other`, `palette`, `performance`, `pin`, `play`, `power`, `reboot`,
+`recent`, `record`, `refresh`, `saver`, `scale`, `screenshot`, `search`,
+`settings`, `shutdown`, `sliders`, `star`, `stop`, `suspend`, `sync`,
+`system`, `tray`, `update`, `utilities`, `vinyl`, `volume-high`,
+`volume-low`, `volume-medium`, `volume-muted`, `wallpaper`, `wifi`,
+`wifi-off`, `window`, `wired`, `workspaces`.
 
 ### Cuándo usar LineIcon y cuándo un icono de tema o de app
 

@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 import "../../theme"
+import "../../components"
 import "../icons"
 import "../icons/BarIcons.js" as BarIcons
 
@@ -26,6 +27,8 @@ Item {
     readonly property var device: UPower.displayDevice
     readonly property bool available: root.device !== null
         && root.device !== undefined
+        && root.device.ready === true
+        && root.device.isPresent !== false
         && root.device.type === UPowerDeviceType.Battery
     readonly property int percentage: root.available
         ? Math.max(0, Math.min(100, Math.round(root.device.percentage * 100)))
@@ -34,7 +37,9 @@ Item {
         && root.device.state === UPowerDeviceState.Charging
     readonly property bool pluggedIn: root.available
         && (root.device.state === UPowerDeviceState.Charging
-            || root.device.state === UPowerDeviceState.FullyCharged)
+            || root.device.state === UPowerDeviceState.FullyCharged
+            || root.device.state === UPowerDeviceState.PendingCharge
+            || UPower.onBattery === false)
     readonly property bool low: root.available && !root.pluggedIn
         && root.percentage <= 20
     readonly property bool critical: root.available && !root.pluggedIn
@@ -105,23 +110,20 @@ Item {
         height: 26
         anchors.centerIn: parent
 
-        Rectangle {
+        StyledSurface {
             id: background
             anchors.fill: parent
+            visible: !root.low
+            variant: hover.hovered ? "focus" : "chip"
             radius: width / 2
-            color: root.low
-                ? Qt.rgba(Theme.m3Error.r, Theme.m3Error.g,
-                    Theme.m3Error.b, 0.20)
-                : (hover.hovered
-                    ? Qt.lighter(Theme.chipHover, 1.45)
-                    : Qt.lighter(Theme.chipHover, 1.3))
+            showBorder: false
+        }
 
-            Behavior on color {
-                ColorAnimation {
-                    duration: Theme.durFast
-                    easing.type: Easing.OutCubic
-                }
-            }
+        Rectangle {
+            anchors.fill: parent
+            visible: root.low
+            radius: width / 2
+            color: Qt.alpha(Theme.m3Error, 0.20)
         }
 
         Shape {

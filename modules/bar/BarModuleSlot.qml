@@ -35,7 +35,15 @@ Item {
         root.host.moduleLayoutChanged()
     onWidthChanged: if (root.host && root.host.moduleLayoutChanged)
         root.host.moduleLayoutChanged()
-    onEditingChanged: if (!root.editing) root.dragging = false
+    onEditingChanged: {
+        if (!root.editing) {
+            root.dragging = false;
+            // Si el panel se cierra a mitad de un arrastre, no debe quedar
+            // el fantasma ni el marco redondeado colgando en la barra.
+            if (root.host && root.host.cancelModuleDrag)
+                root.host.cancelModuleDrag();
+        }
+    }
 
     Loader {
         id: loader

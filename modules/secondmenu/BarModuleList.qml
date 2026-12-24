@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
+import "../../components"
 import "../bar/BarConfig.js" as BarConfig
 
 // Lista de módulos de un carril de la barra, con botones táctiles para
@@ -47,7 +48,7 @@ ColumnLayout {
     Repeater {
         model: root.moduleIds || []
 
-        delegate: Rectangle {
+        delegate: StyledSurface {
             id: row
 
             required property string modelData
@@ -62,7 +63,8 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 38
             radius: 12
-            color: Theme.chipHover
+            variant: "internalbg"
+            showBorder: false
 
             RowLayout {
                 anchors.fill: parent
@@ -81,20 +83,22 @@ ColumnLayout {
                 }
 
                 // Subir / bajar dentro del carril.
-                Rectangle {
+                StyledSurface {
                     visible: root.reorderable
                     Layout.preferredWidth: 32
                     Layout.preferredHeight: 30
                     radius: 9
-                    color: upHover.hovered && row.canMoveUp
-                        ? Theme.m3Primary : Theme.chip
+                    variant: upHover.hovered && row.canMoveUp
+                        ? "primary" : "chip"
+                    showBorder: false
                     opacity: row.canMoveUp ? 1 : 0.35
 
                     Text {
                         anchors.centerIn: parent
                         text: "↑"
                         color: upHover.hovered && row.canMoveUp
-                            ? Theme.m3OnPrimary : Theme.text
+                            ? Theme.surfaceItemColor("primary")
+                            : Theme.text
                         font.family: Theme.fontUI
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -114,20 +118,22 @@ ColumnLayout {
                     }
                 }
 
-                Rectangle {
+                StyledSurface {
                     visible: root.reorderable
                     Layout.preferredWidth: 32
                     Layout.preferredHeight: 30
                     radius: 9
-                    color: downHover.hovered && row.canMoveDown
-                        ? Theme.m3Primary : Theme.chip
+                    variant: downHover.hovered && row.canMoveDown
+                        ? "primary" : "chip"
+                    showBorder: false
                     opacity: row.canMoveDown ? 1 : 0.35
 
                     Text {
                         anchors.centerIn: parent
                         text: "↓"
                         color: downHover.hovered && row.canMoveDown
-                            ? Theme.m3OnPrimary : Theme.text
+                            ? Theme.surfaceItemColor("primary")
+                            : Theme.text
                         font.family: Theme.fontUI
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -148,20 +154,21 @@ ColumnLayout {
                 }
 
                 // Ocultar o volver a mostrar el módulo.
-                Rectangle {
+                StyledSurface {
                     Layout.preferredWidth: root.hiddenLane ? 66 : 58
                     Layout.preferredHeight: 30
                     radius: 9
-                    color: actionHover.hovered
-                        ? (root.hiddenLane ? Theme.m3Primary : Theme.m3ErrorContainer)
-                        : Theme.chip
+                    variant: actionHover.hovered
+                        ? (root.hiddenLane ? "primary" : "focus")
+                        : "chip"
+                    showBorder: false
 
                     Text {
                         anchors.centerIn: parent
                         text: root.hiddenLane ? "Mostrar" : "Ocultar"
                         color: actionHover.hovered && root.hiddenLane
-                            ? Theme.m3OnPrimary
-                            : (root.hiddenLane ? Theme.text : Theme.m3OnErrorContainer)
+                            ? Theme.surfaceItemColor("primary")
+                            : (root.hiddenLane ? Theme.text : Theme.m3Error)
                         font.family: Theme.fontUI
                         font.pixelSize: 10
                         font.weight: Font.DemiBold

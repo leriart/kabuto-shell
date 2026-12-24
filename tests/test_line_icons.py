@@ -98,6 +98,78 @@ EXPECTED_ICONS = {
     "chevron-up",
     "update",
     "refresh",
+    # Categorías y controles de los menús (lanzador y menú secundario).
+    "apps",
+    "code",
+    "palette",
+    "globe",
+    "multimedia",
+    "office",
+    "games",
+    "system",
+    "utilities",
+    "other",
+    "emoji",
+    "clipboard",
+    "grid",
+    "list",
+    "play",
+    "pin",
+    "star",
+    "folder",
+    "eye",
+    "eye-off",
+    "recent",
+    "sliders",
+    "layout",
+    # Tarjetas de Configs y paneles de niri.
+    "scale",
+    "vinyl",
+    "cassette",
+    "sync",
+    "keyboard",
+    "window",
+    "behavior",
+}
+
+# Iconos nuevos usados por los menús: todos deben quedar dentro del margen
+# óptico 3..21 y, salvo el triángulo de play (centro óptico por área, no por
+# caja), centrados en (12, 12).
+NEW_MENU_ICONS = {
+    "apps",
+    "code",
+    "palette",
+    "globe",
+    "multimedia",
+    "office",
+    "games",
+    "system",
+    "utilities",
+    "other",
+    "emoji",
+    "clipboard",
+    "grid",
+    "list",
+    "play",
+    "pin",
+    "star",
+    "folder",
+    "eye",
+    "eye-off",
+    "recent",
+    "sliders",
+    "layout",
+}
+
+# Iconos nuevos de las tarjetas de Configs y paneles de niri.
+NEW_CONFIG_ICONS = {
+    "scale",
+    "vinyl",
+    "cassette",
+    "sync",
+    "keyboard",
+    "window",
+    "behavior",
 }
 
 SVG_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*\.svg$")
@@ -156,6 +228,46 @@ const aliasInputs = {{
     refresh: "view-refresh",
     record: "media-record",
     screenshot: "camera-photo",
+    applications_all: "applications-all",
+    applications_development: "applications-development",
+    applications_engineering: "applications-engineering",
+    applications_graphics: "applications-graphics",
+    applications_internet: "applications-internet",
+    applications_multimedia: "applications-multimedia",
+    applications_office: "applications-office",
+    applications_games: "applications-games",
+    applications_system: "applications-system",
+    applications_utilities: "applications-utilities",
+    applications_other: "applications-other",
+    emoticons: "preferences-desktop-emoticons",
+    clipboard: "xclipboard",
+    paste: "edit-paste",
+    view_grid: "view-grid",
+    view_list: "view-list",
+    play: "media-playback-start",
+    starred: "starred",
+    non_starred: "non-starred",
+    folder: "folder-open",
+    eye: "view-visible",
+    eye_off: "view-hidden",
+    recent: "document-open-recent",
+    layout_display: "preferences-desktop-display",
+    layout_theme: "preferences-desktop-theme",
+    layout_screen: "preferences-desktop-screen",
+    monitor_theme: "utilities-system-monitor",
+    music_audio: "audio",
+    canonical_sliders: "sliders",
+    canonical_code: "code",
+    keyboard_theme: "preferences-desktop-keyboard",
+    window_theme: "preferences-system-windows",
+    behavior_theme: "preferences-system-windows-actions",
+    monitor_video: "video-display",
+    scale_zoom: "zoom-fit-best",
+    scale_transform: "transform-scale",
+    vinyl_optical: "media-optical",
+    cassette_tape: "media-tape",
+    sync_emblem: "emblem-synchronizing",
+    sync_emblem_short: "emblem-sync",
     file_name: "wifi.svg",
     unknown: "no-existe-este-icono"
 }};
@@ -309,6 +421,46 @@ def test_the_semantic_map_translates_theme_names(catalogue: dict[str, object]) -
         "refresh": "refresh",
         "record": "record",
         "screenshot": "screenshot",
+        "applications_all": "apps",
+        "applications_development": "code",
+        "applications_engineering": "code",
+        "applications_graphics": "palette",
+        "applications_internet": "globe",
+        "applications_multimedia": "multimedia",
+        "applications_office": "office",
+        "applications_games": "games",
+        "applications_system": "system",
+        "applications_utilities": "utilities",
+        "applications_other": "other",
+        "emoticons": "emoji",
+        "clipboard": "clipboard",
+        "paste": "clipboard",
+        "view_grid": "grid",
+        "view_list": "list",
+        "play": "play",
+        "starred": "star",
+        "non_starred": "star",
+        "folder": "folder",
+        "eye": "eye",
+        "eye_off": "eye-off",
+        "recent": "recent",
+        "layout_display": "layout",
+        "layout_theme": "layout",
+        "layout_screen": "layout",
+        "monitor_theme": "monitor",
+        "music_audio": "music",
+        "canonical_sliders": "sliders",
+        "canonical_code": "code",
+        "keyboard_theme": "keyboard",
+        "window_theme": "window",
+        "behavior_theme": "behavior",
+        "monitor_video": "monitor",
+        "scale_zoom": "scale",
+        "scale_transform": "scale",
+        "vinyl_optical": "vinyl",
+        "cassette_tape": "cassette",
+        "sync_emblem": "sync",
+        "sync_emblem_short": "sync",
         "file_name": "wifi",
         "unknown": "",
     }
@@ -542,6 +694,63 @@ def test_settings_and_power_are_centered_in_their_viewbox(name: str) -> None:
     # Margen razonable: el icono ocupa buena parte del viewBox sin tocar bordes.
     assert min_x >= 12 and min_y >= 12
     assert max_x <= width - 13 and max_y <= height - 13
+
+
+@pytest.mark.parametrize("name", sorted(NEW_MENU_ICONS))
+def test_new_menu_icons_stay_inside_the_optical_margin(name: str) -> None:
+    """Los iconos de los menús respetan el margen 3..21 y el centro óptico."""
+    path = ICONS_DIR / f"{name}.svg"
+    assert path.is_file(), f"falta {path.name}"
+    renderer = shutil.which("rsvg-convert")
+    if renderer is None:
+        pytest.skip("rsvg-convert no disponible")
+
+    result = subprocess.run(  # noqa: S603
+        [renderer, "-w", "240", "-h", "240", str(path)],
+        capture_output=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr.decode(errors="replace")
+    min_x, min_y, max_x, max_y, width, height = png_alpha_bbox(result.stdout)
+    assert max_x >= min_x and max_y >= min_y
+    # Margen óptico aproximado de 3 unidades en cada borde.
+    assert min_x >= 30 and min_y >= 30, (name, min_x, min_y)
+    assert max_x <= width - 30 and max_y <= height - 30, (name, max_x, max_y)
+    if name == "play":
+        # El triángulo se centra por área (su centroide cae en x≈12), no por
+        # la caja envolvente, que se extiende hacia la punta.
+        return
+    center_x = (min_x + max_x + 1) / 2
+    center_y = (min_y + max_y + 1) / 2
+    assert abs(center_x - width / 2) <= 2.0, (name, min_x, max_x, width)
+    assert abs(center_y - height / 2) <= 2.0, (name, min_y, max_y, height)
+
+
+@pytest.mark.parametrize("name", sorted(NEW_CONFIG_ICONS))
+def test_new_config_icons_stay_inside_the_optical_margin(name: str) -> None:
+    """Los iconos de Configs respetan el margen 3..21 y el centro (12, 12)."""
+    path = ICONS_DIR / f"{name}.svg"
+    assert path.is_file(), f"falta {path.name}"
+    renderer = shutil.which("rsvg-convert")
+    if renderer is None:
+        pytest.skip("rsvg-convert no disponible")
+
+    result = subprocess.run(  # noqa: S603
+        [renderer, "-w", "240", "-h", "240", str(path)],
+        capture_output=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr.decode(errors="replace")
+    min_x, min_y, max_x, max_y, width, height = png_alpha_bbox(result.stdout)
+    assert max_x >= min_x and max_y >= min_y
+    assert min_x >= 30 and min_y >= 30, (name, min_x, min_y)
+    assert max_x <= width - 30 and max_y <= height - 30, (name, max_x, max_y)
+    center_x = (min_x + max_x + 1) / 2
+    center_y = (min_y + max_y + 1) / 2
+    assert abs(center_x - width / 2) <= 2.0, (name, min_x, max_x, width)
+    assert abs(center_y - height / 2) <= 2.0, (name, min_y, max_y, height)
 
 
 def test_line_icon_component_tints_its_svg_with_multieffect() -> None:

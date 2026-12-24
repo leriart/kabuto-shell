@@ -2,6 +2,7 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
+import "../../components"
 import "../icons"
 
 // Notificación activa más reciente. Vive al lado del reloj dentro del
@@ -178,7 +179,7 @@ Item {
         }
     }
 
-    Rectangle {
+    StyledSurface {
         id: pill
         anchors.verticalCenter: parent.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
@@ -186,7 +187,8 @@ Item {
         height: root.vertical ? 26 : 28
         // Píldora completamente redondeada, como el resto del shell.
         radius: root.vertical ? width / 2 : height / 2
-        color: Theme.chip
+        variant: "chip"
+        showBorder: false
         clip: true
 
         Row {

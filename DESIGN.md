@@ -10,10 +10,10 @@ mantienen por compatibilidad; el plan de rebranding está en
 
 ## Principios
 
-- La fuente visual es `theme/Theme.qml`. Los componentes no inventan colores, tamaños ni animaciones nuevas.
+- La fuente visual es `theme/Theme.qml` junto con los perfiles de `theme/StyleProfiles.js` y las superficies de `components/StyledSurface.qml`. Los componentes no inventan colores, tamaños ni animaciones nuevas.
 - El submenú usa un solo `Flickable`; los paneles hijo crecen por `implicitHeight`. No se anidan scrolls.
 - La interacción se construye con `QtQuick` básico: `Rectangle`, `Text`, `MouseArea`, `Grid`, `Column`, `Repeater` y el compartido `SegmentedChoice`. No se usa `QtQuick.Controls`.
-- QML nunca escribe ficheros ni llama a `niri`: todo paso al sistema pasa por `caparazon-wm`.
+- QML nunca habla con el sistema directamente para tareas de sistema: usa `caparazon-wm`, los servicios de Quickshell o helpers Python atómicos (`scripts/wallpaper.py`, `modules/notifications/state_store.py`).
 
 ## Color
 
@@ -31,18 +31,19 @@ Reglas:
 - Fondo de panel: superficie del tema; selección fuerte: `m3SurfaceContainerHighest`.
 - Elemento activo: borde de 2 px de `m3Primary` o relleno `m3Primary` con texto `m3OnPrimary`.
 - Error: `m3Error`. Aviso o ayuda: `Theme.textDim`.
-- Sin transparencias nuevas; la sombra y el glow viven en `Theme.qml`.
+- El perfil por defecto (`kabuto`) mantiene superficies opacas. Los perfiles visuales pueden declarar degradados, tramas halftone, bordes y opacidades de fondo a través de `StyledSurface`; los widgets siguen sin inventar colores ni transparencias propias. La sombra y el glow viven en `Theme.qml`.
 
 ## Tipografía
 
-- Familia: `Theme.fontUI` (`Noto Sans Display`); CJK: `Theme.fontJP`.
+- Familia: `Theme.fontUI` (`Noto Sans Display` por defecto; cada perfil visual puede elegir otra familia con respaldo del sistema); CJK: `Theme.fontJP`.
 - Tamaños en uso: 11 px para ayuda/etiquetas, 13 px para controles y texto de lista, 15 px para cabeceras de categoría, 16 px para títulos de panel.
 - Pesos: `Font.DemiBold` para cabeceras, títulos y selección; `Font.Normal` para el resto.
 - El texto secundario usa `Theme.textDim` y `wrapMode: Text.WordWrap` cuando puede crecer.
 
 ## Forma y espacio
 
-- Radio general: `Theme.radius` (16). Segmentos: radio 12.
+- Radio general: `Theme.radius`, derivado del perfil activo (`16` en kabuto, `14` en Liquid Glass, `8/12/24` en Ryoku Fluent/Adwaita/Material, `0` en Dotsquared/Retro/Lithic). Segmentos: radio 12.
+- Los perfiles con `corners: "cut"` (Ryoku Lithic) dibujan chaflanes a 45° (`chamferPath` de `StyledSurface`) en lugar de esquinas redondeadas.
 - Espaciado típico: 4 px entre listas, 6 px entre chips, 8 px dentro de controles, 10 px entre bloques del `Column` raíz.
 - Alturas recurrentes: 22 px cabecera de categoría, 28 px fila de lista/chip/botón pequeño, 34 px botón principal, 44 px `SegmentedChoice`.
 - Padding lateral: 8 px dentro de chips; 14 px global (`Theme.padH`) cuando aplique.
@@ -55,18 +56,95 @@ Reglas:
   geometría inspirada en kanjis. Se tiñe con `Theme.iconTint*`/`m3OnPrimary` y
   se usa mediante `LineIcon`; el detalle de estilo y cómo añadir iconos vive
   en [`AGENTS.md`](AGENTS.md).
-- **Logo:** `assets/kabuto-logo.svg` es un emblema puramente lineal (cresta,
-  cúpula, visera, shikoro y menpo) en magenta/rosa visible sobre claro y oscuro.
-- **Dock:** `DockRecolor.js` calcula un plan fraccional (colorización, brillo,
-  contraste, saturación y halo) para conservar la identidad de los iconos de
-  app; los estados son `idle`, `running`, `focused`, `hovered` y `pressed`.
+- **Logo:** `assets/kabuto-logo.svg` es un sello de tinta oscura (`#111318`)
+  con aro sutil y el kanji 兜 (kabuto, casco samurái) en blanco puro
+  (`#ffffff`), vectorizado como path para no depender de fuentes. Se lee igual
+  sobre fondos claros y oscuros.
+- **Dock:** los iconos de app miden 29 px sobre un contenedor táctil de 44 px y se resuelven con `IconResolver.appIcon()` contra un índice de temas rectangulares (Papirus, Breeze, Adwaita, hicolor y exports de Flatpak) antes de caer al tema de la sesión, para no mostrar los glifos circulares de Tela-circle. `DockRecolor.js` calcula un plan fraccional (colorización, brillo, contraste, saturación y halo) con el acento de la paleta; los estados son `idle`, `running`, `focused`, `hovered` y `pressed`, y el recoloreado se puede desactivar con `dockRecolor: false` o suavizar con `dockRecolorStrength` (0.2–1.0) en `dock.json`.
+- **Iconos de menús y tarjetas:** 76 SVG lineales-kanji en `assets/icons/line/` cubren barra, lanzador, menú secundario, tarjetas de Configs y el icono de fondos; `ConfigIcon` y `RailButton`/`PillButton` prefieren `LineIcon` con respaldo del tema.
 - **Barra:** los módulos viven en tres carriles libres (`left`, `center`,
-  `right`) definidos en `bar.json`. El reloj se ancla al centro por defecto y
-  cualquier módulo puede moverse entre carriles o reordenarse con drag & drop
-  en modo edición. Las notificaciones se superponen junto al reloj en el lado
-  con hueco libre, con ancho acotado, sin desplazarlo ni tapar otros módulos.
+  `right`) definidos en `bar.json`. El reloj se ancla al centro exacto de la
+  barra (su caja, no el grupo entero) y se mantiene centrado al cambiar el
+  ancho; cualquier módulo puede moverse entre carriles o reordenarse con drag
+  & drop en modo edición. Mientras dura la edición, la propia barra muestra un
+  botón táctil **Listo** que cancela el arrastre y apaga `BarLayout.editMode`
+  sin cerrar el panel; al cerrar o cambiar de categoría también se apaga y
+  desaparecen marcos y fantasma de arrastre. Las notificaciones se superponen
+  junto al reloj en el lado con hueco libre, con ancho acotado, sin desplazarlo
+  ni tapar otros módulos.
+
+## Estilos visuales y fondos
+
+- **Perfiles (`theme/StyleProfiles.js`):** 12 perfiles agrupados en Kabuto,
+  7 inspirados en Ambxst (Dotsquared, Frutiger Aero, Frutiger Aqua, GNOME,
+  Liquid Glass, Manga, Retro) y 4 inspirados en Ryoku (Lithic, Material,
+  Adwaita, Fluent). Ambxst Default y Caelestiax se retiraron por ser
+  equivalentes a Kabuto; la escena Sumi usa el perfil Kabuto con paleta OLED. Cada perfil define paleta
+  (dinámica o fija), `roundness`/`corners`/`chamfer`, sombras, tipografía,
+  forma de barra (`lip`, `contained`, `pill`), variante de dock (`default`,
+  `floating`, `integrated`) y superficies por variante (`bg`, `popup`, `bar`,
+  `dock`, `rail`, `card`, `chip`, `pane`, `common`) con relleno sólido,
+  degradado lineal/radial o halftone, opacidad y borde. Además de las nueve
+  superficies de panel, cada perfil define cuatro superficies de control
+  (`focus`, `primary`, `primaryFocus`, `internalbg`) con su `itemColor` para
+  que botones, toggles y chips sigan el tema activo.
+- **`StyledSurface` (`components/StyledSurface.qml`):** pinta la superficie del
+  perfil activo con `Canvas` (o la de `profileId` en vistas previas), respeta
+  el radio/chaflán y no atenúa a los hijos. Barra, dock, menús, `ConfigCard`,
+  raíles y el selector de estilos lo usan; kabuto conserva el labio (`GlassPath`)
+  y el cristal clásicos del dock.
+- **Colores de Ambxst:** `resolvePalette()` deriva los roles que usan los
+  presets originales: `background` como base, `surface` = background teñido
+  con `overBackground` al 10 %, `surfaceBright` al 20 %, `surfaceVariant`,
+  `surfaceTint`, `over*`, `*Container` y `*Fixed`. Así los halftones de
+  Dotsquared/Manga/Retro no colapsan al mismo color y Liquid Glass recupera
+  el cristal radial `background → overBackground` / `overSurfaceVariant` con
+  sus opacidades 0.3/0.2. `StyledSurface` reproduce el radial en coordenadas
+  normalizadas y el halftone con celdas de `2 × dotMax` y radio `dotMax→dotMin`.
+- **Selector unificado sin presets:** Configs → **Apariencia** reúne en una
+  sola tarjeta tres pestañas independientes: **Forma** (barra, dock y
+  esquinas, con `style.json` → `shapeBar`, `shapeDock`, `shapeCorners`),
+  **Estilo visual** (los 12 perfiles con vista previa real) y **Paleta**
+  (Material, OLED, Perla, Ghost, Mamba Negra y modo automático). Elegir un
+  estilo no cambia la paleta ni la forma; elegir una paleta no devuelve el
+  perfil a `kabuto`.
+- **Fondos:** `theme/WallpaperSettings.qml` + `modules/wallpaper/` montan una
+  capa `PanelWindow` en `WlrLayer.Background` por pantalla (sin foco ni
+  entrada), con dos capas A/B para crossfade/zoom/deslizamiento, imágenes,
+  GIF (`AnimatedImage`) y vídeo (`MediaPlayer` + `VideoOutput`, silenciado y
+  en bucle), Ken Burns opcional y pantalla de respaldo oscura. El selector
+  «Fondos» del menú secundario explora las carpetas configuradas mediante
+  `scripts/wallpaper.py scan`, que cachea miniaturas; `extract` obtiene la
+  paleta con matugen (9 esquemas) o fallback ffmpeg/Python y escribe
+  `colors-wallpaper-<paleta>.json`; `ThemeStyle.paletteSource` elige entre
+  `accent` y `wallpaper`.
+  Las escenas/presets dejaron de mostrarse en Apariencia; la forma se edita
+  directamente en la pestaña Forma y el atajo **Modo Gaming** de SteamOS
+  (`steamosctl switch-to-game-mode`, icono `gaming-return`) sigue en el dock
+  de fábrica.
 
 ## Componentes
+
+### `StyledSurface`
+
+Archivo: `components/StyledSurface.qml`.
+
+- Propiedades: `variant` (`bg`/`popup`/`bar`/`dock`/`rail`/`card`/`chip`/
+  `pane`/`common`), `radius` (`-1` usa `Theme.radius` o el del perfil),
+  `color` opcional, `showBorder`, `profileId` para vistas previas.
+- Dibuja con `Canvas` la superficie resuelta de `Theme.surfaces[variant]`
+  (sólido, degradado lineal/radial multitono o halftone) con recorte por radio
+  o chaflán a 45° y borde; la opacidad se aplica sólo al fondo.
+- Los hijos entran por la propiedad por defecto. No usa `QtQuick.Controls` ni
+  colores hardcodeados.
+
+### `ConfigCard`
+
+- Raíz `Item` sin relleno propio; el fondo es un `StyledSurface` con
+  `variant: "card"` y `radius: Theme.radiusCard`.
+- Cabecera con badge (`ConfigIcon` basado en `LineIcon` o `glyph` kanji),
+  título, subtítulo y acción opcional; el contenido se inyecta en
+  `ColumnLayout`.
 
 ### `SegmentedChoice`
 
@@ -167,15 +245,21 @@ Archivo: `modules/secondmenu/StepperInput.qml`.
 
 - La categoría usa el rail global del menú secundario; no añade otra barra
   lateral dentro del panel.
-- El contenido es un tablero de tarjetas: apariencia a la izquierda, barra y
-  dock debajo, y escala, música y estado de la shell en una columna derecha.
+- La tarjeta **Apariencia** (`AppearancePanel.qml`) es la primera y unifica
+  **Forma** (`FormaPanel.qml`), **Estilo visual** y **Paleta** en tres pestañas. Debajo hay un
+  tablero de tarjetas: **Barra y dock** y **Batería** en la columna izquierda;
+  **Escala**, **Música** y **Shell** en la derecha. Todo comparte el scroll del
+  `Flickable` del submenú.
 - `ConfigCard` centraliza la cabecera con badge, título y subtítulo opcional
   (las tarjetas de Niri configs no lo usan para no repetir en texto lo que ya
   muestran los controles). Todo el
   color sale de `Theme.qml`; no se conserva la paleta violeta fija de la
   propuesta.
 - Las miniaturas de estilo muestran las superficies y el acento reales de
-  cada paleta. La vista previa de barra y dock usa las posiciones guardadas.
+  cada paleta. La pestaña **Estilo visual** pinta vistas previas reales con
+  `StyledSurface` y `profileId`; **Paleta** pinta las cinco paletas cacheadas;
+  **Forma** aplica los overrides de barra, dock y esquinas en caliente. La
+  vista previa de barra y dock usa las posiciones guardadas.
 - Los controles nuevos (`CompactToggle`, `PositionPicker` y `ScalePicker`)
   son compactos, pero conservan el contrato funcional del panel anterior.
 

@@ -1,5 +1,6 @@
 import QtQuick
 import "../../theme"
+import "../../components"
 
 /*
   Deslizador de ajustes de niri: etiqueta, valor actual y pista arrastrable.
@@ -59,11 +60,12 @@ Item {
 
     // La fila no compacta conserva la superficie interior; la compacta va
     // directamente sobre la tarjeta, como los deslizadores de la referencia.
-    Rectangle {
+    StyledSurface {
         visible: !root.compact
         anchors.fill: parent
         radius: 10
-        color: Theme.chipHover
+        variant: "internalbg"
+        showBorder: false
     }
 
     Text {
@@ -114,23 +116,23 @@ Item {
 
         // Pista activa y asa en el tono de énfasis del tema, también en
         // compacto; sin borde neutro.
-        Rectangle {
+        StyledSurface {
             width: Math.max(0, Math.min(parent.width, root.ratio * parent.width))
             height: parent.height
             radius: parent.radius
-            color: Theme.m3Primary
+            variant: "primary"
+            showBorder: false
         }
 
-        Rectangle {
+        StyledSurface {
             width: root.compact ? 12 : 14
             height: width
             radius: width / 2
             y: (parent.height - height) / 2
             x: Math.max(0, Math.min(parent.width - width,
                 root.ratio * parent.width - width / 2))
-            color: Theme.m3Primary
-            border.width: 2
-            border.color: Theme.chip
+            variant: "primary"
+            showBorder: false
         }
     }
 

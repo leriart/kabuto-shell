@@ -6,6 +6,7 @@ import QtQuick.Effects
 import "../icons"
 import "../icons/BarIcons.js" as BarIcons
 import "../../theme"
+import "../../components"
 
 // Menú de sesión tipo Android: acciones circulares sin tarjeta ni etiquetas.
 // La capa oscura cubre todas las pantallas; los botones sólo aparecen en la
@@ -41,6 +42,15 @@ PanelWindow {
     property string farewellMessage: ""
     property string pendingAction: ""
     property int typedChars: 0
+    // Velo y tinta de la despedida: el velo siempre sale oscuro y el texto
+    // claro, con los tokens del tema activo, para conservar contraste en
+    // perfiles claros y oscuros.
+    readonly property color scrimColor: Theme.lightSurface
+        ? Theme.m3OnSurface
+        : Theme.m3SurfaceContainerLowest
+    readonly property color farewellInk: Theme.lightSurface
+        ? Theme.m3SurfaceContainerLowest
+        : Theme.m3OnSurface
     readonly property string farewellFontFamily: "Noto Serif CJK JP"
     readonly property var farewellMessages: ({
         "lock": "あまり遅くならないで",
@@ -225,7 +235,7 @@ PanelWindow {
     Rectangle {
         id: scrim
         anchors.fill: parent
-        color: "#000000"
+        color: root.scrimColor
         opacity: 0
         Behavior on opacity {
             NumberAnimation {
@@ -298,8 +308,8 @@ PanelWindow {
                     id: action
 
                     required property var modelData
-                    // Sin circulo de fondo el icono es el unico protagonista:
-                    // en reposo se apaga con el mismo tinte que los iconos
+                    // El circulo de fondo sale de las superficies de control
+                    // del perfil (chip en reposo, foco al pasar el ratón).
                     property color iconColor: actionHover.hovered
                         ? Theme.m3Primary
                         : Theme.iconTintMuted
@@ -348,6 +358,16 @@ PanelWindow {
                             mass: 1
                             epsilon: 0.005
                         }
+                    }
+
+                    StyledSurface {
+                        anchors.centerIn: parent
+                        width: 116
+                        height: 116
+                        variant: actionHover.hovered || actionMouse.pressed
+                            ? "focus" : "chip"
+                        radius: width / 2
+                        showBorder: false
                     }
 
                     LineIcon {
@@ -425,7 +445,7 @@ PanelWindow {
             width: farewellMetrics.width
             anchors.verticalCenter: parent.verticalCenter
             text: farewellText.text
-            color: "#FFFFFF"
+            color: root.farewellInk
             font: farewellText.font
             horizontalAlignment: Text.AlignLeft
             wrapMode: Text.NoWrap
@@ -443,7 +463,7 @@ PanelWindow {
             width: farewellMetrics.width
             anchors.verticalCenter: parent.verticalCenter
             text: root.farewellMessage.substring(0, root.typedChars)
-            color: "#FFFFFF"
+            color: root.farewellInk
             font.family: root.farewellFontFamily
             font.pixelSize: root.farewellFontSize
             horizontalAlignment: Text.AlignLeft
@@ -451,7 +471,7 @@ PanelWindow {
             layer.enabled: true
             layer.effect: MultiEffect {
                 shadowEnabled: true
-                shadowColor: "#CCFFFFFF"
+                shadowColor: Qt.alpha(root.farewellInk, 0.8)
                 shadowOpacity: 0.85
                 shadowBlur: 0.9
                 shadowHorizontalOffset: 0

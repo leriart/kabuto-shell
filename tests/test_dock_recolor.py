@@ -10,6 +10,7 @@ forma reactiva y sin volver a convertir los iconos en siluetas planas.
 from __future__ import annotations
 
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -50,6 +51,27 @@ PAYLOAD = _node_payload()
 
 def _plan(theme: str, state: str) -> dict[str, Any]:
     return cast("dict[str, Any]", PAYLOAD["plans"][theme][state])
+
+
+def _disabled_plan(theme: str, state: str) -> dict[str, Any]:
+    return cast("dict[str, Any]", PAYLOAD["disabledPlans"][theme][state])
+
+
+def _assert_finite_numbers(plan: dict[str, Any]) -> None:
+    for key in (
+        "colorization",
+        "tintContrast",
+        "minContrast",
+        "brightness",
+        "contrast",
+        "saturation",
+        "haloOpacity",
+        "haloBlur",
+        "surfaceMix",
+    ):
+        value = plan[key]
+        assert isinstance(value, (int, float)) and not isinstance(value, bool)
+        assert math.isfinite(value), key
 
 
 def test_color_math_understands_hex_rgb_and_qml_color_objects() -> None:
@@ -160,18 +182,23 @@ def test_every_plan_stays_inside_safe_multi_effect_ranges(
 ) -> None:
     plan = _plan(theme, state)
 
+    assert plan["enabled"] is True
     assert plan["state"] == state
-    assert plan["colorization"] > 0.0
-    assert plan["colorization"] < 0.60
-    assert -0.15 <= plan["brightness"] <= 0.15
+    assert plan["lightSurface"] is (theme in LIGHT_THEMES)
+    _assert_finite_numbers(plan)
+    assert 0.0 < plan["colorization"] <= 0.85
+    assert -0.12 <= plan["brightness"] <= 0.15
     assert 0.0 <= plan["contrast"] <= 0.25
-    assert -0.25 <= plan["saturation"] <= 0.25
-    assert 0.0 <= plan["haloOpacity"] <= 0.85
+    assert -0.20 <= plan["saturation"] <= 0.25
+    assert 0.0 <= plan["haloOpacity"] <= 0.80
     assert 0.0 <= plan["haloBlur"] <= 1.0
     assert HEX_COLOR.match(plan["colorizationColor"])
     assert plan["tint"] == plan["colorizationColor"]
     assert HEX_COLOR.match(plan["haloColor"])
     assert 0.0 <= plan["surfaceMix"] <= 0.25
+    # El tinte y el halo mantienen contraste suficiente contra la superficie.
+    assert PAYLOAD["contrastFromOutput"][theme][state] >= plan["minContrast"]
+    assert PAYLOAD["haloContrastFromOutput"][theme][state] >= 2.5
 
 
 @pytest.mark.parametrize("theme", LIGHT_THEMES + DARK_THEMES)
@@ -180,11 +207,11 @@ def test_idle_preserves_icon_identity_instead_of_a_flat_silhouette(theme: str) -
     running = _plan(theme, "running")
     focused = _plan(theme, "focused")
 
-    # Idle: colorización moderada/baja, nunca total.
-    assert 0.05 <= idle["colorization"] <= 0.30
+    # Idle: tinte claramente visible con la paleta, sin silueta plana.
+    assert 0.45 <= idle["colorization"] <= 0.65
     # Los estados activos suben el acento sin llegar a bloques planos.
     assert idle["colorization"] < running["colorization"] < focused["colorization"]
-    assert focused["colorization"] <= 0.55
+    assert focused["colorization"] <= 0.85
     assert idle["haloOpacity"] == 0.0
     assert running["haloOpacity"] > 0.0
     assert focused["haloOpacity"] > running["haloOpacity"]
@@ -205,7 +232,7 @@ def test_dark_surfaces_avoid_dull_icons_and_recover_color_on_hover(
     assert focused["brightness"] > idle["brightness"]
     assert hovered["brightness"] > idle["brightness"]
     # Hover devuelve el color original (menos tinte) y sube saturación/brillo.
-    assert 0.0 < hovered["colorization"] < idle["colorization"]
+    assert 0.0 < hovered["colorization"] < idle["colorization"] <= 0.60
     assert hovered["saturation"] > idle["saturation"]
     assert hovered["haloOpacity"] > idle["haloOpacity"]
 
@@ -219,7 +246,7 @@ def test_light_surfaces_keep_contrast_without_overdarkening(theme: str) -> None:
         assert plan["lightSurface"] is True
         # No se oscurece de más en papel.
         assert plan["brightness"] >= -0.06
-        assert plan["colorization"] <= 0.55
+        assert plan["colorization"] <= 0.85
         # Contraste mínimo del tinte contra la superficie clara.
         assert ratio >= 3.0
         assert ratio >= plan["minContrast"]
@@ -231,7 +258,7 @@ def test_light_surfaces_keep_contrast_without_overdarkening(theme: str) -> None:
     running = _plan(theme, "running")
 
     assert hovered["brightness"] > idle["brightness"]
-    assert hovered["colorization"] < idle["colorization"]
+    assert 0.0 < hovered["colorization"] < idle["colorization"]
     assert focused["brightness"] > idle["brightness"]
     assert running["haloOpacity"] > 0.0
     assert focused["haloOpacity"] > running["haloOpacity"]
@@ -251,9 +278,95 @@ def test_focus_has_accent_halo_and_hover_is_the_brightest_feedback(theme: str) -
     assert hovered["haloOpacity"] >= running["haloOpacity"]
 
 
+@pytest.mark.parametrize("theme", LIGHT_THEMES + DARK_THEMES)
+def test_hover_really_recovers_the_original_icon_colors(theme: str) -> None:
+    idle = _plan(theme, "idle")
+    running = _plan(theme, "running")
+    focused = _plan(theme, "focused")
+    hovered = _plan(theme, "hovered")
+
+    # Progresión clara de tinte: hover es el estado que menos coloriza, así
+    # que conserva casi todo el color original del icono.
+    assert (
+        0.0
+        < hovered["colorization"]
+        < idle["colorization"]
+        < running["colorization"]
+        < focused["colorization"]
+    )
+    assert hovered["colorization"] <= 0.20
+    assert hovered["saturation"] > idle["saturation"]
+    assert hovered["brightness"] > idle["brightness"]
+    assert hovered["haloOpacity"] > running["haloOpacity"]
+    assert hovered["haloOpacity"] <= 0.80
+
+
+@pytest.mark.parametrize("theme", LIGHT_THEMES + DARK_THEMES)
+def test_pressed_gives_tactile_accent_with_a_medium_halo(theme: str) -> None:
+    idle = _plan(theme, "idle")
+    running = _plan(theme, "running")
+    focused = _plan(theme, "focused")
+    pressed = _plan(theme, "pressed")
+
+    assert idle["colorization"] < pressed["colorization"] <= running["colorization"]
+    assert running["haloOpacity"] < pressed["haloOpacity"] < focused["haloOpacity"]
+    assert 0.0 < pressed["haloBlur"] <= 1.0
+
+
+@pytest.mark.parametrize("theme", LIGHT_THEMES + DARK_THEMES)
+@pytest.mark.parametrize("state", STATES)
+def test_disabled_plan_is_neutral_and_leaves_the_icon_untouched(
+    theme: str, state: str
+) -> None:
+    plan = _disabled_plan(theme, state)
+
+    assert plan["enabled"] is False
+    assert plan["state"] == state
+    assert plan["lightSurface"] is (theme in LIGHT_THEMES)
+    _assert_finite_numbers(plan)
+    assert plan["colorization"] == 0
+    assert plan["brightness"] == 0
+    assert plan["contrast"] == 0
+    assert plan["saturation"] == 0
+    assert plan["haloOpacity"] == 0
+    assert plan["haloBlur"] == 0
+    assert plan["surfaceMix"] == 0
+    assert HEX_COLOR.match(plan["colorizationColor"])
+    assert HEX_COLOR.match(plan["haloColor"])
+    assert plan["tint"] == plan["colorizationColor"]
+
+
+def test_disabled_plan_is_the_same_on_light_and_dark_surfaces() -> None:
+    light = _disabled_plan("perla", "idle")
+    dark = _disabled_plan("mambaNegra", "idle")
+
+    assert light["lightSurface"] is True
+    assert dark["lightSurface"] is False
+    for key, value in light.items():
+        if key == "lightSurface":
+            continue
+        assert dark[key] == value
+
+
+def test_disabled_plan_survives_invalid_inputs() -> None:
+    plan = PAYLOAD["disabledInvalid"]
+
+    assert plan["enabled"] is False
+    assert plan["state"] == "idle"
+    _assert_finite_numbers(plan)
+    assert plan["colorization"] == 0
+    assert plan["brightness"] == 0
+    assert plan["haloOpacity"] == 0
+    assert HEX_COLOR.match(plan["colorizationColor"])
+    assert HEX_COLOR.match(plan["haloColor"])
+
+
 def test_plans_are_deterministic_and_accept_qml_color_components() -> None:
     assert PAYLOAD["plans"] == PAYLOAD["repeatPlans"]
     assert PAYLOAD["qmlObjectPlan"] == PAYLOAD["hexPlan"]
+    # Las llamadas de dos argumentos y con enabled=true explícito coinciden.
+    assert PAYLOAD["explicitEnabledPlan"] == PAYLOAD["hexPlan"]
+    assert PAYLOAD["undefinedEnabledPlan"] == PAYLOAD["hexPlan"]
 
 
 def test_missing_or_invalid_inputs_fall_back_to_a_valid_plan() -> None:
@@ -263,13 +376,22 @@ def test_missing_or_invalid_inputs_fall_back_to_a_valid_plan() -> None:
     for key in ("emptyThemeIdle", "undefinedThemeRunning", "invalidState",
                 "invalidColors", "missingTokens"):
         plan = fallbacks[key]
+        _assert_finite_numbers(plan)
         assert HEX_COLOR.match(plan["colorizationColor"])
-        assert 0.0 < plan["colorization"] < 0.60
-        assert 0.0 <= plan["haloOpacity"] <= 0.85
+        assert HEX_COLOR.match(plan["haloColor"])
+        assert 0.0 < plan["colorization"] <= 0.85
+        assert 0.0 <= plan["haloOpacity"] <= 0.80
 
     assert fallbacks["invalidState"]["state"] == "idle"
     assert fallbacks["invalidState"] == perla_idle
     assert fallbacks["missingTokens"]["lightSurface"] is True
+
+    odd = PAYLOAD["oddInputPlan"]
+    _assert_finite_numbers(odd)
+    assert odd["state"] == "idle"
+    assert HEX_COLOR.match(odd["colorizationColor"])
+    assert HEX_COLOR.match(odd["haloColor"])
+    assert 0.0 < odd["colorization"] <= 0.85
 
 
 def dock_app_contents() -> str:
@@ -291,9 +413,16 @@ def test_the_dock_app_applies_the_recolor_plan_reactively() -> None:
     contents = dock_app_contents()
 
     assert 'import "DockRecolor.js" as DockRecolor' in contents
+    assert "property bool recolorEnabled: true" in contents
+    assert "property real recolorStrength: 1.0" in contents
     assert "readonly property string iconState:" in contents
     assert "readonly property var recolorTheme:" in contents
-    assert "readonly property var recolorPlan: DockRecolor.plan(" in contents
+    normalized = re.sub(r"\s+", " ", contents)
+    assert (
+        "readonly property var recolorPlan: DockRecolor.plan( "
+        "root.iconState, root.recolorTheme, root.recolorEnabled, "
+        "root.recolorStrength)" in normalized
+    )
 
     # El estado pasa por todos los casos del algoritmo.
     for token in ("pressed", "hovered", "focused", "running", "idle"):
@@ -328,6 +457,7 @@ def test_the_dock_app_binds_every_multi_effect_parameter_to_the_plan() -> None:
         "brightness: root.recolorPlan.brightness",
         "contrast: root.recolorPlan.contrast",
         "saturation: root.recolorPlan.saturation",
+        "shadowEnabled: root.recolorPlan.haloOpacity > 0.01",
         "shadowColor: root.recolorPlan.haloColor",
         "shadowOpacity: root.recolorPlan.haloOpacity",
         "shadowBlur: root.recolorPlan.haloBlur",
@@ -356,7 +486,7 @@ def test_the_dock_app_keeps_its_visual_and_touch_contracts() -> None:
     # Interacciones y medidas que no deben cambiar.
     assert "implicitWidth: 44" in contents
     assert "implicitHeight: 44" in contents
-    assert "implicitSize: 24" in contents
+    assert "implicitSize: 29" in contents
     assert "hoverWobble" in contents
     assert "resetTilt" in contents
     assert "id: runningDot" in contents
@@ -366,6 +496,38 @@ def test_the_dock_app_keeps_its_visual_and_touch_contracts() -> None:
     assert "root.longPressHandled" in contents
     assert "root.touchPressed" in contents
     assert "function iconSourceFromCandidates()" in contents
+
+
+def test_the_dock_app_can_disable_recolor_and_keeps_interactions() -> None:
+    contents = dock_app_contents()
+
+    # El interruptor llega como tercera entrada de plan() y la fuerza como
+    # cuarta, para suavizar el tinte sin apagarlo del todo.
+    assert "property bool recolorEnabled: true" in contents
+    assert "property real recolorStrength: 1.0" in contents
+    normalized = re.sub(r"\s+", " ", contents)
+    assert (
+        "DockRecolor.plan( root.iconState, root.recolorTheme, "
+        "root.recolorEnabled, root.recolorStrength)"
+    ) in normalized
+    # Con el plan deshabilitado haloOpacity es 0, así que shadowEnabled queda
+    # apagado y MultiEffect no altera el icono original.
+    assert "shadowEnabled: root.recolorPlan.haloOpacity > 0.01" in contents
+    assert _disabled_plan("perla", "idle")["haloOpacity"] == 0
+    assert _disabled_plan("mambaNegra", "hovered")["haloOpacity"] == 0
+    # Hover, wobble, arrastre, pulsación y punto de app abierta siguen igual.
+    for token in (
+        "hoverWobble",
+        "resetTilt",
+        "root.dragDeltaX",
+        "root.dragDeltaY",
+        "onPressAndHold:",
+        "onClicked: function(mouse)",
+        "id: runningDot",
+        "visible: root.running",
+        "opacity: root.dragging ? 0.86 : 1",
+    ):
+        assert token in contents
 
 
 def test_theme_tokens_used_by_dock_app_exist_in_theme() -> None:
@@ -382,3 +544,45 @@ def test_theme_tokens_used_by_dock_app_exist_in_theme() -> None:
 
     assert used
     assert used - declared == set()
+
+
+def test_strength_scales_colorization_and_clamps_to_safe_range() -> None:
+    strength = PAYLOAD["strengthPlans"]
+    normalized = strength["normalized"]
+
+    assert normalized == {
+        "missing": 1.0,
+        "empty": 1.0,
+        "low": 0.2,
+        "high": 1.0,
+        "invalid": 1.0,
+        "half": 0.5,
+    }
+    assert strength["low"]["colorization"] < strength["mid"]["colorization"]
+    assert strength["mid"]["colorization"] < strength["full"]["colorization"]
+    assert strength["full"]["colorization"] == _plan("perla", "idle")["colorization"]
+    # Valores fuera de rango o inválidos no rompen el plan.
+    assert strength["invalid"] == strength["full"]
+    assert strength["belowRange"] == strength["low"]
+    assert strength["aboveRange"] == strength["full"]
+    assert "normalizeStrength" in (
+        REPOSITORY_ROOT / "modules" / "dock" / "DockRecolor.js"
+    ).read_text(encoding="utf-8")
+
+
+def test_palette_tint_is_visible_at_rest_and_uses_accent() -> None:
+    for theme in LIGHT_THEMES + DARK_THEMES:
+        idle = _plan(theme, "idle")
+        running = _plan(theme, "running")
+        primary = PAYLOAD["themes"][theme]["primary"].lower()
+
+        # El reposo ya no es casi invisible: se nota la paleta activa.
+        assert idle["colorization"] >= 0.45
+        assert running["colorization"] >= 0.55
+        # El tinte de reposo sale del acento (mezclado con la superficie),
+        # no de una tinta gris sin relación con la paleta.
+        assert idle["tint"] != "#808080"
+        assert PAYLOAD["contrastFromOutput"][theme]["idle"] >= idle["minContrast"]
+        if theme in DARK_THEMES:
+            # En oscuro el halo de foco sigue siendo el acento exacto.
+            assert _plan(theme, "focused")["haloColor"] == primary

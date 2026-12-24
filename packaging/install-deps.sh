@@ -24,14 +24,14 @@ source "${BASH_SOURCE[0]%/*}/user-bootstrap.sh" 2>/dev/null || true
 if declare -F steamos_bootstrap >/dev/null 2>&1; then :; fi
 
 DEPS_REQUIRED=(quickshell qml6-module-qtquick-effects qml6-module-qtquick-layouts
-    qml6-module-qtquick-shapes python3 python3-dateutil python3-gi inotifywait
-    flock git wl-paste)
+    qml6-module-qtquick-shapes qml6-module-qtmultimedia python3 python3-dateutil
+    python3-gi inotifywait flock git wl-paste)
 DEPS_KDE=(kreadconfig6)
 DEPS_OPTIONAL=(matugen curl mpv cava ddcutil qdbus6 gdbus dbus-monitor
     kscreen-doctor playerctl xdg-user-dir flatpak)
 # Comandos que NO son ejecutables: su check es de importabilidad, no de PATH.
 DEPS_MODULES=(qml6-module-qtquick-effects qml6-module-qtquick-layouts
-    qml6-module-qtquick-shapes)
+    qml6-module-qtquick-shapes qml6-module-qtmultimedia)
 DEPS_PYTHON_MODULES=(python3-dateutil python3-gi)
 
 # --- sudo/doas --------------------------------------------------------------
@@ -56,6 +56,7 @@ dep_present() {
         qml6-module-qtquick-effects) _qml_dir_ok Effects ;;
         qml6-module-qtquick-layouts) _qml_dir_ok Layouts ;;
         qml6-module-qtquick-shapes) _qml_dir_ok Shapes ;;
+        qml6-module-qtmultimedia) _qml_top_ok Multimedia ;;
         python3-dateutil) python3 -c "import dateutil" >/dev/null 2>&1 ;;
         python3-gi) python3 -c "import gi" >/dev/null 2>&1 ;;
         git) command -v git >/dev/null 2>&1 ;;
@@ -79,6 +80,21 @@ _qml_dir_ok() {
     return 1
 }
 
+_qml_top_ok() {
+    local mod="$1" base
+    for base in "${QML2_IMPORT_PATH:-}" \
+                "/usr/lib/qt6/qml" "/usr/lib64/qt6/qml" \
+                "/usr/lib/x86_64-linux-gnu/qt6/qml" \
+                "${HOME}/.local/lib/qt6/qml"; do
+        [ -n "$base" ] && [ -d "$base/$mod" ] && return 0
+    done
+    if command -v qmake6 >/dev/null 2>&1; then
+        base="$(qmake6 -query QT_INSTALL_QML 2>/dev/null || true)"
+        [ -n "$base" ] && [ -d "$base/$mod" ] && return 0
+    fi
+    return 1
+}
+
 _pkg_for() {  # comando -> paquete en la familia actual ("" si no existe)
     local cmd="$1"
     case "$cmd" in
@@ -92,6 +108,14 @@ _pkg_for() {  # comando -> paquete en la familia actual ("" si no existe)
                 gentoo) echo dev-qt/qtdeclarative ;;
                 void) echo qt6-declarative ;;
                 alpine) echo qt6-qtdeclarative ;;
+                *) echo "" ;;
+            esac ;;
+        qml6-module-qtmultimedia)
+            case "$DISTRO_FAMILY" in
+                debian) echo qml6-module-qtmultimedia ;;
+                arch|opensuse|void) echo qt6-multimedia ;;
+                fedora|alpine) echo qt6-qtmultimedia ;;
+                gentoo) echo dev-qt/qtmultimedia ;;
                 *) echo "" ;;
             esac ;;
         python3) case "$DISTRO_FAMILY" in arch|steamos) echo python;; gentoo) echo dev-lang/python;; *) echo python3;; esac ;;

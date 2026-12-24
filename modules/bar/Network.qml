@@ -4,6 +4,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
 import "../../theme"
+import "../../components"
 import "../icons"
 
 // Indicador de red (NetworkManager vía Quickshell.Networking).
@@ -60,22 +61,15 @@ Item {
             "network-wireless-offline", "network-wireless"])
 
     // Mismo círculo de fondo que el selector de perfil de energía.
-    Rectangle {
+    StyledSurface {
         anchors.centerIn: parent
         width: 26
         height: 26
         radius: width / 2
-        color: root.kind === "off"
-            ? (hover.hovered
-                ? Qt.lighter(Theme.chipHover, 1.45)
-                : Qt.lighter(Theme.chipHover, 1.3))
-            : (hover.hovered
-                ? Qt.lighter(Theme.m3Primary, 1.08)
-                : Theme.m3Primary)
-
-        Behavior on color {
-            ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
-        }
+        showBorder: false
+        variant: root.kind === "off"
+            ? (hover.hovered ? "focus" : "chip")
+            : (hover.hovered ? "primaryFocus" : "primary")
     }
 
     HoverHandler {
@@ -88,7 +82,8 @@ Item {
         anchors.centerIn: parent
         name: root.lineIconName
         size: 16
-        color: root.kind === "off" ? Theme.iconTintMuted : Theme.m3OnPrimary
+        color: root.kind === "off"
+            ? Theme.iconTintMuted : Theme.surfaceItemColor("primary")
     }
 
     // Respaldo temático si algún día falta el SVG lineal.
@@ -100,7 +95,8 @@ Item {
         layer.enabled: true
         layer.effect: MultiEffect {
             colorization: 1.0
-            colorizationColor: root.kind === "off" ? Theme.iconTintMuted : Theme.m3OnPrimary
+            colorizationColor: root.kind === "off"
+                ? Theme.iconTintMuted : Theme.surfaceItemColor("primary")
         }
     }
 

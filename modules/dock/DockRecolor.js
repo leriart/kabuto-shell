@@ -16,7 +16,8 @@
 // - colores en hex (#rgb, #rrggbb, #rrggbbaa), rgb()/rgba() o componentes
 //   { r, g, b, a } (0..1 como QML, o 0..255 si algún canal supera 1)
 // - estados: idle, running, focused, hovered, pressed
-// - el plan final sale con valores ya limitados a rangos seguros.
+// - el plan final sale con valores ya limitados a rangos seguros y puede
+//   apagarse con enabledInput === false para dejar el icono original intacto.
 
 "use strict";
 
@@ -25,19 +26,28 @@
 // MultiEffect (brightness/contrast -1..1, saturation -1.., halo 0..1).
 var LIMITS = {
     colorizationMin: 0.0,
-    colorizationMax: 0.60,
-    brightnessMin: -0.15,
+    colorizationMax: 0.85,
+    brightnessMin: -0.12,
     brightnessMax: 0.15,
     lightBrightnessMin: -0.06,
     contrastMin: 0.0,
     contrastMax: 0.25,
-    saturationMin: -0.25,
+    saturationMin: -0.20,
     saturationMax: 0.25,
     haloOpacityMin: 0.0,
-    haloOpacityMax: 0.85,
+    haloOpacityMax: 0.80,
     haloBlurMin: 0.0,
     haloBlurMax: 1.0
 };
+
+// Contraste mínimo del halo contra la superficie para que se lea en ambos
+// extremos sin convertirse en una mancha. El tinte usa el minContrast de
+// cada perfil (3.0..3.5).
+var HALO_MIN_CONTRAST = 2.5;
+
+// Color neutro de relleno cuando el recolor está apagado: MultiEffect ignora
+// el color con colorización 0, pero el plan debe seguir trayendo hex válidos.
+var NEUTRAL_COLOR = "#808080";
 
 // Perfiles por estado. Los valores se eligen según la superficie (clara u
 // oscura) porque el mismo ajuste no funciona en ambos extremos:
@@ -59,59 +69,59 @@ var LIMITS = {
 // textual ~3:1; se sube en estados activos).
 var PROFILES = {
     idle: {
-        colorization: { light: 0.22, dark: 0.10 },
-        brightness: { light: -0.04, dark: 0.04 },
-        contrast: { light: 0.05, dark: 0.03 },
-        saturation: { light: -0.08, dark: -0.05 },
+        colorization: { light: 0.56, dark: 0.52 },
+        brightness: { light: -0.02, dark: 0.03 },
+        contrast: { light: 0.04, dark: 0.03 },
+        saturation: { light: -0.10, dark: -0.08 },
         haloOpacity: { light: 0.0, dark: 0.0 },
-        haloBlur: 0.45,
-        tint: "muted",
-        tintMix: 0.10,
+        haloBlur: 0.40,
+        tint: "accent",
+        tintMix: 0.18,
         minContrast: 3.0
     },
     running: {
-        colorization: { light: 0.42, dark: 0.34 },
-        brightness: { light: -0.02, dark: 0.06 },
-        contrast: { light: 0.06, dark: 0.04 },
-        saturation: { light: -0.02, dark: 0.05 },
-        haloOpacity: { light: 0.28, dark: 0.32 },
-        haloBlur: 0.55,
+        colorization: { light: 0.68, dark: 0.64 },
+        brightness: { light: 0.0, dark: 0.05 },
+        contrast: { light: 0.06, dark: 0.05 },
+        saturation: { light: -0.04, dark: 0.0 },
+        haloOpacity: { light: 0.24, dark: 0.28 },
+        haloBlur: 0.50,
         tint: "accent",
-        tintMix: 0.04,
+        tintMix: 0.08,
         minContrast: 3.2
     },
     focused: {
-        colorization: { light: 0.52, dark: 0.44 },
-        brightness: { light: -0.01, dark: 0.08 },
-        contrast: { light: 0.07, dark: 0.05 },
-        saturation: { light: 0.02, dark: 0.07 },
-        haloOpacity: { light: 0.55, dark: 0.60 },
-        haloBlur: 0.65,
+        colorization: { light: 0.80, dark: 0.76 },
+        brightness: { light: 0.02, dark: 0.08 },
+        contrast: { light: 0.08, dark: 0.07 },
+        saturation: { light: 0.02, dark: 0.04 },
+        haloOpacity: { light: 0.42, dark: 0.46 },
+        haloBlur: 0.62,
         tint: "accent",
-        tintMix: 0.02,
+        tintMix: 0.04,
         minContrast: 3.5
     },
     hovered: {
-        colorization: { light: 0.10, dark: 0.06 },
-        brightness: { light: 0.0, dark: 0.07 },
+        colorization: { light: 0.18, dark: 0.14 },
+        brightness: { light: 0.05, dark: 0.10 },
         contrast: { light: 0.03, dark: 0.02 },
-        saturation: { light: 0.06, dark: 0.06 },
-        haloOpacity: { light: 0.65, dark: 0.72 },
-        haloBlur: 0.55,
+        saturation: { light: 0.10, dark: 0.12 },
+        haloOpacity: { light: 0.58, dark: 0.62 },
+        haloBlur: 0.54,
         tint: "hover",
         tintMix: 0.0,
         minContrast: 3.0
     },
     pressed: {
-        colorization: { light: 0.34, dark: 0.28 },
-        brightness: { light: -0.03, dark: 0.03 },
+        colorization: { light: 0.60, dark: 0.56 },
+        brightness: { light: 0.0, dark: 0.05 },
         contrast: { light: 0.06, dark: 0.05 },
-        saturation: { light: -0.02, dark: 0.04 },
-        haloOpacity: { light: 0.45, dark: 0.50 },
-        haloBlur: 0.50,
+        saturation: { light: -0.02, dark: 0.02 },
+        haloOpacity: { light: 0.34, dark: 0.38 },
+        haloBlur: 0.48,
         tint: "accent",
-        tintMix: 0.06,
-        minContrast: 3.3
+        tintMix: 0.08,
+        minContrast: 3.2
     }
 };
 
@@ -417,6 +427,17 @@ function ensureContrast(color, background, minRatio, preferredFallback,
     return { r: result.r, g: result.g, b: result.b, a: 1 };
 }
 
+// Fuerza del tinte (0.2..1.0). Sin valor o inválido usa 1.0, el recolor
+// completo que tiñe claramente con la paleta activa.
+function normalizeStrength(value) {
+    if (value === null || value === undefined || value === "")
+        return 1.0;
+    var number = Number(value);
+    if (!isFinite(number))
+        return 1.0;
+    return clamp(number, 0.2, 1.0);
+}
+
 function resolveState(value) {
     if (typeof value === "string") {
         var normalized = value.trim().toLowerCase();
@@ -509,6 +530,30 @@ function baseTintFor(profile, theme) {
     return theme.iconTintMuted;
 }
 
+// Plan neutro para cuando el usuario apaga el recoloreado: MultiEffect no
+// toca el icono original (sin tinte, sin ajustes y sin halo). Sólo cambia
+// lightSurface según el tema; el resto es constante para que el apagado se
+// comporte igual en superficies claras y oscuras.
+function disabledPlan(state, theme) {
+    return {
+        state: state,
+        enabled: false,
+        lightSurface: theme.lightSurface,
+        colorization: roundNumber(0, 3),
+        colorizationColor: NEUTRAL_COLOR,
+        tint: NEUTRAL_COLOR,
+        tintContrast: roundNumber(1, 3),
+        minContrast: roundNumber(0, 3),
+        brightness: roundNumber(0, 3),
+        contrast: roundNumber(0, 3),
+        saturation: roundNumber(0, 3),
+        haloColor: NEUTRAL_COLOR,
+        haloOpacity: roundNumber(0, 3),
+        haloBlur: roundNumber(0, 3),
+        surfaceMix: roundNumber(0, 3)
+    };
+}
+
 // Calcula el plan de recolor para un estado y un tema.
 //
 // `stateInput` puede ser un nombre ("idle", "running", "focused", "hovered",
@@ -516,16 +561,25 @@ function baseTintFor(profile, theme) {
 // `themeInput` acepta los tokens de Theme (surface/surfaceContainer, primary,
 // onSurface, iconTint, iconTintMuted, iconTintHover, glowColor, lightSurface,
 // ...) como hex, rgb() o componentes { r, g, b, a }.
+// `enabledInput` permite apagar el recolor: sólo `false` lo desactiva; las
+// llamadas de dos argumentos siguen activas por compatibilidad.
+// `strengthInput` (0.2..1.0, por defecto 1.0) escala la colorización para que
+// el usuario pueda suavizarla sin volver al tinte casi invisible anterior.
 //
 // Devuelve valores listos para MultiEffect:
-// - colorization 0..0.60 y colorizationColor (tinte opaco)
+// - colorization 0..0.85 y colorizationColor (tinte opaco); conserva parte
+//   del color original del icono, pero se nota la paleta elegida
 // - brightness/contrast/saturation como desplazamientos de MultiEffect
 // - haloColor/haloOpacity/haloBlur para el shadow (glow sin desplazamiento)
-function plan(stateInput, themeInput) {
+function plan(stateInput, themeInput, enabledInput, strengthInput) {
     var state = resolveState(stateInput);
     var theme = normalizeTheme(themeInput);
+    if (enabledInput === false)
+        return disabledPlan(state, theme);
+
     var profile = PROFILES[state];
     var mode = theme.lightSurface ? "light" : "dark";
+    var strength = normalizeStrength(strengthInput);
 
     var tintBase = baseTintFor(profile, theme);
     var tintMixed = mixRgb(tintBase, theme.surface, profile.tintMix);
@@ -536,11 +590,11 @@ function plan(stateInput, themeInput) {
     var tintHex = toHex(tintAdjusted);
     var tintFinal = parseColor(tintHex);
 
-    var haloAdjusted = ensureContrast(theme.glowColor, theme.surface, 2.0,
-        theme.primary, theme.onSurface);
+    var haloAdjusted = ensureContrast(theme.glowColor, theme.surface,
+        HALO_MIN_CONTRAST, theme.primary, theme.onSurface);
     var haloHex = toHex(haloAdjusted);
 
-    var colorization = clamp(profile.colorization[mode],
+    var colorization = clamp(profile.colorization[mode] * strength,
         LIMITS.colorizationMin, LIMITS.colorizationMax);
     var brightness = clamp(profile.brightness[mode],
         LIMITS.brightnessMin, LIMITS.brightnessMax);
@@ -559,6 +613,7 @@ function plan(stateInput, themeInput) {
 
     return {
         state: state,
+        enabled: true,
         lightSurface: theme.lightSurface,
         colorization: roundNumber(colorization, 3),
         colorizationColor: tintHex,
@@ -588,6 +643,7 @@ if (typeof module !== "undefined" && module && module.exports) {
         relativeLuminance: relativeLuminance,
         contrastRatio: contrastRatio,
         ensureContrast: ensureContrast,
+        normalizeStrength: normalizeStrength,
         resolveState: resolveState,
         plan: plan
     };

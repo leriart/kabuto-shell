@@ -207,9 +207,12 @@ def test_the_slider_carries_a_label() -> None:
 def test_the_tile_paints_its_active_state() -> None:
     contents = TILE.read_text(encoding="utf-8")
 
-    assert "Theme.m3Primary" in contents
-    assert "Theme.m3OnPrimary" in contents
-    assert "Theme.chip" in contents
+    assert "StyledSurface {" in contents
+    assert "variant: root.accented" in contents
+    assert '? "primary"' in contents
+    assert 'hover.hovered ? "focus" : "chip"' in contents
+    assert 'Theme.surfaceItemColor("primary")' in contents
+    assert "Theme.iconTint" in contents
     assert "Theme.text" in contents
 
 
@@ -234,7 +237,13 @@ def test_every_dropdown_of_the_panel_uses_a_floating_menu() -> None:
     flotan sobre el contenido en vez de empujar las tiles."""
     contents = PANEL.read_text(encoding="utf-8")
 
-    assert "component FloatingMenu: Rectangle" in contents
+    assert "component FloatingMenu: Item" in contents
+    floating_menu = contents[
+        contents.index("component FloatingMenu"):
+        contents.index("Flickable {")
+    ]
+    assert "StyledSurface {" in floating_menu
+    assert 'variant: "popup"' in floating_menu
     assert contents.count("FloatingMenu {") == 5
     assert "open: root.showSinks" in contents
     assert "open: root.showSources" in contents
@@ -263,8 +272,10 @@ def test_the_floating_menu_overlays_without_pushing_the_layout() -> None:
     assert "Behavior on y" in menu
     assert "y: menu.above ? -menu.height - 6 : parent.height + 6" in menu
     assert "height: holder.childrenRect.height + 16" in menu
-    assert "border.width: 1" in menu
-    assert "border.color: Theme.m3Outline" in menu
+    assert "StyledSurface {" in menu
+    assert "radius: Theme.radius + 4" in menu
+    assert 'variant: "popup"' in menu
+    assert "showBorder: true" in menu
     assert "MouseArea {" in menu
     assert "anchors.fill: parent" in menu
 
@@ -439,7 +450,10 @@ def test_the_normal_tiles_are_small_rectangles() -> None:
     assert "implicitWidth: 128" in contents
     assert "implicitHeight: 56" in contents
     assert "radius: Theme.radius" in contents
-    assert "Theme.chip" in contents
+    assert "StyledSurface {" in contents
+    assert "variant: root.accented" in contents
+    assert 'hover.hovered ? "focus" : "chip"' in contents
+    assert 'Theme.surfaceItemColor("primary")' in contents
     assert "property string stateText" in contents
     assert "signal activated()" in contents
     # Icono y textos comparten el mismo eje: los Text con margen lateral
@@ -699,36 +713,39 @@ def test_the_profile_card_uses_the_album_cover_blurred() -> None:
     assert '"#3D000000"' not in contents
 
 
-def test_the_hero_cards_use_translucent_tonal_surfaces() -> None:
-    """Las tarjetas internas del héroe siguen el tono de las demás tiles
-    (Theme.chip), con transparencia ligera y sin borde de cristal."""
+def test_the_hero_cards_use_profile_surfaces() -> None:
+    """Las tarjetas internas del héroe y la píldora de grabación usan las
+    superficies del perfil activo, sin fondos de cristal fijos."""
     contents = PANEL.read_text(encoding="utf-8")
     insight = contents[
-        contents.index("id: insightBackground"):
+        contents.index("id: heroInsightCard"):
         contents.index("id: calendarView")
     ]
     phrase = contents[
-        contents.index("id: phraseBackground"):
+        contents.index("id: phraseCard"):
         contents.index("// El fondo alterna la tarjeta")
     ]
 
     for card in (insight, phrase):
         assert "radius: Theme.radius" in card
-        assert "Qt.alpha(Theme.chipHover, 0.94)" in card
-        assert "Qt.alpha(Theme.chip, 0.86)" in card
+        assert "StyledSurface {" in card
+        assert '? "focus" : "internalbg"' in card
+        assert "showBorder: false" in card
         assert "border.width" not in card
         assert "Theme.m3OnSurface.b, 0.18" not in card
     # Nada de los fondos anteriores tipo vidrio blanco.
     assert "insightHover.hovered ? 0.68 : 0.52" not in contents
     assert "phraseHover.hovered ? 0.68 : 0.52" not in contents
-    # La píldora de grabación comparte el mismo lenguaje tonal.
+    # La píldora de grabación usa el perfil y conserva su acento de error.
+    record_id = contents.index("id: recordPill")
     record = contents[
-        contents.index("id: recordPill"):
-        contents.index("HoverHandler {", contents.index("id: recordPill"))
+        contents.rfind("StyledSurface {", 0, record_id):
+        contents.index("HoverHandler {", record_id)
     ]
-    assert "Qt.alpha(Theme.chipHover, 0.94)" in record
-    assert "Qt.alpha(Theme.chip, 0.86)" in record
-    assert "Qt.alpha(Theme.m3ErrorContainer" in record
+    assert "StyledSurface {" in record
+    assert 'variant: recordHover.hovered ? "focus" : "chip"' in record
+    assert "Theme.m3ErrorContainer" in record
+    assert "showBorder: false" in record
     assert "border.width" not in record
 
 
@@ -1214,7 +1231,9 @@ def test_an_unavailable_tile_is_not_painted_as_active() -> None:
     contents = TILE.read_text(encoding="utf-8")
 
     assert "readonly property bool accented: root.active && root.available" in contents
-    assert "color: root.accented" in contents
+    assert "StyledSurface {" in contents
+    assert "variant: root.accented" in contents
+    assert '? "primary"' in contents
     assert "opacity: root.available ? 1 : 0.5" in contents
 
 

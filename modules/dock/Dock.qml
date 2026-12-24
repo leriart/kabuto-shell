@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 import "../../theme"
+import "../../components"
 import "../icons"
 import "DockEntries.js" as DockEntries
 import "DockSmartHide.js" as DockSmartHide
@@ -67,6 +68,16 @@ PanelWindow {
             pinned: true
         },
         {
+            key: "gaming-mode",
+            name: "Modo Gaming",
+            entryId: "steamos-gaming-mode.desktop",
+            icon: "gaming-return",
+            matches: ["steamos-gaming-mode", "gaming-mode", "gaming-return"],
+            command: ["steamosctl", "switch-to-game-mode"],
+            newCommand: ["steamosctl", "switch-to-game-mode"],
+            pinned: true
+        },
+        {
             key: "dolphin",
             name: "Dolphin",
             entryId: "org.kde.dolphin.desktop",
@@ -121,6 +132,9 @@ PanelWindow {
             property var pinned: dock.defaultPinnedApps
             property bool dockPinned: false
             property real dockScale: 1.0
+            // Preferencia del recolor de iconos; true si falta la clave.
+            property bool dockRecolor: true
+            property real dockRecolorStrength: 1.0
         }
     }
 
@@ -279,12 +293,45 @@ PanelWindow {
     readonly property bool atRight: dock.position === "right"
     readonly property bool vertical: dock.atLeft || dock.atRight
 
+    // ── Apariencia del perfil visual ─────────────────────────────────────
+    // El cristal clásico (Shape) se conserva para el dock "default" con
+    // superficie sólida (kabuto, ambxst-default, caelestiax...). Los docks
+    // flotantes/integrados y las superficies con degradado o halftone usan
+    // StyledSurface, que comparte la sombra del MultiEffect.
+    readonly property var dockSurfaceStyle: Theme.surfaces && Theme.surfaces.dock
+        ? Theme.surfaces.dock : null
+    readonly property string dockSurfaceKind: dock.dockSurfaceStyle
+        && dock.dockSurfaceStyle.kind
+        ? String(dock.dockSurfaceStyle.kind) : "solid"
+    readonly property bool classicDock:
+        Theme.dockVariant === "default" && dock.dockSurfaceKind === "solid"
+    readonly property bool floatingDock: Theme.dockVariant === "floating"
+    // Margen interior sólo en flotante; los iconos y la tarjeta de música
+    // conservan su geometría dentro de contentClip.
+    readonly property int dockSurfaceInset: dock.floatingDock
+        ? Math.max(2, Math.min(4, Number(Theme.dockStyle.margin) || 4))
+        : 0
+    readonly property int dockSurfaceRadius:
+        Theme.roundness === 0 ? 0 : Theme.radius
+    readonly property color dockBaseColor: {
+        const surface = dock.dockSurfaceStyle;
+        const stops = surface && surface.stops ? surface.stops : null;
+        if (stops && stops.length > 0 && stops[0].color)
+            return stops[0].color;
+        return Theme.surface;
+    }
+
     // El puntero está sobre el dock o sobre su franja sensible.
     property bool pointerOnDock: false
     // Expuesto como propiedad para las MouseArea de la raíz y de hitArea.
     property var touchHide: touchHideTimer
 
     readonly property bool dockPinned: pinsAdapter.dockPinned === true
+    readonly property bool recolorEnabled: pinsAdapter.dockRecolor !== false
+    readonly property real recolorStrength: {
+        const value = Number(pinsAdapter.dockRecolorStrength);
+        return isFinite(value) ? Math.max(0.2, Math.min(1.0, value)) : 1.0;
+    }
 
     // Con un menú abierto el dock no se esconde, aunque el ratón salga de él.
     readonly property bool menuOpen: appMenu.opened || dock.trayMenuState > 0 || secondMenuState.opened
@@ -537,14 +584,15 @@ PanelWindow {
 
         MultiEffect {
             id: elevation
-            source: glass
-            x: glass.x
-            y: glass.y
-            width: glass.width
-            height: glass.height
+            source: dock.classicDock ? glass : dockSurface
+            x: dock.classicDock ? glass.x : dockSurface.x
+            y: dock.classicDock ? glass.y : dockSurface.y
+            width: dock.classicDock ? glass.width : dockSurface.width
+            height: dock.classicDock ? glass.height : dockSurface.height
 
             blurMax: 32
-            shadowEnabled: true
+            // Los perfiles sin sombra (Frutiger Aqua) la apagan.
+            shadowEnabled: Theme.shadowOpacity > 0
             shadowColor: Theme.shadowColor
             shadowOpacity: Theme.shadowOpacity
             shadowBlur: Theme.shadowBlur
@@ -560,6 +608,9 @@ PanelWindow {
 
         Shape {
             id: glass
+            // El cristal clásico queda para los perfiles de dock "default"
+            // con superficie sólida; el resto usa StyledSurface.
+            visible: dock.classicDock
             // El cristal ocupa el mismo rectángulo que el contenido; el
             // trazado se lleva al borde elegido mapeando sus puntos.
             x: contentClip.x
@@ -606,7 +657,9 @@ PanelWindow {
 
                 strokeWidth: 0
                 strokeColor: "transparent"
-                fillColor: Theme.surface
+                // Superficie del perfil (color base de la parada sólida);
+                // en kabuto coincide con Theme.surface.
+                fillColor: dock.dockBaseColor
 
                 // Borde del filo intacto: el cuerpo se abre hacia el borde.
                 // Solo los dos arcos del filo curvan hacia adentro.
@@ -671,6 +724,21 @@ PanelWindow {
             }
         }
 
+        // Fondo temático para docks flotantes/integrados o con textura
+        // (degradado/halftone). Lo dibuja el MultiEffect como fuente; su
+        // geometría es la del cristal con el margen interior del flotante.
+        StyledSurface {
+            id: dockSurface
+            visible: false
+            variant: "dock"
+            radius: dock.dockSurfaceRadius
+            showBorder: true
+            x: glass.x + dock.dockSurfaceInset
+            y: glass.y + dock.dockSurfaceInset
+            width: Math.max(0, glass.width - 2 * dock.dockSurfaceInset)
+            height: Math.max(0, glass.height - 2 * dock.dockSurfaceInset)
+        }
+
         Item {
             id: contentClip
             // El cuerpo se pega al filo; el recorte del revelado entra desde
@@ -713,6 +781,8 @@ PanelWindow {
                         instanceCount: dock.countFor(modelData)
                         focused: dock.isFocused(modelData)
                         placement: dock.position
+                        recolorEnabled: dock.recolorEnabled
+                        recolorStrength: dock.recolorStrength
                         onActivated: function(newInstance) {
                             appMenu.close();
                             dock.launch(modelData, newInstance);
@@ -764,6 +834,8 @@ PanelWindow {
                         instanceCount: dock.countFor(modelData)
                         focused: dock.isFocused(modelData)
                         placement: dock.position
+                        recolorEnabled: dock.recolorEnabled
+                        recolorStrength: dock.recolorStrength
                         onActivated: function(newInstance) {
                             appMenu.close();
                             dock.launch(modelData, newInstance);

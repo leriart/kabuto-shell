@@ -188,14 +188,14 @@ def test_dropdown_follows_the_quick_settings_floating_menu_style() -> None:
     assert "Behavior on opacity" in dropdown
     assert "Behavior on scale" in dropdown
     assert "radius: Theme.radius + 4" in dropdown
-    assert "color: Theme.chip" in dropdown
-    assert "border.color: Theme.m3Outline" in dropdown
+    assert "StyledSurface {" in dropdown
+    assert 'variant: root.open ? "focus" : "chip"' in dropdown
+    assert "showBorder: root.open" in dropdown
+    assert 'variant: "popup"' in dropdown
+    assert "showBorder: true" in dropdown
+    assert 'variant: optionRow.current ? "primary" : "focus"' in dropdown
+    assert 'Theme.surfaceItemColor("primary")' in dropdown
     assert "radius: root.compact ? 8 : 10" in dropdown
-    assert "border.width: root.open ? 1 : 0" in dropdown
-    assert (
-        'border.color: root.open ? Theme.m3Primary : "transparent"'
-        in dropdown
-    )
     assert "Theme.m3OutlineVariant" not in dropdown
 
 
@@ -283,15 +283,20 @@ def test_window_style_panel_spreads_its_controls_over_the_card_height() -> None:
 
 def test_setting_switch_keeps_the_off_track_visible_without_neutral_border() -> None:
     switch = (SECOND_MENU / "SettingSwitch.qml").read_text(encoding="utf-8")
-    assert "color: root.value ? Theme.m3Primary : Theme.chip" in switch
+    assert "StyledSurface {" in switch
+    assert 'variant: "internalbg"' in switch
+    assert 'variant: root.value ? "primary" : "chip"' in switch
+    assert 'Theme.surfaceItemColor("primary")' in switch
+    assert "showBorder: false" in switch
     assert "Theme.m3OutlineVariant" not in switch
     assert "right: track.left" in switch
-    assert "color: Theme.chipHover" in switch
 
     slider = (SECOND_MENU / "SettingSlider.qml").read_text(encoding="utf-8")
     assert "implicitHeight: root.compact ? 23 : 34" in slider
-    assert "color: Theme.chipHover" in slider
-    assert "color: Theme.m3Primary" in slider
+    assert "StyledSurface {" in slider
+    assert 'variant: "internalbg"' in slider
+    assert 'variant: "primary"' in slider
+    assert "Theme.m3OutlineVariant" in slider
     assert "border.color: Theme.m3Outline" not in slider
 
 

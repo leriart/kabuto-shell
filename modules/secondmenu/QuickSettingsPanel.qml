@@ -12,6 +12,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import "../profile"
 import "../../theme"
+import "../../components"
 import "../icons"
 import "../icons/BarIcons.js" as BarIcons
 import "../music"
@@ -324,6 +325,8 @@ Item {
     // ── Batería (UPower) ──────────────────────────────────────────────
     readonly property var batteryDevice: UPower.displayDevice
     readonly property bool batteryAvailable: root.batteryDevice !== null
+        && root.batteryDevice.ready === true
+        && root.batteryDevice.isPresent !== false
         && root.batteryDevice.type === UPowerDeviceType.Battery
     readonly property int batteryPercent: root.batteryAvailable
         ? Math.max(0, Math.min(100, Math.round(root.batteryDevice.percentage * 100)))
@@ -332,7 +335,9 @@ Item {
         && root.batteryDevice.state === UPowerDeviceState.Charging
     readonly property bool batteryPlugged: root.batteryAvailable
         && (root.batteryDevice.state === UPowerDeviceState.Charging
-            || root.batteryDevice.state === UPowerDeviceState.FullyCharged)
+            || root.batteryDevice.state === UPowerDeviceState.FullyCharged
+            || root.batteryDevice.state === UPowerDeviceState.PendingCharge
+            || UPower.onBattery === false)
 
     function batteryFormatTime(seconds) {
         if (!(seconds > 0) || !isFinite(seconds))
@@ -1308,21 +1313,15 @@ Item {
         width: filled ? 30 : 24
         height: width
 
-        Rectangle {
+        StyledSurface {
             anchors.fill: parent
             radius: width / 2
-            color: btn.filled
-                ? Theme.m3Primary
-                : (hover.hovered && btn.available
-                    ? Theme.chipHover : "transparent")
+            variant: btn.filled
+                ? (hover.hovered && btn.available ? "primaryFocus" : "primary")
+                : (hover.hovered && btn.available ? "focus" : "chip")
+            showBorder: false
+            visible: btn.filled || (hover.hovered && btn.available)
             opacity: btn.available ? 1 : 0.35
-
-            Behavior on color {
-                ColorAnimation {
-                    duration: Theme.durFast
-                    easing.type: Easing.OutCubic
-                }
-            }
         }
 
         IconImage {
@@ -1333,7 +1332,8 @@ Item {
             layer.effect: MultiEffect {
                 colorization: 1.0
                 colorizationColor: btn.filled
-                    ? Theme.m3OnPrimary : Theme.text
+                    ? Theme.surfaceItemColor("primary")
+                    : Theme.iconTint
             }
         }
 
@@ -1352,13 +1352,11 @@ Item {
 
     // Panel flotante pegado a su disparador (el Item que lo contiene). Con
     // `above` se abre hacia arriba, para los disparadores del borde de abajo.
-    component FloatingMenu: Rectangle {
+    component FloatingMenu: Item {
         id: menu
 
         property bool open: false
         property bool above: false
-        // Mismo tono que las tiles; el borde lo separa al flotar encima.
-        property color fill: Theme.chip
         default property alias content: holder.data
 
         z: 30
@@ -1384,10 +1382,13 @@ Item {
 
         y: menu.above ? -menu.height - 6 : parent.height + 6
         height: holder.childrenRect.height + 16
-        radius: Theme.radius + 4
-        color: menu.fill
-        border.width: 1
-        border.color: Theme.m3Outline
+
+        StyledSurface {
+            anchors.fill: parent
+            radius: Theme.radius + 4
+            variant: "popup"
+            showBorder: true
+        }
 
         // Se traga los clics para que no lleguen a lo que hay debajo.
         MouseArea {
@@ -1434,12 +1435,13 @@ Item {
                 spacing: 12
 
                 // ── Héroe ─────────────────────────────────────────────
-                Rectangle {
+                StyledSurface {
                     id: userCard
                     Layout.fillHeight: true
                     Layout.preferredWidth: Math.max(256, Math.min(300, content.width * 0.37))
                     radius: 28
-                    color: Theme.chip
+                    variant: "card"
+                    showBorder: false
                     z: root.recordOptionsOpen ? 30 : 0
 
                     // El fondo va en su propio recorte: la imagen lleva un
@@ -1709,20 +1711,13 @@ Item {
                             width: parent.width
                             height: 96
 
-                            Rectangle {
+                            StyledSurface {
                                 id: insightBackground
                                 anchors.fill: parent
                                 radius: Theme.radius
-                                color: insightHover.hovered
-                                    ? Qt.alpha(Theme.chipHover, 0.94)
-                                    : Qt.alpha(Theme.chip, 0.86)
-
-                                Behavior on color {
-                                    ColorAnimation {
-                                        duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
+                                variant: insightHover.hovered
+                                    ? "focus" : "internalbg"
+                                showBorder: false
                             }
 
                             // Vista de calendario: semana actual, lunes a domingo.
@@ -1998,20 +1993,13 @@ Item {
                             width: parent.width
                             height: 124
 
-                            Rectangle {
+                            StyledSurface {
                                 id: phraseBackground
                                 anchors.fill: parent
                                 radius: Theme.radius
-                                color: phraseHover.hovered
-                                    ? Qt.alpha(Theme.chipHover, 0.94)
-                                    : Qt.alpha(Theme.chip, 0.86)
-
-                                Behavior on color {
-                                    ColorAnimation {
-                                        duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
+                                variant: phraseHover.hovered
+                                    ? "focus" : "internalbg"
+                                showBorder: false
                             }
 
                             // El fondo alterna la tarjeta; se declara antes de
@@ -2318,7 +2306,7 @@ Item {
                         anchors.margins: 12
                         height: 36
 
-                        Rectangle {
+                        StyledSurface {
                             id: recordPill
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
@@ -2328,20 +2316,12 @@ Item {
                             enabled: root.recordAvailable
                             opacity: root.recordAvailable ? 1 : 0.5
 
+                            variant: recordHover.hovered ? "focus" : "chip"
+                            // La grabación conserva su tinta de error; el
+                            // resto usa la superficie del perfil activo.
                             color: root.recording
-                                ? (recordHover.hovered
-                                    ? Qt.alpha(Theme.m3ErrorContainer, 0.96)
-                                    : Qt.alpha(Theme.m3ErrorContainer, 0.88))
-                                : (recordHover.hovered
-                                    ? Qt.alpha(Theme.chipHover, 0.94)
-                                    : Qt.alpha(Theme.chip, 0.86))
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: Theme.durFast
-                                    easing.type: Easing.OutCubic
-                                }
-                            }
+                                ? Theme.m3ErrorContainer : "transparent"
+                            showBorder: false
 
                             HoverHandler {
                                 id: recordHover
@@ -2362,7 +2342,7 @@ Item {
                                     colorization: 1.0
                                     colorizationColor: root.recording
                                         ? Theme.m3Error
-                                        : Qt.alpha(Theme.text, 0.85)
+                                        : Theme.iconTint
                                 }
                             }
 
@@ -2377,8 +2357,7 @@ Item {
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
-                                    colorizationColor:
-                                        Qt.alpha(Theme.text, 0.8)
+                                    colorizationColor: Theme.iconTintMuted
                                 }
 
                                 Behavior on rotation {

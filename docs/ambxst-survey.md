@@ -25,6 +25,14 @@ Alcance revisado en Caparazón: `shell.qml`, `DESIGN.md`, `README.md`,
 
 ---
 
+> **2026-12-23 — Implementado en Kabuto:** los presets visuales de Ambxst
+> se han reimplementado como perfiles (`theme/StyleProfiles.js`,
+> `components/StyledSurface.qml`, tarjeta Apariencia en Configs); Ambxst
+> Default y Caelestiax se retiraron por equivaler a Kabuto, quedando 7 perfiles
+> inspirados en Ambxst, y el motor de wallpapers
+> + extracción de color está en `modules/wallpaper/`, `theme/WallpaperSettings.qml`
+> y `scripts/wallpaper.py`. Este documento conserva el levantamiento original.
+
 ## 1. Resumen ejecutivo
 
 Ambxst es una shell Quickshell muy completa para Hyprland/Niri/Mango con un

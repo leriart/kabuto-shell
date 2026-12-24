@@ -46,7 +46,7 @@ def test_the_launcher_kanji_has_no_permanent_background() -> None:
 
     assert "root.vertical" not in contents
     assert "property bool vertical" not in contents
-    assert 'hover.hovered ? Qt.lighter(Theme.chipHover, 1.45) : "transparent"' in contents
+    assert 'hover.hovered ? Theme.chipHover : "transparent"' in contents
 
 
 def test_the_horizontal_ends_keep_a_margin_from_the_lip() -> None:

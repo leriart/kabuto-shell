@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Effects
 import "../icons"
 import "../../theme"
+import "../../components"
 
 // Reloj: hora grande + fecha. Sin fondo propio (lo pone el chip del padre).
 // Rueda del ratón: alterna a modo captura (cámara para captura de pantalla y
@@ -370,7 +371,7 @@ Item {
     // Cápsula igual a la de la bandeja: pastilla con el acento translúcido
     // de fondo, sin borde.
 
-    Rectangle {
+    StyledSurface {
         id: capturePill
         anchors.centerIn: parent
         opacity: root.captureMode ? 1 : 0
@@ -382,8 +383,8 @@ Item {
         width: implicitWidth
         height: implicitHeight
         radius: Math.min(width, height) / 2
-        color: Qt.rgba(Theme.m3Primary.r, Theme.m3Primary.g,
-            Theme.m3Primary.b, 0.16)
+        variant: "focus"
+        showBorder: false
 
         Behavior on opacity {
             NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
@@ -679,7 +680,7 @@ Item {
 
     // ── Aviso efímero con acción ─────────────────────────────────────────
 
-    Rectangle {
+    StyledSurface {
         id: toastPill
         anchors.centerIn: parent
         opacity: root.showingToast ? 1 : 0
@@ -693,7 +694,8 @@ Item {
         width: implicitWidth
         height: implicitHeight
         radius: 9
-        color: Theme.chip
+        variant: "chip"
+        showBorder: false
 
         Behavior on opacity {
             NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
@@ -849,7 +851,7 @@ Item {
                         Repeater {
                             model: root.screenshotModes
 
-                            delegate: Rectangle {
+                            delegate: StyledSurface {
                                 id: modeSegment
                                 required property var modelData
                                 readonly property bool current:
@@ -858,20 +860,26 @@ Item {
                                 width: (modeRow.width - 8) / 3
                                 height: 30
                                 radius: 10
-                                color: current ? Theme.m3Primary : Theme.chip
-
-                                Behavior on color {
-                                    ColorAnimation { duration: Theme.durFast }
-                                }
+                                showBorder: false
+                                variant: modeSegment.current
+                                    ? (modeHover.hovered
+                                        ? "primaryFocus" : "primary")
+                                    : (modeHover.hovered ? "focus" : "chip")
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: modeSegment.modelData.label
                                     color: modeSegment.current
-                                        ? Theme.m3OnPrimary : Theme.text
+                                        ? Theme.surfaceItemColor("primary")
+                                        : Theme.text
                                     font.family: Theme.fontUI
                                     font.pixelSize: 12
                                     font.weight: Font.DemiBold
+                                }
+
+                                HoverHandler {
+                                    id: modeHover
+                                    cursorShape: Qt.PointingHandCursor
                                 }
 
                                 MouseArea {
@@ -902,7 +910,7 @@ Item {
                         Repeater {
                             model: root.screenshotDelays
 
-                            delegate: Rectangle {
+                            delegate: StyledSurface {
                                 id: delaySegment
                                 required property var modelData
                                 readonly property bool current:
@@ -911,20 +919,26 @@ Item {
                                 width: (delayRow.width - 8) / 3
                                 height: 30
                                 radius: 10
-                                color: current ? Theme.m3Primary : Theme.chip
-
-                                Behavior on color {
-                                    ColorAnimation { duration: Theme.durFast }
-                                }
+                                showBorder: false
+                                variant: delaySegment.current
+                                    ? (delayHover.hovered
+                                        ? "primaryFocus" : "primary")
+                                    : (delayHover.hovered ? "focus" : "chip")
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: delaySegment.modelData.label
                                     color: delaySegment.current
-                                        ? Theme.m3OnPrimary : Theme.text
+                                        ? Theme.surfaceItemColor("primary")
+                                        : Theme.text
                                     font.family: Theme.fontUI
                                     font.pixelSize: 12
                                     font.weight: Font.DemiBold
+                                }
+
+                                HoverHandler {
+                                    id: delayHover
+                                    cursorShape: Qt.PointingHandCursor
                                 }
 
                                 MouseArea {

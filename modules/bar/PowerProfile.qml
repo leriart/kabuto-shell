@@ -6,6 +6,7 @@ import QtQuick.Effects
 import "../icons"
 import "../icons/BarIcons.js" as BarIcons
 import "../../theme"
+import "../../components"
 
 // Selector compacto del perfil de energía. La rueda del mouse cambia entre
 // ahorro, equilibrado y rendimiento sin abrir ningún menú.
@@ -25,15 +26,17 @@ Item {
     readonly property real tone: root.displayProfile === "performance" ? 1.0
         : root.displayProfile === "balanced" ? 0.5
         : 0.0
-    readonly property color lowColor: Qt.lighter(Theme.chipHover, 1.3)
-    readonly property color fillColor: Qt.rgba(
-        root.lowColor.r + (Theme.m3Primary.r - root.lowColor.r) * root.tone,
-        root.lowColor.g + (Theme.m3Primary.g - root.lowColor.g) * root.tone,
-        root.lowColor.b + (Theme.m3Primary.b - root.lowColor.b) * root.tone,
-        1.0
-    )
-    readonly property color iconColor: root.tone >= 0.5
-        ? Theme.m3OnPrimary
+    // Superficie de control por estado: rendimiento usa el acento primario,
+    // equilibrio el foco y ahorro el chip base (con foco al pasar el ratón).
+    readonly property string surfaceVariant: root.tone >= 1.0
+        ? (hover.hovered ? "primaryFocus" : "primary")
+        : (root.tone >= 0.5 ? "focus"
+            : (hover.hovered ? "focus" : "chip"))
+    // En rendimiento el acento llena el círculo y pide la tinta del perfil
+    // para primary. En ahorro y equilibrio el icono conserva el tinte de
+    // icono del tema (ya se adapta a superficies claras y oscuras).
+    readonly property color iconColor: root.tone >= 1.0
+        ? Theme.surfaceItemColor("primary")
         : Theme.iconTint
     // El icono lineal es el preferido; la cadena de tema de BarIcons.js queda
     // como respaldo.
@@ -115,20 +118,13 @@ Item {
     }
 
     // Mismo círculo de fondo que el resto de indicadores de estado.
-    Rectangle {
+    StyledSurface {
         anchors.centerIn: parent
         width: 26
         height: 26
+        variant: root.surfaceVariant
         radius: width / 2
-        color: hover.hovered
-            ? (root.tone > 0
-                ? Qt.lighter(root.fillColor, 1.08)
-                : Qt.lighter(Theme.chipHover, 1.45))
-            : root.fillColor
-
-        Behavior on color {
-            ColorAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
-        }
+        showBorder: false
     }
 
     HoverHandler {

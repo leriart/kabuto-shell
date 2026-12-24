@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import "../../theme"
+import "../../components"
 import "../bar/BarConfig.js" as BarConfig
 import "../icons"
 
@@ -24,6 +25,8 @@ Flickable {
     readonly property string dockPath: ThemeStyle.configDir + "/dock.json"
     property var pinnedApps: []
     property real dockScale: 1.0
+    property bool dockRecolor: true
+    property real dockRecolorStrength: 1.0
     property bool dockLoaded: false
     // Elemento cuyo modo/posición se edita en la tarjeta Disposición.
     property string configuring: "bar"
@@ -130,6 +133,14 @@ Flickable {
         "elif op == 'pin':",
         "    wanted = extra == '1'",
         "    data['dockPinned'] = wanted",
+        "elif op == 'recolor':",
+        "    data['dockRecolor'] = extra == '1'",
+        "elif op == 'recolor-strength':",
+        "    try:",
+        "        strength = float(extra)",
+        "    except ValueError:",
+        "        strength = 1.0",
+        "    data['dockRecolorStrength'] = max(0.2, min(1.0, strength))",
         "else:",
         "    pinned = data.get('pinned') if isinstance(data.get('pinned'), list) else []",
         "    at = int(index)",
@@ -164,6 +175,12 @@ Flickable {
         return isFinite(scale) && scale >= 0.8 && scale <= 1.2 ? scale : 1.0;
     }
 
+    function normalizeRecolorStrength(value) {
+        const strength = Number(value);
+        return isFinite(strength)
+            ? Math.max(0.2, Math.min(1.0, strength)) : 1.0;
+    }
+
     function labelFor(rows, key) {
         for (let i = 0; i < rows.length; i++) {
             if (rows[i].key === key)
@@ -190,6 +207,30 @@ Flickable {
         dockWriter.command = [
             "python3", "-c", root.dockPatchScript,
             root.dockPath, "scale", "0", String(wanted)
+        ];
+        dockWriter.running = true;
+    }
+
+    function setDockRecolor(enabled) {
+        const wanted = enabled === true;
+        if (root.dockRecolor === wanted)
+            return;
+        root.dockRecolor = wanted;
+        dockWriter.command = [
+            "python3", "-c", root.dockPatchScript,
+            root.dockPath, "recolor", "0", wanted ? "1" : "0"
+        ];
+        dockWriter.running = true;
+    }
+
+    function setDockRecolorStrength(value) {
+        const wanted = root.normalizeRecolorStrength(value);
+        if (Math.abs(wanted - root.dockRecolorStrength) < 0.001)
+            return;
+        root.dockRecolorStrength = wanted;
+        dockWriter.command = [
+            "python3", "-c", root.dockPatchScript,
+            root.dockPath, "recolor-strength", "0", String(wanted)
         ];
         dockWriter.running = true;
     }
@@ -261,13 +302,13 @@ Flickable {
                 elide: Text.ElideRight
             }
 
-            Rectangle {
+            StyledSurface {
                 id: closePanelButton
                 Layout.preferredWidth: closePanelLabel.implicitWidth + 20
                 Layout.preferredHeight: 28
                 radius: 10
-                color: closePanelHover.hovered
-                    ? Theme.chipHover : Theme.chip
+                variant: closePanelHover.hovered ? "focus" : "chip"
+                showBorder: false
 
                 Text {
                     id: closePanelLabel
@@ -508,19 +549,6 @@ Flickable {
                 onCommitted: (value) => ShellLayout.barWidth = value / 100
             }
 
-            SettingSlider {
-                Layout.fillWidth: true
-                visible: root.configuring === "dock"
-                label: "Tamaño del dock"
-                labelWidth: 132
-                from: 80
-                to: 120
-                step: 5
-                suffix: " %"
-                value: Math.round(root.dockScale * 100)
-                onCommitted: (value) => root.setDockScale(value / 100)
-            }
-
             Text {
                 visible: ShellLayout.mareaActive
                 Layout.fillWidth: true
@@ -613,12 +641,13 @@ Flickable {
                     elide: Text.ElideRight
                 }
 
-                Rectangle {
+                StyledSurface {
                     id: resetBarButton
                     Layout.preferredWidth: resetBarLabel.implicitWidth + 20
                     Layout.preferredHeight: 32
                     radius: 10
-                    color: resetBarHover.hovered ? Theme.chipHover : Theme.chip
+                    variant: resetBarHover.hovered ? "focus" : "chip"
+                    showBorder: false
 
                     Text {
                         id: resetBarLabel
@@ -649,12 +678,25 @@ Flickable {
             width: root.width
             height: implicitHeight
             title: "Dock"
-            subtitle: "Tamaño y orden de apps ancladas"
+            subtitle: "Tamaño y orden de apps ancladas · "
+                + Math.round(root.dockScale * 100) + " %"
             iconKind: "layout"
 
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 6
+
+                SettingSlider {
+                    Layout.fillWidth: true
+                    label: "Tamaño del dock"
+                    labelWidth: 132
+                    from: 80
+                    to: 120
+                    step: 5
+                    suffix: " %"
+                    value: Math.round(root.dockScale * 100)
+                    onCommitted: (value) => root.setDockScale(value / 100)
+                }
 
                 Text {
                     Layout.fillWidth: true
@@ -663,6 +705,27 @@ Flickable {
                     font.family: Theme.fontUI
                     font.pixelSize: 10
                     wrapMode: Text.WordWrap
+                }
+
+                SettingSwitch {
+                    Layout.fillWidth: true
+                    label: "Recolorear iconos"
+                    note: "Tiñe los iconos con la paleta elegida y su estado. Apágalo para ver sus colores originales."
+                    value: root.dockRecolor
+                    onToggled: root.setDockRecolor(!root.dockRecolor)
+                }
+
+                SettingSlider {
+                    Layout.fillWidth: true
+                    label: "Intensidad del tinte"
+                    labelWidth: 132
+                    from: 20
+                    to: 100
+                    step: 5
+                    suffix: " %"
+                    available: root.dockRecolor
+                    value: Math.round(root.dockRecolorStrength * 100)
+                    onCommitted: (value) => root.setDockRecolorStrength(value / 100)
                 }
 
                 Rectangle {
@@ -681,7 +744,7 @@ Flickable {
                 Repeater {
                     model: root.pinnedApps || []
 
-                    delegate: Rectangle {
+                    delegate: StyledSurface {
                         id: pinnedRow
 
                         required property var modelData
@@ -690,7 +753,8 @@ Flickable {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 40
                         radius: 12
-                        color: Theme.chipHover
+                        variant: "internalbg"
+                        showBorder: false
 
                         RowLayout {
                             anchors.fill: parent
@@ -708,19 +772,21 @@ Flickable {
                                 elide: Text.ElideRight
                             }
 
-                            Rectangle {
+                            StyledSurface {
                                 Layout.preferredWidth: 32
                                 Layout.preferredHeight: 30
                                 radius: 9
-                                color: pinUpHover.hovered && pinnedRow.index > 0
-                                    ? Theme.m3Primary : Theme.chip
+                                variant: pinUpHover.hovered && pinnedRow.index > 0
+                                    ? "primary" : "chip"
+                                showBorder: false
                                 opacity: pinnedRow.index > 0 ? 1 : 0.35
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "↑"
                                     color: pinUpHover.hovered && pinnedRow.index > 0
-                                        ? Theme.m3OnPrimary : Theme.text
+                                        ? Theme.surfaceItemColor("primary")
+                                        : Theme.text
                                     font.family: Theme.fontUI
                                     font.pixelSize: 13
                                     font.weight: Font.DemiBold
@@ -740,13 +806,14 @@ Flickable {
                                 }
                             }
 
-                            Rectangle {
+                            StyledSurface {
                                 Layout.preferredWidth: 32
                                 Layout.preferredHeight: 30
                                 radius: 9
-                                color: pinDownHover.hovered
+                                variant: pinDownHover.hovered
                                     && pinnedRow.index < root.pinnedApps.length - 1
-                                    ? Theme.m3Primary : Theme.chip
+                                    ? "primary" : "chip"
+                                showBorder: false
                                 opacity: pinnedRow.index < root.pinnedApps.length - 1
                                     ? 1 : 0.35
 
@@ -755,7 +822,8 @@ Flickable {
                                     text: "↓"
                                     color: pinDownHover.hovered
                                         && pinnedRow.index < root.pinnedApps.length - 1
-                                        ? Theme.m3OnPrimary : Theme.text
+                                        ? Theme.surfaceItemColor("primary")
+                                        : Theme.text
                                     font.family: Theme.fontUI
                                     font.pixelSize: 13
                                     font.weight: Font.DemiBold
@@ -775,17 +843,18 @@ Flickable {
                                 }
                             }
 
-                            Rectangle {
+                            StyledSurface {
                                 Layout.preferredWidth: 58
                                 Layout.preferredHeight: 30
                                 radius: 9
-                                color: pinRemoveHover.hovered
-                                    ? Theme.m3ErrorContainer : Theme.chip
+                                variant: pinRemoveHover.hovered
+                                    ? "focus" : "chip"
+                                showBorder: false
 
                                 Text {
                                     anchors.centerIn: parent
                                     text: "Quitar"
-                                    color: Theme.m3OnErrorContainer
+                                    color: Theme.m3Error
                                     font.family: Theme.fontUI
                                     font.pixelSize: 10
                                     font.weight: Font.DemiBold
@@ -842,6 +911,8 @@ Flickable {
             property var pinned: []
             property real dockScale: 1.0
             property bool dockPinned: false
+            property bool dockRecolor: true
+            property real dockRecolorStrength: 1.0
         }
     }
 
@@ -851,6 +922,9 @@ Flickable {
         function onLoaded() {
             root.pinnedApps = root.listFrom(dockAdapter.pinned);
             root.dockScale = root.normalizeDockScale(dockAdapter.dockScale);
+            root.dockRecolor = dockAdapter.dockRecolor !== false;
+            root.dockRecolorStrength =
+                root.normalizeRecolorStrength(dockAdapter.dockRecolorStrength);
             root.dockLoaded = true;
         }
     }

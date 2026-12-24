@@ -10,6 +10,7 @@ import "modules/appmenu"
 import "modules/dock"
 import "modules/icons"
 import "modules/music"
+import "modules/wallpaper"
 import "theme"
 
 // Caparazón — punto de entrada.
@@ -49,6 +50,17 @@ ShellRoot {
     // guardar y mantiene viva la preferencia con el menú cerrado.
     MusicSettings {
         id: musicSettingsStore
+    }
+
+    // Fondo propio de Kabuto Shell (imagen fija, GIF o vídeo): una capa por
+    // pantalla en WlrLayer.Background, justo debajo del visualizador de
+    // audio (Bottom), ventanas, barra y dock. Se activa desde el panel de
+    // fondos y sólo se mapea si WallpaperSettings.enabled está encendido.
+    Variants {
+        model: Quickshell.screens
+        delegate: WallpaperLayer {
+            screen: modelData
+        }
     }
 
     // Visualizador de audio de fondo: la ventana sólo existe mientras está
@@ -206,6 +218,9 @@ ShellRoot {
     readonly property int notificationHistoryDedupeWindow: 60000
     property bool notificationHistoryLoaded: false
     property bool quickStateWriteQueued: false
+    // Evita que una recarga externa de quick.json (por ejemplo al aplicar un
+    // perfil) dispare a su vez una escritura de vuelta.
+    property bool quickStateSyncing: false
     property int notificationSequence: 0
     property var pendingHistoryWrites: []
 
@@ -707,6 +722,13 @@ ShellRoot {
         }
     }
 
+    function setQuickStateValues(doNotDisturb, keepAwake) {
+        shellRoot.quickStateSyncing = true;
+        shellRoot.quickState.doNotDisturb = doNotDisturb === true;
+        shellRoot.quickState.keepAwake = keepAwake === true;
+        shellRoot.quickStateSyncing = false;
+    }
+
     function applyQuickState(raw) {
         if (shellRoot.quickState.loaded)
             return;
@@ -722,8 +744,7 @@ ShellRoot {
                 data = {};
             }
         }
-        shellRoot.quickState.doNotDisturb = data.doNotDisturb === true;
-        shellRoot.quickState.keepAwake = data.keepAwake === true;
+        shellRoot.setQuickStateValues(data.doNotDisturb, data.keepAwake);
         shellRoot.quickState.loaded = true;
     }
 
@@ -754,10 +775,42 @@ ShellRoot {
     Connections {
         target: shellRoot.quickState
         function onDoNotDisturbChanged() {
-            shellRoot.saveQuickState();
+            if (!shellRoot.quickStateSyncing)
+                shellRoot.saveQuickState();
         }
         function onKeepAwakeChanged() {
-            shellRoot.saveQuickState();
+            if (!shellRoot.quickStateSyncing)
+                shellRoot.saveQuickState();
+        }
+    }
+
+    // quick.json también puede cambiar desde fuera (scripts/ajustes): se
+    // recarga en caliente sin reiniciar la shell y sin escribir de vuelta.
+    FileView {
+        id: quickStateFile
+        preload: false
+        blockAllReads: true
+        blockWrites: true
+        path: shellRoot.quickStatePath
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+
+        JsonAdapter {
+            id: quickStateAdapter
+            property bool doNotDisturb: false
+            property bool keepAwake: false
+        }
+
+        onLoaded: {
+            if (!shellRoot.quickState.loaded)
+                return;
+            const nextDnd = quickStateAdapter.doNotDisturb === true;
+            const nextAwake = quickStateAdapter.keepAwake === true;
+            if (shellRoot.quickState.doNotDisturb === nextDnd
+                    && shellRoot.quickState.keepAwake === nextAwake)
+                return;
+            shellRoot.setQuickStateValues(nextDnd, nextAwake);
         }
     }
 

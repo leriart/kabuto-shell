@@ -149,6 +149,62 @@ PanelWindow {
     // el visualizador que va detrás.
     readonly property bool marea: ShellLayout.mareaActive
 
+    // ── Apariencia del perfil visual ─────────────────────────────────────
+    // El labio clásico (GlassPath) sólo se usa con forma "lip" y superficie
+    // sólida (kabuto, ambxst-default). Los demás perfiles —contenidos,
+    // píldora o superficies con degradado/halftone— pintan su superficie con
+    // StyledSurface y comparten la misma sombra de elevación.
+    readonly property var barSurfaceStyle: Theme.surfaces && Theme.surfaces.bar
+        ? Theme.surfaces.bar : null
+    readonly property string barSurfaceKind: bar.barSurfaceStyle
+        && bar.barSurfaceStyle.kind ? String(bar.barSurfaceStyle.kind) : "solid"
+    readonly property bool classicBar:
+        Theme.barShape === "lip" && bar.barSurfaceKind === "solid"
+    readonly property int barRadius: Theme.barShape === "pill"
+        ? (Theme.roundness === 0 ? 0
+            : Math.min(Theme.barHeight / 2, Theme.radius + 4))
+        : Theme.radius
+    // La píldora flota unos píxeles dentro de la franja visible; los módulos
+    // conservan su centro y su margen, así que no se mueven.
+    readonly property int barInset: !bar.classicBar && Theme.barShape === "pill"
+        ? Math.max(2, Math.min(4, Math.round(Theme.barHeight / 10)))
+        : 0
+    readonly property color barBaseColor: {
+        const surface = bar.barSurfaceStyle;
+        const stops = surface && surface.stops ? surface.stops : null;
+        if (stops && stops.length > 0 && stops[0].color)
+            return stops[0].color;
+        return Theme.surface;
+    }
+    readonly property int barSurfaceBorderWidth: {
+        const border = bar.barSurfaceStyle && bar.barSurfaceStyle.border
+            ? bar.barSurfaceStyle.border : null;
+        const width = border ? Number(border.width) : 0;
+        return isFinite(width) && width > 0 ? width : 0;
+    }
+    readonly property bool barBorderVisible:
+        Theme.barStyle.showBorder === true
+        || Theme.barStyle.frame === true
+        || bar.barSurfaceBorderWidth > 0
+    readonly property color barBorderColor: {
+        const border = bar.barSurfaceStyle && bar.barSurfaceStyle.border
+            ? bar.barSurfaceStyle.border : null;
+        return border && border.color ? border.color : Theme.m3Outline;
+    }
+    // El marco (frame) de Caelestiax/GNOME añade un borde propio cuando la
+    // superficie no trae uno; se limita para no invadir los módulos.
+    readonly property int barFrameBorderWidth: {
+        const value = Number(Theme.barStyle.frameThickness);
+        if (!isFinite(value) || value <= 0)
+            return 0;
+        return Math.min(Math.round(value), 4);
+    }
+    readonly property bool barFrameOverlay:
+        !bar.classicBar
+        && Theme.barStyle.frame === true
+        && bar.barSurfaceBorderWidth === 0
+        && bar.barFrameBorderWidth > 0
+
     // Aire de los extremos en la barra horizontal: el labio del trazo deja
     // la pared visible radiusTop px dentro del frame y el aire de la sombra
     // suma shadowPad; sin descontarlos el lanzador y el botón de apagado
@@ -171,6 +227,34 @@ PanelWindow {
         || (powerMenuState && powerMenuState.opened)
         || (appMenuState && appMenuState.opened)
         || bar.activeTrayMenu !== null
+
+    // El modo edición de la barra (marcos redondeados para arrastrar los
+    // módulos) vive solo mientras el panel Barra y dock está abierto. Al
+    // cerrarlo o cambiar de categoría se apaga al instante, sin esperar a
+    // que termine la animación de cierre ni a que se destruya el panel.
+    Connections {
+        target: bar.secondMenuState
+
+        function onOpenedChanged() {
+            if (!bar.secondMenuState || !bar.secondMenuState.opened)
+                BarLayout.endEdit();
+        }
+
+        function onCategoryChanged() {
+            if (!bar.secondMenuState || !bar.secondMenuState.opened
+                    || bar.secondMenuState.category !== "barra-dock")
+                BarLayout.endEdit();
+        }
+    }
+
+    // El botón «Listo» termina el modo edición al momento: primero cancela el
+    // arrastre que estuviera en curso y después apaga los marcos de la barra.
+    function finishBarEdit() {
+        if (horizontalContent.item
+                && typeof horizontalContent.item.cancelModuleDrag === "function")
+            horizontalContent.item.cancelModuleDrag();
+        BarLayout.endEdit();
+    }
     readonly property string pointerSmartState:
         BarSmartHide.stateFor(bar.anchored, bar.pointerOnBar)
     readonly property var proximityMetrics: ({
@@ -448,6 +532,69 @@ PanelWindow {
             height: 0
         }
 
+        // Botón «Listo» del modo edición. Es una píldora táctil integrada en
+        // el cromo de la barra: vive dentro de los carriles (reserva su hueco
+        // en lugar de tapar módulos) y sólo se muestra mientras editMode está
+        // activo. Al pulsarlo se cancela el arrastre y se sale del modo.
+        component EditDoneButton: Rectangle {
+            id: editDone
+            signal activated()
+
+            implicitWidth: bar.vertical
+                ? Math.max(34, Math.min(36, Theme.barHeight - 4))
+                : editDoneLabel.implicitWidth + 24
+            implicitHeight: Math.max(34, Math.min(36, Theme.barHeight - 4))
+            width: implicitWidth
+            height: implicitHeight
+            radius: Theme.roundness === 0 ? 0 : height / 2
+            // El botón «Listo» conserva sus tokens directos y su contrato
+            // táctil; no se sustituye por una superficie con Canvas.
+            color: editDoneArea.containsMouse || editDoneArea.pressed
+                ? Theme.chipHover : Theme.m3Primary
+            border.width: editDoneArea.containsMouse ? 1 : 0
+            border.color: Theme.m3Outline
+            visible: BarLayout.editMode
+            z: 120
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.durFast
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            Text {
+                id: editDoneLabel
+                anchors.centerIn: parent
+                text: "Listo"
+                color: editDoneArea.containsMouse || editDoneArea.pressed
+                    ? Theme.m3OnSurface : Theme.m3OnPrimary
+                font.family: Theme.fontUI
+                font.pixelSize: bar.vertical ? 10 : 11
+                font.weight: Font.DemiBold
+            }
+
+            MouseArea {
+                id: editDoneArea
+                anchors.fill: parent
+                enabled: editDone.visible
+                hoverEnabled: true
+                acceptedButtons: Qt.LeftButton
+                preventStealing: true
+                cursorShape: Qt.PointingHandCursor
+
+                onPressed: {
+                    bar.touchHide.stop();
+                    bar.pointerLeft = false;
+                    bar.pointerOnBar = true;
+                }
+                onClicked: function(mouse) {
+                    mouse.accepted = true;
+                    editDone.activated();
+                }
+            }
+        }
+
         // Silueta de la barra: se declara una vez y la usan la sombra y la
         // superficie, así que las dos dibujan exactamente la misma forma.
         component GlassPath: ShapePath {
@@ -557,11 +704,11 @@ PanelWindow {
         // reposicionar la barra aparecían bandas de color al final.
         MultiEffect {
             id: elevation
-            source: glass
-            x: glass.x
-            y: glass.y
-            width: glass.width
-            height: glass.height
+            source: bar.classicBar ? glass : barSurface
+            x: bar.classicBar ? glass.x : barSurface.x
+            y: bar.classicBar ? glass.y : barSurface.y
+            width: bar.classicBar ? glass.width : barSurface.width
+            height: bar.classicBar ? glass.height : barSurface.height
             // En Modo Marea no hay superficie ni sombra: el fondo se funde.
             opacity: bar.marea ? 0 : 1
 
@@ -573,7 +720,9 @@ PanelWindow {
             }
 
             blurMax: 32
-            shadowEnabled: true
+            // Algunos perfiles (ambxst-default, frutiger-aqua...) apagan la
+            // sombra de la barra desde el propio perfil.
+            shadowEnabled: Theme.barStyle.showShadow
             shadowColor: Theme.shadowColor
             shadowOpacity: Theme.shadowOpacity
             shadowBlur: Theme.shadowBlur
@@ -590,6 +739,9 @@ PanelWindow {
 
         Shape {
             id: glass
+            // El labio clásico sólo se muestra en perfiles con forma "lip" y
+            // superficie sólida; el resto usa StyledSurface debajo.
+            visible: bar.classicBar
             // Geometría del trazado: largo a lo largo del filo y grosor
             // hacia dentro.
             readonly property real pathLen: bar.vertical ? height : width
@@ -617,16 +769,52 @@ PanelWindow {
                 }
             }
 
-            // Sin borde: la silueta la define el contraste de la
-            // superficie contra el fondo (estilo Material 3).
+            // La silueta la define el contraste de la superficie contra el
+            // fondo; si el perfil pide borde o marco se dibuja con el trazo.
             GlassPath {
                 len: glass.pathLen
                 thick: glass.pathThick
-                strokeWidth: 0
-                strokeColor: "transparent"
-                // Superficie Material 3 sólida (token surfaceContainer).
-                fillColor: Theme.surface
+                strokeWidth: bar.classicBar && bar.barBorderVisible
+                    ? (bar.barSurfaceBorderWidth > 0
+                        ? bar.barSurfaceBorderWidth : bar.barFrameBorderWidth)
+                    : 0
+                strokeColor: bar.barBorderVisible
+                    ? bar.barBorderColor : "transparent"
+                // Superficie del perfil (color base de la parada sólida).
+                fillColor: bar.barBaseColor
             }
+        }
+
+        // Superficie del perfil activo para formas contenidas/píldora o
+        // texturas con degradado/halftone. La dibuja el MultiEffect como
+        // fuente (igual que las tarjetas de SecondMenu): oculta aquí para no
+        // duplicarla ni dejar halos en las esquinas.
+        StyledSurface {
+            id: barSurface
+            visible: false
+            variant: "bar"
+            radius: bar.barRadius
+            showBorder: bar.barBorderVisible
+            x: glass.x + bar.barInset
+            y: glass.y + bar.barInset
+            width: Math.max(0, glass.width - 2 * bar.barInset)
+            height: Math.max(0, glass.height - 2 * bar.barInset)
+        }
+
+        // Marco de borde para perfiles que lo piden sin borde propio en la
+        // superficie (Caelestiax, GNOME).
+        Rectangle {
+            id: barFrame
+            visible: bar.barFrameOverlay && !bar.marea
+            x: barSurface.x
+            y: barSurface.y
+            width: barSurface.width
+            height: barSurface.height
+            radius: bar.barRadius
+            color: "transparent"
+            border.width: bar.barFrameBorderWidth
+            border.color: bar.barBorderColor
+            antialiasing: true
         }
 
         Loader {
@@ -690,22 +878,28 @@ PanelWindow {
                             bar.compactBar || bar.tightHorizontal
                             || centerBandWidth < 340
 
+                        function centerClockSlot() {
+                            const model = centerModel || [];
+                            for (let i = 0; i < moduleSlots.length; ++i) {
+                                const slot = moduleSlots[i];
+                                if (!slot || slot.lane !== "center"
+                                        || slot.moduleId !== "clock"
+                                        || !slot.loaded || slot.width <= 0)
+                                    continue;
+                                if (model.indexOf("clock") >= 0)
+                                    return slot;
+                            }
+                            return null;
+                        }
+
                         function centerLaneX() {
-                            const minX = leftEnd + 12;
-                            const maxX = rightStart - 12 - centerCluster.width;
-                            const centered = width / 2 - centerCluster.width / 2;
-                            if (centerCluster.width <= 0)
-                                return centered;
-                            // Preferir siempre el centro exacto de la barra
-                            // (reloj centrado); sólo si no cabe entre los
-                            // carriles izquierdo y derecho se desplaza al
-                            // hueco libre para no solaparse.
-                            if (centered >= minX && centered <= maxX)
-                                return centered;
-                            if (maxX >= minX)
-                                return minX + Math.max(0,
-                                    (maxX - minX - centerCluster.width) / 2);
-                            return centered;
+                            const clockSlot = centerClockSlot();
+                            return BarConfig.centerLaneX(
+                                width,
+                                centerCluster.width,
+                                clockSlot ? clockSlot.x : 0,
+                                clockSlot ? clockSlot.width : 0,
+                                clockSlot !== null);
                         }
 
                         function moduleComponent(id) {
@@ -908,6 +1102,15 @@ PanelWindow {
 
                         function cancelModuleDrag() {
                             dragModuleId = "";
+                            dragTargetLane = "";
+                            dragTargetIndex = 0;
+                            dragPointerX = 0;
+                            dragPointerY = 0;
+                            for (let i = 0; i < moduleSlots.length; ++i) {
+                                const slot = moduleSlots[i];
+                                if (slot && slot.dragging)
+                                    slot.dragging = false;
+                            }
                         }
 
                         Component.onCompleted: moduleLayoutChanged()
@@ -922,6 +1125,11 @@ PanelWindow {
                                 horizontalBar.moduleLayoutChanged();
                             }
                             function onRightModulesChanged() {
+                                horizontalBar.moduleLayoutChanged();
+                            }
+                            function onEditModeChanged() {
+                                if (!BarLayout.editMode)
+                                    horizontalBar.cancelModuleDrag();
                                 horizontalBar.moduleLayoutChanged();
                             }
                         }
@@ -1006,6 +1214,22 @@ PanelWindow {
                                     source: horizontalBar.moduleComponent(modelData)
                                     editing: BarLayout.editMode
                                     opacity: editing ? 0.55 : 1
+                                }
+                            }
+
+                            // Hueco reservado para «Listo» al final del carril
+                            // derecho: al aparecer empuja los módulos hacia
+                            // dentro sin cubrirlos ni salirse de la máscara.
+                            Item {
+                                visible: BarLayout.editMode
+                                width: visible ? horizontalEditDone.implicitWidth : 0
+                                height: visible ? Theme.barHeight : 0
+                                z: 120
+
+                                EditDoneButton {
+                                    id: horizontalEditDone
+                                    anchors.centerIn: parent
+                                    onActivated: bar.finishBarEdit()
                                 }
                             }
                         }
@@ -1322,6 +1546,27 @@ PanelWindow {
                                     Layout.preferredWidth: 28
                                     Layout.preferredHeight: 26
                                     sourceComponent: bar.statusComponent(modelData)
+                                }
+                            }
+
+                            // En vertical «Listo» también reserva su hueco al
+                            // pie, centrado en el grosor de la barra.
+                            Item {
+                                visible: BarLayout.editMode && bar.vertical
+                                implicitWidth: visible
+                                    ? verticalEditDone.implicitWidth : 0
+                                implicitHeight: visible
+                                    ? verticalEditDone.implicitHeight : 0
+                                Layout.fillWidth: false
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: implicitWidth
+                                Layout.preferredHeight: implicitHeight
+                                z: 120
+
+                                EditDoneButton {
+                                    id: verticalEditDone
+                                    anchors.centerIn: parent
+                                    onActivated: bar.finishBarEdit()
                                 }
                             }
                         }

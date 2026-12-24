@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import "../../theme"
+import "../../components"
 
 // Menú de bandeja propio: burbuja Material 3 con cola superior.
 // QMenu nativo no se puede estilizar, así que dibujamos el menú en QML
@@ -229,11 +230,15 @@ PopupWindow {
                 shadowVerticalOffset: root.vertical ? 0 : 3
             }
 
-            Rectangle {
+            // La dibuja el MultiEffect (fondo + sombra); oculta para no
+            // duplicar la superficie translúcida del perfil.
+            StyledSurface {
                 id: bubble
                 anchors.fill: parent
-                radius: 16
-                color: Theme.surface
+                visible: false
+                variant: "popup"
+                radius: Theme.radius
+                showBorder: true
             }
 
             HoverHandler {
@@ -276,15 +281,23 @@ PopupWindow {
                                 color: Theme.m3OutlineVariant
                             }
 
-                            Rectangle {
+                            StyledSurface {
                                 id: hoverPill
                                 visible: !entry.separator
                                 anchors.fill: parent
                                 anchors.margins: 4
+                                variant: "focus"
                                 radius: 8
-                                color: hover.hovered && entry.entryEnabled
-                                    ? Theme.chipHover
-                                    : "transparent"
+                                showBorder: false
+                                opacity: hover.hovered && entry.entryEnabled
+                                    ? 1 : 0
+
+                                Behavior on opacity {
+                                    NumberAnimation {
+                                        duration: Theme.durFast
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
                             }
 
                             RowLayout {
@@ -309,7 +322,9 @@ PopupWindow {
                                     Layout.fillWidth: true
                                     text: entry.modelData ? entry.modelData.text : ""
                                     color: entry.entryEnabled
-                                        ? Theme.m3OnSurface
+                                        ? (hover.hovered
+                                            ? hoverPill.itemColor
+                                            : Theme.m3OnSurface)
                                         : Theme.m3OnSurfaceVariant
                                     opacity: entry.entryEnabled ? 1 : 0.5
                                     font.family: Theme.fontUI

@@ -4,6 +4,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Shapes
 import "../../theme"
+import "../../components"
 import "../music/ArtUrls.js" as ArtUrls
 import "../profile"
 
@@ -214,15 +215,16 @@ Item {
         function onPlaybackStateChanged() { root.syncPosition(); }
     }
 
-    Rectangle {
+    StyledSurface {
         id: card
         anchors.left: parent.left
         anchors.right: parent.right
         // En columna la tarjeta abraza sólo la carátula; los controles van
         // sueltos sobre el cristal.
         height: root.compact ? root.cardHeight : parent.height
+        variant: "chip"
         radius: 12
-        color: Theme.chip
+        showBorder: false
     }
 
     Row {

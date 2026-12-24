@@ -58,7 +58,7 @@ Nombres que **no** son marca Caparazón y no se tocan:
 | Título y texto de diseño (`DESIGN.md`) | Caparazón Shell / Configs de Caparazón Shell | **Kabuto Shell** / Configs de Kabuto Shell |
 | Metadatos Python (`pyproject.toml`) | `name = "caparazon-shell"` | `name = "kabuto-shell"` + URLs upstream/source |
 | Instalador curl (`install-curl.sh`) | prefijo `[caparazon]`, textos «Caparazón Shell» | prefijo `[kabuto]`, textos «Kabuto Shell» |
-| Logo y assets | — | `assets/kabuto-logo.svg` original del fork |
+| Logo y assets | — | `assets/kabuto-logo.svg` original del fork: sello de tinta con el kanji 兜 blanco |
 | Atribución legal | solo `LICENSE` GPL-3.0 | `NOTICE`, `FORK.md`, `LICENSE` intacto |
 | UI QML (pendiente del maestro) | `Configs de Caparazón Shell`, textos en `modules/secondmenu/SecondMenu.qml`, `ShellConfigPanel.qml`, etc. | `Configs de Kabuto Shell` (actualizar tests que fijan el literal) |
 | `.desktop` / systemd visibles (pendiente) | `Name=Caparazón`, `Name=Caparazon Menu`, `Description=Caparazón ...` | `Name=Kabuto Shell`, `Name=Kabuto Menu`, `Description=Kabuto Shell ...` manteniendo nombres de archivo |
@@ -70,7 +70,7 @@ Nombres que **no** son marca Caparazón y no se tocan:
 No se renombran en esta fase para que una instalación existente siga
 arrancando y para no romper contratos de tests:
 
-- **CLI y binarios:** `caparazon-wm`, `caparazon-shell-ipc`,
+- **CLI y binarios:** `kabuto` (CLI unificado de gestión, `integration/bin/kabuto-cli.py`), `caparazon-wm`, `caparazon-shell-ipc`,
   `caparazon-shell-path`, `caparazon-guardian.sh`, `caparazon-update`,
   `caparazon-update-check.sh`, `caparazon-repair`.
 - **Lanzador:** `scripts/caparazon-shell` (nombre de archivo y `ExecStart=`).
@@ -279,8 +279,10 @@ No se han tocado tests en esta tarea (propiedad de otros). Para el maestro:
 
 Archivos creados:
 
-- `assets/kabuto-logo.svg` — logo original estilizado (casco kabuto negro y
-  magenta) para README y documentación.
+- `assets/kabuto-logo.svg` — logo original para README y documentación:
+  sello cuadrado redondeado de tinta oscura (`#111318`) con aro sutil y el
+  kanji 兜 (kabuto, casco samurái) en blanco puro (`#ffffff`) como path
+  vectorial, derivado de Noto Serif CJK JP Black (SIL OFL 1.1).
 - `NOTICE` — atribución del fork y del asset OFL.
 - `FORK.md` — resumen legal y de procedencia del fork.
 - `docs/kabuto-branding.md` — este documento.
@@ -356,6 +358,9 @@ Comprobaciones ejecutadas en sandbox (sin tocar servicios del host):
   añadieron los descriptores Kvantum dinámicos `caparazon-kvantum-config` y
   `caparazon-kvantum-svg`.
 - **`uv.lock`:** actualizado a `name = "kabuto-shell"`.
+- **Logo:** `assets/kabuto-logo.svg` rediseñado como sello de tinta oscura con
+  el kanji 兜 en blanco puro, centrado y legible sobre fondos claros y oscuros;
+  el glifo va vectorizado en un `<path>` (sin `<text>` ni fuentes externas).
 - **Pendiente:** publicar el commit con `install-curl.sh` actualizado en el
   remoto público del fork; migración de rutas/servicio a nombres `kabuto-*`
   queda como fase futura opcional.
