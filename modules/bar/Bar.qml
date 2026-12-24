@@ -176,7 +176,10 @@ PanelWindow {
     // Acabado SÓLIDO tipo Material 3 (sin blur ni borde): superficie opaca.
     // El alto incluye el aire inferior de la sombra; exclusiveZone reserva
     // sólo la franja de la barra para el resto de ventanas.
-    visible: bar.shown
+    // No se mapea hasta que display.json está cargado: si naciera con el
+    // valor por defecto (anclada) reservaría su franja en KWin y al pasar a
+    // dinámica las ventanas se quedarían con un hueco arriba.
+    visible: bar.shown && ShellLayout.loaded
     // Horizontal: 40 px de alto más el aire de la sombra. Vertical: 40 px de
     // ancho (mismo grosor) y todo el alto del monitor.
     implicitWidth: bar.vertical

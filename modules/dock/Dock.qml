@@ -346,6 +346,9 @@ PanelWindow {
 
     implicitWidth: Theme.dockHeight + Theme.shadowPad
     implicitHeight: Theme.dockHeight + Theme.shadowPad
+    // Igual que la barra: espera a display.json para no reservar una franja
+    // con el estado por defecto si el dock guardado está oculto/anclado.
+    visible: ShellLayout.loaded
     exclusiveZone: DockSmartHide.exclusiveZone(dock.dockPinned, dock.metrics)
     color: "transparent"
 

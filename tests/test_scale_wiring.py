@@ -54,6 +54,24 @@ def test_the_scale_sits_before_the_colour_style() -> None:
     assert contents.index('title: "Escala"') < contents.index('title: "Apariencia"')
 
 
+def test_bar_and_dock_wait_for_the_saved_layout_before_mapping() -> None:
+    """Un arranque con escala no debe reservar la franja de la barra anclada.
+
+    display.json carga después de crearse las ventanas; si nacen con el
+    default (anclada) KWin se queda con el hueco superior aunque el usuario
+    tenga la barra dinámica, y las ventanas no llenan la pantalla.
+    """
+    bar = (REPOSITORY_ROOT / "modules" / "bar" / "Bar.qml").read_text(
+        encoding="utf-8"
+    )
+    dock = (REPOSITORY_ROOT / "modules" / "dock" / "Dock.qml").read_text(
+        encoding="utf-8"
+    )
+
+    assert "visible: bar.shown && ShellLayout.loaded" in bar
+    assert "visible: ShellLayout.loaded" in dock
+
+
 def test_the_autostart_uses_the_launcher() -> None:
     """El lanzador aplica escala y elige el tema por sesión; install.sh le da
     permiso de ejecución para que systemd no falle con 203/EXEC."""
