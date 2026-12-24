@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Effects
 import "../../theme"
 import "../icons"
+import "DockRecolor.js" as DockRecolor
 
 Item {
     id: root
@@ -29,11 +30,52 @@ Item {
     // donde no hay hover real.
     property bool touchPressed: false
     property bool longPressHandled: false
+    // Arrastre para reordenar las apps ancladas del dock.
+    property bool dragCandidate: false
+    property bool dragging: false
+    property real dragDeltaX: 0
+    property real dragDeltaY: 0
+    property real dragPressX: 0
+    property real dragPressY: 0
+
+    signal dragStarted()
+    signal dragMoved(real sceneX, real sceneY)
+    signal dragFinished(real sceneX, real sceneY, bool canceled)
     readonly property bool highlighted: hover.hovered || root.touchPressed
     readonly property color restingIconColor: hover.hovered ? Theme.iconTintHover : Theme.iconTintMuted
+    // Tinta semántica histórica del dock (se conserva como contrato de tema).
     readonly property color iconColor: root.running
         ? (Theme.lightSurface ? Theme.iconTint : Theme.m3Primary)
         : root.restingIconColor
+    // Estado que consume el algoritmo de recolor. La pulsación manda sobre el
+    // hover para que el feedback táctil sea inmediato; después hover, foco de
+    // ventana activa, app abierta y reposo.
+    readonly property string iconState: root.touchPressed
+        ? "pressed"
+        : (hover.hovered
+            ? "hovered"
+            : (root.focused
+                ? "focused"
+                : (root.running ? "running" : "idle")))
+    // Tokens del tema que usa DockRecolor.js. Se pasan como objeto para que
+    // el plan se recalcule solo al cambiar de estilo (Perla/Ghost/OLED/...).
+    readonly property var recolorTheme: ({
+        surface: Theme.surface,
+        surfaceContainer: Theme.surface,
+        surfaceContainerHigh: Theme.chip,
+        surfaceContainerHighest: Theme.chipHover,
+        primary: Theme.m3Primary,
+        onSurface: Theme.m3OnSurface,
+        onPrimary: Theme.m3OnPrimary,
+        iconTint: Theme.iconTint,
+        iconTintMuted: Theme.iconTintMuted,
+        iconTintHover: Theme.iconTintHover,
+        glowColor: Theme.glowColor,
+        lightSurface: Theme.lightSurface
+    })
+    // Plan reactivo (colorización fraccional + ajustes + halo) generado por
+    // lógica pura y testeable en modules/dock/DockRecolor.js.
+    readonly property var recolorPlan: DockRecolor.plan(root.iconState, root.recolorTheme)
     readonly property color dotColor: root.focused
         ? Theme.m3Primary
         : Theme.textDim
@@ -71,18 +113,46 @@ function iconSourceFromCandidates() {
         }
         source: root.iconSource
 
+        // Una sola capa con MultiEffect fraccional: conserva el color
+        // original del icono y lo mezcla con el tinte del plan (idle, running,
+        // focused, hovered, pressed), sin silueta plana ni ShaderEffect.
+        // El halo de foco/hover es el shadow del mismo efecto, centrado.
         layer.enabled: true
         layer.effect: MultiEffect {
-            colorization: 1.0
-            colorizationColor: root.iconColor
-            shadowEnabled: root.highlighted || shadowOpacity > 0.01
-            shadowColor: Theme.glowColor
-            shadowBlur: 0.55
-            shadowOpacity: root.highlighted ? 0.80 : 0.0
+            colorization: root.recolorPlan.colorization
+            colorizationColor: root.recolorPlan.colorizationColor
+            brightness: root.recolorPlan.brightness
+            contrast: root.recolorPlan.contrast
+            saturation: root.recolorPlan.saturation
+            shadowEnabled: root.recolorPlan.haloOpacity > 0.01
+            shadowColor: root.recolorPlan.haloColor
+            shadowBlur: root.recolorPlan.haloBlur
+            shadowOpacity: root.recolorPlan.haloOpacity
             shadowHorizontalOffset: 0
             shadowVerticalOffset: 0
 
+            Behavior on colorization {
+                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            }
+            Behavior on brightness {
+                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            }
+            Behavior on contrast {
+                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            }
+            Behavior on saturation {
+                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            }
+            Behavior on colorizationColor {
+                ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            }
+            Behavior on shadowColor {
+                ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            }
             Behavior on shadowOpacity {
+                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            }
+            Behavior on shadowBlur {
                 NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
             }
         }
@@ -91,6 +161,14 @@ function iconSourceFromCandidates() {
             NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
         }
     }
+
+    // Feedback de arrastre: el icono sigue al dedo/ratón y se eleva un poco.
+    transform: Translate {
+        x: root.dragDeltaX
+        y: root.dragDeltaY
+    }
+    z: root.dragging ? 20 : 0
+    opacity: root.dragging ? 0.86 : 1
 
     SequentialAnimation {
         id: hoverWobble
@@ -200,19 +278,72 @@ function iconSourceFromCandidates() {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-        cursorShape: Qt.PointingHandCursor
-        onPressed: {
+        cursorShape: root.dragging
+            ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+
+        function scenePoint(mouse) {
+            return root.mapToItem(null, mouse.x, mouse.y);
+        }
+
+        onPressed: function(mouse) {
             root.touchPressed = true;
             root.longPressHandled = false;
+            root.dragging = false;
+            root.dragDeltaX = 0;
+            root.dragDeltaY = 0;
+            root.dragCandidate = mouse.button === Qt.LeftButton
+                && root.app && root.app.pinned === true;
+            const point = scenePoint(mouse);
+            root.dragPressX = point.x;
+            root.dragPressY = point.y;
         }
-        onReleased: root.touchPressed = false
+        onPositionChanged: function(mouse) {
+            if (!pressed || !root.dragCandidate)
+                return;
+            const point = scenePoint(mouse);
+            const dx = point.x - root.dragPressX;
+            const dy = point.y - root.dragPressY;
+            if (!root.dragging
+                    && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+                root.dragging = true;
+                root.longPressHandled = true;
+                root.dragStarted();
+            }
+            if (!root.dragging)
+                return;
+            root.dragDeltaX = dx;
+            root.dragDeltaY = dy;
+            root.dragMoved(point.x, point.y);
+        }
+        onReleased: function(mouse) {
+            root.touchPressed = false;
+            if (root.dragging) {
+                const point = scenePoint(mouse);
+                root.dragging = false;
+                root.dragDeltaX = 0;
+                root.dragDeltaY = 0;
+                root.dragCandidate = false;
+                root.longPressHandled = true;
+                root.dragFinished(point.x, point.y, false);
+            }
+            root.dragCandidate = false;
+        }
         onCanceled: {
             root.touchPressed = false;
+            if (root.dragging) {
+                root.dragging = false;
+                root.dragDeltaX = 0;
+                root.dragDeltaY = 0;
+                root.dragFinished(0, 0, true);
+            }
+            root.dragCandidate = false;
             root.longPressHandled = false;
         }
         // Pulsación larga = clic derecho en táctil: abre el menú de la app
         // (anclar, desanclar, nueva ventana).
         onPressAndHold: {
+            if (root.dragging)
+                return;
             root.longPressHandled = true;
             root.menuRequested(root);
         }

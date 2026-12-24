@@ -1,44 +1,65 @@
 // Catálogo y operaciones puras de los módulos de la barra.
 //
-// La barra tiene cuatro carriles fijos: izquierda, centro, derecha y el grupo
-// de iconos de estado. Cada módulo pertenece a un carril; el usuario puede
-// ocultarlo (quitarlo de su carril) o reordenarlo dentro del carril. La
-// configuración se guarda en ~/.config/caparazon/bar.json.
+// Desde la versión 2 la barra tiene tres carriles libres: izquierda, centro y
+// derecha. Cualquier módulo puede vivir en cualquiera de ellos y en cualquier
+// orden; los que no están en ningún carril quedan ocultos. El centro se ancla
+// al centro de la barra (donde vive el reloj por defecto).
+//
+// El formato anterior tenía un cuarto carril "status"; normalize() lo migra
+// automáticamente añadiendo esos iconos al carril derecho para no perder la
+// disposición existente. La configuración se guarda en
+// ~/.config/caparazon/bar.json.
 //
 // Este archivo no toca QML ni archivos: recibe y devuelve objetos planos, así
 // que se puede probar con node como el resto de ayudas de la shell.
 
 "use strict";
 
-var LANES = ["left", "center", "right", "status"];
+var SCHEMA_VERSION = 2;
+var LANES = ["left", "center", "right"];
 
 var LANE_LABELS = {
     left: "Izquierda",
     center: "Centro",
-    right: "Derecha",
-    status: "Iconos de estado"
+    right: "Derecha"
 };
 
 var MODULES = [
-    { id: "launcher", lane: "left", label: "Lanzador" },
-    { id: "workspaces", lane: "left", label: "Escritorios" },
-    { id: "activeWindow", lane: "left", label: "Ventana activa" },
-    { id: "updates", lane: "center", label: "Actualización" },
-    { id: "clock", lane: "center", label: "Reloj" },
-    { id: "media", lane: "center", label: "Música" },
-    { id: "resources", lane: "right", label: "Anillos de recursos" },
-    { id: "tray", lane: "right", label: "Bandeja del sistema" },
-    { id: "network", lane: "status", label: "Red" },
-    { id: "battery", lane: "status", label: "Batería" },
-    { id: "powerProfile", lane: "status", label: "Perfil energético" },
-    { id: "bluetooth", lane: "status", label: "Bluetooth" },
-    { id: "mic", lane: "status", label: "Micrófono" },
-    { id: "volume", lane: "status", label: "Volumen" },
-    { id: "quickSettings", lane: "status", label: "Configs rápidas" },
-    { id: "power", lane: "status", label: "Apagado" }
+    { id: "launcher", home: "left", label: "Lanzador" },
+    { id: "workspaces", home: "left", label: "Escritorios" },
+    { id: "activeWindow", home: "left", label: "Ventana activa" },
+    { id: "updates", home: "center", label: "Actualización" },
+    { id: "clock", home: "center", label: "Reloj" },
+    { id: "media", home: "center", label: "Música" },
+    { id: "resources", home: "right", label: "Anillos de recursos" },
+    { id: "tray", home: "right", label: "Bandeja del sistema" },
+    { id: "network", home: "right", label: "Red" },
+    { id: "battery", home: "right", label: "Batería" },
+    { id: "powerProfile", home: "right", label: "Perfil energético" },
+    { id: "bluetooth", home: "right", label: "Bluetooth" },
+    { id: "mic", home: "right", label: "Micrófono" },
+    { id: "volume", home: "right", label: "Volumen" },
+    { id: "quickSettings", home: "right", label: "Configs rápidas" },
+    { id: "power", home: "right", label: "Apagado" }
+];
+
+var STATUS_IDS = [
+    "network", "battery", "powerProfile", "bluetooth",
+    "mic", "volume", "quickSettings", "power"
 ];
 
 var DEFAULTS = {
+    left: ["launcher", "workspaces", "activeWindow"],
+    center: ["updates", "clock", "media"],
+    right: [
+        "resources", "tray",
+        "network", "battery", "powerProfile", "bluetooth",
+        "mic", "volume", "quickSettings", "power"
+    ]
+};
+
+// Compatibilidad con el formato anterior (cuatro carriles, incluido status).
+var LEGACY_DEFAULTS = {
     left: ["launcher", "workspaces", "activeWindow"],
     center: ["updates", "clock", "media"],
     right: ["resources", "tray"],
@@ -48,16 +69,16 @@ var DEFAULTS = {
     ]
 };
 
-// Módulos cuyo orden se puede cambiar en la interfaz. Los del centro tienen
-// un orden pensado (actualización, reloj, música) y los de la derecha mezclan
-// anillos y bandeja con anclajes propios; se pueden ocultar pero no arrastrar.
-var REORDERABLE = {
-    left: true,
-    status: true
-};
-
 function copyList(list) {
-    return Array.isArray(list) ? list.slice() : [];
+    if (Array.isArray(list))
+        return list.slice();
+    if (!list || typeof list !== "object"
+            || typeof list.length !== "number")
+        return [];
+    var out = [];
+    for (var i = 0; i < list.length; ++i)
+        out.push(list[i]);
+    return out;
 }
 
 // JsonAdapter entrega las listas JSON como objetos tipo lista (QVariantList):
@@ -97,7 +118,7 @@ function moduleLabel(id) {
 
 function defaultLane(id) {
     var entry = findModule(id);
-    return entry ? entry.lane : "";
+    return entry ? entry.home : "";
 }
 
 function laneLabel(lane) {
@@ -105,46 +126,75 @@ function laneLabel(lane) {
 }
 
 function isReorderable(lane) {
-    return REORDERABLE[String(lane || "")] === true;
+    return LANES.indexOf(String(lane || "")) >= 0;
 }
 
 function defaults() {
     return {
         left: copyList(DEFAULTS.left),
         center: copyList(DEFAULTS.center),
-        right: copyList(DEFAULTS.right),
-        status: copyList(DEFAULTS.status)
+        right: copyList(DEFAULTS.right)
     };
 }
 
-// Normaliza lo leído de disco: ignora ids desconocidos, módulos en un carril
-// que no es el suyo y duplicados; si un carril no viene (archivo antiguo o
-// incompleto), usa su disposición por defecto. Un carril vacío explícito se
-// respeta: significa que el usuario ocultó todos sus módulos.
+// Normaliza lo leído de disco. Acepta el formato v2 de tres carriles y el
+// formato antiguo con "status" (que se fusiona al final de la derecha).
 function normalize(raw) {
     var source = raw && typeof raw === "object" ? raw : {};
-    var out = {};
+    var version = Number(source.schemaVersion || source.version || 0);
+    var lanes = {};
+    if (version >= SCHEMA_VERSION || source.status === undefined
+            || source.status === null) {
+        for (var v = 0; v < LANES.length; ++v) {
+            var laneName = LANES[v];
+            var parsedV2 = toList(source[laneName]);
+            lanes[laneName] = parsedV2 !== null
+                ? parsedV2 : DEFAULTS[laneName];
+        }
+    } else {
+        var legacyLeft = toList(source.left);
+        var legacyCenter = toList(source.center);
+        var legacyRight = toList(source.right);
+        var legacyStatus = toList(source.status);
+        lanes.left = legacyLeft !== null
+            ? legacyLeft : LEGACY_DEFAULTS.left;
+        lanes.center = legacyCenter !== null
+            ? legacyCenter : LEGACY_DEFAULTS.center;
+        var rightBase = legacyRight !== null
+            ? legacyRight : LEGACY_DEFAULTS.right;
+        var statusBase = legacyStatus !== null
+            ? legacyStatus : LEGACY_DEFAULTS.status;
+        // Si el archivo ya trae los iconos de estado dentro de right (v2 sin
+        // número de versión), no se duplican al añadir status.
+        lanes.right = rightBase.concat(statusBase);
+    }
+
+    var out = { left: [], center: [], right: [] };
+    var seen = {};
     for (var l = 0; l < LANES.length; ++l) {
         var lane = LANES[l];
-        var parsed = toList(source[lane]);
-        var input = parsed !== null ? parsed : DEFAULTS[lane];
-        var seen = {};
-        var list = [];
+        var input = lanes[lane] || [];
         for (var i = 0; i < input.length; ++i) {
             var id = String(input[i] || "");
             var entry = findModule(id);
-            if (!entry || entry.lane !== lane || seen[id])
+            if (!entry || seen[id])
                 continue;
             seen[id] = true;
-            list.push(id);
+            out[lane].push(id);
         }
-        out[lane] = list;
     }
     return out;
 }
 
 function copy(layout) {
-    return normalize(layout || defaults());
+    if (!layout || typeof layout !== "object")
+        return defaults();
+    return normalize({
+        schemaVersion: SCHEMA_VERSION,
+        left: layout.left,
+        center: layout.center,
+        right: layout.right
+    });
 }
 
 function laneOf(layout, id) {
@@ -181,7 +231,7 @@ function hidden(layout) {
 function move(layout, lane, id, delta) {
     var next = copy(layout);
     var key = String(lane || "");
-    if (!REORDERABLE[key] || !Array.isArray(next[key]))
+    if (LANES.indexOf(key) < 0 || !Array.isArray(next[key]))
         return next;
     var list = next[key];
     var index = list.indexOf(String(id || ""));
@@ -213,17 +263,41 @@ function add(layout, lane, id) {
     var entry = findModule(id);
     if (!entry)
         return next;
-    // Un módulo sólo puede vivir en su carril natural.
-    if (entry.lane !== key)
-        key = entry.lane;
-    var target = entry.id;
+    if (LANES.indexOf(key) < 0)
+        key = entry.home;
     for (var l = 0; l < LANES.length; ++l) {
         var other = LANES[l];
-        var at = next[other].indexOf(target);
+        var at = next[other].indexOf(entry.id);
         if (at >= 0)
             next[other].splice(at, 1);
     }
-    next[key].push(target);
+    next[key].push(entry.id);
+    return next;
+}
+
+// Coloca un módulo en un carril e índice concretos: lo quita de donde esté
+// (incluido el mismo carril) y lo inserta en la posición pedida. Es la
+// operación que usa el drag & drop de la barra.
+function place(layout, id, lane, index) {
+    var next = copy(layout);
+    var entry = findModule(id);
+    var key = String(lane || "");
+    if (!entry)
+        return next;
+    if (LANES.indexOf(key) < 0)
+        key = entry.home;
+    for (var l = 0; l < LANES.length; ++l) {
+        var other = LANES[l];
+        var at = next[other].indexOf(entry.id);
+        if (at >= 0)
+            next[other].splice(at, 1);
+    }
+    var destination = Number(index);
+    if (!isFinite(destination))
+        destination = next[key].length;
+    destination = Math.max(0, Math.min(next[key].length,
+        Math.round(destination)));
+    next[key].splice(destination, 0, entry.id);
     return next;
 }
 
@@ -239,16 +313,24 @@ function reset() {
 }
 
 function serialize(layout) {
-    return JSON.stringify(copy(layout));
+    var normalized = copy(layout);
+    return JSON.stringify({
+        schemaVersion: SCHEMA_VERSION,
+        left: normalized.left,
+        center: normalized.center,
+        right: normalized.right
+    });
 }
 
 if (typeof module !== "undefined" && module && module.exports) {
     module.exports = {
+        SCHEMA_VERSION: SCHEMA_VERSION,
         LANES: LANES,
         LANE_LABELS: LANE_LABELS,
         MODULES: MODULES,
+        STATUS_IDS: STATUS_IDS,
         DEFAULTS: DEFAULTS,
-        REORDERABLE: REORDERABLE,
+        LEGACY_DEFAULTS: LEGACY_DEFAULTS,
         copyList: copyList,
         toList: toList,
         findModule: findModule,
@@ -267,6 +349,7 @@ if (typeof module !== "undefined" && module && module.exports) {
         move: move,
         remove: remove,
         add: add,
+        place: place,
         toggle: toggle,
         reset: reset,
         serialize: serialize

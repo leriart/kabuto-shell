@@ -40,6 +40,10 @@ Item {
         : root.hasWifi ? "wifi"
         : "off"
 
+    readonly property string lineIconName: root.kind === "wired"
+        ? "wired"
+        : root.kind === "wifi" ? "wifi" : "wifi-off"
+
     readonly property string iconSource: root.kind === "wired"
         ? IconResolver.firstOf([
             "network-wired-symbolic", "network-wired",
@@ -79,10 +83,20 @@ Item {
         cursorShape: Qt.PointingHandCursor
     }
 
+    LineIcon {
+        id: lineIcon
+        anchors.centerIn: parent
+        name: root.lineIconName
+        size: 16
+        color: root.kind === "off" ? Theme.iconTintMuted : Theme.m3OnPrimary
+    }
+
+    // Respaldo temático si algún día falta el SVG lineal.
     IconImage {
         anchors.centerIn: parent
         implicitSize: 16
         source: root.iconSource
+        visible: !lineIcon.available
         layer.enabled: true
         layer.effect: MultiEffect {
             colorization: 1.0

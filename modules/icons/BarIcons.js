@@ -115,10 +115,36 @@ var BATTERY = {
 // Tile de luz nocturna: el icono no cambia con el nivel.
 var NIGHT_LIGHT = ["night-light", "redshift", "weather-clear-night", "contrast"];
 
+// Nombres de los iconos lineales de la barra. Las cadenas de arriba quedan
+// como respaldo tematico (IconResolver.firstOf); estos nombres son los que
+// pinta LineIcon por defecto.
+var SESSION_LINE = {
+    "lock": "lock",
+    "logout": "logout",
+    "suspend": "suspend",
+    "shutdown": "shutdown",
+    "reboot": "reboot"
+};
+
+var POWER_BUTTON_LINE = "power";
+var QUICK_SETTINGS_LINE = "settings";
+var UPDATE_LINE = "update";
+var NIGHT_LIGHT_LINE = "nightlight";
+
+var POWER_PROFILE_LINE = {
+    "power-saver": "saver",
+    "low-power": "saver",
+    "balanced": "balanced",
+    "performance": "performance"
+};
+
 // Umbrales del chip de audio: los mismos que tenia la version con glifos.
 var SILENCE_LEVEL = 0.001;
 var LOW_LEVEL = 0.40;
 var HIGH_LEVEL = 0.75;
+
+// Umbral de bateria baja para el icono lineal: el mismo del indicador.
+var BATTERY_LOW_LEVEL = 20;
 
 // Copia de la lista, para que nadie modifique la tabla por accidente.
 function copy(names) {
@@ -193,4 +219,64 @@ function volumeNames(muted, level, microphone) {
     if (value < HIGH_LEVEL)
         return copy(SPEAKER["medium"]);
     return copy(SPEAKER["high"]);
+}
+
+// Icono lineal de una accion del menu de sesion; "" si la accion no existe.
+function sessionLineName(action) {
+    return SESSION_LINE[String(action || "")] || "";
+}
+
+function powerButtonLineName() {
+    return POWER_BUTTON_LINE;
+}
+
+function quickSettingsLineName() {
+    return QUICK_SETTINGS_LINE;
+}
+
+function updateLineName() {
+    return UPDATE_LINE;
+}
+
+// Icono lineal del perfil de energia; un perfil desconocido se dibuja como
+// equilibrado, igual que su cadena de tema.
+function powerProfileLineName(profile) {
+    return POWER_PROFILE_LINE[String(profile || "")]
+        || POWER_PROFILE_LINE["balanced"];
+}
+
+// Cargando manda sobre conectada; sin enchufe, por debajo del umbral de la
+// bateria baja se usa battery-low. El porcentaje se recorta a 0..100.
+function batteryLineName(percentage, charging, pluggedIn) {
+    var value = typeof percentage === "number" && isFinite(percentage)
+        ? Math.max(0, Math.min(100, percentage))
+        : 0;
+    if (charging === true)
+        return "battery-charging";
+    if (pluggedIn === true)
+        return "battery";
+    if (value <= BATTERY_LOW_LEVEL)
+        return "battery-low";
+    return "battery";
+}
+
+function nightLightLineName() {
+    return NIGHT_LIGHT_LINE;
+}
+
+// Icono lineal del chip de audio, con los mismos umbrales que volumeNames.
+function volumeLineName(muted, level, microphone) {
+    var value = typeof level === "number" && isFinite(level) ? level : 0;
+    var silenced = muted === true || value <= SILENCE_LEVEL;
+
+    if (microphone === true)
+        return silenced ? "mic-muted" : "mic";
+
+    if (silenced)
+        return "volume-muted";
+    if (value < LOW_LEVEL)
+        return "volume-low";
+    if (value < HIGH_LEVEL)
+        return "volume-medium";
+    return "volume-high";
 }

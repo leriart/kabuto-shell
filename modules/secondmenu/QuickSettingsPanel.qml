@@ -742,7 +742,10 @@ Item {
     }
 
     function takeScreenshot() {
-        screenshot.running = true;
+        // Cierra los overlays (el menú abierto está en WlrLayer.Overlay)
+        // antes de lanzar Spectacle para que su UI no quede detrás.
+        Quickshell.execDetached(["caparazon-shell-ipc", "overlays", "close"]);
+        screenshotLaunchTimer.restart();
     }
 
     function toggleRecording() {
@@ -903,6 +906,13 @@ Item {
                 }
             }
         }
+    }
+
+    Timer {
+        id: screenshotLaunchTimer
+        interval: 90
+        repeat: false
+        onTriggered: screenshot.running = true
     }
 
     Process {

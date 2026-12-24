@@ -12,8 +12,10 @@ Grid {
 
     // Vertical: los escritorios se apilan en columna.
     property bool vertical: false
+    // La barra puede plegar el pager cuando no hay hueco.
+    property bool allowed: true
 
-    visible: true
+    visible: root.allowed
     // Todos en una fila en horizontal; uno por fila en vertical. Grid se
     // dimensiona solo, sin atar width a implicitWidth (eso rompía la fila).
     columns: root.vertical ? 1 : Math.max(1, root.desks ? root.desks.length : 0)

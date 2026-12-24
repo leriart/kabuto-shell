@@ -1,21 +1,21 @@
 <p align="center">
-  <img src="assets/kabuto-logo.svg" alt="Logo de Kabuto Shell: casco samurái kabuto negro y magenta" width="132">
+  <img src="assets/kabuto-logo.svg" alt="Logo de Kabuto Shell: casco samurái kabuto lineal" width="150">
 </p>
 
 <h1 align="center">Kabuto Shell</h1>
 
 <p align="center">
   <strong>Shell de escritorio Quickshell para KDE Plasma 6 · Wayland y niri (Alpha)</strong><br>
-  Fork de <a href="https://github.com/ezku100/caparazon-shell">Caparazón Shell</a> · Conserva su estilo y base · GPL-3.0
+  Fork de <a href="https://github.com/ezku100/caparazon-shell">Caparazón Shell</a> · Pensado para SteamOS, ROG Ally y escritorios KDE · GPL-3.0
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="Licencia GPL-3.0" src="https://img.shields.io/badge/licencia-GPL--3.0-blue"></a>
-  <a href="https://github.com/ezku100/caparazon-shell"><img alt="Fork de Caparazón Shell" src="https://img.shields.io/badge/fork-Caparaz%C3%B3n%20Shell-ff2e8a"></a>
-  <img alt="KDE Plasma 6 · Wayland" src="https://img.shields.io/badge/KDE_Plasma-6_%C2%B7_Wayland-1d99f3">
-  <img alt="Quickshell 0.3+" src="https://img.shields.io/badge/Quickshell-0.3%2B-41cd52">
-  <img alt="Niri: Alpha" src="https://img.shields.io/badge/Niri-Alpha-orange">
-  <img alt="SteamOS friendly" src="https://img.shields.io/badge/SteamOS-usuario-1a9fff">
+  <a href="LICENSE"><img alt="Licencia GPL-3.0" src="https://img.shields.io/badge/licencia-GPL--3.0-blue?style=for-the-badge"></a>
+  <img alt="KDE Plasma 6 · Wayland" src="https://img.shields.io/badge/KDE_Plasma_6-Wayland-1d99f3?style=for-the-badge">
+  <img alt="Quickshell 0.3+" src="https://img.shields.io/badge/Quickshell-0.3%2B-41cd52?style=for-the-badge">
+  <img alt="niri Alpha" src="https://img.shields.io/badge/niri-Alpha-orange?style=for-the-badge">
+  <img alt="SteamOS y ROG Ally" src="https://img.shields.io/badge/SteamOS-ROG_Ally-1a9fff?style=for-the-badge">
+  <img alt="Fork de Caparazón Shell" src="https://img.shields.io/badge/fork-Caparaz%C3%B3n_Shell-ff2e8a?style=for-the-badge">
 </p>
 
 <p align="center">
@@ -24,408 +24,178 @@
 
 ---
 
+<p align="center">
+  <em>Un escritorio moderno y coherente sobre KDE Plasma 6 (o niri), sin configurar widget a widget.</em>
+</p>
+
+## Navegación
+
+- [¿Qué es Kabuto Shell?](#qué-es-kabuto-shell) · [Galería de capturas](#galería-de-capturas) · [Instalación rápida](#instalación-rápida)
+- [Características](#características) · [Compatibilidad](#compatibilidad) · [Requisitos y dependencias](#requisitos-y-dependencias)
+- [Instalación detallada](#instalación-detallada) · [Configuración](#configuración) · [Atajos y control](#atajos-y-control)
+- [Kabuto Shell para Niri (Alpha)](#kabuto-shell-para-niri-alpha) · [Actualización y solución de problemas](#actualización-y-solución-de-problemas)
+- [Desarrollo](#desarrollo) · [Licencia](#licencia) · [Créditos e inspiraciones](#créditos-e-inspiraciones)
+
+## ¿Qué es Kabuto Shell?
+
+**Kabuto Shell** es un fork de [Caparazón Shell](https://github.com/ezku100/caparazon-shell) escrito en QML con [Quickshell](https://github.com/quickshell-mirror/quickshell): una capa de interfaz para **KDE Plasma 6 sobre Wayland** con una implementación **Alpha** para [niri](https://github.com/YaLTeR/niri). Reúne barra flotante, dock inteligente, menús, notificaciones, tema dinámico Material 3 y herramientas de sistema en un solo proyecto.
+
+**No sustituye a KDE Plasma**: KWin y los servicios de Plasma (energía, pantallas, atajos globales, acento de color) siguen siendo el motor; Kabuto aporta la interfaz, las animaciones y una experiencia coherente encima. El instalador `install.sh` / `install-curl.sh` funciona en múltiples distros KDE y prepara el runtime en `~/.local` en sistemas inmutables como SteamOS o Bazzite.
+
+El objetivo: instalar, reiniciar la sesión y tener un escritorio moderno sin configurar widget a widget.
+
+> **Nota de compatibilidad:** el proyecto es **Kabuto Shell**, pero los identificadores técnicos de Caparazón (`caparazon-wm`, `caparazon-shell.service`, `~/.config/caparazon`, variables `CAPARAZON_*`, etc.) se mantienen para no romper instalaciones existentes. El inventario completo y los alias instalados (`kabuto-wm`, `kabuto-shell`, `kabuto-shell-ipc`, `kabuto-shell.service`, `KABUTO_*`) están en [`docs/kabuto-branding.md`](docs/kabuto-branding.md); la procedencia legal del fork está en [`FORK.md`](FORK.md) y [`NOTICE`](NOTICE).
+
+## Galería de capturas
+
+> Capturas de la base visual heredada de Caparazón Shell en KDE Plasma con el estilo Material activo; se conservan como documentación de la base sobre la que se construye Kabuto Shell.
+
+<div align="center">
+  <a href="docs/screenshots/01-escritorio.png"><img src="docs/screenshots/01-escritorio.png" alt="Escritorio completo en KDE Plasma con barra flotante y dock" width="100%"></a>
+  <br><sub><strong>Escritorio</strong> · barra flotante y dock</sub>
+</div>
+
+<div align="center">
+  <a href="docs/screenshots/02-menu-central.png"><img src="docs/screenshots/02-menu-central.png" alt="Menú central de aplicaciones con buscador y categorías" width="32%"></a>
+  <a href="docs/screenshots/03-dock-contextual.png"><img src="docs/screenshots/03-dock-contextual.png" alt="Smart Dock con menú contextual de una app agrupada" width="32%"></a>
+  <a href="docs/screenshots/04-ajustes-rapidos.png"><img src="docs/screenshots/04-ajustes-rapidos.png" alt="Panel de Configs rápidas" width="32%"></a>
+  <br><sub>Menú central · Smart Dock · Configs rápidas</sub>
+</div>
+
+<div align="center">
+  <a href="docs/screenshots/05-calendario.png"><img src="docs/screenshots/05-calendario.png" alt="Panel de calendario" width="32%"></a>
+  <a href="docs/screenshots/06-musica-compacto.png"><img src="docs/screenshots/06-musica-compacto.png" alt="Panel de música en modo compacto" width="32%"></a>
+  <a href="docs/screenshots/06-musica-normal.png"><img src="docs/screenshots/06-musica-normal.png" alt="Panel de música en modo normal" width="32%"></a>
+  <br><sub>Calendario · Música compacta · Música normal</sub>
+</div>
+
+<div align="center">
+  <a href="docs/screenshots/07-monitor-sistema.png"><img src="docs/screenshots/07-monitor-sistema.png" alt="Monitor del sistema con gráficas históricas" width="32%"></a>
+  <a href="docs/screenshots/08-configs.png"><img src="docs/screenshots/08-configs.png" alt="Panel Configs de Kabuto Shell" width="32%"></a>
+  <br><sub>Monitor del sistema · Configs de Kabuto Shell</sub>
+</div>
+
 ## Instalación rápida
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash
 ```
 
-> **Un solo comando para todas las distros KDE** (Debian/Ubuntu, Arch y
-> derivadas, Fedora y derivadas, openSUSE, Gentoo, Void, Alpine, SteamOS,
-> Bazzite, NixOS…). Clona el fork, detecta tu distro y prepara las
-> dependencias; en sistemas inmutables (SteamOS, Bazzite) **no toca el
-> sistema**: deja todo el runtime en `~/.local`. Pasa opciones con
-> `... | bash -s -- -y` y consulta las variables en
-> [Instalación](#8-instalación).
->
-> **Repositorio oficial:** [`leriart/kabuto-shell`](https://github.com/leriart/kabuto-shell).
-> Para usar otro fork o rama, sustituye la URL del `curl` o indica el origen
-> con `KABUTO_REPO_URL`:
+Un solo comando para **todas las distros KDE** (Debian/Ubuntu, Arch y derivadas, Fedora y derivadas, openSUSE, Gentoo, Void, Alpine, SteamOS, Bazzite, NixOS…). El instalador clona el fork en `~/.local/share/caparazon-shell`, detecta la distro, instala las dependencias y ejecuta `install.sh`; en sistemas inmutables (SteamOS, Bazzite) deja todo el runtime en `~/.local` sin tocar el sistema.
+
+- Pasar opciones al instalador: `... | bash -s -- -y`
+- Probar la shell sin reiniciar sesión: `quickshell -p ~/.config/quickshell/caparazon`
+- Guía completa, variables y recetas por distro: [Instalación detallada](#instalación-detallada)
+
+> **Sobre el repositorio:** `leriart/kabuto-shell` es privado actualmente. Si la URL remota no es accesible desde tu equipo, usa un clon local y ejecuta `./install.sh`, o ejecuta `install-curl.sh` desde tu copia indicando tu fork/rama con `KABUTO_REPO_URL` / `KABUTO_TARBALL_URL`:
 >
 > ```bash
 > curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh \
 >   | env KABUTO_REPO_URL=https://github.com/USUARIO/kabuto-shell.git bash
 > ```
 
-![Escritorio de Kabuto Shell (base visual heredada de Caparazón Shell) en KDE Plasma: barra flotante y dock](docs/screenshots/01-escritorio.png)
-
----
-
-## Índice
-
-1. [¿Qué es Kabuto Shell?](#1-qué-es-kabuto-shell)
-2. [Filosofía y objetivos](#2-filosofía-y-objetivos)
-3. [Características](#3-características)
-4. [Galería de capturas](#4-galería-de-capturas)
-5. [Atajos y control rápido](#5-atajos-y-control-rápido)
-6. [Compatibilidad](#6-compatibilidad)
-7. [Requisitos y dependencias](#7-requisitos-y-dependencias)
-8. [Instalación](#8-instalación)
-9. [Personalización y configuración](#9-personalización-y-configuración)
-10. [Kabuto Shell para Niri — Alpha](#10-kabuto-shell-para-niri--alpha)
-11. [Actualización y mantenimiento](#11-actualización-y-mantenimiento)
-12. [Solución de problemas](#12-solución-de-problemas)
-13. [Para desarrolladores](#13-para-desarrolladores)
-14. [Licencia](#14-licencia)
-15. [Créditos e inspiraciones](#15-créditos-e-inspiraciones)
-
----
-
-## 1. ¿Qué es Kabuto Shell?
-
-**Kabuto Shell** (`Kabuto-shell`) es un fork de
-[Caparazón Shell](https://github.com/ezku100/caparazon-shell): una capa de
-interfaz escrita en QML con [Quickshell](https://github.com/quickshell-mirror/quickshell)
-para **KDE Plasma 6 en Wayland** (y con implementación **Alpha** para
-[niri](https://github.com/YaLTeR/niri)). Incluye barra flotante, dock
-inteligente con agrupación de ventanas, menú central de aplicaciones, menú
-secundario con paneles (calendario, música, monitor del sistema, ajustes
-rápidos y configuración), notificaciones, tema dinámico Material 3 y
-herramientas de sistema en un solo proyecto.
-
-**No sustituye KDE Plasma**: KWin y los servicios de Plasma (energía,
-pantallas, atajos globales, acento de color) siguen siendo el motor. Kabuto
-aporta la interfaz, las animaciones y una experiencia coherente encima,
-conservando el estilo y la base del proyecto original y ampliando opciones de
-forma progresiva.
-
-El objetivo: instalar, reiniciar la sesión y tener un escritorio moderno sin
-configurar widget a widget.
-
-> **Nota de compatibilidad:** el proyecto es **Kabuto Shell**, pero los
-> identificadores técnicos de Caparazón (`caparazon-wm`,
-> `caparazon-shell.service`, `~/.config/caparazon`, variables `CAPARAZON_*`,
-> etc.) se mantienen para no romper instalaciones existentes. El inventario
-> completo y los alias instalados (`kabuto-wm`, `kabuto-shell`, `kabuto-shell-ipc`,
-> `kabuto-shell.service`, `KABUTO_*`) están
-> en [`docs/kabuto-branding.md`](docs/kabuto-branding.md); la procedencia legal
-> del fork está en [`FORK.md`](FORK.md) y [`NOTICE`](NOTICE).
-
-## 2. Filosofía y objetivos
-
-- **Complementaria, no sustituta.** Se apoya en Plasma; todo el contacto con
-  el compositor pasa por `caparazon-wm` (el CLI conserva su nombre por
-  compatibilidad; el instalador crea el alias equivalente `kabuto-wm`).
-- **Experiencia unificada.** Barra, dock, menús, avisos y paneles comparten
-  tokens de diseño, animaciones y comportamiento.
-- **Dinámica por defecto.** La paleta Material 3 sale del acento de KDE y se
-  recarga en caliente.
-- **Lista para usar.** El instalador deja la shell arrancando con la sesión,
-  registra el atajo global e instala el tema dinámico.
-- **Honestidad técnica.** Cada dependencia está documentada, incluidas las
-  opcionales de cada función, y cada inspiración se acredita con su
-  procedencia.
-- **Evolución sin rupturas.** Las mejoras y el rebranding se hacen con alias
-  de compatibilidad para que una instalación existente siga funcionando.
-
-## 3. Características
+## Características
 
 ### Barra flotante
 
-- **Origen**: nace del borde superior (o inferior) con curvas cóncavas, sombra
-  difusa y un 88 % del ancho del monitor; se adapta sola a pantallas estrechas.
-- Reloj con calendario, avisos efímeros de notificaciones y de cambio de
-  canción, bandeja del sistema plegable (con estado recordado), pager de
-  escritorios virtuales en números kanji, icono y nombre de la app enfocada,
-  anillos de CPU/RAM/GPU/swap/red con tooltips, selector de perfil energético,
-  estado de red y Bluetooth, y control de volumen.
-- Posición configurable: arriba o abajo, por monitor. En modo dinámico se
-  oculta sola cuando una ventana se acerca a su borde, reaparece en un
-  escritorio despejado y el puntero en el filo la revela al instante.
-- Batería con anillo de carga, icono y avisos al 20 % / 10 %; el detalle sale
-  en el tooltip (idea inspirada en Ambxst).
+- **Drag & drop en la barra**: todos los módulos (reloj, anillos de métricas, bandeja, iconos de estado, lanzador, escritorios, ventana activa…) se pueden arrastrar entre los carriles izquierdo, centro y derecho o reordenar dentro de uno; el reloj queda centrado por defecto y se puede mover como cualquier otro. Se guarda en `bar.json`.
+- Las **notificaciones** aparecen junto al reloj en el lado con hueco libre, con ancho limitado para no tapar otros módulos; no desplazan el reloj ni el resto de la barra.
+- Reloj con calendario, avisos efímeros de cambios de canción, bandeja plegable con estado recordado, pager de escritorios en números kanji, app enfocada, anillos de CPU/RAM/GPU/swap/red con tooltips, perfil energético, red, Bluetooth y volumen.
+- Posición arriba o abajo por monitor; en modo dinámico se oculta al acercarse una ventana y reaparece en un escritorio despejado o al llevar el puntero al borde.
+- Indicador de batería con anillo e icono (UPower), avisos de batería con umbrales configurables y detalle en el tooltip; al pulsarlo abre **Configs rápidas**.
+- Iconografía propia: iconos lineales inspirados en kanjis en `assets/icons/line/`, logo lineal del fork y recoloreado de los iconos del dock según el tema.
 
 ### Smart Dock
 
-- **Contenido**: apps ancladas y ventanas abiertas agrupadas por aplicación,
-  con contador de instancias y menú contextual al clic derecho: abrir nueva
-  ventana, anclar/desanclar y las acciones del `.desktop`.
-- Un clic enfoca la ventana; el siguiente la minimiza; si estaba minimizada la
-  restaura.
-- Inteligente: visible en un escritorio sin ventanas cerca, se oculta solo si
-  una ventana se acerca o se mueve junto a su borde, y sale al acercar el
-  puntero al filo donde vive. Puede pasarse a **anclado** (siempre visible,
-  reservando franja) desde Configs.
-- Vive en cualquiera de los cuatro bordes; en los laterales pasa a columna con
-  la tarjeta de música compacta.
+- Apps ancladas y ventanas abiertas agrupadas por aplicación, con contador de instancias y menú contextual (nueva ventana, anclar/desanclar y acciones `.desktop`); las apps ancladas se reordenan arrastrándolas en el dock.
+- Un clic enfoca; el siguiente minimiza; si estaba minimizada, restaura.
+- **Oculto** (auto-ocultado) por defecto: se esconde si una ventana se acerca a su borde y sale al acercar el puntero; puede dejarse **anclado** (siempre visible, reservando franja) desde **Barra y dock**.
+- Auto-fit y escala configurables en `dock.json`: reduce su escala automáticamente cuando hay muchas apps. Vive en cualquiera de los cuatro bordes; en laterales pasa a columna con la tarjeta de música compacta.
 
-### Menú central de aplicaciones
+### Menús y Configs
 
-- **Buscador** con categorías, historial de uso, emojis y búsqueda de
-  archivos.
-- Navegable con flechas y `Enter`; `Esc` cierra o limpia.
-- Clic derecho sobre una app: menú flotante con acciones, **anclar al dock** y
-  **ocultar app** (`Ctrl+H` la trae de vuelta).
-- Historial del portapapeles integrado.
-- Atajo global en Plasma: la tecla **Meta** lo abre y lo cierra.
+- **Menú central de aplicaciones**: buscador con categorías, historial de uso, emojis, búsqueda de archivos y portapapeles; navegación con flechas, `Enter` y `Esc`; clic derecho para anclar al dock u ocultar apps (`Ctrl+H` las recupera); atajo global **Meta** en Plasma.
+- **Calendario**: eventos de Google Calendar en solo lectura vía iCal secreto (sin OAuth), recurrencias, caché sin conexión e historial de notificaciones.
+- **Música**: MPRIS con carátula, controles y cambio de reproductor con la rueda; modo compacto con vinilo y espectro `cava`; visualizador de fondo (barras, ondas o sólidas) mientras hay música.
+- **Monitor del sistema**: gráficas históricas de CPU/RAM/GPU/swap/red, temperatura y modelo de CPU.
+- **Configs de Kabuto Shell**: estilos Material, OLED, Perla, Ghost y Mamba Negra, escala, música, actualizaciones, sonidos y umbrales de batería. Un acceso directo lleva al panel único **Barra y dock**.
+- **Configs rápidas**: Wi-Fi (conectar con contraseña y olvidar redes), Bluetooth (emparejar y olvidar), mezclador por aplicación, protección auditiva, brillo DDC/CI, luz nocturna, capturas y grabación, perfil energético, tarjeta de perfil con clima y frase, «no molestar» y «mantener despierto» persistentes.
+- **Barra y dock**: punto único para modo, posición, monitores, ancho deslizante de la barra, tamaño del dock, visibilidad/orden de módulos y apps ancladas; incluye arrastrar y soltar directamente sobre la barra y el dock.
+- **Niri configs** (solo sesión niri): monitores, ventanas, teclado y comportamiento del compositor.
 
-### Menú secundario y ajustes rápidos
+### Notificaciones, tema e integración
 
-Un segundo panel con pestañas (clic en el reloj o atajo) que incluye:
+- **Notificaciones**: la shell es servidor `org.freedesktop.Notifications`; los avisos salen como chip junto al reloj (sin toast overlay), se ocultan solos y quedan en un historial persistente de las últimas 50 con acciones; sonidos de evento KDE con interruptor y volumen propios.
+- **Tema dinámico Material 3**: paleta generada desde el acento de KDE con [matugen](https://github.com/InioX/matugen) y [`accent-theme`](https://github.com/ezku100/accent-theme), recarga en caliente, cinco estilos y tintado coherente; acentos dinámicos KDE/matugen/accent-theme con Kvantum, GTK y Konsole sincronizados.
+- **Integración con el sistema**: perfil energético (`steamosctl` en SteamOS, Solid en Plasma, power-profiles-daemon en niri), monitores y brillo externo, luz nocturna, gestión de ventanas y escritorios virtuales, multi-monitor, sesión con Bloq/Cerrar/Suspender/Reiniciar/Apagar y despedida en japonés letra a letra.
+- **Herramientas**: CLI `caparazon-wm` (alias `kabuto-wm`), IPC `caparazon-shell-ipc`/`kabuto-shell-ipc`, actualizador integrado con aviso visual, guardián del render y script de reparación.
 
-- **Calendario**: eventos de Google Calendar en solo lectura vía dirección
-  iCal secreta (sin OAuth), con recurrencias, caché sin conexión e historial
-  de notificaciones en la sesión.
-- **Música**: carátula, título, artista y controles del reproductor MPRIS
-  activo; cambio de reproductor con la rueda; modo compacto con vinilo y
-  espectro de audio en vivo; visualizador de fondo (barras, ondas o barras
-  sólidas) en el cuarto inferior del monitor principal.
-- **Monitor del sistema**: gráficas históricas de CPU/RAM/GPU/swap/red,
-  temperatura y modelo de CPU.
-- **Configs de Kabuto Shell** (el identificador interno sigue siendo
-  `caparazon`): escala de la interfaz, estilos de color, posiciones de barra y
-  dock, opciones de música, actualizaciones y más.
-- **Configs rápidas**: Wi-Fi (conectar redes seguras con contraseña y olvidar
-  redes guardadas), Bluetooth (emparejar y olvidar dispositivos), dispositivos
-  de audio con mezclador de volumen por aplicación y protección auditiva
-  (limita subidas bruscas de volumen), brillo de monitores externos, luz
-  nocturna, capturas de pantalla, grabación de pantalla, perfil energético,
-  tarjeta de perfil con clima y frase del día, «no molestar» y «mantener
-  despierto».
-- **Barra y dock**: muestra, oculta y reordena los módulos y los iconos de
-  estado de la barra, cambia su ancho, el tamaño del dock y el orden de las
-  apps ancladas. El dock reduce su escala automáticamente si hay muchas apps
-  para no salirse de la pantalla.
-- **Niri configs** (solo en sesión niri): monitores, ventanas, teclado y
-  comportamiento del compositor.
-
-### Tema dinámico Material 3
-
-- **Paleta**: sale del acento de KDE mediante
-  [matugen](https://github.com/InioX/matugen) y el motor
-  [`accent-theme`](https://github.com/ezku100/accent-theme), y se recarga en
-  caliente.
-- Cinco estilos de color listos para usar: **Material**, **OLED**, **Perla**
-  (claro), **Ghost** y **Mamba Negra**; se cambian en vivo desde Configs.
-- Tintado coherente de iconos según la superficie de cada estilo.
-
-### Notificaciones y sonido
-
-- **Servidor de notificaciones**: la shell actúa como servidor
-  (`org.freedesktop.Notifications`): los avisos aparecen como chip junto al
-  reloj y se van solos; con la barra auto-oculta, el chip se asoma con
-  animación tipo Ambxst.
-- Historial de notificaciones persistente (últimas 50) en el panel de
-  calendario, con acciones de la notificación activa, limpieza y estado «no
-  molestar» / «mantener despierto» persistentes entre reinicios.
-- Sonidos de evento con los temas de sonido estándar de KDE (XDG sound
-  theme), con interruptor y volumen propios para las notificaciones.
-
-### Integración con el sistema
-
-- **Energía**: indicador de batería (UPower) con anillo de carga y avisos al
-  20 % / 10 %; al pulsarlo abre Configs rápidas. El perfil energético
-  (ahorro/equilibrado/rendimiento) se cambia al pulsar o rodar sobre su chip,
-  con `steamosctl` en SteamOS, Solid de KDE en Plasma o power-profiles-daemon
-  en niri. Inspirado en Ambxst.
-- **Pantallas**: monitor principal, ajustes de monitores (niri), brillo de
-  monitores externos vía DDC/CI y luz nocturna.
-- **Ventanas**: enfocar, minimizar, restaurar, mover entre escritorios y
-  estilos de ventana según el compositor.
-- **Escritorios virtuales**: pager por pantalla con halo del activo y marca de
-  ocupados.
-- **Multi-monitor**: barra y dock por pantalla, con interruptores
-  independientes para principal y secundarios.
-- **Sesión**: bloquear, cerrar sesión, suspender, reiniciar y apagar desde el
-  menú de sesión, con despedida en japonés letra a letra antes de ejecutar.
-  La acción «Suspender» está inspirada en Ryoku.
-
-### Herramientas incluidas
-
-- `caparazon-wm`: CLI único de contacto con el compositor (KWin o niri), que
-  también expone subcomandos para diagnósticos y scripts.
-- Actualizador integrado con aviso visual y actualización en caliente.
-- Guardián del render que reinicia la shell si el driver gráfico pierde el
-  contexto GL, y un script de reparación del arranque.
-- Control por IPC de los menús desde la terminal o atajos.
-
-## 4. Galería de capturas
-
-> Capturas de la base visual heredada de Caparazón Shell en KDE Plasma con el
-> estilo Material activo. Se conservan las rutas originales como documentación
-> de la base sobre la que se construye Kabuto Shell.
-
-### Escritorio
-
-![Escritorio completo en KDE Plasma](docs/screenshots/01-escritorio.png)
-
-### Menú central de aplicaciones
-
-![Menú central abierto con el buscador y categorías](docs/screenshots/02-menu-central.png)
-
-### Smart Dock
-
-![Dock con menú contextual de una app agrupada](docs/screenshots/03-dock-contextual.png)
-
-### Ajustes rápidos
-
-![Panel de ajustes rápidos](docs/screenshots/04-ajustes-rapidos.png)
-
-### Calendario
-
-![Panel de calendario](docs/screenshots/05-calendario.png)
-
-### Música
-
-Modo compacto:
-
-![Panel de música en modo compacto](docs/screenshots/06-musica-compacto.png)
-
-Modo normal:
-
-![Panel de música en modo normal](docs/screenshots/06-musica-normal.png)
-
-### Monitor del sistema
-
-![Monitor del sistema con las gráficas históricas](docs/screenshots/07-monitor-sistema.png)
-
-### Configs
-
-![Panel Configs de Kabuto Shell (base Caparazón Shell)](docs/screenshots/08-configs.png)
-
-## 5. Atajos y control rápido
-
-### KDE Plasma
-
-| Acción | Cómo |
-| --- | --- |
-| Abrir/cerrar el menú central de apps | Tecla **Meta** (atajo global registrado por el instalador) |
-| Navegar el menú central | Flechas `↑` `↓` `←` `→`, `Enter` para abrir, `Esc` para cerrar o limpiar |
-| Mostrar/ocultar apps ocultas en el menú | `Ctrl+H` con el menú abierto |
-| Abrir el menú secundario | Clic en el reloj de la barra |
-| Cerrar menús/paneles | `Esc` |
-| Cambiar perfil energético | Clic o rueda sobre el chip de perfil/batería |
-| Cambiar de reproductor | Rueda sobre el panel de música |
-| Anclar/desanclar apps o abrir acciones `.desktop` | Clic derecho sobre una app del dock |
-
-Si la tecla **Meta** sigue abriendo el lanzador de Plasma, consulta
-[Atajo global manual en KDE](#8-instalación).
-
-### niri (Alpha)
-
-Vienen en `integration/niri/config.d/70-binds.kdl` (se muestran los atajos de
-la shell y los más usados):
-
-| Atajo | Acción |
-| --- | --- |
-| `Mod+Space` | Menú central de aplicaciones (`Mod+D` maximiza la columna) |
-| `Mod+Shift+C` | Calendario (menú secundario) |
-| `Mod+Shift+A` | Panel de música |
-| `Mod+Shift+M` | Monitor del sistema |
-| `Mod+Shift+S` | Configs de Kabuto Shell |
-| `Mod+Shift+E` | Menú de sesión |
-| `Mod+Shift+P` | Apagar los monitores |
-| `Mod+Q` | Cerrar la ventana activa |
-| `Mod+F` / `Mod+A` | Pantalla completa / ventana flotante |
-| `Mod+1` … `Mod+9` | Ir al escritorio N |
-| `Mod+Shift+1` … `Mod+Shift+9` | Mover la ventana al escritorio N |
-| `Mod+←` `→` `↑` `↓` | Mover la ventana (orientación invertida a propósito) |
-| `Mod+Ctrl+←` `→` `↑` `↓` | Mover solo el foco |
-| `Mod+H` `J` `K` `L` | Foco estilo vim (columnas/ventanas) |
-| `Mod+Return` | Terminal (`kitty`) |
-| `Mod+E` | Archivos (`Dolphin`) |
-| `Mod+O` | Vista general de niri |
-| `Mod+Shift+/` | Overlay de atajos |
-| `Mod+Comma` / `Mod+Period` | Consumir/expulsar ventana en columna |
-
-### Control por IPC (terminal o scripts)
-
-Los menús se abren desde la terminal o scripts con `caparazon-shell-ipc` o su
-alias `kabuto-shell-ipc`:
-
-```bash
-caparazon-shell-ipc menu2 open configs     # Configs de Kabuto Shell
-caparazon-shell-ipc menu toggle            # menú central
-caparazon-shell-ipc power toggle           # menú de sesión
-```
-
-Otros comandos útiles de diagnóstico están en
-[Para desarrolladores](#13-para-desarrolladores).
-
-## 6. Compatibilidad
-
-Kabuto Shell hereda **dos implementaciones** dentro del mismo proyecto:
+## Compatibilidad
 
 | Implementación | Compositor | Estado |
 | --- | --- | --- |
 | Kabuto Shell para KDE Plasma | KWin (Plasma 6, Wayland) | **Principal** |
 | Kabuto Shell para Niri | niri ≥ 26.04 | **Alpha** (en desarrollo) |
 
-Distribuciones de referencia:
+| Base | KDE Plasma 6 | Niri |
+| --- | --- | --- |
+| **Probadas:** [Soplos Linux](https://soploslinux.com/) (Debian Testing), [PikaOS 4](https://www.pikaos.com/) (Debian Sid), [Kubuntu 26.10](https://kubuntu.org/) | Instalada y ejecutada | Instalada y ejecutada |
+| Otras Debian Testing/Sid y Ubuntu 26.10 con Plasma 6 | Potencialmente compatible | Potencialmente compatible |
+| Arch/CachyOS/EndeavourOS/Manjaro, Fedora KDE/Nobara/Rocky, openSUSE Tumbleweed, Gentoo, Void, Alpine | Potencialmente compatible | Potencialmente compatible |
+| [SteamOS](https://store.steampowered.com/steamos) (Desktop Mode) y [Bazzite](https://bazzite.gg/) KDE | Potencialmente compatible (runtime en `~/.local`) | — |
+| NixOS (sin gestor imperativo; home-manager) | Potencialmente compatible | Potencialmente compatible |
 
-| Distribución | Base | KDE Plasma | Niri |
-| --- | --- | --- | --- |
-| [Soplos Linux](https://soploslinux.com/) (Tyson) | Debian Testing | Probada | Probada |
-| Otras Debian Testing con Plasma 6 | Debian Testing | Potencialmente compatible | Potencialmente compatible |
-| [PikaOS](https://www.pikaos.com/) 4 | Debian Sid | Probada | Probada |
-| Otras Debian Sid con Plasma 6 | Debian Sid | Potencialmente compatible | Potencialmente compatible |
-| [Kubuntu 26.10](https://kubuntu.org/) | Ubuntu 26.10 | Probada | Probada |
-| Otras Ubuntu 26.10 con Plasma 6 | Ubuntu 26.10 | Potencialmente compatible | Potencialmente compatible |
-| Arch / CachyOS / EndeavourOS / Manjaro | Arch (`pacman`, quickshell en `[extra]`) | Potencialmente compatible | Potencialmente compatible |
-| Fedora KDE (≥44 oficial; antes COPR) / Nobara / Rocky | Fedora (`dnf`) | Potencialmente compatible | Potencialmente compatible |
-| openSUSE Tumbleweed | openSUSE (`zypper`) | Potencialmente compatible | Potencialmente compatible |
-| Gentoo / Void / Alpine | `emerge` / `xbps` / `apk` | Potencialmente compatible | Potencialmente compatible |
-| [SteamOS](https://store.steampowered.com/steamos) (Desktop Mode) | Inmutable (Arch/Holo) — runtime en `~/.local` | Potencialmente compatible | — |
-| [Bazzite](https://bazzite.gg/) (KDE) | Fedora Atomic inmutable — runtime vía Homebrew/`~/.local` | Potencialmente compatible | — |
-| NixOS | Sin gestor imperativo (home-manager) | Potencialmente compatible | Potencialmente compatible |
+- **Probada:** el proyecto se instala y ejecuta en esa base tal como documenta este README.
+- **Potencialmente compatible:** cumple los requisitos (Qt 6, Quickshell 0.3+, Plasma 6 o niri 26.04), pero no se ha verificado de primera mano.
 
-- **Probada**: la shell se instala y ejecuta en esa base tal como documenta
-  este README.
-- **Potencialmente compatible**: cumple los requisitos (Qt 6, Quickshell 0.3+,
-  Plasma 6 o niri 26.04) pero no se ha verificado de primera mano.
+Requiere **Plasma 6 sobre Wayland** (KWin, KGlobalAccel, Solid y kscreen) o **niri ≥ 26.04**. No soporta Plasma 5 ni X11.
 
-Requiere Plasma 6 sobre Wayland (usa KWin, KGlobalAccel, Solid y kscreen). No
-soporta Plasma 5 ni X11.
-
-## 7. Requisitos y dependencias
+## Requisitos y dependencias
 
 ### Requisitos previos
 
-- **KDE Plasma 6 sobre Wayland** (implementación principal) o **niri ≥ 26.04**
-  (implementación Alpha). No funciona en sesiones X11.
+- **KDE Plasma 6 sobre Wayland** (implementación principal) o **niri ≥ 26.04** (implementación Alpha). No funciona en sesiones X11.
 - **Quickshell 0.3 o superior**: el motor que ejecuta la shell.
 - Arquitectura x86_64 (la que usan los paquetes externos referenciados).
 
 ### Dependencias principales
 
-Necesarias para ejecutar correctamente la shell en cualquier implementación.
-
 | Herramienta | Paquete APT | Para qué se usa |
 | --- | --- | --- |
 | `quickshell` | `quickshell` | Motor QML: ejecuta toda la shell |
-| Módulos QML de Qt | `qml6-module-qtquick-effects`, `qml6-module-qtquick-layouts`, `qml6-module-qtquick-shapes` | Efectos (`MultiEffect`, sombras y cristal), layouts y formas (`Shape` del dock). `quickshell` **no** los arrastra como dependencia |
+| Módulos QML de Qt | `qml6-module-qtquick-effects`, `qml6-module-qtquick-layouts`, `qml6-module-qtquick-shapes` | Efectos (`MultiEffect`, sombras y cristal), layouts y formas (`Shape` del dock); `quickshell` no los arrastra |
 | `python3` | `python3` | Calendario de Google (`gcal.py`), espectro (`spectrumfeed.py`), historial de portapapeles, demonio de escritorios |
-| `bash` / `coreutils` / `sed` / `awk` | ya presentes en cualquier sistema | Scripts internos (lanzador, monitor de recursos, lanzamiento de apps) |
-| Fuentes del tema | `fonts-noto-core` (Noto Sans Display, Noto Serif) y `fonts-noto-cjk` (Noto Sans CJK JP) | Tipografía de la interfaz y kanjis del pager y despedidas |
+| `bash` / `coreutils` / `sed` / `awk` | ya presentes | Scripts internos (lanzador, monitor de recursos, apertura de apps) |
+| Fuentes del tema | `fonts-noto-core` y `fonts-noto-cjk` | Noto Sans Display, Noto Serif y Noto Sans CJK JP para interfaz y kanjis |
 
 <details>
 <summary><strong>Dependencias funcionales</strong> (sin ellas la shell arranca, pero la función asociada no trabaja)</summary>
 
 | Herramienta | Paquete APT | Funcionalidad que habilita | Implementación |
 | --- | --- | --- | --- |
-| `qdbus6` | `qdbus-qt6` | Perfil energético con Solid, cierre de sesión, arranque del puente de escritorios | Plasma (y detección en niri) |
+| `qdbus6` | `qdbus-qt6` | Perfil energético con Solid, cierre de sesión, puente de escritorios | Plasma (y detección en niri) |
 | `dbus-monitor` | `dbus-bin` | Vigilancia de cambios de escritorios para el puente KWin | Ambas |
-| `gdbus` | `libglib2.0-bin` | Acciones de ventana de KWin y aplicación del atajo global en caliente | Plasma |
+| `gdbus` | `libglib2.0-bin` | Acciones de ventana de KWin y atajo global en caliente | Plasma |
 | `kscreen-doctor` | `libkscreen-bin` | Monitor principal y estado de pantallas | Plasma |
-| `kreadconfig6` / `kwriteconfig6` | `libkf6config-bin` | Lectura del acento y tema de KDE, sincronización de temas, luz nocturna de KWin | Plasma (y sincronía en niri) |
-| `kbuildsycoca6` | `libkf6service-bin` | Refresco de la caché de apps tras registrar el atajo; snippet de arranque de niri | Ambas |
+| `kreadconfig6` / `kwriteconfig6` | `libkf6config-bin` | Acento y tema de KDE, sincronía de temas, luz nocturna de KWin | Plasma (y sincronía en niri) |
+| `kbuildsycoca6` | `libkf6service-bin` | Refresco de la caché de apps; snippet de arranque de niri | Ambas |
 | `wl-paste` | `wl-clipboard` | Historial del portapapeles (`wl-paste --watch`) | Ambas |
-| `matugen` | `matugen` (repo de Dux Labs en Debian/Ubuntu; ver [Instalación](#8-instalación)) | Genera las paletas Material 3 del tema dinámico | Plasma (motor `accent-theme`); en niri la shell usa su paleta de reserva |
-| `inotifywait` | `inotify-tools` | Vigilante del motor de tema `accent-theme` | Plasma |
-| `flock` | `util-linux` | Bloqueo del actualizador y del escritor del historial | Ambas |
-| `git` | `git` | Clonar/actualizar el motor `accent-theme` y el propio actualizador | Ambas |
-| `python3-dateutil` | `python3-dateutil` | Expansión de recurrencias del calendario (reglas semanales/mensuales, `EXDATE`) | Ambas |
-| `python3-gi` | `python3-gi` | Demonio de escritorios (`ezku-desktops-daemon.py` usa PyGObject/GLib) | Ambas |
-| `curl` | `curl` | Clima (Open-Meteo) y geolocalización por IP en el panel de perfil | Ambas |
-| `cava` | `cava` | Espectro de audio del modo compacto de Música (`spectrumfeed.py` lee su FIFO) | Ambas |
-| `mpv` | `mpv` | Sonidos de notificación y eventos (temas de sonido XDG/KDE) | Ambas |
+| `matugen` | `matugen` (Dux Labs en Debian/Ubuntu) | Paletas Material 3 del tema dinámico | Plasma (`accent-theme`); en niri usa la paleta de reserva |
+| `inotifywait` | `inotify-tools` | Vigilante del motor `accent-theme` | Plasma |
+| `flock` | `util-linux` | Bloqueo del actualizador y del historial | Ambas |
+| `git` | `git` | Clonar/actualizar `accent-theme` y el actualizador | Ambas |
+| `python3-dateutil` | `python3-dateutil` | Recurrencias del calendario (reglas semanales/mensuales, `EXDATE`) | Ambas |
+| `python3-gi` | `python3-gi` | Demonio de escritorios (`ezku-desktops-daemon.py`) | Ambas |
+| `curl` | `curl` | Clima (Open-Meteo) y geolocalización por IP | Ambas |
+| `cava` | `cava` | Espectro del modo compacto de Música | Ambas |
+| `mpv` | `mpv` | Sonidos de notificación y eventos (temas XDG/KDE) | Ambas |
 | `ddcutil` | `ddcutil` | Brillo de monitores externos por DDC/CI | Ambas |
-| `flatpak` | `flatpak` | Grabación de pantalla: `caparazon-wm` lanza GPU Screen Recorder desde Flathub (`flatpak install flathub com.dec05eba.gpu_screen_recorder`) | Ambas |
-| `playerctl` | `playerctl` | Teclas multimedia (`XF86AudioPlay/Next/Prev`) del bloque `binds` de niri | Niri |
-| `powerprofilesctl` | `power-profiles-daemon` | Perfil energético cuando la sesión no es Plasma | Niri (en Plasma lo lleva Solid) |
+| `flatpak` | `flatpak` | Grabación de pantalla con GPU Screen Recorder (`com.dec05eba.gpu_screen_recorder`) | Ambas |
+| `playerctl` | `playerctl` | Teclas multimedia del bloque `binds` de niri | Niri |
+| `powerprofilesctl` | `power-profiles-daemon` | Perfil energético fuera de Plasma | Niri |
 | `wlsunset` | `wlsunset` | Luz nocturna fuera de KWin | Niri |
 | `xdg-user-dir` | `xdg-user-dirs` | Carpetas de destino de grabaciones y capturas | Ambas |
-| `spectacle` | `kde-spectacle` | Capturas de pantalla (en niri se usa la captura nativa del compositor) | Plasma (incluido en Plasma; instala solo si tu sesión es mínima) |
+| `spectacle` | `kde-spectacle` | Capturas de pantalla (en niri se usa la captura nativa) | Plasma |
 
 </details>
 
@@ -434,13 +204,13 @@ Necesarias para ejecutar correctamente la shell en cualquier implementación.
 
 | Componente | Paquete APT | Para qué |
 | --- | --- | --- |
-| KWin + Plasma 6 | `plasma-workspace` (sesión Plasma) | Compositor, KGlobalAccel (atajo global `Meta`), servicios de energía, acento de color |
-| `kwin` scripting | incluido en KWin | Scripts `KWinActiveTitle.js`, `KWinWindowAction.js` y `ezkudesktops` que publica ventanas, escritorios y acciones |
-| Polkit agent de KDE | `polkit-kde-agent-1` | Diálogos de autenticación con el estilo de Plasma (el dotfile de niri arranca `plasma-polkit-agent.service`) |
-| PipeWire + WirePlumber | `pipewire`, `wireplumber` | Audio: medidores de volumen, dispositivos, audio de la grabación |
-| NetworkManager | `network-manager` | Panel de red y Wi-Fi de la shell (`Quickshell.Networking`) |
+| KWin + Plasma 6 | `plasma-workspace` | Compositor, KGlobalAccel (`Meta`), energía, acento de color |
+| Scripts de KWin | incluidos en KWin | `KWinActiveTitle.js`, `KWinWindowAction.js` y `ezkudesktops` para ventanas, escritorios y acciones |
+| Polkit KDE | `polkit-kde-agent-1` | Diálogos de autenticación (el dotfile de niri arranca `plasma-polkit-agent.service`) |
+| PipeWire + WirePlumber | `pipewire`, `wireplumber` | Medidores de volumen, dispositivos y audio de grabación |
+| NetworkManager | `network-manager` | Panel de red y Wi-Fi (`Quickshell.Networking`) |
 | BlueZ | `bluez` | Panel de Bluetooth (`Quickshell.Bluetooth`) |
-| Portales XDG | Plasma: `xdg-desktop-portal-kde` (incluido) · Niri: `xdg-desktop-portal-gnome` | Selector de archivos, impresión, capturas y permisos de las apps |
+| Portales XDG | `xdg-desktop-portal-kde` (Plasma) · `xdg-desktop-portal-gnome` (niri) | Selector de archivos, impresión, capturas y permisos |
 
 </details>
 
@@ -449,38 +219,31 @@ Necesarias para ejecutar correctamente la shell en cualquier implementación.
 
 | Herramienta | Paquete APT | Función opcional |
 | --- | --- | --- |
-| `wtype` | `wtype` (no está en Debian; alternativa abajo) | Pegar el emoji elegido directamente en la app enfocada (niri expone el protocolo de teclado virtual). Sin él (o sin la alternativa), el emoji queda copiado al portapapeles |
-| `ydotool` | `ydotool` | Alternativa a `wtype` para pegar el emoji en KWin, que no expone ese protocolo |
-| `steam`, `dolphin`, `flatpak`/Zen Browser, `waydroid` | según app | Anclajes de ejemplo del dock por defecto; el dock funciona con cualquier `.desktop` |
-| `xdg-desktop-portal-gnome` + `gnome-keyring` | mismos paquetes | Portal de escritorio y llavero en sesiones niri (ver [sección Niri](#10-kabuto-shell-para-niri--alpha)) |
-| `waywallen-layer-shell` | binario externo (release) | Fondo de pantalla animado de Waywallen en niri (ver [sección Niri](#10-kabuto-shell-para-niri--alpha)) |
+| `wtype` | no está en Debian; ver [wtype](https://github.com/atx/wtype) | Pegar el emoji en la app enfocada en niri; sin él queda copiado al portapapeles |
+| `ydotool` | `ydotool` | Alternativa a `wtype` para pegar el emoji en KWin |
+| `steam`, `dolphin`, `flatpak`/Zen Browser, `waydroid` | según app | Anclajes de ejemplo del dock; funciona con cualquier `.desktop` |
+| `xdg-desktop-portal-gnome` + `gnome-keyring` | mismos paquetes | Portal de escritorio y llavero en sesiones niri |
+| `waywallen-layer-shell` | [release de waywallen-display](https://github.com/waywallen/waywallen-display/releases) | Fondo de pantalla animado de Waywallen en niri |
 
 </details>
 
-`wtype` no tiene paquete en Debian/Ubuntu; se compila desde
-[wtype en GitHub](https://github.com/atx/wtype). Sin él, el emoji se copia al
-portapapeles.
+## Instalación detallada
 
-## 8. Instalación
-
-### 8.1 Un solo comando (curl) — todas las distros
+### Instalación manual desde el clon
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash
+# Requiere acceso al repositorio del fork (privado actualmente) o un clon local
+git clone https://github.com/leriart/kabuto-shell.git
+cd kabuto-shell
+./install.sh
+
+# O, si prefieres el upstream original de Caparazón Shell:
+# git clone https://github.com/ezku100/caparazon-shell.git
 ```
 
-El script `install-curl.sh`:
+Si ya tienes un clon local, entra en él y ejecuta `./install.sh`. El instalador curl clona el fork en `~/.local/share/caparazon-shell` (o descarga el tarball si no hay `git`) y ejecuta `install.sh` con tus argumentos.
 
-- clona (o actualiza) el fork en `~/.local/share/caparazon-shell` —o descarga
-  el tarball si no hay `git`—;
-- detecta la distro y la familia (Debian/Ubuntu, Arch y derivadas, Fedora y
-  derivadas, openSUSE, Gentoo, Void, Alpine, SteamOS, Bazzite, NixOS…);
-- instala las dependencias que falten con el gestor correcto (`apt`/`pacman`/
-  `dnf`/`zypper`/`emerge`/`xbps`/`apk`), sin tocar el sistema en inmutables;
-- ejecuta `install.sh` con los argumentos que le pases.
-
-Para pasar opciones al instalador: `... | bash -s -- -y`. Para apuntar a otro
-fork/rama o cambiar el destino de la descarga:
+Variables de `install-curl.sh`: `KABUTO_REPO_URL` / `CAPARAZON_REPO_URL` (origen del repo), `KABUTO_TARBALL_URL` / `CAPARAZON_TARBALL_URL` (tarball alternativo), `KABUTO_HOME` / `CAPARAZON_HOME` (destino; por defecto `~/.local/share/caparazon-shell`) y `CAPARAZON_STEAMOS_SYSTEM=1` (autoriza `pacman` en SteamOS; no recomendado). El prefijo de log es `[kabuto]`.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh \
@@ -490,73 +253,23 @@ curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-c
         bash -s -- -y
 ```
 
-Variables aceptadas por `install-curl.sh`: `KABUTO_REPO_URL` /
-`CAPARAZON_REPO_URL`, `KABUTO_TARBALL_URL` / `CAPARAZON_TARBALL_URL`,
-`KABUTO_HOME` / `CAPARAZON_HOME` (destino del clon; por defecto
-`~/.local/share/caparazon-shell` por compatibilidad), `CAPARAZON_STEAMOS_SYSTEM=1`
-(autoriza `pacman` en SteamOS; no recomendado), y las variables de
-`install.sh` que se listan en [8.4](#84-opciones-y-variables). El instalador
-curl conserva el prefijo de log `[kabuto]`.
+### Qué hace el instalador
 
-> **Sobre el repositorio:** `leriart/kabuto-shell` es el repositorio público
-> oficial de Kabuto Shell. Para apuntar a otro fork o rama, sustituye la URL
-> del `curl` o usa `KABUTO_REPO_URL`/`KABUTO_TARBALL_URL`. En el repo local el
-> instalador también se puede ejecutar directamente; ver
-> [8.2](#82-instalación-manual-desde-el-clon).
-
-**SteamOS y Bazzite** tienen su protocolo propio (raíz inmutable,
-actualizaciones atómicas): el runtime se deja en tu espacio de usuario y
-persiste. En SteamOS se extraen los paquetes del propio repositorio de SteamOS
-(`quickshell`, `matugen`, `inotify-tools`, `wl-clipboard`, `python-dateutil`,
-`mpv`, `cava` y `papirus-icon-theme`) dentro de `~/.local`, sin sudo y sin
-compilar. Lee
-[Instalación en SteamOS](#88-steamos-y-bazzite--que-no-se-borre-nada) antes de
-ejecutar nada ahí.
-
-### 8.2 Instalación manual desde el clon
-
-```bash
-# Repositorio oficial de Kabuto Shell
-git clone https://github.com/leriart/kabuto-shell.git
-cd kabuto-shell
-./install.sh
-
-# O, si prefieres el upstream original de Caparazón Shell:
-# git clone https://github.com/ezku100/caparazon-shell.git
-```
-
-Si ya tienes un clon local (por ejemplo en `~/Projects/caparazon-shell`), basta
-con entrar en él y ejecutar `./install.sh`.
-
-### 8.3 Qué hace el instalador
-
-1. Comprueba `quickshell` y `python3-dateutil`; si faltan, indica el `apt`
-   exacto.
-2. Copia la shell a `~/.config/quickshell/caparazon` (ruta de compatibilidad;
-   reutiliza la copia existente si el arranque ya apunta a ella).
-3. Instala el servicio de usuario `caparazon-shell.service`, que arranca con
-   la sesión y reinicia la shell si cae. El lanzador
-   (`scripts/caparazon-shell`) aplica la escala y el entorno de sesión.
-4. Instala en `~/.local/bin` (`caparazon-wm`, `caparazon-shell-ipc`,
-   `caparazon-shell-path`, guardián, actualizador, demonio `ezku-desktops`) y
-   el script de KWin `ezkudesktops`.
-5. Registra el atajo global **Meta** en `kglobalshortcutsrc` (mueve el
-   lanzador de Plasma a `Alt+F1`). En niri los atajos van en el bloque `binds`.
-6. Clona el motor [`accent-theme`](https://github.com/ezku100/accent-theme),
-   registra las plantillas de los cinco estilos, genera las paletas y valida
-   que no falte ningún token. En niri se salta y la shell usa su paleta de
-   reserva.
-7. Pregunta antes de copiar el dotfile de niri (solo si
-   `~/.config/niri/config.kdl` no existe). En Plasma responde `n`.
+1. Comprueba `quickshell` y `python3-dateutil`; si faltan, indica el `apt` exacto.
+2. Copia la shell a `~/.config/quickshell/caparazon` (ruta de compatibilidad; reutiliza la copia existente si el arranque ya apunta a ella).
+3. Instala el servicio de usuario `caparazon-shell.service`, que arranca con la sesión y reinicia la shell si cae; el lanzador (`scripts/caparazon-shell`) aplica escala y entorno.
+4. Instala en `~/.local/bin` (`caparazon-wm`, `caparazon-shell-ipc`, `caparazon-shell-path`, guardián, actualizador, demonio `ezku-desktops`) y el script de KWin `ezkudesktops`; crea los alias `kabuto-*`.
+5. Registra el atajo global **Meta** en `kglobalshortcutsrc` (mueve el lanzador de Plasma a `Alt+F1`). En niri los atajos van en el bloque `binds`.
+6. Clona el motor [`accent-theme`](https://github.com/ezku100/accent-theme), registra las plantillas de los cinco estilos, genera las paletas y valida que no falte ningún token. En niri se salta y la shell usa su paleta de reserva.
+7. Pregunta antes de copiar el dotfile de niri (solo si `~/.config/niri/config.kdl` no existe). En Plasma responde `n`.
 8. Instala el actualizador automático (`~/.config/caparazon/update.conf`).
 
-### 8.4 Opciones y variables
+### Opciones y variables
 
 ```bash
 ./install.sh                # instala (pregunta antes de copiar el dotfile de niri)
 ./install.sh -y             # instala sin preguntar (acepta el dotfile de niri)
-CAPARAZON_ASSUME_YES=1 ./install.sh   # equivalente, no interactivo
-./install.sh desinstalar    # quita todo lo que instaló
+./install.sh desinstalar    # quita todo lo instalado
 ./install.sh help           # ayuda
 ```
 
@@ -564,8 +277,7 @@ CAPARAZON_ASSUME_YES=1 ./install.sh   # equivalente, no interactivo
 | --- | --- |
 | `CAPARAZON_ASSUME_YES=1` | Equivale a `-y` (no pregunta) |
 | `CAPARAZON_COMPOSITOR=kde\|niri` | Fuerza la detección de sesión |
-| `CAPARAZON_SKIP_DEPS=1` | No instala dependencias; solo avisa |
-| `CAPARAZON_ALLOW_UNSUPPORTED=1` | Continúa en entornos no soportados bajo tu responsabilidad |
+| `CAPARAZON_SKIP_DEPS=1` / `CAPARAZON_ALLOW_UNSUPPORTED=1` | Omite dependencias / continúa en entornos no soportados bajo tu responsabilidad |
 | `CAPARAZON_STEAMOS_SYSTEM=1` | En SteamOS autoriza paquetes con `pacman` (no recomendado: se pierden en updates) |
 | `CAPARAZON_STEAMOS_BOOTSTRAP=0` / `CAPARAZON_USER_BOOTSTRAP=0` | Salta el bootstrap de usuario en sistemas inmutables |
 | `CAPARAZON_QUICKSHELL_REF` / `CAPARAZON_MATUGEN_VERSION` | Fija versión/rama a compilar o descargar en el bootstrap |
@@ -573,91 +285,23 @@ CAPARAZON_ASSUME_YES=1 ./install.sh   # equivalente, no interactivo
 | `CAPARAZON_HOME` / `KABUTO_HOME` | Destino del clon en `install-curl.sh` (por defecto `~/.local/share/caparazon-shell`) |
 | `KABUTO_REPO_URL` / `KABUTO_TARBALL_URL` | Origen alternativo del repo/tarball en `install-curl.sh` |
 
-### 8.5 Dependencias por distribución (KDE Plasma)
+### Recetas por distribución (KDE Plasma)
 
-Los paquetes comunes de KDE/Plasma suelen venir con el escritorio; estas
-recetas cubren instalaciones mínimas. El instalador curl automatiza el mismo
-propósito en el resto de familias.
+Los paquetes comunes de KDE/Plasma suelen venir con el escritorio; estas recetas cubren instalaciones mínimas. El instalador curl automatiza el mismo propósito en el resto de familias.
 
 <details>
-<summary><strong>Debian Testing (Soplos Linux y derivadas)</strong></summary>
+<summary><strong>Debian / Ubuntu (Soplos Linux, PikaOS, Kubuntu 26.10 y derivadas)</strong></summary>
+
+Añade el repositorio de Dux Labs que aporta `matugen` (y `quickshell` en Ubuntu): usa `Debian_Testing` para Soplos, `Debian_Unstable` para Debian Sid pura o el PPA `ppa:duxlabs/dux-repo` en Ubuntu 26.10. PikaOS ya trae `quickshell` y `matugen` en sus repositorios.
 
 ```bash
-# 1) Repositorio de Dux Labs (aporta matugen)
+# 1) Repositorio de Dux Labs (cambia Debian_Testing por Debian_Unstable si usas Sid)
 sudo install -dm755 /etc/apt/keyrings
 curl -fsSL https://download.opensuse.org/repositories/home:/duxlabs-dev:/dux-repo/Debian_Testing/Release.key \
   | gpg --dearmor | sudo tee /etc/apt/keyrings/home-duxlabs-dev-dux-repo.gpg >/dev/null
 echo 'deb [signed-by=/etc/apt/keyrings/home-duxlabs-dev-dux-repo.gpg] https://download.opensuse.org/repositories/home:/duxlabs-dev:/dux-repo/Debian_Testing/ /' \
   | sudo tee /etc/apt/sources.list.d/dux-repo.list
-
-# 2) Flathub (grabación de pantalla)
-sudo apt install -y flatpak
-flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-
-# 3) Todo lo que necesita Kabuto Shell en KDE Plasma
-sudo apt update
-sudo apt install -y \
-  quickshell \
-  qml6-module-qtquick-effects qml6-module-qtquick-layouts qml6-module-qtquick-shapes \
-  qdbus-qt6 dbus-bin libglib2.0-bin libkscreen-bin libkf6config-bin libkf6service-bin \
-  wl-clipboard python3 python3-dateutil python3-gi matugen \
-  inotify-tools util-linux git curl xdg-utils xdg-user-dirs procps \
-  ddcutil cava mpv flatpak \
-  network-manager bluez pipewire wireplumber \
-  fonts-noto-core fonts-noto-cjk
-
-# 4) Grabadora de pantalla (Flatpak)
-flatpak install -y flathub com.dec05eba.gpu_screen_recorder
-```
-
-</details>
-
-<details>
-<summary><strong>Debian Sid (PikaOS y derivadas)</strong></summary>
-
-PikaOS trae `quickshell` y `matugen` en sus propios repositorios. Si tu base
-es Debian Sid pura (u otra derivada sin esos paquetes), añade el canal OBS de
-Dux Labs para `Debian_Unstable`:
-
-```bash
-# 1) Repositorio de Dux Labs (aporta matugen)
-sudo install -dm755 /etc/apt/keyrings
-curl -fsSL https://download.opensuse.org/repositories/home:/duxlabs-dev:/dux-repo/Debian_Unstable/Release.key \
-  | gpg --dearmor | sudo tee /etc/apt/keyrings/home-duxlabs-dev-dux-repo.gpg >/dev/null
-echo 'deb [signed-by=/etc/apt/keyrings/home-duxlabs-dev-dux-repo.gpg] https://download.opensuse.org/repositories/home:/duxlabs-dev:/dux-repo/Debian_Unstable/ /' \
-  | sudo tee /etc/apt/sources.list.d/dux-repo.list
-
-# 2) Flathub (grabación de pantalla)
-sudo apt install -y flatpak
-flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-
-# 3) Todo lo que necesita Kabuto Shell en KDE Plasma
-sudo apt update
-sudo apt install -y \
-  quickshell \
-  qml6-module-qtquick-effects qml6-module-qtquick-layouts qml6-module-qtquick-shapes \
-  qdbus-qt6 dbus-bin libglib2.0-bin libkscreen-bin libkf6config-bin libkf6service-bin \
-  wl-clipboard python3 python3-dateutil python3-gi matugen \
-  inotify-tools util-linux git curl xdg-utils xdg-user-dirs procps \
-  ddcutil cava mpv flatpak \
-  network-manager bluez pipewire wireplumber \
-  fonts-noto-core fonts-noto-cjk
-
-# 4) Grabadora de pantalla (Flatpak)
-flatpak install -y flathub com.dec05eba.gpu_screen_recorder
-```
-
-</details>
-
-<details>
-<summary><strong>Ubuntu 26.10 (Kubuntu 26.10 y derivadas)</strong></summary>
-
-Probada sobre Kubuntu 26.10 con KDE Plasma y con la sesión niri de la
-[sección 10](#10-kabuto-shell-para-niri--alpha).
-
-```bash
-# 1) PPA de Dux Labs (aporta quickshell y matugen; soporta 26.04 y 26.10)
-sudo add-apt-repository -y ppa:duxlabs/dux-repo
+# Ubuntu 26.10 / Kubuntu 26.10: sudo add-apt-repository -y ppa:duxlabs/dux-repo
 
 # 2) Flathub (grabación de pantalla)
 sudo apt install -y flatpak
@@ -681,175 +325,60 @@ flatpak install -y flathub com.dec05eba.gpu_screen_recorder
 
 Notas:
 
-- La grabadora va **vía Flatpak** (`flatpak run
-  com.dec05eba.gpu_screen_recorder`); el paquete `gpu-screen-recorder` de
-  `universe` no lo usa la shell.
+- La grabadora va **vía Flatpak** (`flatpak run com.dec05eba.gpu_screen_recorder`); el paquete `gpu-screen-recorder` de `universe` no lo usa la shell.
 - `kde-spectacle` viene con Kubuntu; añádelo si tu instalación es mínima.
-- No instales `power-profiles-daemon` en Plasma: el perfil lo lleva powerdevil
-  y los dos motores pueden pelear por el governor de la CPU. Solo hace falta
-  en [niri](#10-kabuto-shell-para-niri--alpha).
+- No instales `power-profiles-daemon` en Plasma: powerdevil lleva el perfil y ambos pueden pelear por el governor de la CPU. Solo hace falta en niri.
 
 </details>
 
-### 8.6 Probar la shell al momento
+### Probar la shell al momento
 
 ```bash
 quickshell -p ~/.config/quickshell/caparazon
 ```
 
-Funciona aunque no hayas reiniciado sesión. En el siguiente inicio de sesión
-arranca sola. Si instalaste con Plasma ya abierto, reinicia KWin (o la sesión)
-para que recoja el atajo global.
+Funciona aunque no hayas reiniciado sesión; en el siguiente inicio arranca sola. Si instalaste con Plasma ya abierto, reinicia KWin o la sesión para que recoja el atajo global.
 
-### 8.7 Atajo global manual en KDE
+### Atajo global manual en KDE
 
-El instalador crea
-`~/.local/share/applications/net.local.quickshell-2.desktop` y escribe el
-atajo en `~/.config/kglobalshortcutsrc`, pero KWin lo aplica al reiniciar la
-sesión. Si la tecla **Meta** sigue abriendo el lanzador de Plasma o no abre el
-menú:
+El instalador crea `~/.local/share/applications/net.local.quickshell-2.desktop` y escribe el atajo en `~/.config/kglobalshortcutsrc`, pero KWin lo aplica al reiniciar la sesión. Si **Meta** sigue abriendo el lanzador de Plasma:
 
-1. Abre **Configuración del sistema → Teclado → Atajos de teclado**, busca
-   **Kabuto Menu** (sección **Servicios del sistema**) y asígnale **Meta**.
-2. Cambia **Activar lanzador de aplicaciones** (Plasma) de **Meta** a
-   **Alt+F1** o quítale el atajo: KGlobalAccel no dispara dos acciones con la
-   misma tecla.
-3. Si prefieres editarlo a mano, deja en `~/.config/kglobalshortcutsrc`:
+1. Abre **Configuración del sistema → Teclado → Atajos de teclado**, busca **Kabuto Menu** (sección **Servicios del sistema**) y asígnale **Meta**.
+2. Cambia **Activar lanzador de aplicaciones** de **Meta** a **Alt+F1** o quítale el atajo: KGlobalAccel no dispara dos acciones con la misma tecla.
+3. O edita a mano `~/.config/kglobalshortcutsrc`:
 
    ```ini
    [services][net.local.quickshell-2.desktop]
    _launch=Meta
    ```
 
-   después ejecuta `kbuildsycoca6 --noincremental` y reinicia la sesión (o
-   KWin).
+   Después ejecuta `kbuildsycoca6 --noincremental` y reinicia la sesión (o KWin).
 
-El comando que lanza el atajo (útil para probarlo o crear el `.desktop` si
-falta, con `X-KDE-GlobalAccel-CommandShortcut=true`):
+El comando que lanza el atajo es `quickshell -p ~/.config/quickshell/caparazon ipc call menu toggle`.
 
-```bash
-quickshell -p ~/.config/quickshell/caparazon ipc call menu toggle
-```
+### SteamOS, Bazzite y sistemas inmutables
 
-### 8.8 SteamOS y Bazzite — que no se borre nada
+SteamOS (Steam Deck, ROG Ally y consolas compatibles) tiene raíz **inmutable y de solo lectura**: cada actualización reescribe `/usr` y `/etc`, mientras que `/home`, Flatpak y `/var` persisten. Por eso el runtime de Kabuto Shell vive completo en `/home` (`~/.config/quickshell/caparazon`, `~/.local/bin`, `systemd --user`).
 
-SteamOS (Steam Deck y consolas compatibles) no es una Arch normal: su raíz es
-**inmutable y de solo lectura**, y cada actualización del sistema escribe una
-imagen nueva. Eso decide qué sobrevive y qué no:
+El instalador curl detecta SteamOS y ejecuta el bootstrap de usuario (`packaging/user-bootstrap.sh` + `packaging/steamos-runtime.sh`): extrae con `pacman -Sp` (sin sudo) `quickshell`, `matugen`, `inotify-tools`, `wl-clipboard`, `python-dateutil`, `mpv`, `cava` y los iconos `Tela-circle-black-dark`/`Papirus` en `~/.local`, sin compilar ni tocar el sistema. Bazzite (Fedora Atomic) sigue la misma idea vía `~/.local`/Homebrew y `rpm-ostree` no se toca.
 
-| Zona | En una actualización de SteamOS |
-| --- | --- |
-| `/usr` y el resto de la raíz (incl. `/etc`) | **Se reescribe.** Todo lo instalado con `pacman` ahí desaparece. |
-| `/home` (tu usuario, `~/.config`, `~/.local`) | **Persiste.** Es tu espacio: no lo toca el actualizador atómico. |
-| `/var` | **Persiste**, pero ojo: también guarda cachés voluminosas. |
-| Flatpak (usuario y sistema) | **Persiste.** |
-| Particiones `overlay`/`varoverlay` (overlayfs sobre `/`) | Persiste, pero **no recomendado**: su propio autor lo desaconseja (ver abajo). |
+- **Recomendado:** entra en Desktop Mode, no ejecutes `steamos-readonly disable` ni `pacman -S` sobre `/usr`, y lanza el comando curl normal. Para saltar el bootstrap: `CAPARAZON_STEAMOS_BOOTSTRAP=0` o `CAPARAZON_USER_BOOTSTRAP=0`.
+- **Se conserva:** `/home` (`~/.config`, `~/.local`), Flatpak, `/var` (ojo con cachés voluminosas) y el atajo `Meta` persistido en `kglobalshortcutsrc` (KWin lo aplica al reiniciar sesión).
+- **Se pierde:** paquetes `pacman`/AUR en `/usr` y cambios en `/etc`. `CAPARAZON_STEAMOS_SYSTEM=1` autoriza `pacman` en SteamOS y no se recomienda porque se pierde en la siguiente actualización.
+- **Evita:** overlays persistentes sobre `/` (su propio autor los desaconseja) y cachés grandes en `/var`; las funciones opcionales sin herramienta (grabación, `ddcutil`, `cava`, `wtype`) no rompen la shell.
+- **Si ya desactivaste la solo lectura:** reinstala Quickshell/`matugen` en `~/.local` (el bootstrap lo hace), repite el curl sin `CAPARAZON_STEAMOS_SYSTEM=1` y vuelve a `sudo steamos-readonly enable`.
 
-La regla, entonces, es simple: **no instales nada del sistema; deja todo el
-runtime de Kabuto Shell dentro de `/home`.** Kabuto ya está diseñado así: la
-shell se copia en `~/.config/quickshell/caparazon`, los scripts en
-`~/.local/bin` y el servicio es de usuario (`systemd --user`).
+Flathub para grabación de pantalla: `flatpak install flathub com.dec05eba.gpu_screen_recorder`.
 
-#### La forma que persiste (recomendada)
+## Configuración
 
-1. **Entra en Desktop Mode** (no en Game Mode: ahí manda Gamescope y una shell
-   de escritorio no tiene sentido) y abre Konsole. Si `sudo` te pide
-   contraseña y aún no tienes una, créala con `passwd`.
-2. **No desactives el solo-lectura.** Nada de `steamos-readonly disable` ni de
-   `pacman -S` sobre `/usr`: eso es justo lo que la próxima actualización
-   borra.
-3. **El paso 3 ya va incluido en el instalador.** Al detectar SteamOS, el
-   bootstrap de usuario (`packaging/user-bootstrap.sh` +
-   `packaging/steamos-runtime.sh`) consulta los paquetes del repositorio de
-   SteamOS con `pacman -Sp` (sin sudo) y extrae lo necesario en `~/.local`
-   antes de copiar nada:
-   - **Quickshell 0.3+**: se extrae su paquete de SteamOS junto con
-     `cpptrace`/`libdwarf` en `~/.local/opt/caparazon-steamos`, con el módulo
-     QML `Quickshell` y un envoltorio en `~/.local/bin/quickshell` que fija
-     `LD_LIBRARY_PATH` y `QML_IMPORT_PATH`. No hace falta Homebrew, `cmake` ni
-     compilar nada.
-   - **`matugen`**: se extrae del repositorio de SteamOS a
-     `~/.local/bin/matugen` (si no estuviera, se descarga el tarball oficial).
-   - **Utilidades**: `inotify-tools`, `wl-clipboard`, `python-dateutil`,
-     `mpv` y `cava` también se extraen en `~/.local` (envoltorios en
-     `~/.local/bin` y librerías en `~/.local/opt/caparazon-steamos/lib`).
-   - **Iconos**: se extraen `tela-circle-icon-theme-black` y
-     `papirus-icon-theme` en `~/.local/share/icons/` (`Tela-circle-black-dark`
-     como tema principal y `Papirus`/`Papirus-Dark`/`Papirus-Light` como
-     respaldo).
-   - **Módulos QML de Qt6** (`QtQuick.Effects/Layouts/Shapes`): si el sistema
-     no los trae, el bootstrap avisa y deja la ruta exacta
-     (`~/.local/lib/qt6/qml/`) donde copiarlos desde un sistema equivalente.
-   - `~/.local/bin` se añade al `PATH` de Plasma con
-     `~/.config/plasma-workspace/env/10-caparazon-path.sh` y el atajo global
-     usa la ruta absoluta de `quickshell`.
-
-   Para saltar el bootstrap (p. ej. ya tienes todo instalado a mano):
-   `CAPARAZON_STEAMOS_BOOTSTRAP=0` (o `CAPARAZON_USER_BOOTSTRAP=0`). Todo lo
-   extraído vive en `/home` y persiste tras actualizar SteamOS; solo hay que
-   repetir el bootstrap si Valve cambia de versión mayor de Qt.
-4. **Instala Kabuto Shell** con el comando curl. El instalador detecta
-   SteamOS, corre primero el bootstrap de usuario (paso 3) y **no toca el
-   sistema** (sin `CAPARAZON_STEAMOS_SYSTEM=1` no instala paquetes con
-   `pacman` ni desactiva el solo-lectura):
-
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash
-   ```
-
-   Copia la shell a `~/.config/quickshell/caparazon`, instala scripts en
-   `~/.local/bin`, el servicio `caparazon-shell.service` de usuario y el motor
-   `accent-theme` en `~/.local/share/accent-theme` — todo en `/home`, todo
-   persistente.
-
-#### Qué sí se pierde (para que no te sorprenda)
-
-- **Paquetes de `pacman` en `/usr`** (incluidos los de AUR): desaparecen en
-  cuanto Valve publique la siguiente actualización.
-- **Cambios en `/etc`** (servicios del sistema, reglas udev, etc.): idem.
-- **El atajo global `Meta`**: el instalador lo registra en
-  `~/.config/kglobalshortcutsrc` (persiste), pero KWin solo lo aplica al
-  reiniciar la sesión; si alguna vez deja de abrir el menú, reasígnalo en
-  *Configuración del sistema → Teclado → Atajos de teclado* (sección
-  *Servicios del sistema → Caparazon Menu*).
-- **Funciones opcionales sin su herramienta**: grabación (GPU Screen
-  Recorder), `ddcutil`, `cava` o `wtype` seguirán sin funcionar mientras no
-  estén en `~/.local/bin`; no rompen la shell.
-
-#### Lo que no debes hacer (aunque funcione hoy)
-
-- **`sudo steamos-readonly disable` + `pacman -S …`**: instala "bien" hoy y se
-  pierde entero en la próxima actualización. Es la trampa habitual.
-- **Overlayfs persistente sobre `/`** (tipo
-  [SteamDeckPersistentRootFs](https://github.com/Chloe-ko/SteamDeckPersistentRootFs)):
-  sí persiste, pero su propio autor lo desaconseja — el archivo modificado
-  tapa el nuevo de la actualización y termina rompiendo funciones tras varias
-  actualizaciones. Solo si sabes exactamente qué estás haciendo.
-- **Escribir cachés en `/var`** para binarios grandes: `/var` persiste, pero
-  también se llena; apunta `CacheDir` a `~/` si instalas cosas a mano.
-
-#### Ruta rápida si ya desactivaste el solo-lectura
-
-Si ya corriste `steamos-readonly disable` e instalaste con `pacman`, todo eso
-vive en `/usr` y morirá en la próxima actualización. Para migrar a la forma
-persistente: reinstala Quickshell/`matugen` con prefijo `~/.local` (paso 3),
-vuelve a ejecutar el comando curl sin `CAPARAZON_STEAMOS_SYSTEM=1` y deja que
-el sistema vuelva a solo lectura (`sudo steamos-readonly enable`).
-
-**Bazzite** es inmutable (rpm-ostree): el instalador deja el runtime en tu
-espacio de usuario (`~/.local`/Homebrew) y no usa `dnf` sobre `/usr`.
-
-## 9. Personalización y configuración
-
-Casi todo se ajusta desde la propia shell, en **Configs de Kabuto Shell**
-(kanji 猫) del menú secundario. Los archivos que la shell escribe son JSON
-legibles en `~/.config/caparazon/` (ruta de compatibilidad):
+Casi todo se ajusta desde la propia shell, en **Configs de Kabuto Shell** (kanji 猫) del menú secundario. Los archivos que la shell escribe son JSON legibles en `~/.config/caparazon/` (ruta de compatibilidad):
 
 | Archivo | Contenido |
 | --- | --- |
-| `display.json` | Posición de barra (`barPosition`) y dock (`dockPosition`), qué pantallas muestran barra y dock, barra anclada |
+| `display.json` | Posición de barra (`barPosition`) y dock (`dockPosition`), pantallas que muestran barra y dock, barra anclada |
 | `dock.json` | Dock anclado (`dockPinned`), escala (`dockScale`) y apps ancladas |
-| `bar.json` | Módulos visibles y su orden en los carriles `left`, `center`, `right` y `status` |
+| `bar.json` | Módulos visibles y su orden en los carriles libres `left`, `center` y `right` |
 | `hidden-apps.json` | Apps ocultas del menú (`Ctrl+H` las muestra) |
 | `tray.json` | Bandeja plegada o desplegada |
 | `style.json` | Estilo de color activo (Material, OLED, Perla, Ghost, Mamba Negra) |
@@ -863,137 +392,127 @@ legibles en `~/.config/caparazon/` (ruta de compatibilidad):
 | `quick-settings.json` | Preferencias persistentes de Configs rápidas (p. ej. protección auditiva) |
 | `update.conf` | Ruta del clon, rama y copia activa para el actualizador |
 
-En `~/.cache/caparazon/` viven las paletas generadas (`colors.json` y las de
-cada estilo), el historial del portapapeles, la caché del calendario y del
-clima, y el registro del actualizador (`update.log`).
+En `~/.cache/caparazon/` viven las paletas generadas (`colors.json` y las de cada estilo), el historial del portapapeles, la caché del calendario y del clima, y el registro del actualizador (`update.log`).
 
-### Posiciones y monitores
+### Posiciones, monitores y escala
 
-- **Barra**: arriba o abajo, por pantalla (principal y secundarias por
-  separado).
-- **Dock**: cuatro bordes; en laterales pasa a columna. Anclado u oculto
-  (salida al acercar el puntero).
-- El monitor principal lo resuelve `caparazon-wm primary-output` (prioridad de
-  kscreen en Plasma, de los outputs de niri en niri).
-- La barra no puede apagarse en todas las pantallas (es la entrada a los
-  paneles); el dock sí. Donde la barra está apagada, sus menús siguen
-  abriéndose desde el dock o los atajos.
-
-### Escala de la interfaz
-
-Configs → *Escala* aplica un factor (`0.5`–`1.5`) en
-`~/.config/caparazon/scale.env` y recarga el servicio de systemd, que lo lee
-como `EnvironmentFile`. Si el archivo falta, arranca con escala 1.
+- **Barra**: arriba o abajo, por pantalla (principal y secundarias por separado); el monitor principal lo resuelve `caparazon-wm primary-output`. La barra no puede apagarse en todas las pantallas; donde esté apagada, sus menús siguen abriéndose desde el dock o los atajos.
+- **Dock**: cuatro bordes; en laterales pasa a columna. Puede estar oculto (sale al acercar el puntero) o anclado; el dock sí puede apagarse por completo.
+- **Escala**: Configs → *Escala* aplica un factor (`0.5`–`1.5`) en `~/.config/caparazon/scale.env` y recarga el servicio de systemd, que lo lee como `EnvironmentFile`. Si falta, arranca con escala 1.
 
 ### Tema y estilos de color
 
-- La paleta la genera el motor `accent-theme` desde el acento de KDE; la shell
-  solo lee `~/.cache/caparazon/colors.json` (recarga en caliente).
-- Cinco estilos conmutables en vivo en Configs → *Apariencia*: Material, OLED,
-  Perla, Ghost y Mamba Negra.
-- Estado del motor: `~/.local/bin/accent-theme doctor`.
-- En niri, los temas de iconos y de cursor se cambian desde Configs
-  (`caparazon-wm icon-theme --set Papirus`, `caparazon-wm cursor-theme --set …`);
-  la vigilancia de `kdeglobals` propaga a niri y GTK los cambios de tema de
-  KDE.
+- La paleta la genera el motor `accent-theme` desde el acento de KDE; la shell lee `~/.cache/caparazon/colors.json` y recarga en caliente. Estado del motor: `~/.local/bin/accent-theme doctor`.
+- Cinco estilos conmutables en vivo en Configs → *Apariencia*: **Material**, **OLED**, **Perla** (claro), **Ghost** y **Mamba Negra**.
+- Los acentos dinámicos de KDE/matugen/accent-theme se sincronizan con Kvantum, GTK y Konsole. En niri, los temas de iconos y cursor se cambian desde Configs (`caparazon-wm icon-theme --set Papirus`, `caparazon-wm cursor-theme --set …`); la vigilancia de `kdeglobals` propaga los cambios de tema de KDE a niri y GTK.
 
 ### Batería y perfil energético
 
-La barra muestra un indicador de batería con anillo de carga e icono (UPower):
-al pulsarlo se abren Configs rápidas, donde también aparece el estado de carga
-y el tiempo restante; el porcentaje y el tiempo también salen en el tooltip.
-Al bajar del 20 % o del 10 % sin cargador se lanza un aviso una sola vez. El
-chip de perfil energético cambia el perfil con un toque/clic o con la rueda; a
-mano:
+La barra muestra un indicador de batería con anillo de carga e icono (UPower): al pulsarlo se abren **Configs rápidas**, donde también aparecen estado de carga y tiempo restante; el porcentaje y el tiempo salen en el tooltip. Los avisos de batería tienen umbrales configurables y se lanzan una sola vez sin cargador. El chip de perfil energético cambia el perfil con un toque/clic o con la rueda; a mano:
 
 ```bash
 caparazon-wm power-profile               # estado actual (JSON)
 caparazon-wm power-profile --set balanced
 ```
 
-En SteamOS usa `steamosctl` (low-power / balanced / performance), en Plasma
-Solid (powerdevil) y en niri `power-profiles-daemon`; solo cicla por los
-perfiles que el motor declara disponibles en tu hardware.
+En SteamOS usa `steamosctl` (low-power / balanced / performance), en Plasma Solid (powerdevil) y en niri `power-profiles-daemon`; solo cicla por los perfiles disponibles en tu hardware.
 
 ### Calendario de Google
 
-1. En [calendar.google.com](https://calendar.google.com/calendar/u/0/r/settings),
-   entra en **Integrar calendario** y copia la **Dirección secreta en formato
-   iCal** (`…/basic.ics`). Trátala como una contraseña.
+1. En [calendar.google.com](https://calendar.google.com/calendar/u/0/r/settings), entra en **Integrar calendario** y copia la **Dirección secreta en formato iCal** (`…/basic.ics`). Trátala como una contraseña.
 2. En la shell: menú secundario → **Calendario** → botón **G**.
-3. **Pegar** toma la dirección del portapapeles; ponle nombre y color y
-   **Guardar**.
+3. **Pegar** toma la dirección del portapapeles; ponle nombre y color y **Guardar**.
 
-Caché de 15 minutos en `~/.cache/caparazon/calendar/`; sin red muestra lo
-último visto. Solo lectura: no crea ni edita eventos.
+Caché de 15 minutos en `~/.cache/caparazon/calendar/`; sin red muestra lo último visto. Solo lectura: no crea ni edita eventos.
 
 ### Música
 
-- La carátula sale de MPRIS; para vídeos de YouTube, de la miniatura del vídeo
-  (`xesam:url`).
-- La rueda cambia de reproductor; el modo compacto (botón de pantalla
-  completa) deja la carátula grande con el vinilo y el espectro de `cava`.
-- En **Configs → Música** se elige el visualizador de fondo (o se quita):
-  **barras**, **ondas** o **sólidas** nacen del borde inferior y ocupan un
-  cuarto del alto de la pantalla principal a todo el ancho, sobre el wallpaper
-  y detrás de barra, dock y ventanas. Las sólidas son barras finas, juntas y
-  opacas con el degradado del modo compacto; cada una usa su propia banda del
-  espectro y se mueve por separado, crecen solo hacia arriba y su base no
-  muestra redondeo al nacer del borde. En pausa o silencio desaparecen por
-  completo. Solo pinta y gasta `cava` mientras hay música sonando.
-- La elección de modo y del visualizador se recuerda en
-  `~/.cache/caparazon/music-panel.json`.
+- La carátula sale de MPRIS; para vídeos de YouTube, de la miniatura (`xesam:url`). La rueda cambia de reproductor y el modo compacto deja la carátula grande con vinilo y espectro de `cava`.
+- En **Configs → Música** se elige el visualizador de fondo: **barras**, **ondas** o **sólidas** nacen del borde inferior y ocupan un cuarto del alto de la pantalla principal, sobre el wallpaper y detrás de barra, dock y ventanas. Las sólidas son barras finas, juntas y opacas con el degradado del modo compacto; cada una usa su banda del espectro y crece solo hacia arriba. En pausa o silencio desaparecen, y solo se pinta y ejecuta `cava` mientras hay música.
+- La elección de modo y visualizador se recuerda en `~/.cache/caparazon/music-panel.json`.
 
-## 10. Kabuto Shell para Niri — Alpha
+## Atajos y control
 
-> **Estado: ALPHA.** En desarrollo activo; puede cambiar sin aviso. Es la
-> misma shell adaptada al compositor [niri](https://github.com/YaLTeR/niri)
-> (≥ 26.04).
+### KDE Plasma
 
-Kabuto Shell para Niri usa IPC `niri msg --json` en lugar de D-Bus/KWin, los
-atajos viven en el dotfile de niri y el tema de iconos lo fija la shell.
+| Acción | Cómo |
+| --- | --- |
+| Abrir/cerrar el menú central de apps | Tecla **Meta** (atajo global registrado por el instalador) |
+| Navegar el menú central | Flechas `↑` `↓` `←` `→`, `Enter` para abrir, `Esc` para cerrar o limpiar |
+| Mostrar/ocultar apps ocultas en el menú | `Ctrl+H` con el menú abierto |
+| Abrir el menú secundario | Clic en el reloj de la barra |
+| Cerrar menús/paneles | `Esc` |
+| Cambiar perfil energético | Clic o rueda sobre el chip de perfil/batería |
+| Cambiar de reproductor | Rueda sobre el panel de música |
+| Anclar/desanclar apps o abrir acciones `.desktop` | Clic derecho sobre una app del dock |
+
+Si la tecla **Meta** sigue abriendo el lanzador de Plasma, consulta [Atajo global manual en KDE](#atajo-global-manual-en-kde).
+
+### niri (Alpha)
+
+Vienen en `integration/niri/config.d/70-binds.kdl` (se muestran los atajos de la shell y los más usados):
+
+| Atajo | Acción |
+| --- | --- |
+| `Mod+Space` | Menú central de aplicaciones (`Mod+D` maximiza la columna) |
+| `Mod+Shift+C` / `Mod+Shift+A` / `Mod+Shift+M` | Calendario / Música / Monitor del sistema |
+| `Mod+Shift+S` / `Mod+Shift+E` / `Mod+Shift+P` | Configs de Kabuto Shell / Menú de sesión / Apagar monitores |
+| `Mod+Q` | Cerrar la ventana activa |
+| `Mod+F` / `Mod+A` | Pantalla completa / ventana flotante |
+| `Mod+1` … `Mod+9` | Ir al escritorio N |
+| `Mod+Shift+1` … `Mod+Shift+9` | Mover la ventana al escritorio N |
+| `Mod+←` `→` `↑` `↓` / `Mod+Ctrl+←` `→` `↑` `↓` | Mover la ventana / mover solo el foco |
+| `Mod+H` `J` `K` `L` | Foco estilo vim (columnas/ventanas) |
+| `Mod+Return` / `Mod+E` / `Mod+O` | Terminal (`kitty`) / Archivos (`Dolphin`) / Vista general de niri |
+| `Mod+Shift+/` | Overlay de atajos |
+| `Mod+Comma` / `Mod+Period` | Consumir/expulsar ventana en columna |
+
+### Control por IPC (terminal o scripts)
+
+Los menús se abren desde la terminal o scripts con `caparazon-shell-ipc` o su alias `kabuto-shell-ipc`:
+
+```bash
+caparazon-shell-ipc menu2 open configs     # Configs de Kabuto Shell
+caparazon-shell-ipc menu toggle            # menú central
+caparazon-shell-ipc power toggle           # menú de sesión
+```
+
+Más comandos de diagnóstico en [Desarrollo](#desarrollo).
+
+## Kabuto Shell para Niri (Alpha)
+
+> **Estado: ALPHA.** En desarrollo activo; puede cambiar sin aviso. Es la misma shell adaptada al compositor [niri](https://github.com/YaLTeR/niri) (≥ 26.04).
+
+Kabuto Shell para Niri usa IPC `niri msg --json` en lugar de D-Bus/KWin, los atajos viven en el dotfile de niri y el tema de iconos lo fija la shell.
 
 | | KDE Plasma | Niri (Alpha) |
 | --- | --- | --- |
 | Estado | Principal | Alpha |
 | Detección | `caparazon-wm detect` → `kwin` | `caparazon-wm detect` → `niri` |
-| Tema dinámico | Motor `accent-theme` + matugen | Paleta Material de reserva (el motor es exclusivo de Plasma); sincronía de temas KDE→niri/GTK vía `kde-theme-sync` |
+| Tema dinámico | Motor `accent-theme` + matugen | Paleta Material de reserva; sincronía KDE→niri/GTK vía `kde-theme-sync` |
 | Atajos | `kglobalshortcutsrc` (`Meta`) | Bloque `binds` del dotfile |
 | Escritorios y ventanas | Scripts de KWin + `org.ezku.Desktops` | IPC nativo de niri |
-| Segundo clic en el dock | Minimiza | No minimiza (niri no expone minimize por IPC; el primer clic siempre enfoca) |
+| Segundo clic en el dock | Minimiza | No minimiza (niri no expone minimize por IPC) |
 | Capturas | `spectacle` | Captura nativa de niri |
 
-### Requisitos y dependencias específicas de niri
+### Requisitos específicos de niri
 
 | Componente | Paquete / origen | Para qué |
 | --- | --- | --- |
-| `niri` ≥ 26.04 | Repositorio de Dux Labs (Debian/Ubuntu) o repos de tu distro | Compositor. Arrastra `xwayland-satellite` para apps X11 |
+| `niri` ≥ 26.04 | Dux Labs (Debian/Ubuntu) o repos de tu distro | Compositor; arrastra `xwayland-satellite` para apps X11 |
 | `playerctl` | `playerctl` | Teclas multimedia del bloque `binds` |
 | `power-profiles-daemon` | `power-profiles-daemon` | Perfil energético (en niri no hay powerdevil) |
 | `papirus-icon-theme` | `papirus-icon-theme` | Tema de iconos por defecto en niri |
 | `wlsunset` | `wlsunset` | Luz nocturna fuera de KWin |
-| `xdg-desktop-portal-gnome` | `xdg-desktop-portal-gnome` (con `--no-install-recommends`) | Selector de archivos, capturas y permisos |
+| `xdg-desktop-portal-gnome` | mismo paquete con `--no-install-recommends` | Selector de archivos, capturas y permisos |
 | `gnome-keyring` | `gnome-keyring` | Portal Secret |
 | `polkit-kde-agent-1` | `polkit-kde-agent-1` | Diálogos de autenticación (`plasma-polkit-agent.service`) |
 | `kitty` | `kitty` | Terminal de `Mod+Return` (cámbialo por la tuya) |
-| `waywallen-layer-shell` | [Release de waywallen-display](https://github.com/waywallen/waywallen-display/releases) → `~/.local/bin` | Fondo animado de Waywallen (release manual) |
+| `waywallen-layer-shell` | [release de waywallen-display](https://github.com/waywallen/waywallen-display/releases) → `~/.local/bin` | Fondo animado de Waywallen (release manual) |
 
-El repositorio de Dux Labs es el mismo que en la sección 7; si ya lo añadiste
-para `matugen`, solo te faltan los paquetes:
+El repositorio de Dux Labs es el mismo de [Requisitos y dependencias](#requisitos-y-dependencias); en Debian usa el canal OBS `Debian_Testing`/`Debian_Unstable` y en Ubuntu el PPA `ppa:duxlabs/dux-repo`. Si ya lo añadiste para `matugen`, solo faltan los paquetes:
 
 ```bash
-# Debian Testing (Soplos y derivadas): canal OBS de Dux Labs
-sudo install -dm755 /etc/apt/keyrings
-curl -fsSL https://download.opensuse.org/repositories/home:/duxlabs-dev:/dux-repo/Debian_Testing/Release.key \
-  | gpg --dearmor | sudo tee /etc/apt/keyrings/home-duxlabs-dev-dux-repo.gpg >/dev/null
-echo 'deb [signed-by=/etc/apt/keyrings/home-duxlabs-dev-dux-repo.gpg] https://download.opensuse.org/repositories/home:/duxlabs-dev:/dux-repo/Debian_Testing/ /' \
-  | sudo tee /etc/apt/sources.list.d/dux-repo.list
-
-# Debian Sid (PikaOS y derivadas): misma receta con Debian_Unstable
-#   .../home:/duxlabs-dev:/dux-repo/Debian_Unstable/Release.key
-# Ubuntu 26.10 / Kubuntu 26.10: PPA
-#   sudo add-apt-repository -y ppa:duxlabs/dux-repo
-
 sudo apt update
 sudo apt install -y \
   niri playerctl power-profiles-daemon papirus-icon-theme wlsunset kitty \
@@ -1005,74 +524,43 @@ tar -xzf waywallen-layer-shell-<version>-<arch>.tar.gz
 install -Dm755 waywallen-layer-shell-<version>-<arch>/waywallen-layer-shell ~/.local/bin/
 ```
 
-`--no-install-recommends` evita arrastrar `gnome-shell`,
-`gnome-settings-daemon` y `papers`.
-
-Si convives con Plasma, instala `power-profiles-daemon` solo si vas a usar
-niri a diario: powerdevil y este daemon pueden pelear por el governor de la
-CPU.
+`--no-install-recommends` evita arrastrar `gnome-shell`, `gnome-settings-daemon` y `papers`. Si convives con Plasma, instala `power-profiles-daemon` solo si vas a usar niri a diario: powerdevil y este daemon pueden pelear por el governor de la CPU.
 
 ### Instalación en niri
 
 El mismo `./install.sh` detecta la sesión niri y adapta todo:
 
-- No instala `accent-theme` (exclusivo de Plasma); usa la paleta Material por
-  defecto.
-- No toca `kglobalshortcutsrc`: los atajos van en el bloque `binds` del
-  dotfile.
-- Pregunta antes de copiar el dotfile a `~/.config/niri/config.kdl` y solo si
-  no existe (`./install.sh -y` lo acepta sin preguntar; si ya hay uno, sugiere
-  `diff`).
-- Ajusta el tema de iconos en el config de niri si el que apunta no existe
-  (elige entre el de KDE, `Papirus-Dark`, `Tela-circle-dark`, `Adwaita` y
-  `breeze`).
-- Valida el dotfile con `niri validate`.
+- No instala `accent-theme` (exclusivo de Plasma); usa la paleta Material de reserva.
+- No toca `kglobalshortcutsrc`: los atajos van en el bloque `binds` del dotfile.
+- Pregunta antes de copiar el dotfile a `~/.config/niri/config.kdl` y solo si no existe (`./install.sh -y` lo acepta sin preguntar; si ya hay uno, sugiere `diff`).
+- Ajusta el tema de iconos en el config de niri si el que apunta no existe (elige entre el de KDE, `Papirus-Dark`, `Tela-circle-dark`, `Adwaita` y `breeze`) y valida el dotfile con `niri validate`.
 
-El arranque de la sesión lo cubre `integration/niri/config.d/50-startup.kdl`:
-importa el entorno para systemd, reconstruye la caché de apps
-(`kbuildsycoca6`), levanta el fondo de Waywallen si está instalado, el
-maximizado de columna solitaria (`niri-solo-maximize`), el agente polkit de
-KDE y el portal de GNOME.
+El arranque de la sesión lo cubre `integration/niri/config.d/50-startup.kdl`: importa el entorno para systemd, reconstruye la caché de apps (`kbuildsycoca6`), levanta el fondo de Waywallen si está instalado, el maximizado de columna solitaria (`niri-solo-maximize`), el agente polkit de KDE y el portal de GNOME.
 
 ### Tema de aplicaciones en niri
 
-En niri no hay Plasma que repinte GTK y Qt. El motor `accent-theme` genera la
-paleta desde el wallpaper de Waywallen y escribe los colores de GTK 3/4, Qt y
-`kdeglobals`. El vigilante de wallpaper es el motor `accent-theme`, que aplica
-la paleta sin pasar por la shell; los cambios de tema de iconos o cursor en
-KDE se leen de `kdeglobals` y se propagan a niri y GTK.
+En niri no hay Plasma que repinte GTK y Qt. El motor `accent-theme` genera la paleta desde el wallpaper de Waywallen y escribe los colores de GTK 3/4, Qt y `kdeglobals`. El vigilante de wallpaper es el motor `accent-theme`, que aplica la paleta sin pasar por la shell; los cambios de tema de iconos o cursor en KDE se leen de `kdeglobals` y se propagan a niri y GTK.
 
 ```bash
 caparazon-wm theme status      # estado del tema automático (JSON)
 caparazon-wm kde-theme-sync    # lleva a niri y a GTK los temas de KDE
 ```
 
-El instalador copia las plantillas de aplicaciones (GTK 3/4, Qt5/Qt6 vía
-`qt5ct`/`qt6ct` y Kvantum) a `~/.config/caparazon/app-theme/`. Los comandos
-`caparazon-wm app-theme` y `caparazon-wm app-theme --set <token>` vuelcan la
-paleta a apps concretas (cava, ghostty, kitty, konsole, Steam, Zen, Kate,
-Heroic) para diagnósticos y scripts; los paneles de **Niri configs** ya no
-los usan.
+El instalador copia las plantillas de aplicaciones (GTK 3/4, Qt5/Qt6 vía `qt5ct`/`qt6ct` y Kvantum) a `~/.config/caparazon/app-theme/`. Los comandos `caparazon-wm app-theme` y `caparazon-wm app-theme --set <token>` vuelcan la paleta a apps concretas (cava, ghostty, kitty, konsole, Steam, Zen, Kate, Heroic) para diagnósticos y scripts; los paneles de **Niri configs** (monitores, ventanas, teclado y comportamiento del compositor) ya no los usan.
 
 ### Atajos de teclado en niri
 
-Están en `integration/niri/config.d/70-binds.kdl`; el resumen de atajos de la
-shell está en [Atajos y control rápido](#5-atajos-y-control-rápido), y el
-dotfile incluye además atajos de ventana, monitores, multimedia y capturas.
+Están en `integration/niri/config.d/70-binds.kdl`; el resumen de atajos de la shell está en [Atajos y control](#atajos-y-control), y el dotfile incluye además atajos de ventana, monitores, multimedia y capturas.
 
-## 11. Actualización y mantenimiento
+## Actualización y solución de problemas
+
+### Actualización y desinstalación
 
 La shell se actualiza sola:
 
-- Cada hora (y a los 20 s de arrancar) consulta GitHub. Si hay commits nuevos,
-  aparece un chip con punto rojo junto al reloj.
-- Al pulsarlo se abre Configs → **Actualizar ahora**, que trae los cambios,
-  ejecuta `install.sh` y reinicia la shell en una unidad transitoria
-  (`caparazon-update`).
-- **Buscar actualizaciones** consulta al momento y muestra el resultado en la
-  fila.
-- Si el clon tiene cambios locales sin commit, el botón queda en gris. Cada
-  intento se registra en `~/.cache/caparazon/update.log`.
+- Cada hora (y a los 20 s de arrancar) consulta GitHub. Si hay commits nuevos, aparece un chip con punto rojo junto al reloj.
+- Al pulsarlo se abre Configs → **Actualizar ahora**, que trae los cambios, ejecuta `install.sh` y reinicia la shell en una unidad transitoria (`caparazon-update`).
+- **Buscar actualizaciones** consulta al momento y muestra el resultado en la fila. Si el clon tiene cambios locales sin commit, el botón queda en gris. Cada intento se registra en `~/.cache/caparazon/update.log`.
 
 A mano:
 
@@ -1082,73 +570,31 @@ git pull --ff-only
 ./install.sh
 ```
 
-Para desinstalar:
+Para desinstalar: `./install.sh desinstalar`. Quita la copia instalada, el servicio de systemd, los binarios de `~/.local/bin`, el script de KWin, el atajo global y el registro del motor de tema. No toca tu configuración ni el dotfile de niri.
 
-```bash
-./install.sh desinstalar
-```
+### Solución de problemas
 
-Quita la copia instalada, el servicio de systemd, los binarios de
-`~/.local/bin`, el script de KWin, el atajo global y el registro del motor de
-tema. No toca tu configuración ni el dotfile de niri.
+- **La shell no aparece tras reiniciar:** `bash scripts/caparazon-repair` arregla permisos del lanzador, reescribe el servicio apuntando a la carpeta actual, recarga systemd y reinicia la shell dejando el informe en `~/caparazon-repair.log`.
+- **Estado y logs:** `systemctl --user status caparazon-shell.service` y `journalctl --user -u caparazon-shell.service -f`. Si el servicio quedó bloqueado, ejecuta `systemctl --user reset-failed caparazon-shell.service` y vuelve a arrancarlo.
+- **No hay iconos:** en Plasma, revisa que el tema de iconos de KDE esté instalado. En niri, la shell usa `CAPARAZON_ICON_THEME` del config de niri; instala `papirus-icon-theme` o elige otro tema en Configs → *Iconos*.
+- **Falta una función concreta** (espectro, grabación, sonidos, brillo externo…): revisa las tablas de [Requisitos y dependencias](#requisitos-y-dependencias).
+- **La tecla Meta no abre el menú:** revisa [Atajo global manual en KDE](#atajo-global-manual-en-kde).
+- **En SteamOS no arranca o faltan bibliotecas:** el runtime debe estar en `~/.local`; repite el bootstrap (sin `CAPARAZON_STEAMOS_BOOTSTRAP=0`) y comprueba que `~/.local/bin` esté en el `PATH` de la sesión (`10-caparazon-path.sh`). Consulta [SteamOS, Bazzite y sistemas inmutables](#steamos-bazzite-y-sistemas-inmutables).
+- **Dependencias rotas tras cambiar de rama o actualizar:** vuelve a ejecutar `./install.sh`; si el clon tiene cambios locales, el actualizador automático se bloquea a propósito.
 
-## 12. Solución de problemas
-
-- **La shell no aparece tras reiniciar.** Ejecuta el script de reparación desde
-  el clon; arregla permisos del lanzador, reescribe el servicio apuntando a la
-  carpeta actual, recarga systemd y reinicia la shell dejando el informe en
-  `~/caparazon-repair.log`:
-
-  ```bash
-  bash scripts/caparazon-repair
-  ```
-
-- **Ver el estado y los logs.**
-
-  ```bash
-  systemctl --user status caparazon-shell.service
-  journalctl --user -u caparazon-shell.service -f
-  ```
-
-- **El servicio quedó bloqueado** por fallos repetidos ("start request repeated
-  too quickly"): `systemctl --user reset-failed caparazon-shell.service` y
-  vuelve a arrancarlo.
-
-- **No hay iconos.** En Plasma, revisa que el tema de iconos de KDE esté
-  instalado. En niri, la shell usa `CAPARAZON_ICON_THEME` del config de niri;
-  instala `papirus-icon-theme` o elige otro tema desde Configs → *Iconos*.
-
-- **Falta una función concreta** (espectro, grabación, sonidos, brillo de
-  monitor externo…): revisa la tabla de
-  [dependencias funcionales](#7-requisitos-y-dependencias); cada fila dice qué
-  herramienta habilita qué.
-
-- **La tecla Meta no abre el menú** o sigue abriendo el lanzador de Plasma:
-  revisa [Atajo global manual en KDE](#8-instalación).
-
-- **En SteamOS no arranca o faltan bibliotecas:** el runtime debe estar en
-  `~/.local`; repite el bootstrap (sin `CAPARAZON_STEAMOS_BOOTSTRAP=0`) y
-  comprueba que `~/.local/bin` esté en el `PATH` de la sesión
-  (`10-caparazon-path.sh`). Consulta
-  [SteamOS y Bazzite](#88-steamos-y-bazzite--que-no-se-borre-nada).
-
-- **Dependencias rotas tras cambiar de rama o actualizar:** vuelve a ejecutar
-  `./install.sh`; si el clon tiene cambios locales, el actualizador automático
-  se bloquea a propósito.
-
-## 13. Para desarrolladores
+## Desarrollo
 
 ### Estructura del repositorio
 
 ```text
-kabuto-shell/              # nombre del repositorio y carpeta recomendada
+kabuto-shell/
 ├── shell.qml              # punto de entrada: servicios globales y estado
 ├── modules/
 │   ├── bar/               # barra, bandeja, pagers, medidores, menú de sesión
-│   ├── dock/              # dock, apps ancladas, widget de música
+│   ├── dock/              # dock, apps ancladas, auto-fit, widget de música
 │   ├── appmenu/           # menú central, emojis, portapapeles, anclajes
-│   ├── secondmenu/        # paneles: calendario, música, sistema, configs…
-│   ├── music/             # espectro, carátulas, vinilo
+│   ├── secondmenu/        # calendario, música, sistema, configs, niri configs…
+│   ├── music/             # espectro, carátulas, vinilo, visualizador
 │   ├── icons/             # resolución de iconos y vigilancia de temas
 │   └── profile/           # avatar y nombre del usuario
 ├── theme/                 # tokens Material 3, paletas y estilos
@@ -1163,25 +609,24 @@ kabuto-shell/              # nombre del repositorio y carpeta recomendada
 │   └── autostart/         # puentes de arranque de sesión
 ├── assets/
 │   ├── fonts/             # tipografía de firma (Great Vibes, OFL)
+│   ├── icons/bar/         # iconos SVG de la barra
+│   ├── icons/line/        # iconos lineales inspirados en kanjis
 │   └── kabuto-logo.svg    # logo del fork
 ├── docs/
 │   ├── kabuto-branding.md # inventario, rebranding y alias de compatibilidad
 │   ├── ambxst-survey.md   # levantamiento de ideas de Ambxst
+│   ├── ryoku-survey.md    # levantamiento de ideas de Ryoku
 │   └── screenshots/       # capturas
 ├── tests/                 # suite pytest (contratos QML, CLI y dotfiles)
+├── AGENTS.md              # guía de contribución y estilos de iconos
 ├── NOTICE / FORK.md       # atribución y procedencia del fork
 ├── pyproject.toml         # metadatos Python (kabuto-shell)
 └── install.sh / install-curl.sh
 ```
 
-`shell.qml` crea una sola instancia de cada servicio y reparte el estado a las
-barras y docks de cada monitor.
+`shell.qml` crea una sola instancia de cada servicio y reparte el estado a las barras y docks de cada monitor. La shell nunca habla con el compositor de forma directa: todo pasa por `caparazon-wm` (`integration/bin/caparazon-wm.py` → `~/.local/bin/caparazon-wm`), que detecta la sesión y despacha a un backend KWin o niri.
 
-### Integración con el compositor
-
-La shell nunca habla con el compositor de forma directa: todo pasa por
-`caparazon-wm` (`integration/bin/caparazon-wm.py` → `~/.local/bin/caparazon-wm`),
-que detecta la sesión y despacha a un backend KWin o niri:
+### CLI e integración
 
 ```bash
 caparazon-wm detect            # kwin | niri
@@ -1202,9 +647,7 @@ caparazon-wm theme status      # estado del tema automático (JSON)
 caparazon-wm kde-theme-sync    # sincroniza temas de KDE con niri y GTK
 ```
 
-Los watchers (`watch-workspaces`, `watch-windows`) emiten una línea JSON por
-evento. En KWin los datos viajan por el journal del compositor
-(`journalctl -f`); en niri, por el `event-stream` del IPC.
+Los watchers (`watch-workspaces`, `watch-windows`) emiten una línea JSON por evento. En KWin los datos viajan por el journal del compositor (`journalctl -f`); en niri, por el `event-stream` del IPC.
 
 ### Bucle de desarrollo
 
@@ -1215,8 +658,7 @@ quickshell -p ~/Documents/GitHub/kabuto-shell   # o la ruta de tu clon
 journalctl --user -f _COMM=quickshell
 ```
 
-El repositorio es la fuente de verdad: edita y commitea aquí. El instalador
-respeta una copia existente y no crea una segunda.
+El repositorio es la fuente de verdad: edita y commitea aquí; el instalador respeta una copia existente. Consulta `AGENTS.md` para la guía de contribución, estilos de iconos lineales y convenciones del proyecto.
 
 Tests con pytest (venv en `.venv`, utilidades con `uv`):
 
@@ -1227,31 +669,19 @@ uv run ruff check                    # lint de Python
 niri validate -c integration/niri/config.kdl        # dotfile de niri
 ```
 
-> **Compatibilidad de nombres:** los tests actuales fijan nombres técnicos
-> `caparazon-*` y rutas `~/.config/caparazon` como canónicos; se conservan con
-> alias `kabuto-*` para no romper instalaciones. Ver
-> [`docs/kabuto-branding.md`](docs/kabuto-branding.md).
+> **Compatibilidad de nombres:** los tests actuales fijan nombres técnicos `caparazon-*` y rutas `~/.config/caparazon` como canónicos; se conservan con alias `kabuto-*` para no romper instalaciones. Ver [`docs/kabuto-branding.md`](docs/kabuto-branding.md).
 
-## 14. Licencia
+## Licencia
 
-**GPL-3.0**. Ver [`LICENSE`](LICENSE) (texto completo de la GNU GPL v3) y
-[`NOTICE`](NOTICE) para la atribución del fork y de los assets de terceros.
-Kabuto Shell es un fork de [Caparazón Shell](https://github.com/ezku100/caparazon-shell)
-bajo la misma licencia; las inspiraciones y créditos están en la
-[sección 15](#15-créditos-e-inspiraciones).
+**GPL-3.0**. Ver [`LICENSE`](LICENSE) (texto completo de la GNU GPL v3) y [`NOTICE`](NOTICE) para la atribución del fork y de los assets de terceros. Kabuto Shell es un fork de [Caparazón Shell](https://github.com/ezku100/caparazon-shell) bajo la misma licencia y se distribuye **sin garantías**, tal como indica la GPL-3.0. Los créditos e inspiraciones están en la sección siguiente.
 
-Este programa se distribuye **sin garantías**, tal como indica la GPL-3.0.
+## Créditos e inspiraciones
 
----
+Kabuto Shell es un fork de [Caparazón Shell](https://github.com/ezku100/caparazon-shell) (GPL-3.0, `ezku100` y contribuidores), del que hereda la base QML, el estilo y las capturas. Procedencia legal en [`FORK.md`](FORK.md) y [`NOTICE`](NOTICE).
 
-## 15. Créditos e inspiraciones
-
-Kabuto Shell es un fork de [Caparazón Shell](https://github.com/ezku100/caparazon-shell) (GPL-3.0, `ezku100` y contribuidores), del que hereda la base QML, el estilo y las capturas. Ver [`FORK.md`](FORK.md) y [`NOTICE`](NOTICE).
-
-- **Ambxst** ([Axenide/Ambxst](https://github.com/Axenide/Ambxst), AGPL-3.0): ideas reimplementadas sin copiar código — batería con anillo y avisos, notificaciones en la barra, Configs rápidas (Wi-Fi/Bluetooth, mezclador por app, protección auditiva), perfil energético e historial persistente. Levantamiento en [`docs/ambxst-survey.md`](docs/ambxst-survey.md).
-- **Ryoku** ([Ryoku-dev/ryoku](https://github.com/Ryoku-dev/ryoku), GPL-3.0): inspiración de UX — acción «Suspender» y estado persistente de notificaciones; catálogo futuro en [`docs/ryoku-survey.md`](docs/ryoku-survey.md).
+- **Ideas de UX:** **Ambxst** ([Axenide/Ambxst](https://github.com/Axenide/Ambxst), AGPL-3.0) — batería con anillo y avisos, notificaciones en la barra, Configs rápidas, perfil energético e historial persistente; **Ryoku** ([Ryoku-dev/ryoku](https://github.com/Ryoku-dev/ryoku), GPL-3.0) — acción «Suspender» y estado persistente de notificaciones. Reimplementadas sin copiar código; levantamientos en [`docs/ambxst-survey.md`](docs/ambxst-survey.md) y [`docs/ryoku-survey.md`](docs/ryoku-survey.md).
 - **Diseño:** Material 3, Hyprland, NothingOS y el estilo Mamba Negra heredado de Caparazón.
-- **Base y dependencias:** KDE Plasma/KWin, Quickshell (LGPL-3.0), niri, matugen y accent-theme (MIT), Tela Circle y Papirus, Dux Labs; créditos heredados de caelestia-dots/shell, ladybug-me/caelestia-kde y ekremx25/quickshell.
-- **Assets:** fuente Great Vibes (SIL OFL 1.1, [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)), logo [`assets/kabuto-logo.svg`](assets/kabuto-logo.svg) (GPL-3.0) y capturas heredadas (GPL-3.0).
+- **Ecosistema y dependencias:** KDE Plasma/KWin, Quickshell (LGPL-3.0), niri, matugen y accent-theme (MIT), Tela Circle y Papirus, Dux Labs; créditos heredados de caelestia-dots/shell, ladybug-me/caelestia-kde y ekremx25/quickshell.
+- **Assets:** fuente Great Vibes (SIL OFL 1.1, [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)), logo [`assets/kabuto-logo.svg`](assets/kabuto-logo.svg) e iconos lineales del fork (GPL-3.0; guía de estilo en `AGENTS.md`) y capturas heredadas (GPL-3.0).
 
 Sin código literal de Ambxst ni Ryoku. Las marcas y proyectos citados pertenecen a sus autores; este fork no está afiliado a ellos.

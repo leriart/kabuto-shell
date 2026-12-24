@@ -27,6 +27,23 @@ ShellRoot {
         id: batteryAlertService
     }
 
+    // Spectacle/Screenshot crea una ventana normal; los menús de la shell son
+    // WlrLayer.Overlay y quedarían por encima de su interfaz de captura. Al
+    // detectar la app de captura como activa se cierran los overlays.
+    Connections {
+        target: activeWindowService
+        function onAppIdChanged() {
+            if (shellRoot.isCaptureApp(activeWindowService.appId,
+                    activeWindowService.title))
+                shellRoot.closeOverlaysForCapture();
+        }
+        function onTitleChanged() {
+            if (shellRoot.isCaptureApp(activeWindowService.appId,
+                    activeWindowService.title))
+                shellRoot.closeOverlaysForCapture();
+        }
+    }
+
     // Preferencias de Música compartidas por el panel, Configs y el
     // visualizador de fondo: una sola instancia evita que se pisen al
     // guardar y mantiene viva la preferencia con el menú cerrado.
@@ -943,6 +960,47 @@ ShellRoot {
         function deactivate(menu) {
             if (active === menu)
                 active = null;
+        }
+    }
+
+    function isCaptureApp(appId, title) {
+        const text = (String(appId || "") + " " + String(title || "")).toLowerCase();
+        return text.indexOf("spectacle") >= 0
+            || text.indexOf("ksnapshot") >= 0
+            || text.indexOf("screenshot") >= 0;
+    }
+
+    // Cierra los overlays de la shell de forma inmediata (sin animación de
+    // cierre) para que la interfaz de Spectacle no quede dibujada detrás de
+    // ellos. Los Loader de las barras los desmontan al vaciar activeScreen.
+    function closeOverlaysForCapture() {
+        const states = [appMenuState, secondMenuState, powerMenuState];
+        for (let i = 0; i < states.length; ++i) {
+            const state = states[i];
+            if (!state)
+                continue;
+            state.opened = false;
+            state.closing = false;
+            state.activeScreen = null;
+        }
+        const activeTray = trayMenuState ? trayMenuState.active : null;
+        if (activeTray) {
+            const top = typeof activeTray.topMenu === "function"
+                ? activeTray.topMenu()
+                : activeTray;
+            if (top && typeof top.close === "function")
+                top.close();
+            trayMenuState.active = null;
+        }
+    }
+
+    // Permite que los disparadores de captura (reloj, Configs rápidas) pidan
+    // el cierre inmediato antes de abrir Spectacle.
+    IpcHandler {
+        target: "overlays"
+
+        function close(): void {
+            shellRoot.closeOverlaysForCapture();
         }
     }
 

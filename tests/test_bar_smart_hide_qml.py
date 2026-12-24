@@ -15,6 +15,7 @@ LAYOUT = REPOSITORY_ROOT / "theme" / "ShellLayout.qml"
 BAR = REPOSITORY_ROOT / "modules" / "bar" / "Bar.qml"
 SHELL = REPOSITORY_ROOT / "shell.qml"
 PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "ShellConfigPanel.qml"
+BAR_DOCK = REPOSITORY_ROOT / "modules" / "secondmenu" / "BarDockPanel.qml"
 
 
 def test_the_theme_declares_the_dynamic_bar_tokens() -> None:
@@ -83,8 +84,8 @@ def test_the_bar_only_appears_when_it_should() -> None:
 
 
 def test_the_configs_panel_switches_between_bar_and_dock() -> None:
-    """El selector del encabezado alterna los controles de barra y dock."""
-    contents = PANEL.read_text(encoding="utf-8")
+    """El panel único Barra y dock alterna los controles de barra y dock."""
+    contents = BAR_DOCK.read_text(encoding="utf-8")
 
     assert "property string configuring" in contents
     assert "value: root.configuring" in contents
@@ -94,8 +95,8 @@ def test_the_configs_panel_switches_between_bar_and_dock() -> None:
 
 
 def test_the_configs_panel_offers_the_bar_mode() -> None:
-    """Configs permite alternar dinámica/anclada sin tocar el JSON."""
-    contents = PANEL.read_text(encoding="utf-8")
+    """Barra y dock permite alternar dinámica/anclada sin tocar el JSON."""
+    contents = BAR_DOCK.read_text(encoding="utf-8")
 
     assert "readonly property var barModeRows" in contents
     assert 'ShellLayout.effectiveBarAnchored ? "anchored" : "dynamic"' in contents

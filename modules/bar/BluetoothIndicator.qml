@@ -18,6 +18,9 @@ Item {
         && root.adapter.enabled
         && root.adapter.state === BluetoothAdapterState.Enabled
 
+    readonly property string lineIconName: root.active
+        ? "bluetooth" : "bluetooth-off"
+
     readonly property string iconSource: root.active
         ? IconResolver.firstOf([
             "bluetooth-active-symbolic", "bluetooth-active",
@@ -54,10 +57,20 @@ Item {
         cursorShape: Qt.PointingHandCursor
     }
 
+    LineIcon {
+        id: lineIcon
+        anchors.centerIn: parent
+        name: root.lineIconName
+        size: 16
+        color: root.active ? Theme.m3OnPrimary : Theme.iconTintMuted
+    }
+
+    // Respaldo temático si algún día falta el SVG lineal.
     IconImage {
         anchors.centerIn: parent
         implicitSize: 16
         source: root.iconSource
+        visible: !lineIcon.available
         layer.enabled: true
         layer.effect: MultiEffect {
             colorization: 1.0

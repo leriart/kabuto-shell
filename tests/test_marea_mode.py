@@ -74,7 +74,7 @@ def test_the_marea_mode_pins_the_bar_top_and_keeps_the_dock_movable() -> None:
 def test_the_marea_mode_forces_the_bar_anchored() -> None:
     layout = contents(LAYOUT)
     shell = contents(SHELL)
-    panel = contents(REPOSITORY_ROOT / "modules" / "secondmenu" / "ShellConfigPanel.qml")
+    panel = contents(REPOSITORY_ROOT / "modules" / "secondmenu" / "BarDockPanel.qml")
 
     # Una barra dinámica se escondería y el visualizador quedaría huérfano:
     # en Modo Marea la barra va siempre anclada; la preferencia del usuario

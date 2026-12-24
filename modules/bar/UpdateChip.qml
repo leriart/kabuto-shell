@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Effects
 import "../../theme"
 import "../icons"
+import "../icons/BarIcons.js" as BarIcons
 
 // Aviso de actualización. Vive en el grupo central, a la izquierda del
 // reloj: al aparecer, el reloj se corre igual que cuando entra una
@@ -57,6 +58,15 @@ Item {
             }
         }
 
+        LineIcon {
+            id: lineIcon
+            anchors.centerIn: parent
+            name: BarIcons.updateLineName()
+            size: 16
+            color: Theme.m3OnPrimary
+        }
+
+        // Respaldo temático si algún día falta el SVG lineal.
         IconImage {
             anchors.centerIn: parent
             implicitSize: 16
@@ -65,6 +75,7 @@ Item {
                 "system-software-update",
                 "system-update"
             ])
+            visible: !lineIcon.available
             layer.enabled: true
             layer.effect: MultiEffect {
                 colorization: 1.0

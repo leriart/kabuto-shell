@@ -89,6 +89,10 @@ Item {
             root.percentage, root.charging, root.pluggedIn);
     }
 
+    // Icono lineal preferido: batería, carga o batería baja.
+    readonly property string lineIconName: BarIcons.batteryLineName(
+        root.percentage, root.charging, root.pluggedIn)
+
     // Mismo círculo de 26 px que el resto de indicadores de la barra: sólo
     // icono + anillo de carga, sin texto de porcentaje al lado.
     implicitWidth: 28
@@ -161,6 +165,17 @@ Item {
             }
         }
 
+        LineIcon {
+            id: lineIcon
+            anchors.centerIn: parent
+            // El glifo de batería es más estrecho que los demás; 18 px le da
+            // el mismo peso visual que el resto de iconos.
+            name: root.lineIconName
+            size: 18
+            color: root.low ? Theme.m3Error : Theme.iconTint
+        }
+
+        // Respaldo temático si algún día falta el SVG lineal.
         IconImage {
             anchors.centerIn: parent
             // El glifo de batería es más estrecho que los demás; 18 px le da
@@ -168,6 +183,7 @@ Item {
             implicitSize: 18
             source: IconResolver.firstOf(
                 [root.customIconSource].concat(root.batteryIconNames()))
+            visible: !lineIcon.available
             layer.enabled: true
             layer.effect: MultiEffect {
                 colorization: 1.0

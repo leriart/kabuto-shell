@@ -350,10 +350,20 @@ PanelWindow {
                         }
                     }
 
+                    LineIcon {
+                        id: actionLineIcon
+                        anchors.centerIn: parent
+                        name: BarIcons.sessionLineName(modelData.key)
+                        size: 150
+                        color: action.iconColor
+                    }
+
+                    // Respaldo temático si algún día falta el SVG lineal.
                     IconImage {
                         anchors.centerIn: parent
                         implicitSize: 150
                         source: IconResolver.firstOf(BarIcons.sessionNames(modelData.key))
+                        visible: !actionLineIcon.available
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0

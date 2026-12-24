@@ -32,7 +32,7 @@ Item {
     readonly property real ratio: root.to > root.from
         ? Math.max(0, Math.min(1, (root.shownValue - root.from) / (root.to - root.from)))
         : 0
-    readonly property real labelWidth: root.compact ? 60 : 72
+    property real labelWidth: root.compact ? 60 : 72
 
     signal moved(real value)
     signal committed(real value)

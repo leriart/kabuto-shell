@@ -17,6 +17,8 @@ Item {
     property bool vertical: false
     // Barra estrecha: sólo el icono, sin nombre, para no empujar al centro.
     property bool tight: false
+    // La barra lo oculta por completo cuando no cabe.
+    property bool allowed: true
 
     readonly property bool isDesktop: root.appId === "plasmashell"
 
@@ -71,7 +73,7 @@ Item {
 
     implicitWidth: visible ? row.implicitWidth : 0
     implicitHeight: root.vertical ? 26 : Theme.barHeight
-    visible: appId !== ""
+    visible: root.allowed && appId !== ""
 
     Row {
         id: row

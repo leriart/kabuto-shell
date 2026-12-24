@@ -5,9 +5,10 @@ import QtQuick
 import "../modules/bar/BarConfig.js" as BarConfig
 
 // Disposición configurable de los módulos de la barra. Se guarda en
-// ~/.config/caparazon/bar.json y se comparte entre todas las pantallas y el
-// editor de Barra y dock. Si el archivo no existe o está incompleto, se usan
-// los valores por defecto de BarConfig.js.
+// ~/.config/caparazon/bar.json (esquema v2: carriles left/center/right) y se
+// comparte entre todas las pantallas y el editor Barra y dock. Si el archivo
+// no existe o está incompleto, se usan los valores por defecto de
+// BarConfig.js; los archivos antiguos con carril "status" se migran al vuelo.
 Item {
     id: root
     visible: false
@@ -15,9 +16,11 @@ Item {
     property var leftModules: BarConfig.defaults().left
     property var centerModules: BarConfig.defaults().center
     property var rightModules: BarConfig.defaults().right
-    property var statusModules: BarConfig.defaults().status
     property bool loaded: false
     property bool syncing: false
+    // Mientras el panel Barra y dock está abierto, la barra permite arrastrar
+    // sus módulos para reordenarlos o cambiarlos de carril.
+    property bool editMode: false
 
     readonly property string configDir: {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
@@ -27,22 +30,40 @@ Item {
     }
     readonly property string configPath: root.configDir + "/bar.json"
 
+    // Compatibilidad para la barra vertical: iconos de estado presentes en
+    // cualquier carril, en el orden en que aparecen.
+    readonly property var statusModules: {
+        const ids = BarConfig.STATUS_IDS;
+        const all = (root.leftModules || [])
+            .concat(root.centerModules || [])
+            .concat(root.rightModules || []);
+        const out = [];
+        for (let i = 0; i < all.length; ++i) {
+            if (ids.indexOf(all[i]) >= 0)
+                out.push(all[i]);
+        }
+        return out;
+    }
+
     function layout() {
         return {
             left: root.leftModules || [],
             center: root.centerModules || [],
-            right: root.rightModules || [],
-            status: root.statusModules || []
+            right: root.rightModules || []
         };
     }
 
     function apply(next) {
-        const normalized = BarConfig.normalize(next);
+        const normalized = BarConfig.normalize({
+            schemaVersion: BarConfig.SCHEMA_VERSION,
+            left: next.left,
+            center: next.center,
+            right: next.right
+        });
         root.syncing = true;
         root.leftModules = normalized.left;
         root.centerModules = normalized.center;
         root.rightModules = normalized.right;
-        root.statusModules = normalized.status;
         root.syncing = false;
         root.save();
     }
@@ -53,6 +74,10 @@ Item {
 
     function moveModule(lane, id, delta) {
         root.apply(BarConfig.move(root.layout(), lane, id, delta));
+    }
+
+    function placeModule(id, lane, index) {
+        root.apply(BarConfig.place(root.layout(), id, lane, index));
     }
 
     function hideModule(lane, id) {
@@ -71,6 +96,14 @@ Item {
         root.apply(BarConfig.reset());
     }
 
+    function beginEdit() {
+        root.editMode = true;
+    }
+
+    function endEdit() {
+        root.editMode = false;
+    }
+
     function save() {
         if (!root.loaded)
             return;
@@ -79,7 +112,7 @@ Item {
             "mkdir -p \"$1\"; printf '%s\\n' \"$2\" > \"$3.tmp\" && mv \"$3.tmp\" \"$3\"",
             "bash",
             root.configDir,
-            JSON.stringify(root.layout()),
+            BarConfig.serialize(root.layout()),
             root.configPath
         ];
         writer.running = true;
@@ -88,7 +121,6 @@ Item {
     onLeftModulesChanged: if (!root.syncing) root.save()
     onCenterModulesChanged: if (!root.syncing) root.save()
     onRightModulesChanged: if (!root.syncing) root.save()
-    onStatusModulesChanged: if (!root.syncing) root.save()
 
     Process {
         id: writer
@@ -121,10 +153,11 @@ Item {
 
         JsonAdapter {
             id: adapter
-            property var left: BarConfig.defaults().left
-            property var center: BarConfig.defaults().center
-            property var right: BarConfig.defaults().right
-            property var status: BarConfig.defaults().status
+            property int schemaVersion: 0
+            property var left: null
+            property var center: null
+            property var right: null
+            property var status: null
         }
     }
 
@@ -133,6 +166,7 @@ Item {
 
         function onLoaded() {
             const normalized = BarConfig.normalize({
+                schemaVersion: adapter.schemaVersion,
                 left: adapter.left,
                 center: adapter.center,
                 right: adapter.right,
@@ -142,7 +176,6 @@ Item {
             root.leftModules = normalized.left;
             root.centerModules = normalized.center;
             root.rightModules = normalized.right;
-            root.statusModules = normalized.status;
             root.syncing = false;
             root.loaded = true;
         }

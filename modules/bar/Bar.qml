@@ -10,6 +10,7 @@ import "../appmenu"
 import "../secondmenu"
 import "../music"
 import "BarSmartHide.js" as BarSmartHide
+import "BarConfig.js" as BarConfig
 
 // Caparazón — barra superior.
 // Panel layer-shell anclado arriba, forma "nacida del borde" y acabado
@@ -55,6 +56,12 @@ PanelWindow {
     readonly property bool compactBar: bar.screen ? bar.screen.width < 1400 : false
     // Aún más estrecha (p. ej. 1280 lógicos): la ventana activa queda sólo con icono.
     readonly property bool narrowBar: bar.screen ? bar.screen.width < 1100 : false
+    // Umbrales por ancho REAL de la barra (no del monitor): al reducir el
+    // ancho configurable, primero se oculta el título de la ventana activa,
+    // después la ventana activa y por último los escritorios, para que ningún
+    // grupo se monte sobre otro.
+    readonly property bool tightHorizontal: bar.width < 1020
+    readonly property bool extremeHorizontal: bar.width < 760
     // En pantallas de poca altura la barra vertical no puede apilar anillos,
     // bandeja e iconos sin chocar con el reloj: los anillos se apartan.
     readonly property bool shortVertical: bar.screen ? bar.screen.height < 1200 : false
@@ -200,7 +207,8 @@ PanelWindow {
     // que se ve. La bandeja activa se expone a través del item cargado.
     readonly property var activeTray: bar.vertical
         ? (verticalContent.item ? verticalContent.item.trayV : trayFallback)
-        : (horizontalContent.item ? horizontalContent.item.tray : trayFallback)
+        : (horizontalContent.item && horizontalContent.item.tray
+            ? horizontalContent.item.tray : trayFallback)
 
     anchors {
         top: bar.vertical ? true : !bar.atBottom
@@ -626,225 +634,561 @@ PanelWindow {
             anchors.fill: parent
             active: !bar.vertical
             sourceComponent: Component {
-                Item {
-                    id: horizontalBar
-                    anchors.fill: parent
-                    property alias tray: tray
-                    // Franja útil entre el grupo izquierdo y el derecho: el
-                    // centro se mide contra ella para que nada se solape.
-                    readonly property real rightLimit: (resourceMonitor.opacity > 0.01
-                        ? resourceMonitor.x : rightCluster.x) - 12
-                    readonly property real centerRoom: {
-                        if (rightCluster.width <= 0)
-                            return 240;
-                        const leftHalf = width / 2
-                            - (leftCluster.x + leftCluster.width) - 12;
-                        const rightHalf = rightLimit - width / 2;
-                        return Math.max(0, 2 * Math.min(leftHalf, rightHalf));
-                    }
-                    readonly property bool notificationActive:
-                        notificationChip ? notificationChip.active : false
-                    readonly property real updateWidth:
-                        updateChip && updateChip.visible ? updateChip.width : 0
-                    readonly property real clockWidth:
-                        clockChip && clockChip.visible ? clockChip.width : 0
-                    readonly property real centerBaseWidth:
-                        updateWidth + clockWidth + 16
-                    readonly property real freeCenterWidth:
-                        Math.max(0, centerRoom - centerBaseWidth)
-                    // Reparte el hueco del centro: primero entra el aviso
-                    // activo (con mínimo legible), luego la música, y el
-                    // chip de notificación se limita al resto.
-                    readonly property int mediaChipMaxWidth: {
-                        if (!mediaChip || !mediaChip.active)
-                            return 320;
-                        if (notificationActive && freeCenterWidth < 260)
-                            return 0;
-                        const notif = notificationActive
-                            ? Math.min(260, Math.max(96, freeCenterWidth * 0.55)) + 8 : 0;
-                        const available = freeCenterWidth - notif;
-                        if (available < 96)
-                            return 0;
-                        return Math.round(Math.max(96, Math.min(320, available)));
-                    }
-                    // Hueco disponible para el chip de notificación entre el
-                    // centro y los anillos/bandeja: nunca debe taparlos.
-                    readonly property int notificationChipMaxWidth: {
-                        if (rightCluster.width <= 0)
-                            return 180;
-                        const others = updateWidth + clockWidth
-                            + (mediaChip && mediaChip.active && mediaChip.width > 1
-                                ? mediaChip.width + 8 : 0) + 16;
-                        const available = Math.max(0, centerRoom - others);
-                        return Math.max(72, Math.min(260, Math.round(available)));
-                    }
-                    // Centro visible de la franja: los grupos se anclan a un
-                    // hermano dentro de este componente (los anchors no
-                    // cruzan a los hermanos del Loader).
                     Item {
-                        id: barCenterV
-                        y: bar.atBottom
-                            ? Theme.shadowPad + Theme.barHeight / 2
-                            : Theme.barHeight / 2
-                        width: 0
-                        height: 0
-                    }
+                        id: horizontalBar
+                        anchors.fill: parent
+                        property var tray: null
+                        property var moduleSlots: []
+                        property bool placementPending: false
+                        property string dragModuleId: ""
+                        property real dragPointerX: 0
+                        property real dragPointerY: 0
+                        property string dragTargetLane: ""
+                        property int dragTargetIndex: 0
+                        property bool notificationOnRight: true
+                        property real notificationEdgeX: 0
+                        property int notificationMaxWidth: 0
+                        readonly property real notificationCenterY: barCenterV.y
+                        readonly property real mediaChipMaxWidth:
+                            Math.min(320, Math.max(0, Math.round(bar.width * 0.16)))
 
-                        // ── Izquierda: módulos configurables ─────────────────
-                        // Row en lugar de anclas fijas: ocultar o reordenar un
-                        // módulo desde Barra y dock recoloca al resto sin huecos.
+                        function moduleAllowedInLane(id, lane) {
+                            if (id === "activeWindow")
+                                return !bar.tightHorizontal
+                                    && String(bar.activeWindowAppId || "").length > 0;
+                            if (id === "workspaces")
+                                return !bar.extremeHorizontal;
+                            if (id === "resources")
+                                return lane !== "right" || bar.width >= 1080;
+                            return true;
+                        }
+
+                        function laneModel(lane) {
+                            const source = lane === "left" ? BarLayout.leftModules
+                                : (lane === "center" ? BarLayout.centerModules
+                                    : BarLayout.rightModules);
+                            const list = source || [];
+                            const out = [];
+                            for (let i = 0; i < list.length; ++i) {
+                                const id = String(list[i] || "");
+                                if (moduleAllowedInLane(id, lane))
+                                    out.push(id);
+                            }
+                            return out;
+                        }
+
+                        readonly property var leftModel: laneModel("left")
+                        readonly property var centerModel: laneModel("center")
+                        readonly property var rightModel: laneModel("right")
+                        readonly property real leftEnd:
+                            leftCluster.x + leftCluster.width
+                        readonly property real rightStart:
+                            rightCluster.x
+                        readonly property real centerBandWidth:
+                            Math.max(0, rightStart - leftEnd - 24)
+                        readonly property bool compactClock:
+                            bar.compactBar || bar.tightHorizontal
+                            || centerBandWidth < 340
+
+                        function centerLaneX() {
+                            const minX = leftEnd + 12;
+                            const maxX = rightStart - 12 - centerCluster.width;
+                            const centered = width / 2 - centerCluster.width / 2;
+                            if (centerCluster.width <= 0)
+                                return centered;
+                            // Preferir siempre el centro exacto de la barra
+                            // (reloj centrado); sólo si no cabe entre los
+                            // carriles izquierdo y derecho se desplaza al
+                            // hueco libre para no solaparse.
+                            if (centered >= minX && centered <= maxX)
+                                return centered;
+                            if (maxX >= minX)
+                                return minX + Math.max(0,
+                                    (maxX - minX - centerCluster.width) / 2);
+                            return centered;
+                        }
+
+                        function moduleComponent(id) {
+                            switch (String(id || "")) {
+                            case "launcher": return hLauncher;
+                            case "workspaces": return hWorkspaces;
+                            case "activeWindow": return hActiveWindow;
+                            case "updates": return hUpdates;
+                            case "clock": return hClock;
+                            case "media": return hMedia;
+                            case "resources": return hResources;
+                            case "tray": return hTray;
+                            case "network": return hNetwork;
+                            case "battery": return hBattery;
+                            case "powerProfile": return hPowerProfile;
+                            case "bluetooth": return hBluetooth;
+                            case "mic": return hMic;
+                            case "volume": return hVolume;
+                            case "quickSettings": return hQuickSettings;
+                            case "power": return hPower;
+                            }
+                            return null;
+                        }
+
+                        function registerSlot(slot) {
+                            if (!slot)
+                                return;
+                            if (moduleSlots.indexOf(slot) < 0)
+                                moduleSlots = moduleSlots.concat([slot]);
+                            if (slot.moduleId === "tray")
+                                tray = slot.loaded;
+                            moduleLayoutChanged();
+                        }
+
+                        function unregisterSlot(slot) {
+                            const index = moduleSlots.indexOf(slot);
+                            if (index >= 0) {
+                                const next = moduleSlots.slice();
+                                next.splice(index, 1);
+                                moduleSlots = next;
+                            }
+                            if (slot && slot.moduleId === "tray"
+                                    && tray === slot.loaded)
+                                tray = null;
+                            moduleLayoutChanged();
+                        }
+
+                        function moduleLayoutChanged() {
+                            if (placementPending)
+                                return;
+                            placementPending = true;
+                            Qt.callLater(function() {
+                                placementPending = false;
+                                updateNotificationPlacement();
+                            });
+                        }
+
+                        function slotRect(slot) {
+                            if (!slot || !slot.loaded)
+                                return null;
+                            const pos = slot.mapToItem(horizontalBar, 0, 0);
+                            return { x: pos.x, y: pos.y, w: slot.width,
+                                h: slot.height };
+                        }
+
+                        // Coloca el chip de notificación junto al reloj sin
+                        // meterlo en la fila de layout: el reloj no se mueve.
+                        // Se elige el lado con más hueco libre y el ancho se
+                        // limita al espacio hasta el siguiente módulo, así
+                        // nunca tapa al reloj ni a los demás módulos.
+                        function updateNotificationPlacement() {
+                            let clockSlot = null;
+                            for (let i = 0; i < moduleSlots.length; ++i) {
+                                const candidate = moduleSlots[i];
+                                if (candidate && candidate.moduleId === "clock"
+                                        && candidate.loaded
+                                        && candidate.width > 0) {
+                                    clockSlot = candidate;
+                                    break;
+                                }
+                            }
+                            if (!clockSlot) {
+                                notificationOnRight = true;
+                                notificationEdgeX = width / 2;
+                                notificationMaxWidth = 0;
+                                return;
+                            }
+                            const cr = slotRect(clockSlot);
+                            const gap = 8;
+                            let leftLimit = bar.edgeMargin;
+                            let rightLimit = width - bar.edgeMargin;
+                            for (let i = 0; i < moduleSlots.length; ++i) {
+                                const slot = moduleSlots[i];
+                                if (!slot || slot === clockSlot || !slot.loaded
+                                        || slot.width <= 0
+                                        || slot.loaded.visible === false)
+                                    continue;
+                                const r = slotRect(slot);
+                                if (!r || r.w <= 0)
+                                    continue;
+                                if (r.x + r.w <= cr.x + 1)
+                                    leftLimit = Math.max(leftLimit,
+                                        r.x + r.w + gap);
+                                else if (r.x >= cr.x + cr.w - 1)
+                                    rightLimit = Math.min(rightLimit,
+                                        r.x - gap);
+                            }
+                            const leftSpace = Math.max(0,
+                                cr.x - gap - leftLimit);
+                            const rightSpace = Math.max(0,
+                                rightLimit - (cr.x + cr.w + gap));
+                            notificationOnRight = rightSpace >= leftSpace;
+                            notificationMaxWidth = Math.min(260,
+                                Math.max(0, Math.floor(notificationOnRight
+                                    ? rightSpace : leftSpace)));
+                            notificationEdgeX = notificationOnRight
+                                ? cr.x + cr.w + gap
+                                : cr.x - gap;
+                        }
+
+                        function laneAtPoint(px) {
+                            const lanes = [
+                                { id: "left", item: leftCluster },
+                                { id: "center", item: centerCluster },
+                                { id: "right", item: rightCluster }
+                            ];
+                            for (let i = 0; i < lanes.length; ++i) {
+                                const lane = lanes[i];
+                                if (!lane.item || lane.item.width <= 0)
+                                    continue;
+                                const pos = lane.item.mapToItem(
+                                    horizontalBar, 0, 0);
+                                if (px >= pos.x - 10
+                                        && px <= pos.x + lane.item.width + 10)
+                                    return lane.id;
+                            }
+                            if (px < width * 0.34)
+                                return "left";
+                            if (px > width * 0.66)
+                                return "right";
+                            return "center";
+                        }
+
+                        function indexForDrop(laneId, px) {
+                            const entries = [];
+                            for (let i = 0; i < moduleSlots.length; ++i) {
+                                const slot = moduleSlots[i];
+                                if (!slot || slot.lane !== laneId
+                                        || !slot.loaded
+                                        || slot.moduleId === dragModuleId
+                                        || slot.width <= 0)
+                                    continue;
+                                const r = slotRect(slot);
+                                if (r && r.w > 1)
+                                    entries.push({ x: r.x, w: r.w });
+                            }
+                            entries.sort(function(a, b) {
+                                return a.x - b.x;
+                            });
+                            let count = 0;
+                            for (let i = 0; i < entries.length; ++i) {
+                                if (px > entries[i].x + entries[i].w / 2)
+                                    count++;
+                            }
+                            return count;
+                        }
+
+                        function startModuleDrag(slot, point) {
+                            if (!slot || !slot.moduleId)
+                                return;
+                            dragModuleId = slot.moduleId;
+                            dragPointerX = point.x;
+                            dragPointerY = point.y;
+                            dragTargetLane = slot.lane;
+                            dragTargetIndex = indexForDrop(
+                                slot.lane, point.x);
+                        }
+
+                        function updateModuleDrag(point) {
+                            if (!dragModuleId)
+                                return;
+                            dragPointerX = point.x;
+                            dragPointerY = point.y;
+                            dragTargetLane = laneAtPoint(point.x);
+                            dragTargetIndex = indexForDrop(
+                                dragTargetLane, point.x);
+                        }
+
+                        function finishModuleDrag(point) {
+                            if (!dragModuleId)
+                                return;
+                            updateModuleDrag(point);
+                            const id = dragModuleId;
+                            const lane = dragTargetLane;
+                            const index = dragTargetIndex;
+                            dragModuleId = "";
+                            if (id && lane)
+                                BarLayout.placeModule(id, lane, index);
+                        }
+
+                        function cancelModuleDrag() {
+                            dragModuleId = "";
+                        }
+
+                        Component.onCompleted: moduleLayoutChanged()
+                        onWidthChanged: moduleLayoutChanged()
+
+                        Connections {
+                            target: BarLayout
+                            function onLeftModulesChanged() {
+                                horizontalBar.moduleLayoutChanged();
+                            }
+                            function onCenterModulesChanged() {
+                                horizontalBar.moduleLayoutChanged();
+                            }
+                            function onRightModulesChanged() {
+                                horizontalBar.moduleLayoutChanged();
+                            }
+                        }
+
+                        // Centro visible de la franja: los grupos se anclan a un
+                        // hermano dentro de este componente (los anchors no
+                        // cruzan a los hermanos del Loader).
+                        Item {
+                            id: barCenterV
+                            y: bar.atBottom
+                                ? Theme.shadowPad + Theme.barHeight / 2
+                                : Theme.barHeight / 2
+                            width: 0
+                            height: 0
+                        }
+
+                        // ── Carril izquierdo ─────────────────────────────────
                         Row {
                             id: leftCluster
                             visible: !bar.vertical
-                            spacing: 14
+                            spacing: 10
                             anchors {
                                 left: parent.left; leftMargin: bar.edgeMargin
                                 verticalCenter: barCenterV.verticalCenter
                             }
 
                             Repeater {
-                                model: BarLayout.leftModules
-                                delegate: Item {
-                                    id: leftSlot
+                                model: horizontalBar.leftModel
+                                delegate: BarModuleSlot {
                                     required property string modelData
-                                    readonly property var loaded: leftLoader.item
-                                    width: loaded ? loaded.implicitWidth : 0
-                                    height: Theme.barHeight
-
-                                    Loader {
-                                        id: leftLoader
-                                        y: Math.round((leftSlot.height - height) / 2)
-                                        sourceComponent: bar.leftComponent(leftSlot.modelData)
-                                    }
+                                    host: horizontalBar
+                                    lane: "left"
+                                    moduleId: modelData
+                                    source: horizontalBar.moduleComponent(modelData)
+                                    editing: BarLayout.editMode
+                                    opacity: editing ? 0.55 : 1
                                 }
                             }
                         }
 
-                        // ── Centro: actualización + reloj + notificación activa ──
-                        // El grupo completo se centra. Al entrar una actualización o
-                        // una notificación, el reloj corre y el chip aparece a su lado.
+                        // ── Carril central (reloj centrado por defecto) ─────
                         Row {
                             id: centerCluster
                             visible: !bar.vertical
+                            spacing: 8
+                            x: Math.round(horizontalBar.centerLaneX())
                             anchors {
-                                horizontalCenter: parent.horizontalCenter
                                 verticalCenter: barCenterV.verticalCenter
                             }
-                            spacing: 8
 
+                            Repeater {
+                                model: horizontalBar.centerModel
+                                delegate: BarModuleSlot {
+                                    required property string modelData
+                                    host: horizontalBar
+                                    lane: "center"
+                                    moduleId: modelData
+                                    source: horizontalBar.moduleComponent(modelData)
+                                    editing: BarLayout.editMode
+                                    opacity: editing ? 0.55 : 1
+                                }
+                            }
+                        }
+
+                        // ── Carril derecho ──────────────────────────────────
+                        Row {
+                            id: rightCluster
+                            visible: !bar.vertical
+                            spacing: 4
+                            anchors {
+                                right: parent.right; rightMargin: bar.edgeMargin
+                                verticalCenter: barCenterV.verticalCenter
+                            }
+
+                            Repeater {
+                                model: horizontalBar.rightModel
+                                delegate: BarModuleSlot {
+                                    required property string modelData
+                                    host: horizontalBar
+                                    lane: "right"
+                                    moduleId: modelData
+                                    source: horizontalBar.moduleComponent(modelData)
+                                    editing: BarLayout.editMode
+                                    opacity: editing ? 0.55 : 1
+                                }
+                            }
+                        }
+
+                        // La notificación se dibuja junto al reloj, fuera de
+                        // la fila de layout: no desplaza el reloj ni tapa
+                        // otros módulos (su ancho se limita al hueco libre).
+                        NotificationChip {
+                            id: notificationChip
+                            z: 40
+                            maxWidth: horizontalBar.notificationMaxWidth
+                            server: bar.notificationServer
+                            suppressed: bar.quickState
+                                ? bar.quickState.doNotDisturb : false
+                            x: Math.round(horizontalBar.notificationOnRight
+                                ? horizontalBar.notificationEdgeX
+                                : horizontalBar.notificationEdgeX - width)
+                            y: Math.round(horizontalBar.notificationCenterY
+                                - height / 2)
+                        }
+
+                        // Fantasma del módulo mientras se arrastra.
+                        Rectangle {
+                            visible: horizontalBar.dragModuleId !== ""
+                            x: Math.round(horizontalBar.dragPointerX - width / 2)
+                            y: Math.round(horizontalBar.dragPointerY - height / 2)
+                            width: dragGhostLabel.implicitWidth + 24
+                            height: 28
+                            radius: 14
+                            color: Theme.m3Primary
+                            z: 80
+
+                            Text {
+                                id: dragGhostLabel
+                                anchors.centerIn: parent
+                                text: BarConfig.moduleLabel(
+                                    horizontalBar.dragModuleId)
+                                color: Theme.m3OnPrimary
+                                font.family: Theme.fontUI
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                            }
+                        }
+
+                        // Componentes de cada módulo (el mismo set sirve en
+                        // cualquier carril).
+                        Component {
+                            id: hLauncher
+                            LauncherButton {
+                                onActivated: bar.openAppMenu()
+                            }
+                        }
+
+                        Component {
+                            id: hWorkspaces
+                            Workspaces {
+                                vertical: false
+                                allowed: true
+                                screenName: bar.screen ? bar.screen.name : ""
+                                service: bar.workspacesService
+                            }
+                        }
+
+                        Component {
+                            id: hActiveWindow
+                            ActiveWindow {
+                                allowed: true
+                                appId: bar.activeWindowAppId
+                                compact: bar.compactBar || bar.tightHorizontal
+                                tight: bar.narrowBar || bar.tightHorizontal
+                            }
+                        }
+
+                        Component {
+                            id: hUpdates
                             UpdateChip {
-                                id: updateChip
                                 allowed: BarLayout.isVisible("updates")
-                                roomAvailable: horizontalBar.centerRoom >= 230
+                                roomAvailable: true
                                 onActivated: bar.openSecondMenu("configs")
                             }
+                        }
+
+                        Component {
+                            id: hClock
                             Clock {
-                                id: clockChip
-                                visible: BarLayout.isVisible("clock")
-                                compact: bar.compactBar
+                                compact: horizontalBar.compactClock
                                 tipAbove: bar.atBottom
                                 barAtLeft: bar.atLeft
                                 onActivated: bar.openSecondMenu()
                             }
-                            NotificationChip {
-                                id: notificationChip
-                                maxWidth: horizontalBar.notificationChipMaxWidth
-                                server: bar.notificationServer
-                                suppressed: bar.quickState
-                                    ? bar.quickState.doNotDisturb : false
-                            }
+                        }
+
+                        Component {
+                            id: hMedia
                             MediaChip {
-                                id: mediaChip
                                 allowed: BarLayout.isVisible("media")
                                 maxWidth: horizontalBar.mediaChipMaxWidth
                             }
                         }
 
-                        // ── Derecha: recursos + bandeja + red + volumen ───────────
-                        // El monitor se ancla por separado para que al cambiar su
-                        // contenido no mueva la bandeja.
-                        // En pantallas angostas (barra compacta) los anillos no caben
-                        // junto al reloj, así que aparecen sólo cuando la bandeja está
-                        // plegada: ocupan el hueco que ésta deja libre. Se ven los que
-                        // estén activos en el panel del monitor del sistema.
-                        ResourceMonitor {
-                            id: resourceMonitor
-
-                            readonly property bool ringsShown:
-                                (!bar.compactBar || tray.collapsed)
-                                && BarLayout.isVisible("resources")
-
-                            visible: !bar.vertical && opacity > 0
-                            opacity: ringsShown ? 1 : 0
-
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: Theme.durFast + 60
-                                    easing.type: Easing.OutCubic
-                                }
+                        Component {
+                            id: hResources
+                            ResourceMonitor {
+                                tipAbove: bar.atBottom
+                                cpu: bar.cpuUsage
+                                ram: bar.ramUsage
+                                gpu: bar.gpuUsage
+                                swap: bar.swapUsage
+                                network: bar.networkUsage
+                                temperature: bar.resources
+                                    ? bar.resources.temperature : 0
+                                resources: bar.resources
+                                onActivated: bar.openSecondMenu("sistema")
                             }
-
-                            transform: Translate {
-                                x: resourceMonitor.ringsShown ? 0 : 10
-
-                                Behavior on x {
-                                    NumberAnimation {
-                                        duration: Theme.durFast + 60
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
-                            }
-
-                            anchors {
-                                right: rightCluster.left; rightMargin: 16
-                                verticalCenter: barCenterV.verticalCenter
-                            }
-                            cpu: bar.cpuUsage
-                            ram: bar.ramUsage
-                            gpu: bar.gpuUsage
-                            swap: bar.swapUsage
-                            network: bar.networkUsage
-                            temperature: bar.resources ? bar.resources.temperature : 0
-                            resources: bar.resources
-                            tipAbove: bar.atBottom
-                            onActivated: bar.openSecondMenu("sistema")
                         }
 
-                        Row {
-                            id: rightCluster
-                            visible: !bar.vertical
-                            anchors {
-                                right: parent.right; rightMargin: bar.edgeMargin
-                                verticalCenter: barCenterV.verticalCenter
-                            }
-                            // Misma separación monitor ↔ bandeja ↔ grupo de red.
-                            spacing: 16
-
+                        Component {
+                            id: hTray
                             Tray {
-                                id: tray
-                                shown: BarLayout.isVisible("tray")
-                                maxWidth: bar.compactBar ? 140 : 220
+                                shown: true
+                                maxWidth: bar.width < 1100 ? 140 : 220
                                 trayMenuState: bar.trayMenuState
                                 menusAbove: bar.atBottom
                             }
+                        }
 
-                            // Iconos de estado reordenables desde Barra y dock.
-                            Row {
-                                spacing: 4
-
-                                Repeater {
-                                    model: BarLayout.statusModules
-                                    delegate: Loader {
-                                        required property string modelData
-                                        sourceComponent: bar.statusComponent(modelData)
-                                    }
-                                }
+                        Component {
+                            id: hNetwork
+                            Network {
+                                onActivated: bar.openSecondMenu("rapidas")
                             }
                         }
+
+                        Component {
+                            id: hBattery
+                            BatteryIndicator {
+                                vertical: false
+                                tipAbove: bar.atBottom
+                                barAtLeft: bar.atLeft
+                                onActivated: bar.openSecondMenu("rapidas")
+                            }
+                        }
+
+                        Component {
+                            id: hPowerProfile
+                            PowerProfile {}
+                        }
+
+                        Component {
+                            id: hBluetooth
+                            BluetoothIndicator {}
+                        }
+
+                        Component {
+                            id: hMic
+                            MicVolume {
+                                onSettingsRequested: bar.openSecondMenu("rapidas")
+                            }
+                        }
+
+                        Component {
+                            id: hVolume
+                            Volume {
+                                onSettingsRequested: bar.openSecondMenu("rapidas")
+                            }
+                        }
+
+                        Component {
+                            id: hQuickSettings
+                            QuickSettingsButton {
+                                onActivated: bar.openSecondMenu("rapidas")
+                            }
+                        }
+
+                        Component {
+                            id: hPower
+                            PowerButton {
+                                onActivated: bar.openPowerMenu()
+                            }
+                        }
+                    }
                 }
             }
-        }
-
         Loader {
             id: verticalContent
             anchors.fill: parent
@@ -1146,6 +1490,7 @@ PanelWindow {
         id: workspacesComponent
         Workspaces {
             vertical: false
+            allowed: !bar.extremeHorizontal
             screenName: bar.screen ? bar.screen.name : ""
             service: bar.workspacesService
         }
@@ -1154,9 +1499,10 @@ PanelWindow {
     Component {
         id: activeWindowComponent
         ActiveWindow {
+            allowed: !bar.tightHorizontal
             appId: bar.activeWindowAppId
-            compact: bar.compactBar
-            tight: bar.narrowBar
+            compact: bar.compactBar || bar.tightHorizontal
+            tight: bar.narrowBar || bar.tightHorizontal
         }
     }
 

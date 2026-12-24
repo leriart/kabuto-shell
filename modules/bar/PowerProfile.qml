@@ -35,7 +35,10 @@ Item {
     readonly property color iconColor: root.tone >= 0.5
         ? Theme.m3OnPrimary
         : Theme.iconTint
-    // Los iconos del perfil salen del tema activo (ver BarIcons.js).
+    // El icono lineal es el preferido; la cadena de tema de BarIcons.js queda
+    // como respaldo.
+    readonly property string lineIconName:
+        BarIcons.powerProfileLineName(root.displayProfile)
 
     implicitWidth: 28
     implicitHeight: 26
@@ -133,10 +136,20 @@ Item {
         cursorShape: Qt.PointingHandCursor
     }
 
+    LineIcon {
+        id: lineIcon
+        anchors.centerIn: parent
+        name: root.lineIconName
+        size: 16
+        color: root.iconColor
+    }
+
+    // Respaldo temático si algún día falta el SVG lineal.
     IconImage {
         anchors.centerIn: parent
         implicitSize: 16
         source: IconResolver.firstOf(BarIcons.powerProfileNames(root.displayProfile))
+        visible: !lineIcon.available
         layer.enabled: true
         layer.effect: MultiEffect {
             colorization: 1.0

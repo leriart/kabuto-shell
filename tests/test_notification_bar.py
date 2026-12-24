@@ -49,9 +49,12 @@ def test_the_notification_text_is_clamped_to_the_available_space() -> None:
     bar = BAR.read_text(encoding="utf-8")
     chip = CHIP.read_text(encoding="utf-8")
 
-    assert "notificationChipMaxWidth:" in bar
-    assert "maxWidth: horizontalBar.notificationChipMaxWidth" in bar
-    assert "resourceMonitor.opacity > 0.01" in bar
+    assert "notificationMaxWidth" in bar
+    assert "notificationEdgeX" in bar
+    assert "notificationOnRight" in bar
+    assert "maxWidth: horizontalBar.notificationMaxWidth" in bar
+    assert "function updateNotificationPlacement()" in bar
+    assert "clockSlot" in bar
     assert "property int maxWidth: 260" in chip
     assert "readonly property int maxTextWidth" in chip
     assert "Math.min(root.maxWidth, content.implicitWidth + 16)" in chip
@@ -59,3 +62,14 @@ def test_the_notification_text_is_clamped_to_the_available_space() -> None:
     assert "function cleanText(value)" in chip
     assert "elide: Text.ElideRight" in chip
     assert "clip: true" in chip
+
+
+def test_notifications_do_not_move_the_clock_or_cover_modules() -> None:
+    bar = BAR.read_text(encoding="utf-8")
+
+    center = bar[bar.index("id: centerCluster"):bar.index("id: rightCluster")]
+    assert "NotificationChip" not in center, "el aviso no vive en la fila del reloj"
+    assert "updateNotificationPlacement()" in bar
+    assert "const leftSpace" in bar and "const rightSpace" in bar
+    assert "notificationMaxWidth = Math.min(260" in bar
+    assert "notificationOnRight = rightSpace >= leftSpace" in bar

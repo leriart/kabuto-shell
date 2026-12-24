@@ -1002,8 +1002,8 @@ def test_the_gear_button_is_in_both_orientations() -> None:
     """En horizontal y en vertical: el acceso es el mismo."""
     contents = BAR.read_text(encoding="utf-8")
 
-    assert contents.count("QuickSettingsButton {") == 1
-    assert contents.count("model: BarLayout.statusModules") == 2
+    assert contents.count("QuickSettingsButton {") >= 2
+    assert "hQuickSettings" in contents
 
 
 def test_the_shell_keeps_the_quick_state_globally() -> None:

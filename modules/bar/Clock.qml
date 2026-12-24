@@ -133,8 +133,11 @@ Item {
     }
 
     function triggerScreenshot(mode) {
+        // Los menús viven en WlrLayer.Overlay: se cierran antes de abrir
+        // Spectacle para que su interfaz de captura no quede detrás.
+        Quickshell.execDetached(["caparazon-shell-ipc", "overlays", "close"]);
         screenshotProcess.command = ["caparazon-wm", "screenshot", mode];
-        screenshotProcess.running = true;
+        screenshotLaunchTimer.restart();
     }
 
     // ── Grabación ────────────────────────────────────────────────────────
@@ -1052,6 +1055,13 @@ Item {
     }
 
     // ── Procesos ─────────────────────────────────────────────────────────
+
+    Timer {
+        id: screenshotLaunchTimer
+        interval: 90
+        repeat: false
+        onTriggered: screenshotProcess.running = true
+    }
 
     Process {
         id: screenshotProcess

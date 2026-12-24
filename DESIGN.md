@@ -48,6 +48,24 @@ Reglas:
 - Padding lateral: 8 px dentro de chips; 14 px global (`Theme.padH`) cuando aplique.
 - Un separador de 1 px usa `Theme.m3OutlineVariant`.
 
+## Iconografía
+
+- **Familia lineal propia:** `assets/icons/line/*.svg` sigue una rejilla de
+  24×24, trazo de 1,8 px con remates redondeados, sin rellenos ni gradientes y
+  geometría inspirada en kanjis. Se tiñe con `Theme.iconTint*`/`m3OnPrimary` y
+  se usa mediante `LineIcon`; el detalle de estilo y cómo añadir iconos vive
+  en [`AGENTS.md`](AGENTS.md).
+- **Logo:** `assets/kabuto-logo.svg` es un emblema puramente lineal (cresta,
+  cúpula, visera, shikoro y menpo) en magenta/rosa visible sobre claro y oscuro.
+- **Dock:** `DockRecolor.js` calcula un plan fraccional (colorización, brillo,
+  contraste, saturación y halo) para conservar la identidad de los iconos de
+  app; los estados son `idle`, `running`, `focused`, `hovered` y `pressed`.
+- **Barra:** los módulos viven en tres carriles libres (`left`, `center`,
+  `right`) definidos en `bar.json`. El reloj se ancla al centro por defecto y
+  cualquier módulo puede moverse entre carriles o reordenarse con drag & drop
+  en modo edición. Las notificaciones se superponen junto al reloj en el lado
+  con hueco libre, con ancho acotado, sin desplazarlo ni tapar otros módulos.
+
 ## Componentes
 
 ### `SegmentedChoice`

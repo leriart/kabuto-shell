@@ -12,6 +12,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 LAYOUT = REPOSITORY_ROOT / "theme" / "ShellLayout.qml"
 SHELL = REPOSITORY_ROOT / "shell.qml"
 PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "ShellConfigPanel.qml"
+BAR_DOCK = REPOSITORY_ROOT / "modules" / "secondmenu" / "BarDockPanel.qml"
 BAR = REPOSITORY_ROOT / "modules" / "bar" / "Bar.qml"
 TRAY = REPOSITORY_ROOT / "modules" / "bar" / "Tray.qml"
 TRAY_MENU = REPOSITORY_ROOT / "modules" / "bar" / "TrayMenu.qml"
@@ -216,7 +217,7 @@ def test_the_hot_edge_follows_the_dock_position() -> None:
 
 
 def test_the_panel_offers_the_two_position_rows() -> None:
-    contents = PANEL.read_text(encoding="utf-8")
+    contents = BAR_DOCK.read_text(encoding="utf-8")
 
     assert "readonly property var barPositionRows" in contents
     assert "readonly property var dockPositionRows" in contents

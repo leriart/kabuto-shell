@@ -544,6 +544,10 @@ PanelWindow {
                 ShellConfigPanel {
                     anchors.fill: parent
                     musicSettings: root.musicSettings
+                    onOpenBarDockRequested: {
+                        if (root.menuState)
+                            root.menuState.category = "barra-dock";
+                    }
                 }
             }
         }

@@ -43,10 +43,12 @@ def test_the_dashboard_keeps_the_existing_functional_blocks() -> None:
     ):
         assert block in contents
 
-    assert "ShellLayout.setBarOnPrimary" in contents
-    assert "ShellLayout.setBarOnSecondary" in contents
-    assert "ShellLayout.setDockOnPrimary" in contents
-    assert "ShellLayout.setDockOnSecondary" in contents
+    assert "openBarDockRequested" in contents
+    bar_dock = (SECOND_MENU / "BarDockPanel.qml").read_text(encoding="utf-8")
+    assert "ShellLayout.setBarOnPrimary" in bar_dock
+    assert "ShellLayout.setBarOnSecondary" in bar_dock
+    assert "ShellLayout.setDockOnPrimary" in bar_dock
+    assert "ShellLayout.setDockOnSecondary" in bar_dock
     assert "ThemeStyle.setStyle(row.modelData.key)" in contents
     assert "root.setScale(scaleChip.modelData.key)" in contents
     assert "root.musicSettings.setVisualizer" in contents
@@ -56,7 +58,8 @@ def test_the_dashboard_uses_theme_tokens_instead_of_the_proposal_palette() -> No
     contents = PANEL.read_text(encoding="utf-8")
 
     assert "Theme.m3Primary" in contents
-    assert "Theme.m3SurfaceContainer" in contents
+    bar_dock = (SECOND_MENU / "BarDockPanel.qml").read_text(encoding="utf-8")
+    assert "Theme.m3SurfaceContainer" in bar_dock
     assert "Theme.textDim" in contents
     assert "color: Theme.chip" in CARD.read_text(encoding="utf-8")
     for hard_coded_color in ("#9333ea", "#a855f7", "#121214", "#1b1b1f"):

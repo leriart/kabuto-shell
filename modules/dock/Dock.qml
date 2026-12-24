@@ -704,6 +704,7 @@ PanelWindow {
                 }
 
                 Repeater {
+                    id: dockRowRepeater
                     model: dock.dockApps
 
                     delegate: DockApp {
@@ -718,6 +719,10 @@ PanelWindow {
                         }
                         onMenuRequested: function(anchor) {
                             dock.openAppMenu(modelData, anchor);
+                        }
+                        onDragFinished: function(sceneX, sceneY, canceled) {
+                            dock.finishAppDrag(modelData, sceneX, sceneY,
+                                canceled);
                         }
                     }
                 }
@@ -750,6 +755,7 @@ PanelWindow {
                 }
 
                 Repeater {
+                    id: dockColumnRepeater
                     model: dock.dockApps
 
                     delegate: DockApp {
@@ -764,6 +770,10 @@ PanelWindow {
                         }
                         onMenuRequested: function(anchor) {
                             dock.openAppMenu(modelData, anchor);
+                        }
+                        onDragFinished: function(sceneX, sceneY, canceled) {
+                            dock.finishAppDrag(modelData, sceneX, sceneY,
+                                canceled);
                         }
                     }
                 }
@@ -923,6 +933,51 @@ PanelWindow {
     function savePinned(list) {
         pinsAdapter.pinned = list;
         pinsFile.writeAdapter();
+    }
+
+    // Reordena las apps ancladas al soltar una app arrastrada. Se usa la
+    // posición del puntero frente al centro de cada icono para decidir el
+    // índice de inserción, igual en fila horizontal que en columna.
+    function finishAppDrag(app, sceneX, sceneY, canceled) {
+        if (canceled || !app)
+            return;
+        let sourceIndex = dock.pinnedApps.indexOf(app);
+        if (sourceIndex < 0) {
+            const id = dock.appId(app);
+            for (let i = 0; i < dock.pinnedApps.length; ++i) {
+                if (matchesApp(dock.pinnedApps[i], id)) {
+                    sourceIndex = i;
+                    break;
+                }
+            }
+        }
+        if (sourceIndex < 0)
+            return;
+        const list = dock.pinnedApps.slice();
+        const dragged = list.splice(sourceIndex, 1)[0];
+        const repeater = dock.vertical
+            ? dockColumnRepeater : dockRowRepeater;
+        const container = dock.vertical ? dockColumn : dockRow;
+        const point = container.mapFromItem(null, sceneX, sceneY);
+        const pointer = dock.vertical ? point.y : point.x;
+        let target = 0;
+        for (let i = 0; i < dock.pinnedApps.length; ++i) {
+            if (i === sourceIndex || !repeater)
+                continue;
+            const item = repeater.itemAt(i);
+            if (!item)
+                continue;
+            const center = dock.vertical
+                ? item.y + item.height / 2
+                : item.x + item.width / 2;
+            if (pointer > center)
+                target++;
+        }
+        target = Math.max(0, Math.min(list.length, target));
+        if (target === sourceIndex)
+            return;
+        list.splice(target, 0, dragged);
+        dock.savePinned(list);
     }
 
     function pinApp(app) {

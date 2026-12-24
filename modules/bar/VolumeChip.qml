@@ -34,7 +34,10 @@ HoverChip {
         : 0
     readonly property color overdriveColor: Qt.darker(Theme.m3Primary, 1.6)
 
-    // El icono sale del tema activo; los umbrales viven en BarIcons.js.
+    // El icono lineal es el preferido; la cadena de tema de BarIcons.js queda
+    // como respaldo. Los umbrales viven en BarIcons.js.
+    readonly property string lineIconName: BarIcons.volumeLineName(
+        root.muted, root.level, root.microphone)
     readonly property string iconSource: IconResolver.firstOf(
         BarIcons.volumeNames(root.muted, root.level, root.microphone))
 
@@ -108,10 +111,20 @@ HoverChip {
         }
     }
 
+    LineIcon {
+        id: lineIcon
+        anchors.centerIn: parent
+        name: root.lineIconName
+        size: 15
+        color: root.muted ? Theme.iconTintMuted : Theme.iconTint
+    }
+
+    // Respaldo temático si algún día falta el SVG lineal.
     IconImage {
         anchors.centerIn: parent
         implicitSize: 15
         source: root.iconSource
+        visible: !lineIcon.available
         layer.enabled: true
         layer.effect: MultiEffect {
             colorization: 1.0

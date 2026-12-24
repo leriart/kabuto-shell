@@ -39,6 +39,11 @@ import "../music"
     permite comprobarla al momento; cuando hay commits pendientes aparece
     el botón para aplicarla.
 
+  - los avisos de batería viven en BatterySettings (battery.json) y se
+    comparten con BatteryAlertService: la tarjeta "Batería", debajo del
+    tablero, permite elegir umbrales de baja y crítica y encenderlos o
+    apagarlos con cambios aplicados al instante.
+
   Si una paleta no está instalada, su tarjeta queda desactivada con un aviso
   y la paleta activa vuelve a Material para no quedarse sin colores.
 */
@@ -54,6 +59,8 @@ Flickable {
     // Preferencia compartida con MusicPanel y el visualizador de fondo (la
     // instancia vive en shell.qml).
     property var musicSettings: null
+    // La tarjeta Barra y dock es una entrada al panel único "Barra y dock".
+    signal openBarDockRequested()
 
     readonly property string currentVisualizer: musicSettings
         ? musicSettings.visualizer
@@ -202,84 +209,6 @@ Flickable {
         }
     ]
 
-    readonly property var barPositionRows: [
-        {
-            key: "top",
-            label: "Arriba",
-            note: "Nace del borde superior; la curva cóncava queda arriba."
-        },
-        {
-            key: "bottom",
-            label: "Abajo",
-            note: "Espejada: nace del borde inferior, con la sombra hacia arriba."
-        },
-        {
-            key: "left",
-            label: "Izquierda",
-            note: "Vertical: todo el alto del monitor y el mismo grosor que la horizontal."
-        },
-        {
-            key: "right",
-            label: "Derecha",
-            note: "Vertical espejada: nace del borde derecho."
-        }
-    ]
-
-    readonly property var dockPositionRows: [
-        {
-            key: "top",
-            label: "Arriba",
-            note: "Espejado: se oculta hacia arriba y el borde caliente es el superior.",
-            // En Modo Marea el borde superior es de la barra.
-            disabled: ShellLayout.mareaActive
-        },
-        {
-            key: "bottom",
-            label: "Abajo",
-            note: "Se oculta y sube al acercar el ratón al borde inferior."
-        },
-        {
-            key: "left",
-            label: "Izquierda",
-            note: "Columna vertical: se oculta hacia la izquierda."
-        },
-        {
-            key: "right",
-            label: "Derecha",
-            note: "Columna vertical: se oculta hacia la derecha."
-        }
-    ]
-
-    readonly property var dockModeRows: [
-        {
-            key: "dynamic",
-            label: "Dinámico",
-            note: "Se oculta y sube al acercar el ratón al borde."
-        },
-        {
-            key: "anchored",
-            label: "Anclado",
-            note: "Siempre visible y reserva su franja en pantalla."
-        }
-    ]
-
-    readonly property var barModeRows: [
-        {
-            key: "dynamic",
-            label: "Dinámica",
-            note: "Se oculta y sale al acercar el ratón al borde.",
-            // En Modo Marea la barra va siempre anclada arriba.
-            disabled: ShellLayout.mareaActive
-        },
-        {
-            key: "anchored",
-            label: "Anclada",
-            note: "Siempre visible y reserva su franja en pantalla."
-        }
-    ]
-
-    readonly property bool dockAnchored: dockConfig.dockPinned === true
-
     readonly property var scaleRows: [
         {
             key: "0.5",
@@ -327,6 +256,12 @@ Flickable {
         return "1";
     }
 
+    // Chips táctiles de los umbrales de batería. BatterySettings valida
+    // igualmente los rangos al recibir el clic; los chips imposibles
+    // (crítica >= baja o baja <= crítica) se pintan apagados.
+    readonly property var batteryWarningChoices: [15, 20, 25, 30]
+    readonly property var batteryCriticalChoices: [5, 10, 15]
+
     // La escala es una variable de entorno del servicio, no un ajuste de QML:
     // el drop-in de systemd lee este fichero al arrancar. Se escribe atómico
     // para no dejar texto a medias si la shell se reinicia en ese momento.
@@ -347,29 +282,6 @@ Flickable {
         "    handle.write('[Service]\\nEnvironmentFile=-%h/.config/caparazon/scale.env\\n')"
     ].join("\n")
 
-    // Parche mínimo de dock.json: python3 toca sólo "dockPinned" y conserva
-    // la lista de apps ancladas que administra el dock. Escritura atómica
-    // (a .tmp y renombrando) para que el watcher del dock nunca lea a medias.
-    readonly property string dockModePatch: [
-        "import json, os, sys",
-        "path = sys.argv[1]",
-        "wanted = sys.argv[2] == '1'",
-        "os.makedirs(os.path.dirname(path), exist_ok=True)",
-        "data = {}",
-        "try:",
-        "    with open(path, encoding='utf-8') as handle:",
-        "        loaded = json.load(handle)",
-        "    if isinstance(loaded, dict):",
-        "        data = loaded",
-        "except (OSError, ValueError):",
-        "    data = {}",
-        "data['dockPinned'] = wanted",
-        "tmp = path + '.tmp'",
-        "with open(tmp, 'w', encoding='utf-8') as handle:",
-        "    json.dump(data, handle)",
-        "os.replace(tmp, path)"
-    ].join("\n")
-
     function noteFor(rows, key) {
         for (let i = 0; i < rows.length; i++) {
             if (rows[i].key === key)
@@ -384,17 +296,6 @@ Flickable {
                 return rows[i].label;
         }
         return "";
-    }
-
-    function setDockAnchored(anchored) {
-        if (root.dockAnchored === anchored)
-            return;
-        dockModeWriter.command = [
-            "python3", "-c", root.dockModePatch,
-            ThemeStyle.configDir + "/dock.json",
-            anchored ? "1" : "0"
-        ];
-        dockModeWriter.running = true;
     }
 
     function setScale(key) {
@@ -505,10 +406,7 @@ Flickable {
     readonly property real musicHeight: Math.max(134, root.height * 0.32)
     readonly property real shellHeight: Math.max(148,
         root.height - root.scaleHeight - root.musicHeight - 2 * root.dashboardGap)
-
-    // Qué elemento se está configurando en la tarjeta Barra y dock: "bar" o
-    // "dock". El selector del encabezado alterna entre ambos.
-    property string configuring: "bar"
+    readonly property real batteryCardHeight: 148
 
     // Selector Auto / Manual que va en el encabezado de la tarjeta Apariencia.
     Component {
@@ -521,17 +419,15 @@ Flickable {
         }
     }
 
-    // Selector Barra / Dock que va en el encabezado de la tarjeta homónima.
+    // Interruptor de avisos de batería en el encabezado de su tarjeta.
     Component {
-        id: targetSegmented
+        id: batteryToggle
 
-        SegmentedChoice {
-            options: [
-                { key: "bar", label: "Barra" },
-                { key: "dock", label: "Dock" }
-            ]
-            value: root.configuring
-            onPicked: (key) => root.configuring = key
+        CompactToggle {
+            height: 44
+            label: "Avisos"
+            value: BatterySettings.enabled
+            onToggled: BatterySettings.setEnabled(!BatterySettings.enabled)
         }
     }
 
@@ -539,7 +435,7 @@ Flickable {
         id: body
 
         width: root.width
-        height: root.height
+        height: implicitHeight
         spacing: 0
 
         Item {
@@ -899,218 +795,57 @@ Flickable {
                 width: root.leftColumnWidth
                 height: root.layoutHeight
                 title: "Barra y dock"
-                subtitle: root.configuring === "bar"
-                    ? "Barra: "
-                        + root.labelFor(root.barPositionRows, ShellLayout.barPosition).toLowerCase()
-                        + ", " + (ShellLayout.barAnchored ? "anclada" : "dinámica")
-                    : "Dock: "
-                        + root.labelFor(root.dockPositionRows, ShellLayout.dockPosition).toLowerCase()
-                        + ", " + (root.dockAnchored ? "anclado" : "dinámico")
+                subtitle: "Módulos, posición, ancho y apps del dock"
                 iconKind: "layout"
-                headerAction: targetSegmented
 
-                RowLayout {
+                ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     spacing: 10
 
-                    // Vista previa del escritorio: la barra y el dock en su
-                    // borde; la del elemento elegido se resalta.
-                    Rectangle {
-                        id: desktopPreview
-
-                        Layout.preferredWidth: 170
-                        Layout.fillHeight: true
-                        radius: 14
-                        color: Theme.m3SurfaceContainer
-                        clip: true
-
-                        Rectangle {
-                            id: previewSurface
-
-                            anchors.fill: parent
-                            anchors.margins: 5
-                            radius: 10
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop {
-                                    position: 0.0
-                                    color: Theme.m3SurfaceContainerHigh
-                                }
-                                GradientStop {
-                                    position: 1.0
-                                    color: Theme.m3SurfaceContainerHighest
-                                }
-                            }
-
-                            Rectangle {
-                                id: previewBar
-
-                                readonly property bool horizontal:
-                                    ShellLayout.barPosition === "top"
-                                    || ShellLayout.barPosition === "bottom"
-
-                                width: previewBar.horizontal
-                                    ? previewSurface.width - 18
-                                    : 12
-                                height: previewBar.horizontal
-                                    ? 12
-                                    : previewSurface.height - 18
-                                x: ShellLayout.barPosition === "left"
-                                    ? 7
-                                    : ShellLayout.barPosition === "right"
-                                        ? previewSurface.width - width - 7
-                                        : (previewSurface.width - width) / 2
-                                y: ShellLayout.barPosition === "top"
-                                    ? 7
-                                    : ShellLayout.barPosition === "bottom"
-                                        ? previewSurface.height - height - 7
-                                        : (previewSurface.height - height) / 2
-                                radius: 4
-                                color: Theme.m3Primary
-                                opacity: root.configuring === "bar" ? 1 : 0.45
-
-                                Behavior on opacity {
-                                    NumberAnimation { duration: Theme.durFast }
-                                }
-                            }
-
-                            Rectangle {
-                                id: previewDock
-
-                                readonly property bool horizontal:
-                                    ShellLayout.dockPosition === "top"
-                                    || ShellLayout.dockPosition === "bottom"
-
-                                width: previewDock.horizontal ? 52 : 10
-                                height: previewDock.horizontal ? 10 : 52
-                                x: ShellLayout.dockPosition === "left"
-                                    ? 7
-                                    : ShellLayout.dockPosition === "right"
-                                        ? previewSurface.width - width - 7
-                                        : (previewSurface.width - width) / 2
-                                y: ShellLayout.dockPosition === "top"
-                                    ? 7
-                                    : ShellLayout.dockPosition === "bottom"
-                                        ? previewSurface.height - height - 7
-                                        : (previewSurface.height - height) / 2
-                                radius: 5
-                                color: Theme.m3OnSurface
-                                opacity: root.configuring === "dock" ? 1 : 0.45
-
-                                Behavior on opacity {
-                                    NumberAnimation { duration: Theme.durFast }
-                                }
-                            }
-                        }
-                    }
-
-                    // Controles del elemento elegido en el encabezado:
-                    // etiquetas arriba y controles a todo el ancho para
-                    // aprovechar el espacio de la tarjeta.
-                    ColumnLayout {
+                    Text {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        spacing: 6
+                        text: "Todas las opciones de la barra y del dock están reunidas en un único panel: modo, posición, monitores, ancho, módulos, tamaño del dock y apps ancladas."
+                        color: Theme.textDim
+                        font.family: Theme.fontUI
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideRight
+                        verticalAlignment: Text.AlignVCenter
+                    }
 
-                        Text {
-                            text: "Modo"
-                            color: Theme.textDim
-                            font.family: Theme.fontUI
-                            font.pixelSize: 11
-                        }
+                    Rectangle {
+                        id: openBarDockButton
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 38
+                        radius: 12
+                        color: openBarDockHover.hovered
+                            ? Qt.lighter(Theme.m3Primary, 1.08)
+                            : Theme.m3Primary
 
-                        SegmentedChoice {
-                            Layout.fillWidth: true
-                            height: 32
-                            options: root.configuring === "bar"
-                                ? root.barModeRows : root.dockModeRows
-                            value: root.configuring === "bar"
-                                ? (ShellLayout.effectiveBarAnchored ? "anchored" : "dynamic")
-                                : (root.dockAnchored ? "anchored" : "dynamic")
-                            onPicked: (key) => {
-                                if (root.configuring === "bar")
-                                    ShellLayout.setBarAnchored(key === "anchored");
-                                else
-                                    root.setDockAnchored(key === "anchored");
-                            }
+                        Behavior on color {
+                            ColorAnimation { duration: Theme.durFast }
                         }
 
                         Text {
-                            text: "Posición"
-                            color: Theme.textDim
+                            anchors.centerIn: parent
+                            text: "Abrir Barra y dock"
+                            color: Theme.m3OnPrimary
                             font.family: Theme.fontUI
-                            font.pixelSize: 11
+                            font.pixelSize: 12
+                            font.weight: Font.DemiBold
                         }
 
-                        PositionPicker {
-                            Layout.fillWidth: true
-                            options: root.configuring === "bar"
-                                ? root.barPositionRows : root.dockPositionRows
-                            value: root.configuring === "bar"
-                                ? ShellLayout.barPosition : ShellLayout.effectiveDockPosition
-                            onPicked: (key) => {
-                                if (root.configuring === "bar")
-                                    ShellLayout.setBarPosition(key);
-                                else
-                                    ShellLayout.setDockPosition(key);
-                            }
+                        HoverHandler {
+                            id: openBarDockHover
+                            cursorShape: Qt.PointingHandCursor
                         }
 
-                        // Aviso de las restricciones del Modo Marea mientras
-                        // está activo: la barra va anclada arriba y el
-                        // dock no puede ir arriba.
-                        Text {
-                            visible: ShellLayout.mareaActive
-                            text: root.configuring === "bar"
-                                ? "En Modo Marea la barra va anclada arriba: la opción Dinámica está desactivada hasta desactivar el modo."
-                                : "En Modo Marea el dock no puede ir arriba: ese borde es de la barra."
-                            color: Theme.textDim
-                            font.family: Theme.fontUI
-                            font.pixelSize: 10
-                            wrapMode: Text.WordWrap
-                            Layout.fillWidth: true
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 8
-
-                            CompactToggle {
-                                Layout.fillWidth: true
-                                label: "Principal"
-                                description: root.configuring === "bar"
-                                    ? "Barra en el monitor principal"
-                                    : "Dock en el monitor principal"
-                                value: root.configuring === "bar"
-                                    ? ShellLayout.barOnPrimary : ShellLayout.dockOnPrimary
-                                available: root.configuring === "bar"
-                                    ? (!ShellLayout.barOnPrimary
-                                        || ShellLayout.barPrimaryCanTurnOff)
-                                    : true
-                                onToggled: {
-                                    if (root.configuring === "bar")
-                                        ShellLayout.setBarOnPrimary(!ShellLayout.barOnPrimary);
-                                    else
-                                        ShellLayout.setDockOnPrimary(!ShellLayout.dockOnPrimary);
-                                }
-                            }
-
-                            CompactToggle {
-                                Layout.fillWidth: true
-                                label: "Secund."
-                                description: root.configuring === "bar"
-                                    ? "Barra en monitores secundarios"
-                                    : "Dock en monitores secundarios"
-                                value: root.configuring === "bar"
-                                    ? ShellLayout.barOnSecondary : ShellLayout.dockOnSecondary
-                                onToggled: {
-                                    if (root.configuring === "bar")
-                                        ShellLayout.setBarOnSecondary(!ShellLayout.barOnSecondary);
-                                    else
-                                        ShellLayout.setDockOnSecondary(!ShellLayout.dockOnSecondary);
-                                }
-                            }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.openBarDockRequested()
                         }
                     }
                 }
@@ -1249,28 +984,203 @@ Flickable {
                 }
             }
         }
-    }
 
-    FileView {
-        id: dockConfigFile
-        preload: false
-        blockAllReads: true
-        blockWrites: true
-        Component.onCompleted: data()
-        path: ThemeStyle.configDir + "/dock.json"
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
+        // Avisos de batería: debajo del tablero para que el resto conserve
+        // sus alturas y el Flickable pueda desplazarse hasta esta tarjeta.
+        Item {
+            id: batterySection
 
-        JsonAdapter {
-            id: dockConfig
-            property bool dockPinned: false
+            width: root.width
+            height: root.batteryCardHeight + root.dashboardGap
+            implicitHeight: root.batteryCardHeight + root.dashboardGap
+
+            ConfigCard {
+                id: batteryCard
+
+                x: 0
+                y: root.dashboardGap
+                width: root.width
+                height: root.batteryCardHeight
+                title: "Batería"
+                subtitle: BatterySettings.enabled
+                    ? "Baja " + BatterySettings.warningThreshold
+                        + " % · Crítica "
+                        + BatterySettings.criticalThreshold + " %"
+                    : "Avisos desactivados"
+                glyph: "電"
+                headerAction: batteryToggle
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 12
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 4
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Batería baja · "
+                                + BatterySettings.warningThreshold + " %"
+                            color: Theme.text
+                            font.family: Theme.fontUI
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            wrapMode: Text.NoWrap
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Repeater {
+                                model: root.batteryWarningChoices
+
+                                delegate: Rectangle {
+                                    id: warningChip
+
+                                    required property int modelData
+
+                                    readonly property bool current:
+                                        BatterySettings.warningThreshold
+                                            === warningChip.modelData
+                                    readonly property bool available:
+                                        warningChip.modelData
+                                            > BatterySettings.criticalThreshold
+
+                                    Layout.fillWidth: true
+                                    Layout.minimumHeight: 36
+                                    Layout.preferredHeight: 36
+                                    height: 36
+                                    radius: 12
+                                    opacity: warningChip.available ? 1 : 0.45
+                                    color: warningChip.current
+                                        ? Theme.m3Primary
+                                        : Theme.chipHover
+
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: Theme.durFast
+                                        }
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        width: parent.width - 4
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: warningChip.modelData + " %"
+                                        color: warningChip.current
+                                            ? Theme.m3OnPrimary
+                                            : Theme.text
+                                        font.family: Theme.fontUI
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        enabled: warningChip.available
+                                        cursorShape: warningChip.available
+                                            ? Qt.PointingHandCursor
+                                            : Qt.ArrowCursor
+                                        onClicked: {
+                                            BatterySettings.setWarningThreshold(
+                                                warningChip.modelData);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 4
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Batería crítica · "
+                                + BatterySettings.criticalThreshold + " %"
+                            color: Theme.text
+                            font.family: Theme.fontUI
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            wrapMode: Text.NoWrap
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Repeater {
+                                model: root.batteryCriticalChoices
+
+                                delegate: Rectangle {
+                                    id: criticalChip
+
+                                    required property int modelData
+
+                                    readonly property bool current:
+                                        BatterySettings.criticalThreshold
+                                            === criticalChip.modelData
+                                    readonly property bool available:
+                                        criticalChip.modelData
+                                            < BatterySettings.warningThreshold
+
+                                    Layout.fillWidth: true
+                                    Layout.minimumHeight: 36
+                                    Layout.preferredHeight: 36
+                                    height: 36
+                                    radius: 12
+                                    opacity: criticalChip.available ? 1 : 0.45
+                                    color: criticalChip.current
+                                        ? Theme.m3Primary
+                                        : Theme.chipHover
+
+                                    Behavior on color {
+                                        ColorAnimation {
+                                            duration: Theme.durFast
+                                        }
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        width: parent.width - 4
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: criticalChip.modelData + " %"
+                                        color: criticalChip.current
+                                            ? Theme.m3OnPrimary
+                                            : Theme.text
+                                        font.family: Theme.fontUI
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        enabled: criticalChip.available
+                                        cursorShape: criticalChip.available
+                                            ? Qt.PointingHandCursor
+                                            : Qt.ArrowCursor
+                                        onClicked: {
+                                            BatterySettings.setCriticalThreshold(
+                                                criticalChip.modelData);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
-    }
-
-    Process {
-        id: dockModeWriter
-        onExited: dockConfigFile.reload()
     }
 
     FileView {
