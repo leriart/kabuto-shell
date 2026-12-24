@@ -73,7 +73,7 @@ Non-interactive installation:
 curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash -s -- -y
 ```
 
-The destination and repository can be changed with `KABUTO_HOME`, `KABUTO_REPO_URL` and `KABUTO_TARBALL_URL`. On SteamOS, `KABUTO_STEAMOS_SYSTEM=1` allows system `pacman` packages (not recommended; lost on update).
+The destination, repository and branch can be changed with `KABUTO_HOME`, `KABUTO_REPO_URL`, `KABUTO_BRANCH` and `KABUTO_TARBALL_URL`. On SteamOS, `KABUTO_STEAMOS_SYSTEM=1` allows system `pacman` packages (not recommended; lost on update).
 
 ### Installation from source
 

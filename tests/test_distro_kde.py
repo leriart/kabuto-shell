@@ -291,6 +291,12 @@ def test_curl_installer_handles_no_git_and_immutable() -> None:
     assert "/dev/tty" in contents
     assert "GIT_TERMINAL_PROMPT" in contents
 
+    # stdin sólo se redirige a la terminal al lanzar install.sh; hacerlo
+    # antes corta el script que bash está leyendo desde la tubería de curl.
+    assert "exec 0</dev/tty" not in contents
+    assert 'exec bash ./install.sh "$@" </dev/tty' in contents
+    assert "exec bash ./install.sh \"$@\"" in contents
+
 
 def test_installed_copy_includes_every_script() -> None:
     """La copia instalada debe traer scripts/ entero (playsound incluido)."""

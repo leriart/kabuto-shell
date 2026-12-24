@@ -7,6 +7,7 @@
 # Repositorio por defecto: el fork público actual (leriart/kabuto-shell).
 # Para apuntar a otro fork/rama sin editar el script:
 #   KABUTO_REPO_URL=https://github.com/USUARIO/kabuto-shell.git
+#   KABUTO_BRANCH=main
 #   KABUTO_TARBALL_URL=https://github.com/USUARIO/kabuto-shell/archive/refs/heads/main.tar.gz
 #
 # Qué hace: clona (o actualiza) este repo en ~/.local/share/kabuto-shell
@@ -28,8 +29,9 @@
 set -eu
 
 # Fork actual por defecto; se puede sobrescribir por entorno.
+BRANCH="${KABUTO_BRANCH:-}"
 REPO_URL="${KABUTO_REPO_URL:-https://github.com/leriart/kabuto-shell.git}"
-TARBALL_URL="${KABUTO_TARBALL_URL:-https://github.com/leriart/kabuto-shell/archive/refs/heads/main.tar.gz}"
+TARBALL_URL="${KABUTO_TARBALL_URL:-https://github.com/leriart/kabuto-shell/archive/refs/heads/${BRANCH:-main}.tar.gz}"
 DEST="${KABUTO_HOME:-$HOME/.local/share/kabuto-shell}"
 
 log() { printf '\033[1m[kabuto]\033[0m %s\n' "$*"; }
@@ -37,12 +39,6 @@ warn() { printf '\033[1;33m[aviso]\033[0m %s\n' "$*" >&2; }
 die() { printf '\033[1;31m[error]\033[0m %s\n' "$*" >&2; exit 1; }
 
 export GIT_TERMINAL_PROMPT="${GIT_TERMINAL_PROMPT:-0}"
-
-# Los prompts (sudo, confirm del instalador) necesitan la terminal real:
-# bajo `curl | bash` stdin es el propio script. Si podemos, lo redirigimos.
-if ( : </dev/tty ) 2>/dev/null; then
-    exec 0</dev/tty
-fi
 
 # --- Detectar la familia (misma lógica que distro-detect.sh) ---------------
 os_release="${KABUTO_OS_RELEASE:-/etc/os-release}"
@@ -105,16 +101,26 @@ fi
 if command -v git >/dev/null 2>&1; then
     if [ -d "$DEST/.git" ]; then
         log "Actualizando Kabuto Shell en $DEST"
-        git -C "$DEST" pull --ff-only \
-            || warn "no pude actualizar $DEST (¿sin red o cambios locales?); sigo con lo local."
+        if [ -n "$BRANCH" ]; then
+            git -C "$DEST" pull --ff-only origin "$BRANCH" \
+                || warn "no pude actualizar $DEST (¿sin red o cambios locales?); sigo con lo local."
+        else
+            git -C "$DEST" pull --ff-only \
+                || warn "no pude actualizar $DEST (¿sin red o cambios locales?); sigo con lo local."
+        fi
     elif [ -e "$DEST/shell.qml" ]; then
         log "Reutilizo la copia existente en $DEST"
     else
         log "Clonando Kabuto Shell en $DEST"
         mkdir -p "$(dirname "$DEST")"
         rm -rf "$DEST"
-        git clone --depth 1 "$REPO_URL" "$DEST" \
-            || die "no pude clonar $REPO_URL (revisa la conexión o KABUTO_REPO_URL)."
+        if [ -n "$BRANCH" ]; then
+            git clone --depth 1 --branch "$BRANCH" "$REPO_URL" "$DEST" \
+                || die "no pude clonar $REPO_URL ($BRANCH). Revisa la conexión o KABUTO_REPO_URL."
+        else
+            git clone --depth 1 "$REPO_URL" "$DEST" \
+                || die "no pude clonar $REPO_URL (revisa la conexión o KABUTO_REPO_URL)."
+        fi
     fi
 else
     warn "sin git en el PATH: descargo el tarball en lugar de clonar."
@@ -179,4 +185,9 @@ ensure_bash() {
 cd "$DEST"
 ensure_bash
 log "Ejecutando el instalador de Kabuto Shell…"
+# Redirigir stdin a la terminal sólo al lanzar install.sh: si se hace antes,
+# bash deja de leer el resto del script que llega por la tubería de curl.
+if ( : </dev/tty ) 2>/dev/null; then
+    exec bash ./install.sh "$@" </dev/tty
+fi
 exec bash ./install.sh "$@"
