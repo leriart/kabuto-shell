@@ -904,8 +904,12 @@ def _try_matugen(
         scheme,
         "-m",
         "dark",
-        "--source-color-index",
-        "0",
+        # En fondos animados el fotograma suele tener bandas/zonas negras
+        # (letterbox, fondo de anime, fundido inicial). El índice 0 de matugen
+        # elige el color dominante y acaba en negro -> paleta por defecto
+        # rosada. Preferir la saturación toma el acento real de la imagen.
+        "--prefer",
+        "saturation",
     ]
     result = _run_binary(command, timeout=MATUGEN_TIMEOUT, text=True)
     if result is None or result.returncode != 0:

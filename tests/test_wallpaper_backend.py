@@ -649,8 +649,8 @@ def test_extract_with_matugen_writes_five_palettes_and_args(sandbox) -> None:
             "scheme-vibrant",
             "-m",
             "dark",
-            "--source-color-index",
-            "0",
+            "--prefer",
+            "saturation",
         ]
     ]
     assert read_json_lines(ffmpeg_log) == []
@@ -781,8 +781,8 @@ def test_extract_video_and_gif_use_temporary_frame(sandbox) -> None:
             "scheme-tonal-spot",
             "-m",
             "dark",
-            "--source-color-index",
-            "0",
+            "--prefer",
+            "saturation",
         ]
         assert payload["palette"] == expected_matugen_palettes()["material"]
 
