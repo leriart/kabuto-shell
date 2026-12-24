@@ -209,22 +209,23 @@ como canónica.
 
 ### 3.6 Instalador curl y URLs del fork
 
-Estado actual verificado el 2026-12-23:
+Estado verificado el 2026-12-23:
 
-- Remoto `origin`: `https://github.com/leriart/caparazon-shell-1.git`
-  (público; `raw.githubusercontent.com/leriart/caparazon-shell-1/main/install-curl.sh`
-  responde 200).
-- Remoto `leriart/caparazon-shell`: no público/404.
+- Remoto `origin`: `https://github.com/leriart/kabuto-shell.git` (público;
+  renombrado desde `leriart/caparazon-shell-1`, que redirige al nuevo nombre).
+  `raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh`
+  responde 200.
 - Remoto `upstream`: `https://github.com/ezku100/caparazon-shell.git`
   (existe; su raw de `main/install-curl.sh` devolvió 404 en la comprobación,
   aunque el repo git responde).
-- `leriart/kabuto-shell`: aún no existe (404).
+- `leriart/kabuto-shell`: creado renombrando `leriart/caparazon-shell-1` el
+  2026-12-23.
 
-Por eso `install-curl.sh` usa por defecto el fork actual
-`leriart/caparazon-shell-1` y acepta:
+`install-curl.sh` usa por defecto el repositorio oficial
+`leriart/kabuto-shell` y acepta:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell-1/main/install-curl.sh \
+curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh \
   | env KABUTO_REPO_URL=https://github.com/USUARIO/kabuto-shell.git bash
 ```
 
@@ -242,21 +243,20 @@ Cambios ya aplicados en `install-curl.sh` (propiedad de esta tarea):
 - Se conservan `tarball`, `bazzite`, `/dev/tty` y `GIT_TERMINAL_PROMPT`
   (contratos de `tests/test_distro_kde.py`).
 
-**Acciones pendientes del maestro para que el curl publicado instale Kabuto:**
+**Acciones completadas el 2026-12-23:**
 
-1. Hacer commit y push de este repo (incluido `install-curl.sh`) al remoto del
-   fork; hasta entonces la URL raw devuelve la versión antigua del script.
-2. Cuando exista el repo `kabuto-shell` (o se renombre
-   `leriart/caparazon-shell-1`), actualizar las dos URLs por defecto de
-   `install-curl.sh` y la URL del comando curl de `README.md`/`README.en.md`.
-   Si el renombrado es en GitHub, los enlaces antiguos suelen redirigir, pero
-   conviene dejarlos explícitos.
-3. Si se publica el fork en otra organización, usar
-   `KABUTO_REPO_URL`/`KABUTO_TARBALL_URL` mientras se actualiza el default.
-4. No hace falta tocar `install.sh` para que `curl | bash` funcione con el
-   clon en otra carpeta: `REPO` se resuelve desde `BASH_SOURCE` y las rutas
-   instaladas siguen siendo las de compatibilidad. Si más adelante se añaden
-   `KABUTO_*`, aplicar la tabla de la sección 3.2.
+1. Commit `74a338d` publicado y repositorio renombrado en GitHub a
+   `leriart/kabuto-shell`.
+2. Actualizadas las URLs por defecto de `install-curl.sh`, `README.md`,
+   `README.en.md`, `pyproject.toml` y documentación al nuevo nombre; la URL
+   antigua de GitHub redirige automáticamente.
+3. Verificado que `raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh`
+   sirve el script nuevo (hash idéntico al local).
+4. `install.sh` no necesita cambios para `curl | bash`: `REPO` se resuelve
+   desde `BASH_SOURCE` y las rutas instaladas siguen siendo las de
+   compatibilidad. Los alias CLI y el alias de servicio `kabuto-shell.service`
+   ya se instalan; las variables `KABUTO_*` de la sección 3.2 quedan como
+   mejora opcional futura.
 
 ### 3.7 Tests a actualizar cuando se cambie la UI visible
 
@@ -327,7 +327,7 @@ Comprobaciones ejecutadas en sandbox (sin tocar servicios del host):
 - `tests/test_distro_kde.py`, `tests/test_positions.py` y
   `tests/test_shell_style.py`: OK.
 - URLs públicas comprobadas: raw de `install-curl.sh` y tarball del fork
-  `leriart/caparazon-shell-1` responden 200; `ezku100/caparazon-shell` existe
+  `leriart/kabuto-shell` responden 200; `ezku100/caparazon-shell` existe
   como upstream; `matugen` enlaza a `InioX/matugen` (el enlace antiguo
   `WillPower3309/matugen` devolvía 404).
 - Las URLs de ejemplo con `USUARIO`/`USER` en README son marcadores

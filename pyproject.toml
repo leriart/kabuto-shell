@@ -6,8 +6,8 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/leriart/caparazon-shell-1"
-Source = "https://github.com/leriart/caparazon-shell-1"
+Homepage = "https://github.com/leriart/kabuto-shell"
+Source = "https://github.com/leriart/kabuto-shell"
 Upstream = "https://github.com/ezku100/caparazon-shell"
 
 [dependency-groups]

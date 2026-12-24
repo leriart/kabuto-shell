@@ -2,9 +2,9 @@
 # Kabuto Shell — instalador de un solo comando (curl | bash).
 # Fork de Caparazón Shell (GPL-3.0).
 #
-#   curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell-1/main/install-curl.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash
 #
-# Repositorio por defecto: el fork público actual (leriart/caparazon-shell-1).
+# Repositorio por defecto: el fork público actual (leriart/kabuto-shell).
 # Para apuntar a otro fork/rama sin editar el script:
 #   KABUTO_REPO_URL=https://github.com/USUARIO/kabuto-shell.git
 #   KABUTO_TARBALL_URL=https://github.com/USUARIO/kabuto-shell/archive/refs/heads/main.tar.gz
@@ -29,8 +29,8 @@
 set -euo pipefail
 
 # Fork actual por defecto; se puede sobrescribir por entorno.
-REPO_URL="${KABUTO_REPO_URL:-${CAPARAZON_REPO_URL:-https://github.com/leriart/caparazon-shell-1.git}}"
-TARBALL_URL="${KABUTO_TARBALL_URL:-${CAPARAZON_TARBALL_URL:-https://github.com/leriart/caparazon-shell-1/archive/refs/heads/main.tar.gz}}"
+REPO_URL="${KABUTO_REPO_URL:-${CAPARAZON_REPO_URL:-https://github.com/leriart/kabuto-shell.git}}"
+TARBALL_URL="${KABUTO_TARBALL_URL:-${CAPARAZON_TARBALL_URL:-https://github.com/leriart/kabuto-shell/archive/refs/heads/main.tar.gz}}"
 DEST="${KABUTO_HOME:-${CAPARAZON_HOME:-$HOME/.local/share/caparazon-shell}}"
 
 log() { printf '\033[1m[kabuto]\033[0m %s\n' "$*"; }

@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <strong>Español</strong> · <a href="README.en.md">English</a> · <a href="docs/kabuto-branding.md">Plan de rebranding</a> · <a href="FORK.md">Fork y procedencia</a>
+  <strong>Español</strong> · <a href="README.en.md">English</a> · <a href="docs/kabuto-branding.md">Rebranding y alias</a> · <a href="FORK.md">Fork y procedencia</a>
 </p>
 
 ---
@@ -27,7 +27,7 @@
 ## Instalación rápida
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell-1/main/install-curl.sh | bash
+curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash
 ```
 
 > **Un solo comando para todas las distros KDE** (Debian/Ubuntu, Arch y
@@ -38,13 +38,12 @@ curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell-1/main/inst
 > `... | bash -s -- -y` y consulta las variables en
 > [Instalación](#9-instalación).
 >
-> **URL del fork:** `leriart/caparazon-shell-1` es el remoto público actual de
-> Kabuto Shell mientras se completa el renombrado a `kabuto-shell`. Si el repo
-> se muda, sustituye la URL del `curl` o indica el nuevo origen con
-> `KABUTO_REPO_URL`:
+> **Repositorio oficial:** [`leriart/kabuto-shell`](https://github.com/leriart/kabuto-shell).
+> Para usar otro fork o rama, sustituye la URL del `curl` o indica el origen
+> con `KABUTO_REPO_URL`:
 >
 > ```bash
-> curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell-1/main/install-curl.sh \
+> curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh \
 >   | env KABUTO_REPO_URL=https://github.com/USUARIO/kabuto-shell.git bash
 > ```
 
@@ -93,8 +92,8 @@ forma progresiva.
 El objetivo: instalar, reiniciar la sesión y tener un escritorio moderno sin
 configurar widget a widget.
 
-> **Nota de compatibilidad:** el proyecto se está rebautizando a Kabuto Shell,
-> pero los identificadores técnicos de Caparazón (`caparazon-wm`,
+> **Nota de compatibilidad:** el proyecto es **Kabuto Shell**, pero los
+> identificadores técnicos de Caparazón (`caparazon-wm`,
 > `caparazon-shell.service`, `~/.config/caparazon`, variables `CAPARAZON_*`,
 > etc.) se mantienen para no romper instalaciones existentes. El inventario
 > completo y los alias instalados (`kabuto-wm`, `kabuto-shell`, `kabuto-shell-ipc`,
@@ -130,7 +129,7 @@ repositorio.
 | **Dux Labs** ([duxlabs-dev/dux-repo](https://github.com/duxlabs-dev/dux-repo)) | **Distribución de paquetes** | Repositorio para instalar `niri`, `quickshell` y `matugen` en Debian/Ubuntu vía OBS/PPA | Infraestructura de terceros; no es código del proyecto |
 | **Great Vibes** (`assets/fonts/GreatVibes-Regular.ttf`) | **Asset de terceros incluido** | Tipografía de firma usada en la interfaz | Copyright 2015 The Great Vibes Pro Project Authors; **SIL OFL 1.1**, texto en [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt) |
 | **Logo de Kabuto** (`assets/kabuto-logo.svg`) | **Asset original del fork** | Casco samurái kabuto estilizado en negro y magenta | Creado para Kabuto Shell; **GPL-3.0** |
-| **Capturas** (`docs/screenshots/`) | **Assets heredados** | Capturas de la base Caparazón Shell que se conservan como documentación; se actualizarán cuando el rebranding visual esté completo | Proceden del proyecto upstream; **GPL-3.0** |
+| **Capturas** (`docs/screenshots/`) | **Assets heredados** | Capturas de la base Caparazón Shell que se conservan como documentación de la base visual heredada | Proceden del proyecto upstream; **GPL-3.0** |
 
 **Resumen de autoría:**
 
@@ -282,8 +281,8 @@ Un segundo panel con pestañas (clic en el reloj o atajo) que incluye:
 ## 5. Galería de capturas
 
 > Capturas de la base visual heredada de Caparazón Shell en KDE Plasma con el
-> estilo Material activo. Se conservan las rutas originales; se actualizarán
-> cuando el rebranding visual de Kabuto esté completo.
+> estilo Material activo. Se conservan las rutas originales como documentación
+> de la base sobre la que se construye Kabuto Shell.
 
 ### Escritorio
 
@@ -506,7 +505,7 @@ portapapeles.
 ### 9.1 Un solo comando (curl) — todas las distros
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell-1/main/install-curl.sh | bash
+curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash
 ```
 
 El script `install-curl.sh`:
@@ -523,7 +522,7 @@ Para pasar opciones al instalador: `... | bash -s -- -y`. Para apuntar a otro
 fork/rama o cambiar el destino de la descarga:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell-1/main/install-curl.sh \
+curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh \
   | env KABUTO_REPO_URL=https://github.com/USUARIO/kabuto-shell.git \
         KABUTO_TARBALL_URL=https://github.com/USUARIO/kabuto-shell/archive/refs/heads/main.tar.gz \
         KABUTO_HOME="$HOME/.local/share/kabuto-shell" \
@@ -538,11 +537,11 @@ Variables aceptadas por `install-curl.sh`: `KABUTO_REPO_URL` /
 `install.sh` que se listan en [9.4](#94-opciones-y-variables). El instalador
 curl conserva el prefijo de log `[kabuto]`.
 
-> **Sobre la URL del fork:** `leriart/caparazon-shell-1` es el remoto público
-> actual del fork; `kabuto-shell` todavía no existe como repo público. Cuando
-> el repo se renombre o se publique en otra URL, sustituye la URL del `curl`
-> (y `KABUTO_REPO_URL` si usas una copia intermedia). En el repo local el
-> instalador también se puede ejecutar directamente; ver [9.2](#92-instalación-manual-desde-el-clon).
+> **Sobre el repositorio:** `leriart/kabuto-shell` es el repositorio público
+> oficial de Kabuto Shell. Para apuntar a otro fork o rama, sustituye la URL
+> del `curl` o usa `KABUTO_REPO_URL`/`KABUTO_TARBALL_URL`. En el repo local el
+> instalador también se puede ejecutar directamente; ver
+> [9.2](#92-instalación-manual-desde-el-clon).
 
 **SteamOS y Bazzite** tienen su protocolo propio (raíz inmutable,
 actualizaciones atómicas): el runtime se deja en tu espacio de usuario y
@@ -556,9 +555,9 @@ ejecutar nada ahí.
 ### 9.2 Instalación manual desde el clon
 
 ```bash
-# Fork actual de Kabuto Shell
-git clone https://github.com/leriart/caparazon-shell-1.git
-cd caparazon-shell-1
+# Repositorio oficial de Kabuto Shell
+git clone https://github.com/leriart/kabuto-shell.git
+cd kabuto-shell
 ./install.sh
 
 # O, si prefieres el upstream original de Caparazón Shell:
@@ -750,9 +749,7 @@ sesión. Si la tecla **Meta** sigue abriendo el lanzador de Plasma o no abre el
 menú:
 
 1. Abre **Configuración del sistema → Teclado → Atajos de teclado**, busca
-   **Caparazon Menu** (sección **Servicios del sistema**; pasará a llamarse
-   **Kabuto Menu** cuando se aplique el rebranding visible) y asígnale
-   **Meta**.
+   **Kabuto Menu** (sección **Servicios del sistema**) y asígnale **Meta**.
 2. Cambia **Activar lanzador de aplicaciones** (Plasma) de **Meta** a
    **Alt+F1** o quítale el atajo: KGlobalAccel no dispara dos acciones con la
    misma tecla.
@@ -836,7 +833,7 @@ shell se copia en `~/.config/quickshell/caparazon`, los scripts en
    `pacman` ni desactiva el solo-lectura):
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell-1/main/install-curl.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash
    ```
 
    Copia la shell a `~/.config/quickshell/caparazon`, instala scripts en
@@ -1118,7 +1115,7 @@ La shell se actualiza sola:
 A mano:
 
 ```bash
-cd caparazon-shell   # o la carpeta de tu clon, p. ej. caparazon-shell-1
+cd kabuto-shell   # o la carpeta de tu clon
 git pull --ff-only
 ./install.sh
 ```
@@ -1182,7 +1179,7 @@ tema. No toca tu configuración ni el dotfile de niri.
 ### Estructura del repositorio
 
 ```text
-caparazon-shell/           # nombre de carpeta heredado; el proyecto es Kabuto Shell
+kabuto-shell/              # nombre del repositorio y carpeta recomendada
 ├── shell.qml              # punto de entrada: servicios globales y estado
 ├── modules/
 │   ├── bar/               # barra, bandeja, pagers, medidores, menú de sesión
@@ -1206,7 +1203,7 @@ caparazon-shell/           # nombre de carpeta heredado; el proyecto es Kabuto S
 │   ├── fonts/             # tipografía de firma (Great Vibes, OFL)
 │   └── kabuto-logo.svg    # logo del fork
 ├── docs/
-│   ├── kabuto-branding.md # plan de rebranding y alias de compatibilidad
+│   ├── kabuto-branding.md # inventario, rebranding y alias de compatibilidad
 │   ├── ambxst-survey.md   # levantamiento de ideas de Ambxst
 │   └── screenshots/       # capturas
 ├── tests/                 # suite pytest (contratos QML, CLI y dotfiles)
@@ -1252,7 +1249,7 @@ evento. En KWin los datos viajan por el journal del compositor
 Quickshell recarga al guardar:
 
 ```bash
-quickshell -p ~/Projects/caparazon-shell   # o la ruta de tu clon
+quickshell -p ~/Documents/GitHub/kabuto-shell   # o la ruta de tu clon
 journalctl --user -f _COMM=quickshell
 ```
 
@@ -1268,9 +1265,10 @@ uv run ruff check                    # lint de Python
 niri validate -c integration/niri/config.kdl        # dotfile de niri
 ```
 
-> **Rebranding en curso:** los tests actuales fijan nombres técnicos
-> `caparazon-*` y rutas `~/.config/caparazon`; no los renombres sin actualizar
-> tests y alias. Ver [`docs/kabuto-branding.md`](docs/kabuto-branding.md).
+> **Compatibilidad de nombres:** los tests actuales fijan nombres técnicos
+> `caparazon-*` y rutas `~/.config/caparazon` como canónicos; se conservan con
+> alias `kabuto-*` para no romper instalaciones. Ver
+> [`docs/kabuto-branding.md`](docs/kabuto-branding.md).
 
 ## 15. Licencia
 
