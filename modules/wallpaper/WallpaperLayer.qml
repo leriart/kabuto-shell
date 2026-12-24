@@ -14,14 +14,16 @@ import "WallpaperLogic.js" as WallpaperLogic
   zona exclusiva con exclusiveZone: -2 para no recortarse con barra/dock en
   ningún factor de escala.
 
-  En KDE Plasma el fondo lo pinta el plugin de Plasma
-  org.kabuto.shell.wallpaper (un único motor QML dentro del escritorio, con
-  la misma transición de Ax-Less) y esta capa no se monta, para no decodificar
-  dos veces ni tapar los iconos del escritorio. En niri (y sesiones sin
-  Plasma) esta capa es el renderizador de todos los fondos.
+  Es el único motor de fondos en todas las sesiones, también en KDE Plasma:
+  renderiza imágenes fijas, GIF y vídeo con dos capas, transición solapada de
+  Ax-Less y margen para no enseñar nunca un fondo negro entre cambios. En
+  Plasma el plugin org.kabuto.shell.wallpaper queda transparente para no
+  duplicar decodificadores ni tapar esta capa QML.
 
-  Renderiza imágenes fijas, GIF animados y vídeos con dos capas alternas A/B,
-  cada una con su propia fuente. La capa inactiva carga el fondo nuevo oculta
+  Renderiza imágenes fijas (Image), GIF animados (AnimatedImage) y vídeo con
+  el elemento Video de QtMultimedia (igual que Ax-Less, que evita el
+  VideoOutput suelto), con dos capas alternas A/B y fuente propia. La capa
+  inactiva carga el fondo nuevo oculta
   mientras la actual sigue a opacidad 1; cuando la entrante avisa de contenido
   listo se espera un asentamiento de 120 ms (con temporizador de seguridad de
   3000 ms para formatos que nunca avisan) y comienza la transición solapada:
@@ -42,7 +44,6 @@ PanelWindow {
     required property var modelData
 
     visible: WallpaperSettings.enabled && WallpaperSettings.current !== ""
-        && !WallpaperSettings.plasmaSession
     anchors {
         top: true
         left: true
@@ -68,7 +69,7 @@ PanelWindow {
         && WallpaperSettings.current !== ""
 
     function mediaKind(kind) {
-        return kind === "video" || kind === "animated";
+        return kind === "video";
     }
 
     // "idle", "loading" (capa trasera cargando), "settling" (espera de
@@ -82,6 +83,9 @@ PanelWindow {
     property int swapToken: 0
     property int swapDuration: 700
     property int incomingScaleEasing: Easing.OutCubic
+    // Índice de la capa vieja que se mantiene debajo hasta que la nueva
+    // pinte de verdad (GIF grandes tardan más que el timeout de seguridad).
+    property int cleanupIndex: -1
 
     function frontLayer() {
         return root.front === 0 ? layerA : layerB;
@@ -93,11 +97,11 @@ PanelWindow {
 
     function resetLayer(layer, index) {
         if (index === 0) {
-            videoPlayerA.pause();
-            videoPlayerA.stop();
+            videoA.pause();
+            videoA.stop();
         } else {
-            videoPlayerB.pause();
-            videoPlayerB.stop();
+            videoB.pause();
+            videoB.stop();
         }
         layer.source = "";
         layer.kind = "";
@@ -119,16 +123,16 @@ PanelWindow {
         const bPlaying = active && layerB.source !== ""
             && (layerB.layerActive || layerB.preloading);
         if (root.mediaKind(layerA.kind) && aPlaying) {
-            if (videoPlayerA.playbackState !== MediaPlayer.PlayingState)
-                videoPlayerA.play();
-        } else {
-            videoPlayerA.pause();
+            if (videoA.playbackState !== MediaPlayer.PlayingState)
+                videoA.play();
+        } else if (videoA.playbackState === MediaPlayer.PlayingState) {
+            videoA.pause();
         }
         if (root.mediaKind(layerB.kind) && bPlaying) {
-            if (videoPlayerB.playbackState !== MediaPlayer.PlayingState)
-                videoPlayerB.play();
-        } else {
-            videoPlayerB.pause();
+            if (videoB.playbackState !== MediaPlayer.PlayingState)
+                videoB.play();
+        } else if (videoB.playbackState === MediaPlayer.PlayingState) {
+            videoB.pause();
         }
     }
 
@@ -144,16 +148,20 @@ PanelWindow {
         if (index === 0) {
             if (layerA.kind === "image")
                 return imageA.status === Image.Ready;
+            if (layerA.kind === "animated")
+                return animatedA.status === AnimatedImage.Ready;
             if (root.mediaKind(layerA.kind))
-                return videoPlayerA.mediaStatus === MediaPlayer.LoadedMedia
-                    || videoPlayerA.mediaStatus === MediaPlayer.BufferedMedia;
+                return videoA.hasVideo
+                    || videoA.playbackState === MediaPlayer.PlayingState;
             return false;
         }
         if (layerB.kind === "image")
             return imageB.status === Image.Ready;
+        if (layerB.kind === "animated")
+            return animatedB.status === AnimatedImage.Ready;
         if (root.mediaKind(layerB.kind))
-            return videoPlayerB.mediaStatus === MediaPlayer.LoadedMedia
-                || videoPlayerB.mediaStatus === MediaPlayer.BufferedMedia;
+            return videoB.hasVideo
+                || videoB.playbackState === MediaPlayer.PlayingState;
         return false;
     }
 
@@ -161,14 +169,18 @@ PanelWindow {
         if (index === 0) {
             if (layerA.kind === "image")
                 return imageA.status === Image.Error;
+            if (layerA.kind === "animated")
+                return animatedA.status === AnimatedImage.Error;
             if (root.mediaKind(layerA.kind))
-                return videoPlayerA.mediaStatus === MediaPlayer.InvalidMedia;
+                return videoA.error !== MediaPlayer.NoError;
             return false;
         }
         if (layerB.kind === "image")
             return imageB.status === Image.Error;
+        if (layerB.kind === "animated")
+            return animatedB.status === AnimatedImage.Error;
         if (root.mediaKind(layerB.kind))
-            return videoPlayerB.mediaStatus === MediaPlayer.InvalidMedia;
+            return videoB.error !== MediaPlayer.NoError;
         return false;
     }
 
@@ -218,6 +230,7 @@ PanelWindow {
         swapAnimation.stop();
         swapWatchdog.stop();
         root.swapToken++;
+        root.cleanupIndex = -1;
         root.pendingTarget = "";
         root.incomingSource = "";
         root.stagedSource = "";
@@ -251,6 +264,7 @@ PanelWindow {
         swapWatchdog.stop();
         root.swapToken++;
         const token = root.swapToken;
+        root.cleanupIndex = -1;
         root.resetLayer(layer, backIndex);
         currentFront.layerActive = true;
         currentFront.preloading = false;
@@ -288,6 +302,7 @@ PanelWindow {
         settleTimer.stop();
         const backIndex = 1 - root.front;
         const layer = backIndex === 0 ? layerA : layerB;
+        root.cleanupIndex = -1;
         root.resetLayer(layer, backIndex);
         root.phase = "idle";
         root.stagedSource = "";
@@ -372,15 +387,31 @@ PanelWindow {
         const oldLayer = oldIndex === 0 ? layerA : layerB;
         const newLayer = newIndex === 0 ? layerA : layerB;
         const shown = newLayer.source;
-        // Vaciar la capa saliente detiene su vídeo/GIF y libera el decodificador.
-        root.resetLayer(oldLayer, oldIndex);
         newLayer.opacity = 1;
         newLayer.scale = 1;
         newLayer.slideOffset = 0;
         newLayer.layerActive = true;
         newLayer.preloading = false;
         newLayer.ready = true;
-        newLayer.z = 0;
+        // Si la nueva aún no tiene contenido pintado (p. ej. un GIF de 100 MB
+        // que supera el timeout de 3 s), la vieja se queda debajo opaca hasta
+        // que la nueva esté lista; nunca se ve el fondo negro.
+        if (root.rendererReady(newIndex) || root.rendererFailed(newIndex)
+                || newLayer.failed) {
+            root.cleanupIndex = -1;
+            // Vaciar la saliente detiene su vídeo/GIF y libera el decodificador.
+            root.resetLayer(oldLayer, oldIndex);
+            newLayer.z = 0;
+        } else {
+            oldLayer.layerActive = true;
+            oldLayer.preloading = false;
+            oldLayer.opacity = 1;
+            oldLayer.scale = 1;
+            oldLayer.slideOffset = 0;
+            oldLayer.z = 0;
+            newLayer.z = 1;
+            root.cleanupIndex = oldIndex;
+        }
         root.front = newIndex;
         root.shownSource = shown;
         root.incomingSource = "";
@@ -436,6 +467,7 @@ PanelWindow {
         swapAnimation.stop();
         swapWatchdog.stop();
         root.swapToken++;
+        root.cleanupIndex = -1;
         root.pendingTarget = "";
         root.incomingSource = "";
         root.stagedSource = "";
@@ -533,37 +565,63 @@ PanelWindow {
                 }
             }
 
-            MediaPlayer {
-                id: videoPlayerA
+            AnimatedImage {
+                id: animatedA
 
+                anchors.fill: parent
+                visible: layerA.kind === "animated"
+                source: layerA.kind === "animated"
+                    ? WallpaperLogic.fileUrl(layerA.source) : ""
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false
+                smooth: true
+                playing: root.playbackEnabled
+                    && layerA.kind === "animated"
+                    && (layerA.layerActive || layerA.preloading)
+                onStatusChanged: {
+                    if (layerA.kind !== "animated"
+                            || layerA.source !== root.stagedSource)
+                        return;
+                    if (status === AnimatedImage.Ready)
+                        root.checkLayerReady(0);
+                    else if (status === AnimatedImage.Error)
+                        root.layerFailed(0);
+                }
+            }
+
+            Video {
+                id: videoA
+
+                anchors.fill: parent
+                visible: root.mediaKind(layerA.kind)
                 source: root.mediaKind(layerA.kind)
                     ? WallpaperLogic.fileUrl(layerA.source) : ""
+                fillMode: VideoOutput.PreserveAspectCrop
+                autoPlay: true
+                muted: true
                 loops: MediaPlayer.Infinite
-                autoPlay: false
-                audioOutput: AudioOutput {
-                    muted: true
-                    volume: 0
-                }
-                videoOutput: VideoOutput {
-                    id: videoOutputA
-
-                    anchors.fill: parent
-                    fillMode: VideoOutput.PreserveAspectCrop
-                    visible: root.mediaKind(layerA.kind)
-                }
                 onSourceChanged: root.updatePlayback()
-                onMediaStatusChanged: {
-                    if (!root.mediaKind(layerA.kind)
-                            || layerA.source === "")
+                onPlaying: {
+                    if (root.mediaKind(layerA.kind)
+                            && layerA.source === root.stagedSource)
+                        root.checkLayerReady(0)
+                }
+                onPlaybackStateChanged: {
+                    if (!root.mediaKind(layerA.kind))
                         return;
-                    if (mediaStatus === MediaPlayer.LoadedMedia
-                            || mediaStatus === MediaPlayer.BufferedMedia) {
+                    if (playbackState === MediaPlayer.PlayingState) {
                         root.updatePlayback();
                         if (layerA.source === root.stagedSource)
-                            root.checkLayerReady(0);
-                    } else if (mediaStatus === MediaPlayer.InvalidMedia
-                            && layerA.source === root.stagedSource) {
-                        root.layerFailed(0);
+                            root.checkLayerReady(0)
+                    }
+                }
+                onHasVideoChanged: {
+                    if (hasVideo) {
+                        root.updatePlayback();
+                        if (root.mediaKind(layerA.kind)
+                                && layerA.source === root.stagedSource)
+                            root.checkLayerReady(0)
                     }
                 }
                 onErrorOccurred: function(error, errorString) {
@@ -705,37 +763,63 @@ PanelWindow {
                 }
             }
 
-            MediaPlayer {
-                id: videoPlayerB
+            AnimatedImage {
+                id: animatedB
 
+                anchors.fill: parent
+                visible: layerB.kind === "animated"
+                source: layerB.kind === "animated"
+                    ? WallpaperLogic.fileUrl(layerB.source) : ""
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false
+                smooth: true
+                playing: root.playbackEnabled
+                    && layerB.kind === "animated"
+                    && (layerB.layerActive || layerB.preloading)
+                onStatusChanged: {
+                    if (layerB.kind !== "animated"
+                            || layerB.source !== root.stagedSource)
+                        return;
+                    if (status === AnimatedImage.Ready)
+                        root.checkLayerReady(1);
+                    else if (status === AnimatedImage.Error)
+                        root.layerFailed(1);
+                }
+            }
+
+            Video {
+                id: videoB
+
+                anchors.fill: parent
+                visible: root.mediaKind(layerB.kind)
                 source: root.mediaKind(layerB.kind)
                     ? WallpaperLogic.fileUrl(layerB.source) : ""
+                fillMode: VideoOutput.PreserveAspectCrop
+                autoPlay: true
+                muted: true
                 loops: MediaPlayer.Infinite
-                autoPlay: false
-                audioOutput: AudioOutput {
-                    muted: true
-                    volume: 0
-                }
-                videoOutput: VideoOutput {
-                    id: videoOutputB
-
-                    anchors.fill: parent
-                    fillMode: VideoOutput.PreserveAspectCrop
-                    visible: root.mediaKind(layerB.kind)
-                }
                 onSourceChanged: root.updatePlayback()
-                onMediaStatusChanged: {
-                    if (!root.mediaKind(layerB.kind)
-                            || layerB.source === "")
+                onPlaying: {
+                    if (root.mediaKind(layerB.kind)
+                            && layerB.source === root.stagedSource)
+                        root.checkLayerReady(1)
+                }
+                onPlaybackStateChanged: {
+                    if (!root.mediaKind(layerB.kind))
                         return;
-                    if (mediaStatus === MediaPlayer.LoadedMedia
-                            || mediaStatus === MediaPlayer.BufferedMedia) {
+                    if (playbackState === MediaPlayer.PlayingState) {
                         root.updatePlayback();
                         if (layerB.source === root.stagedSource)
-                            root.checkLayerReady(1);
-                    } else if (mediaStatus === MediaPlayer.InvalidMedia
-                            && layerB.source === root.stagedSource) {
-                        root.layerFailed(1);
+                            root.checkLayerReady(1)
+                    }
+                }
+                onHasVideoChanged: {
+                    if (hasVideo) {
+                        root.updatePlayback();
+                        if (root.mediaKind(layerB.kind)
+                                && layerB.source === root.stagedSource)
+                            root.checkLayerReady(1)
                     }
                 }
                 onErrorOccurred: function(error, errorString) {
@@ -843,6 +927,31 @@ PanelWindow {
             property: "slideOffset"
             duration: root.swapDuration
             easing.type: Easing.OutCubic
+        }
+    }
+
+    Timer {
+        id: cleanupTimer
+
+        interval: 150
+        repeat: true
+        running: root.cleanupIndex >= 0
+        onTriggered: {
+            if (root.cleanupIndex < 0)
+                return;
+            const newIndex = root.front;
+            const newLayer = newIndex === 0 ? layerA : layerB;
+            if (!root.rendererReady(newIndex)
+                    && !root.rendererFailed(newIndex)
+                    && !newLayer.failed)
+                return;
+            const oldIndex = root.cleanupIndex;
+            const oldLayer = oldIndex === 0 ? layerA : layerB;
+            root.cleanupIndex = -1;
+            root.resetLayer(oldLayer, oldIndex);
+            newLayer.z = 0;
+            root.updatePlayback();
+            root.updateKenBurns();
         }
     }
 

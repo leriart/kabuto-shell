@@ -331,6 +331,10 @@ def build_plan(
             "DurationMs": clamp_duration(duration_ms),
             "KenBurns": bool(ken_burns),
             "FillMode": int(fill_mode),
+            # El motor QML de la shell (WallpaperLayer) pinta el fondo en
+            # todas las sesiones; el plugin de Plasma sólo deja el fondo
+            # transparente para no duplicar GIF/vídeo ni tapar la capa QML.
+            "Transparent": True,
         }
         return {
             "plugin": PLUGIN_ID,

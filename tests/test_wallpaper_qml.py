@@ -604,10 +604,10 @@ def test_wallpaper_layer_has_two_crossfading_layers_and_renderers() -> None:
     assert "id: layerA" in layer
     assert "id: layerB" in layer
     assert layer.count("Image {") >= 2
-    assert "AnimatedImage {" not in layer
-    assert layer.count("MediaPlayer {") >= 2
-    assert layer.count("VideoOutput {") >= 2
-    assert layer.count("AudioOutput {") >= 2
+    assert layer.count("AnimatedImage {") >= 2
+    assert layer.count("Video {") >= 2
+    assert "MediaPlayer {" not in layer
+    assert "VideoOutput {" not in layer
     assert "fillMode: Image.PreserveAspectCrop" in layer
     assert "fillMode: VideoOutput.PreserveAspectCrop" in layer
     assert "asynchronous: true" in layer
@@ -615,19 +615,19 @@ def test_wallpaper_layer_has_two_crossfading_layers_and_renderers() -> None:
     assert "cache: false" in layer
     assert "function mediaKind(kind)" in layer
     assert "onSourceChanged: root.updatePlayback()" in layer
+    assert "autoPlay: true" in layer
     assert "loops: MediaPlayer.Infinite" in layer
     assert "muted: true" in layer
-    assert "volume: 0" in layer
-    assert "MediaPlayer.LoadedMedia" in layer
-    assert "MediaPlayer.BufferedMedia" in layer
-    assert "MediaPlayer.InvalidMedia" in layer
+    assert "MediaPlayer.NoError" in layer
     assert "Image.Ready" in layer
-    assert "function mediaKind(kind)" in layer
+    assert "AnimatedImage.Ready" in layer
+    assert "AnimatedImage.Error" in layer
     assert "onErrorOccurred" in layer
-    assert "videoPlayerA.play()" in layer
-    assert "videoPlayerA.pause()" in layer
-    assert "videoPlayerB.play()" in layer
-    assert "videoPlayerB.pause()" in layer
+    assert "onHasVideoChanged" in layer
+    assert "videoA.play()" in layer
+    assert "videoA.pause()" in layer
+    assert "videoB.play()" in layer
+    assert "videoB.pause()" in layer
 
 
 def test_wallpaper_layer_timeout_queue_and_cleanup() -> None:
@@ -698,7 +698,9 @@ def test_wallpaper_layer_has_own_source_per_layer_for_every_media() -> None:
 
     # Cada capa declara su propia fuente y cada renderer lee la de su capa.
     assert layer.count('property string source: ""') == 2
-    for renderer in ("imageA", "imageB", "videoPlayerA", "videoPlayerB"):
+    for renderer in (
+        "imageA", "imageB", "animatedA", "animatedB", "videoA", "videoB"
+    ):
         assert renderer in layer
     for snippet in (
         "WallpaperLogic.fileUrl(layerA.source)",
@@ -807,9 +809,11 @@ def test_wallpaper_layer_transition_overlaps_without_black_gap_and_cleans_up() -
         "function mediaKind(", 1)[0]
     assert 'layer.source = ""' in reset
     assert 'layer.kind = ""' in reset
-    assert "videoPlayerA.pause()" in reset
-    assert "videoPlayerB.pause()" in reset
-    assert "videoPlayerA.stop()" in reset
+    assert "videoA.pause()" in reset
+    assert "videoB.pause()" in reset
+    assert "videoA.stop()" in reset
+    assert "id: cleanupTimer" in layer
+    assert "root.cleanupIndex = oldIndex" in finish
     assert "layer.opacity = 0" in reset
     assert "layer.z = 0" in reset
     start_block = layer.split("function startLoading(target)", 1)[1].split(
@@ -890,10 +894,10 @@ def test_wallpaper_settings_syncs_with_plasma_and_shell_layer_stays_mounted() ->
     assert "return root.setEnabled(false);" in clear
     assert "applyKdeSync" not in clear
     assert "kdeSyncProcess" not in clear
-    # En Plasma el plugin QML de Plasma es el único motor (decodifica y
-    # transiciona); la capa de Quickshell no se monta para no duplicar.
+    # El motor QML de la shell (WallpaperLayer) está montado también en
+    # Plasma; el plugin de Plasma queda transparente para no duplicar.
     assert 'visible: WallpaperSettings.enabled && WallpaperSettings.current !== ""' in layer
-    assert "&& !WallpaperSettings.plasmaSession" in layer
+    assert "&& !WallpaperSettings.plasmaSession" not in layer
 
 
 # ── shell.qml ────────────────────────────────────────────────────────────

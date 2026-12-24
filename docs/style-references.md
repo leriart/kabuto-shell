@@ -216,11 +216,11 @@ Notas de implementación:
 Kabuto reimplementa de forma original el patrón de dos capas de Ax-Less (sin
 copiar su QML) en dos motores QML que nunca conviven en la misma sesión: la
 capa de Quickshell (`WallpaperLayer.qml`, usada en niri) y el plugin de Plasma 6
-`integration/kde/plasma/wallpapers/org.kabuto.shell.wallpaper/` (usado en
-Plasma, donde la capa de Quickshell no se monta). En ambos cada capa tiene su
-propia fuente y su renderer: `Image` para imagen fija y `MediaPlayer` +
-`VideoOutput` silenciado en bucle para GIF y vídeo (como Ax-Less; no se usa
-`AnimatedImage`). La nueva carga oculta mientras la actual sigue a opacidad 1,
+`integration/kde/plasma/wallpapers/org.kabuto.shell.wallpaper/` (en Plasma el
+plugin queda transparente y el motor activo es `WallpaperLayer.qml`). Cada
+capa tiene su propia fuente y su renderer: `Image` para imagen fija,
+`AnimatedImage` para GIF y el elemento `Video` de QtMultimedia silenciado y en
+bucle para vídeo (como Ax-Less, que evita el `VideoOutput` suelto). La nueva carga oculta mientras la actual sigue a opacidad 1,
 se espera `Ready` (o el timeout de seguridad de 3 s) más 120 ms de asentamiento,
 y la transición es solapada: la capa nueva entra encima con opacidad `OutCubic`
 y zoom 0.97→1.0 `OutBack` mientras la vieja sigue opaca debajo (sin hueco

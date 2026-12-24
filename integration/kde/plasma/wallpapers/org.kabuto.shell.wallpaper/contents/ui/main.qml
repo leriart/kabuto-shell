@@ -38,6 +38,10 @@ WallpaperItem {
         const value = Number(root.configuration.FillMode);
         return isFinite(value) ? value : 2;
     }
+    // Con el motor QML de Kabuto montado (WallpaperLayer), el plugin sólo
+    // ocupa el fondo de Plasma sin pintar nada para no duplicar el render.
+    readonly property bool transparentMode:
+        root.configuration.Transparent === true
 
     // "idle", "loading" (capa trasera cargando), "settling" (espera de
     // asentamiento) o "transitioning" (capa nueva entrando sobre la vieja).
@@ -291,6 +295,10 @@ WallpaperItem {
     }
 
     function syncTarget() {
+        if (root.transparentMode) {
+            root.abortAll();
+            return;
+        }
         // Se lee la configuración en el momento (no una propiedad en caché)
         // para que evaluateScript/reloadConfig aplique siempre el último Path.
         const raw = root.configuration.Path;
@@ -346,6 +354,7 @@ WallpaperItem {
 
     onTargetPathChanged: root.syncTarget()
     onKenBurnsEnabledChanged: root.updateKenBurns()
+    onTransparentModeChanged: root.syncTarget()
     onConfigurationChanged: Qt.callLater(root.syncTarget)
 
     Component.onCompleted: {
@@ -357,7 +366,8 @@ WallpaperItem {
     // Fondo liso de Kabuto (surface) mientras carga o si un archivo falla.
     Rectangle {
         anchors.fill: parent
-        color: "#141218"
+        visible: !root.transparentMode
+        color: "transparent"
     }
 
     // ── Capa A ──────────────────────────────────────────────────────────
@@ -365,7 +375,8 @@ WallpaperItem {
         id: layerA
 
         anchors.fill: parent
-        playbackEnabled: root.visible
+        visible: !root.transparentMode
+        playbackEnabled: root.visible && !root.transparentMode
         fillMode: root.fillMode
         onContentReady: root.checkLayerReady(0)
         onContentFailed: root.layerFailed(0)
@@ -376,7 +387,8 @@ WallpaperItem {
         id: layerB
 
         anchors.fill: parent
-        playbackEnabled: root.visible
+        visible: !root.transparentMode
+        playbackEnabled: root.visible && !root.transparentMode
         fillMode: root.fillMode
         onContentReady: root.checkLayerReady(1)
         onContentFailed: root.layerFailed(1)

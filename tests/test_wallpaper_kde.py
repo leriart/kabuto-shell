@@ -82,13 +82,15 @@ def test_plugin_metadata_and_config_entries() -> None:
         for entry in root.findall(f".//{KCFG_NS}entry")
     }
     assert set(entries) == {
-        "Path", "Transition", "DurationMs", "KenBurns", "FillMode"
+        "Path", "Transition", "DurationMs", "KenBurns", "FillMode",
+        "Transparent",
     }
     assert entries["Path"].attrib["type"] == "String"
     assert entries["Transition"].attrib["type"] == "String"
     assert entries["DurationMs"].attrib["type"] == "int"
     assert entries["KenBurns"].attrib["type"] == "bool"
     assert entries["FillMode"].attrib["type"] == "int"
+    assert entries["Transparent"].attrib["type"] == "bool"
     defaults = {
         name: (entry.find(f"{KCFG_NS}default").text or "")
         for name, entry in entries.items()
@@ -99,6 +101,7 @@ def test_plugin_metadata_and_config_entries() -> None:
         "DurationMs": "300",
         "KenBurns": "false",
         "FillMode": "2",
+        "Transparent": "false",
     }
 
 
@@ -114,6 +117,9 @@ def test_plugin_uses_wallpaper_item_and_config_without_controls() -> None:
     assert "root.configuration.DurationMs" in main
     assert "root.configuration.KenBurns" in main
     assert "root.configuration.FillMode" in main
+    assert "root.configuration.Transparent" in main
+    assert "transparentMode" in main
+    assert "onTransparentModeChanged" in main
     # Dos capas propias con su propia fuente.
     assert main.count("MediaLayer {") == 2
     assert "id: layerA" in main and "id: layerB" in main
@@ -443,6 +449,7 @@ def test_sync_pure_detection_and_plan() -> None:
         "DurationMs": 900,
         "KenBurns": True,
         "FillMode": 2,
+        "Transparent": True,
     }
     script = plugin_plan["script"]
     assert "desktops()" in script

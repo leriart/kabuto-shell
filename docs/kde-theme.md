@@ -247,23 +247,27 @@ gestiona desde Kabuto Shell y se aplica por D-Bus.
 
 Comportamiento:
 
-- **Dos capas con fuente propia** (`layerA` y `layerB`): imagen fija con
-  `Image` y medio animado (GIF o vídeo) con `MediaPlayer` + `VideoOutput`
-  silenciado y en bucle, igual que Ax-Less. Los GIF no pasan por
-  `AnimatedImage`, que no reproduce de forma fiable GIF grandes; el mismo
-  reproductor mueve GIF y vídeo. La capa entrante carga oculta mientras la
-  actual sigue a opacidad 1; nunca se comparte una única fuente entre ambas y
-  `onSourceChanged`/`onMediaStatusChanged` reanudan la reproducción al cargar.
+- **Capas con fuente propia** (`layerA` y `layerB`): imagen fija con `Image`,
+  GIF con `AnimatedImage` y vídeo con el elemento `Video` de QtMultimedia
+  (como Ax-Less, que evita el `VideoOutput` suelto). La capa entrante carga
+  oculta mientras la actual sigue a opacidad 1; nunca se comparte una única
+  fuente entre ambas y la reproducción se reanuda al cargar (`onSourceChanged`,
+  `onPlaying`, `onHasVideoChanged`). En la sincronización normal de Kabuto el
+  plugin recibe `Transparent=true` y no pinta nada: el motor QML de la shell
+  es el único que dibuja.
 - **Transición real (Ax-Less)**: al llegar el contenido listo
   (`Image.Ready`, `LoadedMedia`/`BufferedMedia` o `InvalidMedia`) se espera un
   asentamiento de **120 ms** y comienza una animación **solapada**: la capa
   nueva se coloca encima (`z: 1`) y entra con opacidad `OutCubic` y escala
   0.97→1.0 `OutBack`, mientras la vieja sigue opaca debajo (`z: 0`,
   `opacity: 1`), de modo que nunca se ve el fondo negro entre wallpapers
-  (también para imágenes fijas, que pinta `Image` en el QML del plugin). La
-  fase dura `transitionMs × 4/3`. Un timeout de seguridad de **3000 ms**
-  fuerza el cambio si el formato nunca avisa. Al terminar, la capa saliente se
-  vacía para liberar su decodificador y la nueva baja a `z: 0`. La primera
+  (también para imágenes fijas). La fase dura `transitionMs × 4/3`. Un
+  timeout de seguridad de **3000 ms** fuerza el cambio si el formato nunca
+  avisa; si la entrante aún no ha pintado (un GIF de >100 MB tarda más), la
+  vieja se mantiene debajo opaca y un temporizador de limpieza la vacía cuando
+  la nueva avisa `Ready`, sin enseñar nunca el fondo negro. Al terminar, la
+  capa saliente se vacía para liberar su decodificador y la nueva baja a
+  `z: 0`. La primera
   carga es directa, sin transición. `onConfigurationChanged` vuelve a leer
   `Path` en el momento con `Qt.callLater` para que
   `evaluateScript`/`reloadConfig` nunca deje una ruta vieja en caché.
@@ -274,18 +278,16 @@ Comportamiento:
   sólo sobre imágenes fijas y sobre el contenido interno, sin tocar la
   opacidad/escala de la capa que anima la transición.
 
-Hay **un solo motor por sesión**, con el renderizador y la transición en el
-mismo QML (`main.qml`/`MediaLayer.qml` en Plasma, `WallpaperLayer.qml` en
-niri):
-
-- En Plasma se monta el plugin `org.kabuto.shell.wallpaper` y
-  `WallpaperLayer.qml` **no se monta** (`plasmaSession`). El plugin es el único
-  decodificador: reproduce imagen, GIF o vídeo y hace la transición Ax-Less
-  dentro del escritorio de Plasma, debajo de iconos y widgets. Por eso no hay
-  nunca dos GIFs a la vez.
-- En niri (o sesiones sin Plasma) se monta `WallpaperLayer.qml`, que usa el
-  mismo motor de dos capas (también `MediaPlayer` para GIF y vídeo) y las
-  mismas curvas de Ax-Less.
+El motor de fondos es **un solo QML**, `modules/wallpaper/WallpaperLayer.qml`,
+y se monta en **todas las sesiones**, también en KDE Plasma: dos capas
+alternas con fuente propia, `Image` para fondos fijos, `AnimatedImage` para
+GIF y `Video` de QtMultimedia para vídeo (el mismo camino que Ax-Less), carga
+en la capa trasera, asentamiento de 120 ms y transición solapada de Ax-Less.
+En Plasma el plugin `org.kabuto.shell.wallpaper` recibe `Transparent=true` y
+no pinta ni decodifica nada; así no hay dos GIFs a la vez ni fondo negro entre
+cambios. `WallpaperLayer.qml` se dibuja en la capa `Background` de
+layer-shell por encima del fondo del escritorio y por debajo de ventanas,
+barra y dock (click-through, `exclusiveZone: -2`).
 
 ## Sincronizador de fondos `scripts/kde-wallpaper-sync.py`
 
@@ -322,10 +324,10 @@ python3 scripts/kde-wallpaper-sync.py --path ~/Pictures/fondo.png --print-script
   `reloadConfig`. Usa `qdbus6`, `gdbus` o `dbus-send` en ese orden según estén
   disponibles y prueba el siguiente si uno falla. No escribe archivos ni usa
   `sudo`/`systemctl`.
-- **Plugin propio → ruta original**: con `org.kabuto.shell.wallpaper`
-  instalado, el plugin es el único motor de Plasma y recibe el GIF/vídeo
-  original; lo decodifica él mismo (un solo GIF en marcha) y hace la transición
-  Ax-Less.
+- **Plugin propio → transparente**: con `org.kabuto.shell.wallpaper`
+  instalado, el sincronizador le pasa `Transparent=true` (y la ruta/opciones
+  para tenerlas registradas); el motor QML `WallpaperLayer.qml` de la shell es
+  el único que dibuja imágenes, GIF y vídeo y el que hace la transición.
 - **Fallback sin plugin → primer fotograma fijo**: si el plugin de Kabuto no
   está en `$XDG_DATA_HOME` ni en `$XDG_DATA_DIRS`, un GIF o vídeo no se manda
   a `org.kde.image` (no queremos un segundo GIF ni un vídeo sin reproductor):
@@ -396,11 +398,12 @@ del Sistema → Tema global → **Kabuto**. `./install.sh desinstalar` llama a
   en Plasma 6) y toma sus colores de `Kirigami.Theme`.
 - **Estilo de aplicaciones:** se usa el estilo `Breeze` de Qt/Plasma
   (`widgetStyle=Breeze`), no Kvantum, para no exigir paquetes extra.
-- **Fondos en Plasma:** con el plugin de Kabuto instalado es el único motor
-  (GIF/vídeo incluidos); sin él, el sincronizador cae a `org.kde.image` con la
-  imagen fija o el primer fotograma del GIF/vídeo. Si `plasmashell` no responde,
-  no hay sesión Plasma o falla la extracción del fotograma en el fallback, no
-  se toca nada y la shell muestra el error discreto en el panel.
+- **Fondos en Plasma:** el motor de la shell (`WallpaperLayer.qml`) dibuja en
+  todas las sesiones; el plugin de Kabuto queda transparente y, sin él, el
+  sincronizador cae a `org.kde.image` con la imagen fija o el primer fotograma
+  del GIF/vídeo. Si `plasmashell` no responde, no hay sesión Plasma o falla la
+  extracción del fotograma en el fallback, no se toca nada y la shell muestra
+  el error discreto en el panel.
 
 Variables de entorno para forzar la detección: `KABUTO_KDE_ICON_THEME`,
 `KABUTO_KDE_CURSOR_THEME`, `KABUTO_KDE_SOUND_THEME` y

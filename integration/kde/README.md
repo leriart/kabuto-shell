@@ -39,7 +39,8 @@ Archivos principales:
   actualiza `Kabuto.colors` desde la paleta activa de la shell.
 - `plasma/wallpapers/org.kabuto.shell.wallpaper/`: plugin QML propio de fondo
   para Plasma 6 (imagen, GIF y vídeo con dos capas y transiciones
-  solapadas sin hueco; `contents/config/main.xml` define `Path`, `Transition`,
+  solapadas sin hueco; `Transparent=true` lo deja transparente cuando el motor
+  QML `WallpaperLayer.qml` de la shell dibuja; `contents/config/main.xml` define `Path`, `Transition`,
   `DurationMs`, `KenBurns` y `FillMode`). Se instala en
   `$XDG_DATA_HOME/plasma/wallpapers/org.kabuto.shell.wallpaper/` con
   `kde-theme-sync.py --install` y se borra con `--uninstall`; no usa
