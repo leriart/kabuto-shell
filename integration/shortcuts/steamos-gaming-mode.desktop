@@ -3,7 +3,7 @@ Type=Application
 Name=Modo Gaming
 GenericName=Volver a Gaming Mode
 Comment=Cambia SteamOS a Gaming Mode
-Exec=sh -c 'if [[ "$(steamosctl get-default-login-mode)" == desktop ]]; then steamosctl switch-to-game-mode; else qdbus org.kde.Shutdown /Shutdown org.kde.Shutdown.logout; fi'
+Exec=steamosctl switch-to-game-mode
 Icon=gaming-return
 Terminal=false
 StartupNotify=false

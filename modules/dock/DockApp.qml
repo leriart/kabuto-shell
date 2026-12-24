@@ -25,9 +25,15 @@ Item {
     signal menuRequested(var anchorItem)
 
     readonly property bool running: root.instanceCount > 0
+    // Estado visual de pulsación para dar respuesta al dedo en táctil,
+    // donde no hay hover real.
+    property bool touchPressed: false
+    property bool longPressHandled: false
+    readonly property bool highlighted: hover.hovered || root.touchPressed
+    readonly property color restingIconColor: hover.hovered ? Theme.iconTintHover : Theme.iconTintMuted
     readonly property color iconColor: root.running
         ? (Theme.lightSurface ? Theme.iconTint : Theme.m3Primary)
-        : (hover.hovered ? Theme.iconTintHover : Theme.iconTintMuted)
+        : root.restingIconColor
     readonly property color dotColor: root.focused
         ? Theme.m3Primary
         : Theme.textDim
@@ -56,9 +62,9 @@ function iconSourceFromCandidates() {
         anchors.centerIn: parent
         implicitSize: 24
         transformOrigin: Item.Center
-        scale: hover.hovered ? 1.07 : 1.0
+        scale: root.highlighted ? 1.07 : 1.0
         transform: Translate {
-            y: hover.hovered ? -1 : 0
+            y: root.highlighted ? -1 : 0
             Behavior on y {
                 NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
             }
@@ -69,10 +75,10 @@ function iconSourceFromCandidates() {
         layer.effect: MultiEffect {
             colorization: 1.0
             colorizationColor: root.iconColor
-            shadowEnabled: hover.hovered || shadowOpacity > 0.01
+            shadowEnabled: root.highlighted || shadowOpacity > 0.01
             shadowColor: Theme.glowColor
             shadowBlur: 0.55
-            shadowOpacity: hover.hovered ? 0.80 : 0.0
+            shadowOpacity: root.highlighted ? 0.80 : 0.0
             shadowHorizontalOffset: 0
             shadowVerticalOffset: 0
 
@@ -195,7 +201,26 @@ function iconSourceFromCandidates() {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
+        onPressed: {
+            root.touchPressed = true;
+            root.longPressHandled = false;
+        }
+        onReleased: root.touchPressed = false
+        onCanceled: {
+            root.touchPressed = false;
+            root.longPressHandled = false;
+        }
+        // Pulsación larga = clic derecho en táctil: abre el menú de la app
+        // (anclar, desanclar, nueva ventana).
+        onPressAndHold: {
+            root.longPressHandled = true;
+            root.menuRequested(root);
+        }
         onClicked: function(mouse) {
+            if (root.longPressHandled) {
+                root.longPressHandled = false;
+                return;
+            }
             if (mouse.button === Qt.RightButton) {
                 root.menuRequested(root);
                 return;

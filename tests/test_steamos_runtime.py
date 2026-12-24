@@ -34,6 +34,7 @@ def test_steamos_runtime_never_installs_system_packages() -> None:
         "mpv",
         "cava",
         "papirus-icon-theme",
+        "tela-circle-icon-theme-black",
     ):
         assert package in contents, package
     assert "QML_IMPORT_PATH" in contents
@@ -184,6 +185,14 @@ def test_steamos_stage_runtime_extracts_user_space_files(tmp_path: Path) -> None
             "usr/share/icons/Papirus-Dark/index.theme": "[Icon Theme]\n",
         },
     )
+    _make_pkg(
+        fixtures / "tela-circle-icon-theme-black.pkg.tar.zst",
+        {
+            "usr/share/icons/Tela-circle-black-dark/index.theme":
+                "[Icon Theme]\nName=Tela circle black dark\nInherits=hicolor,Adwaita,breeze\n",
+            "usr/share/icons/Tela-circle-black/index.theme": "[Icon Theme]\n",
+        },
+    )
 
     fakebin = tmp_path / "fakebin"
     fakebin.mkdir()
@@ -205,6 +214,8 @@ case "$2" in
   cava) echo https://fake.invalid/cava.pkg.tar.zst ;;
   papirus-icon-theme)
     echo https://fake.invalid/papirus-icon-theme.pkg.tar.zst ;;
+  tela-circle-icon-theme-black)
+    echo https://fake.invalid/tela-circle-icon-theme-black.pkg.tar.zst ;;
   *) exit 1 ;;
 esac
 """,
@@ -267,6 +278,13 @@ cp "{fixtures}/$(basename "$url")" "$out"
     assert (
         home / ".local" / "share" / "icons" / "Papirus-Dark" / "index.theme"
     ).is_file()
+    tela_index = (
+        home / ".local" / "share" / "icons" / "Tela-circle-black-dark" / "index.theme"
+    )
+    assert tela_index.is_file()
+    assert "Inherits=Papirus-Dark,breeze-dark,hicolor,Adwaita,breeze" in tela_index.read_text(
+        encoding="utf-8"
+    )
     assert (
         home / ".local" / "share" / "applications" / "org.quickshell.desktop"
     ).is_file()

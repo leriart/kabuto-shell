@@ -376,6 +376,15 @@ Item {
                     readonly property string desktopEntryId:
                         (typeof desktopEntry === "undefined" || !desktopEntry)
                             ? "" : String(desktopEntry)
+                    readonly property string imageName:
+                        (typeof image === "undefined" || !image)
+                            ? "" : String(image)
+                    readonly property string iconSource: {
+                        const fromApp = IconResolver.resolved(appIcon);
+                        if (fromApp.length > 0)
+                            return fromApp;
+                        return IconResolver.resolved(imageName);
+                    }
 
                     width: list.width
                     height: 60
@@ -409,7 +418,7 @@ Item {
                             anchors.centerIn: parent
                             width: 20
                             height: 20
-                            source: IconResolver.resolved(appIcon)
+                            source: entryItem.iconSource
                             sourceSize.width: 40
                             sourceSize.height: 40
                             fillMode: Image.PreserveAspectFit

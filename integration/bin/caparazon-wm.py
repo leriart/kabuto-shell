@@ -14,9 +14,9 @@ Subcomandos estables (el QML sólo invoca estos):
   window-action    ciclo del dock: enfoca / minimiza / restaura
   workspace-switch cambia al escritorio N (1-based)
   power-profile    perfil energético actual (JSON) y --set para aplicarlo
-  brightness       brillo DDC/CI actual (JSON) y --set para aplicarlo
+  brightness       brillo actual (backlight del sistema o DDC/CI) y --set
   screenshot       captura de pantalla en ~/Pictures/Capturas (full|window|region)
-  record           start|stop|pause|resume|status de GPU Screen Recorder
+  record           start|stop|pause|resume|status (Spectacle o GPU Screen Recorder)
   open             abre un archivo local con la aplicación predeterminada
   icon-theme       tema de iconos actual (JSON) y --set para aplicarlo
   app-theme        tema de aplicaciones GTK/Qt en niri (JSON) y --set para aplicarlo
@@ -956,6 +956,7 @@ class PowerProfileBackend(StrEnum):
 
     SOLID = "solid"
     PPD = "ppd"
+    STEAMOS = "steamos"
     NONE = "none"
 
 
@@ -1079,13 +1080,67 @@ class SolidPowerProfile:
         return result is not None and result.returncode == 0
 
 
+_STEAMOS_PROFILE_LINE = re.compile(
+    r"^\s*[-*]\s*(?P<name>[A-Za-z0-9_-]+)\s*$"
+)
+
+
+class SteamOSPowerProfile:
+    """Backend sobre steamosctl (SteamOS Manager D-Bus, sin root).
+
+    SteamOS no suele traer power-profiles-daemon en el escritorio de la
+    Steam Deck ni en la ROG Ally, pero steamosctl sí expone los perfiles de
+    rendimiento del firmware (low-power, balanced, performance) y permite
+    cambiarlos como usuario de la sesión.
+    """
+
+    backend = PowerProfileBackend.STEAMOS
+
+    def available(self) -> bool:
+        return shutil.which("steamosctl") is not None
+
+    def read(self) -> tuple[str | None, tuple[str, ...]]:
+        tool = shutil.which("steamosctl")
+        if tool is None:
+            return (None, ())
+        listing = run([tool, "get-available-performance-profiles"])
+        choices: list[str] = []
+        for line in listing.stdout.splitlines():
+            match = _STEAMOS_PROFILE_LINE.match(line)
+            if match is not None:
+                choices.append(match.group("name"))
+        profile = ""
+        current = run([tool, "get-performance-profile"])
+        if current.returncode == 0:
+            raw = current.stdout.strip()
+            if raw:
+                last = raw.splitlines()[-1]
+                profile = last.rsplit(":", 1)[-1].strip()
+        return (profile or None, tuple(choices))
+
+    def apply(self, profile: str) -> bool:
+        tool = shutil.which("steamosctl")
+        if tool is None:
+            return False
+        return run([tool, "set-performance-profile", profile]).returncode == 0
+
+
 POWER_PROFILE_ORDER: Final[dict[str, tuple[PowerProfileBackend, ...]]] = {
-    "kwin": (PowerProfileBackend.SOLID, PowerProfileBackend.PPD),
-    "niri": (PowerProfileBackend.PPD, PowerProfileBackend.SOLID),
+    "kwin": (
+        PowerProfileBackend.SOLID,
+        PowerProfileBackend.PPD,
+        PowerProfileBackend.STEAMOS,
+    ),
+    "niri": (
+        PowerProfileBackend.PPD,
+        PowerProfileBackend.SOLID,
+        PowerProfileBackend.STEAMOS,
+    ),
 }
 DEFAULT_POWER_PROFILE_ORDER: Final[tuple[PowerProfileBackend, ...]] = (
     PowerProfileBackend.PPD,
     PowerProfileBackend.SOLID,
+    PowerProfileBackend.STEAMOS,
 )
 
 
@@ -1101,6 +1156,7 @@ def power_profile_provider(compositor: str) -> PowerProfileProvider | None:
     providers: dict[PowerProfileBackend, PowerProfileProvider] = {
         PowerProfileBackend.SOLID: SolidPowerProfile(),
         PowerProfileBackend.PPD: PpdPowerProfile(),
+        PowerProfileBackend.STEAMOS: SteamOSPowerProfile(),
     }
     order = POWER_PROFILE_ORDER.get(compositor, DEFAULT_POWER_PROFILE_ORDER)
     for backend in order:
@@ -1214,6 +1270,7 @@ class BrightnessState:
 def _brightness_unavailable(
     error: str,
     display: str = "",
+    backend: str = "ddcutil",
 ) -> BrightnessState:
     return BrightnessState(
         available=False,
@@ -1221,8 +1278,64 @@ def _brightness_unavailable(
         max_value=None,
         percent=None,
         display=display,
-        backend="ddcutil",
+        backend=backend,
         error=error,
+    )
+
+
+_BACKLIGHT_ROOT_ENV: Final[str] = "CAPARAZON_BACKLIGHT_DIR"
+
+
+def _sysfs_backlight_device() -> tuple[Path, int] | None:
+    """Primer backlight del kernel legible y escribible por el usuario.
+
+    En la pantalla interna de la ROG Ally (amdgpu_bl0) el brillo vive en
+    /sys/class/backlight y SteamOS lo deja escribible por el grupo deck. Los
+    monitores externos siguen usando DDC/CI como respaldo.
+    """
+    override = os.environ.get(_BACKLIGHT_ROOT_ENV)
+    root = Path(override) if override else Path("/sys/class/backlight")
+    try:
+        entries = sorted(root.iterdir())
+    except OSError:
+        return None
+    for entry in entries:
+        if not entry.is_dir():
+            continue
+        brightness = entry / "brightness"
+        maximum = entry / "max_brightness"
+        if not brightness.is_file() or not maximum.is_file():
+            continue
+        if not os.access(brightness, os.W_OK):
+            continue
+        try:
+            max_value = int(maximum.read_text(encoding="utf-8").strip())
+            int(brightness.read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            continue
+        if max_value > 0:
+            return entry, max_value
+    return None
+
+
+def _sysfs_brightness_state(entry: Path, max_value: int) -> BrightnessState:
+    try:
+        value = int((entry / "brightness").read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return _brightness_unavailable(
+            "no se pudo leer el brillo del sistema",
+            entry.name,
+            backend="sysfs",
+        )
+    value = max(0, min(max_value, value))
+    return BrightnessState(
+        available=True,
+        value=value,
+        max_value=max_value,
+        percent=round(value * 100 / max_value),
+        display=entry.name,
+        backend="sysfs",
+        error=None,
     )
 
 
@@ -1299,6 +1412,11 @@ def _ddc_read_brightness(
 
 
 def brightness_state() -> BrightnessState:
+    backlight = _sysfs_backlight_device()
+    if backlight is not None:
+        entry, max_value = backlight
+        return _sysfs_brightness_state(entry, max_value)
+
     tool = shutil.which("ddcutil")
     if tool is None:
         return _brightness_unavailable("ddcutil no está instalado")
@@ -1329,6 +1447,27 @@ def brightness_state() -> BrightnessState:
     )
 
 
+def _sysfs_brightness_apply(entry: Path, max_value: int, percent: int) -> int:
+    raw = round(percent * max_value / 100)
+    try:
+        (entry / "brightness").write_text(f"{raw}\n", encoding="utf-8")
+    except OSError:
+        sys.stderr.write("brightness: el backlight del sistema rechazó el cambio\n")
+        return 1
+    after = _sysfs_brightness_state(entry, max_value)
+    if not after.available or after.value is None:
+        sys.stderr.write(f"brightness: {after.error or 'no se pudo verificar'}\n")
+        return 1
+    if after.value != raw:
+        sys.stderr.write(
+            "brightness: el backlight ignoró el cambio "
+            f"(leído {after.value}, esperado {raw})\n",
+        )
+        return 1
+    print(after.to_json())
+    return 0
+
+
 def brightness_apply(percent_text: str) -> int:
     try:
         percent = int(percent_text)
@@ -1338,6 +1477,11 @@ def brightness_apply(percent_text: str) -> int:
     if not 0 <= percent <= 100:
         sys.stderr.write("brightness: el porcentaje debe estar entre 0 y 100\n")
         return 2
+
+    backlight = _sysfs_backlight_device()
+    if backlight is not None:
+        entry, max_value = backlight
+        return _sysfs_brightness_apply(entry, max_value, percent)
 
     state = brightness_state()
     if not state.available or state.max_value is None:
@@ -1884,6 +2028,8 @@ def open_path(path: str) -> int:
 
 RECORD_APP: Final[str] = "com.dec05eba.gpu_screen_recorder"
 RECORD_COMMAND: Final[str] = "gpu-screen-recorder"
+RECORD_BACKEND_SPECTACLE: Final[str] = "spectacle"
+RECORD_BACKEND_FLATPAK: Final[str] = "flatpak"
 
 # Opciones de captura que el panel de Configs rápidas deja cambiar.
 RECORD_OPTION_VALUES: Final[dict[str, tuple[str, ...]]] = {
@@ -1936,8 +2082,27 @@ def record_options() -> dict[str, str]:
     return options
 
 
+def _record_backend() -> str | None:
+    """Backend de grabación preferido para el compositor actual.
+
+    En KDE/Plasma se usa Spectacle (ya integrado en el escritorio y en
+    KWin, sin pedir root ni instalar nada). GPU Screen Recorder por flatpak
+    queda como respaldo para sesiones niri u otros escritorios.
+    """
+    if shutil.which("spectacle") is not None and detect_compositor() != "niri":
+        return RECORD_BACKEND_SPECTACLE
+    if shutil.which("flatpak") is not None:
+        return RECORD_BACKEND_FLATPAK
+    return None
+
+
 def _record_settings_payload() -> dict[str, Any]:
-    payload: dict[str, Any] = {"available": shutil.which("flatpak") is not None}
+    payload: dict[str, Any] = {
+        "available": (
+            shutil.which("spectacle") is not None
+            or shutil.which("flatpak") is not None
+        )
+    }
     payload.update(record_options())
     return payload
 
@@ -2047,6 +2212,81 @@ def _record_command(output: str, path: Path, socket_path: Path) -> list[str] | N
     ]
 
 
+def _spectacle_command(path: Path) -> list[str] | None:
+    spectacle = shutil.which("spectacle")
+    if spectacle is None:
+        return None
+    # -R s graba la pantalla; -n evita la notificación de Spectacle. Al
+    # terminar se pulsa su icono de bandeja (SNI Activate), que es la misma
+    # acción que "Finalizar grabación" en la interfaz.
+    return [spectacle, "-n", "-R", "s", "-o", str(path)]
+
+
+def _spectacle_sni_target() -> tuple[str, str] | None:
+    """Bus y ruta del icono de bandeja de Spectacle mientras graba."""
+    qdbus = shutil.which("qdbus6") or shutil.which("qdbus")
+    if qdbus is None:
+        return None
+    listed = run(
+        [
+            qdbus,
+            "org.kde.StatusNotifierWatcher",
+            "/StatusNotifierWatcher",
+            "org.kde.StatusNotifierWatcher.RegisteredStatusNotifierItems",
+        ],
+        timeout=3.0,
+    )
+    if listed.returncode != 0:
+        return None
+    for raw in listed.stdout.splitlines():
+        item = raw.strip()
+        if not item or "/" not in item:
+            continue
+        bus, _, rest = item.partition("/")
+        item_path = "/" + rest
+        probe = run(
+            [qdbus, bus, item_path, "org.kde.StatusNotifierItem.Id"],
+            timeout=3.0,
+        )
+        if probe.returncode == 0 and probe.stdout.strip() == "Spectacle":
+            return bus, item_path
+    return None
+
+
+def _spectacle_finish() -> bool:
+    target = _spectacle_sni_target()
+    if target is None:
+        return False
+    bus, item_path = target
+    gdbus = shutil.which("gdbus")
+    if gdbus is not None:
+        result = run(
+            [
+                gdbus,
+                "call",
+                "--session",
+                "--dest",
+                bus,
+                "--object-path",
+                item_path,
+                "--method",
+                "org.kde.StatusNotifierItem.Activate",
+                "0",
+                "0",
+            ],
+            timeout=3.0,
+        )
+        return result.returncode == 0
+    qdbus = shutil.which("qdbus6") or shutil.which("qdbus")
+    if qdbus is None:
+        return False
+    result = run(
+        [qdbus, bus, item_path, "org.kde.StatusNotifierItem.Activate", "0", "0"],
+        timeout=3.0,
+    )
+    return result.returncode == 0
+
+
 def _spawn_record(command: list[str]) -> subprocess.Popen[bytes]:
     return subprocess.Popen(  # noqa: S603
         command,
@@ -2063,8 +2303,11 @@ def record_start() -> int:
         return 1
     _clear_record_state()
 
-    if shutil.which("flatpak") is None:
-        sys.stderr.write("record: flatpak no está instalado\n")
+    backend = _record_backend()
+    if backend is None:
+        sys.stderr.write(
+            "record: no hay grabador disponible (falta Spectacle o flatpak)\n"
+        )
         return 1
 
     videos = _xdg_user_dir("VIDEOS", Path.home() / "Videos")
@@ -2078,27 +2321,40 @@ def record_start() -> int:
     socket_path.unlink(missing_ok=True)
     socket_path.parent.mkdir(parents=True, exist_ok=True)
 
-    output = _record_output()
-    command = _record_command(output, path, socket_path)
-    if command is None:
-        sys.stderr.write("record: flatpak no está instalado\n")
-        return 1
-    process = _spawn_record(command)
-    time.sleep(0.4)
-    if process.poll() is not None and output != "portal":
-        output = "portal"
-        socket_path.unlink(missing_ok=True)
+    output = ""
+    if backend == RECORD_BACKEND_SPECTACLE:
+        command = _spectacle_command(path)
+        if command is None:
+            sys.stderr.write("record: Spectacle no está instalado\n")
+            return 1
+        process = _spawn_record(command)
+        time.sleep(0.5)
+        if process.poll() is not None:
+            sys.stderr.write("record: no se pudo iniciar Spectacle\n")
+            return 1
+    else:
+        output = _record_output()
         command = _record_command(output, path, socket_path)
         if command is None:
             sys.stderr.write("record: flatpak no está instalado\n")
             return 1
         process = _spawn_record(command)
         time.sleep(0.4)
-    if process.poll() is not None:
-        sys.stderr.write("record: no se pudo iniciar GPU Screen Recorder\n")
-        return 1
+        if process.poll() is not None and output != "portal":
+            output = "portal"
+            socket_path.unlink(missing_ok=True)
+            command = _record_command(output, path, socket_path)
+            if command is None:
+                sys.stderr.write("record: flatpak no está instalado\n")
+                return 1
+            process = _spawn_record(command)
+            time.sleep(0.4)
+        if process.poll() is not None:
+            sys.stderr.write("record: no se pudo iniciar GPU Screen Recorder\n")
+            return 1
 
     state = {
+        "backend": backend,
         "pid": process.pid,
         "pgid": os.getpgid(process.pid),
         "path": str(path),
@@ -2123,29 +2379,55 @@ def record_stop() -> int:
     assert state is not None
     pid = int(state["pid"])
     pgid = int(state.get("pgid") or pid)
-    try:
-        os.killpg(pgid, signal.SIGINT)
-    except ProcessLookupError:
-        pass
-    except PermissionError:
-        os.kill(pid, signal.SIGINT)
-
-    deadline = time.monotonic() + 5.0
-    while time.monotonic() < deadline and _pid_alive(pid):
-        time.sleep(0.1)
-    if _pid_alive(pid):
-        try:
-            os.killpg(pgid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
-        deadline = time.monotonic() + 2.0
+    if state.get("backend") == RECORD_BACKEND_SPECTACLE:
+        if state.get("paused"):
+            try:
+                os.kill(pid, signal.SIGCONT)
+            except ProcessLookupError:
+                pass
+        _spectacle_finish()
+        # Spectacle cierra el MP4 al pulsar su icono de bandeja; esperar a
+        # que termine deja el archivo reproducible (moov incluido).
+        deadline = time.monotonic() + 12.0
         while time.monotonic() < deadline and _pid_alive(pid):
             time.sleep(0.1)
-    if _pid_alive(pid):
+        if _pid_alive(pid):
+            try:
+                os.killpg(pgid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            deadline = time.monotonic() + 2.0
+            while time.monotonic() < deadline and _pid_alive(pid):
+                time.sleep(0.1)
+        if _pid_alive(pid):
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+    else:
         try:
-            os.killpg(pgid, signal.SIGKILL)
+            os.killpg(pgid, signal.SIGINT)
         except ProcessLookupError:
             pass
+        except PermissionError:
+            os.kill(pid, signal.SIGINT)
+
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline and _pid_alive(pid):
+            time.sleep(0.1)
+        if _pid_alive(pid):
+            try:
+                os.killpg(pgid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            deadline = time.monotonic() + 2.0
+            while time.monotonic() < deadline and _pid_alive(pid):
+                time.sleep(0.1)
+        if _pid_alive(pid):
+            try:
+                os.killpg(pgid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
 
     _clear_record_state()
     print(json.dumps({"recording": False, "path": state.get("path")}))
@@ -2229,7 +2511,13 @@ def record_pause() -> int:
     if state.get("paused"):
         print(json.dumps(_record_status_document(state)))
         return 0
-    if not _record_ipc(state, "set-paused", True):
+    if state.get("backend") == RECORD_BACKEND_SPECTACLE:
+        try:
+            os.kill(int(state["pid"]), signal.SIGSTOP)
+        except (KeyError, TypeError, ValueError, OSError):
+            sys.stderr.write("record: no se pudo pausar la grabación\n")
+            return 1
+    elif not _record_ipc(state, "set-paused", True):
         sys.stderr.write("record: no se pudo pausar la grabación\n")
         return 1
     state["paused"] = True
@@ -2249,7 +2537,13 @@ def record_resume() -> int:
     if not state.get("paused"):
         print(json.dumps(_record_status_document(state)))
         return 0
-    if not _record_ipc(state, "set-paused", False):
+    if state.get("backend") == RECORD_BACKEND_SPECTACLE:
+        try:
+            os.kill(int(state["pid"]), signal.SIGCONT)
+        except (KeyError, TypeError, ValueError, OSError):
+            sys.stderr.write("record: no se pudo reanudar la grabación\n")
+            return 1
+    elif not _record_ipc(state, "set-paused", False):
         sys.stderr.write("record: no se pudo reanudar la grabación\n")
         return 1
     try:

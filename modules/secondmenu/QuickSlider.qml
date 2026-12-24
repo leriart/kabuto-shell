@@ -217,6 +217,9 @@ Item {
             anchors.fill: parent
             enabled: root.available
             cursorShape: Qt.PointingHandCursor
+            // En tactil el Flickable del panel no debe robar el arrastre
+            // horizontal/vertical cuando se empieza sobre el deslizador.
+            preventStealing: true
             // Parámetro formal: QML 6 ya no inyecta `mouse` en el manejador.
             onPressed: function(mouse) {
                 root.dragging = true;

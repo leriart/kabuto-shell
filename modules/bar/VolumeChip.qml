@@ -17,6 +17,10 @@ HoverChip {
     property var audioNode: null
     property bool microphone: false
 
+    // Pulsación larga (táctil): abre Configs rápidas para mover el volumen
+    // con el deslizador, ya que en táctil no hay rueda del ratón.
+    signal settingsRequested()
+
     property real level: audioNode && audioNode.audio ? audioNode.audio.volume : 0
     property bool muted: audioNode && audioNode.audio ? audioNode.audio.muted : false
 
@@ -116,10 +120,23 @@ HoverChip {
     }
 
     MouseArea {
+        id: input
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
+        property bool longPressHandled: false
+
+        onPressed: input.longPressHandled = false
+
+        onPressAndHold: {
+            input.longPressHandled = true;
+            root.settingsRequested();
+        }
 
         onClicked: {
+            if (input.longPressHandled) {
+                input.longPressHandled = false;
+                return;
+            }
             if (root.audioNode && root.audioNode.audio)
                 root.audioNode.audio.muted = !root.audioNode.audio.muted;
         }

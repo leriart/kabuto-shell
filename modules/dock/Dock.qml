@@ -31,6 +31,7 @@ PanelWindow {
     // Abre el menú secundario directamente en la categoría Música (o lo
     // cierra si ya estaba abierto en esa misma categoría).
     function openMusicMenu() {
+        dock.noteTouchActivity();
         if (!dock.secondMenuState)
             return;
         if (dock.secondMenuState.opened
@@ -293,6 +294,12 @@ PanelWindow {
     // Al cerrar el menú el ratón ya no está sobre el dock: sin esta pauta
     // quedaba revelado para siempre, así que se rearranca la gracia.
     onMenuOpenChanged: {
+        if (dock.menuOpen) {
+            touchHide.stop();
+            return;
+        }
+        if (!dockHover.hovered && dock.pointerOnDock)
+            touchHide.restart();
         if (!menuOpen && !pointerOnDock)
             hideGrace.restart();
     }
@@ -362,6 +369,29 @@ PanelWindow {
         y: rect.y
         width: rect.width
         height: rect.height
+
+        // Toque en el filo o en el fondo del dock: lo revela y lo mantiene
+        // unos segundos para poder pulsar sus iconos en táctil, donde no
+        // existe hover de ratón.
+        MouseArea {
+            id: revealArea
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            cursorShape: Qt.PointingHandCursor
+            onPressed: {
+                dock.touchHide.stop();
+                dock.pointerOnDock = true;
+            }
+            onReleased: {
+                if (!dock.menuOpen && !dockHover.hovered)
+                    dock.touchHide.restart();
+            }
+            onCanceled: {
+                if (!dock.menuOpen && !dockHover.hovered)
+                    dock.touchHide.restart();
+            }
+            onClicked: {}
+        }
     }
 
     // El ratón al borde inferior devuelve el dock y, mientras esté encima,
@@ -370,8 +400,10 @@ PanelWindow {
     // apps y de los botones multimedia se quedan con el hover, y un handler
     // hermano de hitArea dejaría de verlo y escondería el dock en pleno uso.
     HoverHandler {
+        id: dockHover
         onHoveredChanged: {
             if (hovered) {
+                touchHide.stop();
                 hideGrace.stop();
                 dock.pointerOnDock = true;
             } else {
@@ -388,6 +420,24 @@ PanelWindow {
         id: hideGrace
         interval: Theme.dockHideGrace
         onTriggered: if (!dock.menuOpen) dock.pointerOnDock = false
+    }
+
+    // Tras un toque, el dock sigue disponible para pulsar sus apps y se
+    // retira cuando pasa el tiempo (salvo hover o menú abierto).
+    Timer {
+        id: touchHide
+        interval: Theme.touchRevealHold
+        onTriggered: {
+            if (!dock.menuOpen && !dockHover.hovered)
+                dock.pointerOnDock = false;
+        }
+    }
+
+    function noteTouchActivity() {
+        if (dock.menuOpen || dockHover.hovered)
+            return;
+        dock.touchHide.stop();
+        dock.touchHide.restart();
     }
 
     DockMenu {
@@ -896,6 +946,7 @@ PanelWindow {
     function openAppMenu(app, anchorItem) {
         if (!app || !anchorItem)
             return;
+        dock.noteTouchActivity();
 
         // Segundo clic derecho sobre el mismo icono = cerrar. Si el menú
         // estaba abierto en otra app, se cierra y se abre en la nueva.
@@ -975,6 +1026,7 @@ PanelWindow {
     }
 
     function launch(app, newInstance) {
+        dock.noteTouchActivity();
         // Las apps que ya tienen ventanas se enfocan en vez de duplicarse.
         if (app.pinned === false || (!newInstance && countFor(app) > 0)) {
             activateApp(app);

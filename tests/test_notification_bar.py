@@ -1,0 +1,61 @@
+"""La barra muestra las notificaciones (sin overlays aparte) sin desbordarse.
+
+Cuando llega un aviso, la barra auto-oculta se revela para enseñar el chip.
+El chip usa animaciones tipo Ambxst y limita su ancho al hueco libre antes de
+los anillos/bandeja para que el texto no se desborde ni se solape.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+BAR = REPOSITORY_ROOT / "modules" / "bar" / "Bar.qml"
+CHIP = REPOSITORY_ROOT / "modules" / "bar" / "NotificationChip.qml"
+SHELL = REPOSITORY_ROOT / "shell.qml"
+
+
+def test_the_bar_is_revealed_while_a_notification_is_active() -> None:
+    contents = BAR.read_text(encoding="utf-8")
+
+    assert "notificationVisible:" in contents
+    assert "bar.notificationServer.trackedNotifications.values.length > 0" in contents
+    assert '? "revealed"' in contents
+    assert "BarSmartHide.smartStateFor(bar.anchored, bar.pointerOnBar, bar.windowNear)" in contents
+    assert "doNotDisturb" in contents
+
+
+def test_there_is_no_separate_notification_toast_overlay() -> None:
+    shell = SHELL.read_text(encoding="utf-8")
+
+    assert "NotificationToast" not in shell
+    assert "NotificationToast" not in BAR.read_text(encoding="utf-8")
+    assert not (REPOSITORY_ROOT / "modules" / "bar" / "NotificationToast.qml").exists()
+
+
+def test_the_chip_animation_matches_the_ambxst_style() -> None:
+    contents = CHIP.read_text(encoding="utf-8")
+
+    assert "property real presence: active ? 1 : 0" in contents
+    assert "duration: root.active ? 300 : 260" in contents
+    assert "easing.type: root.active ? Easing.OutBack : Easing.OutQuad" in contents
+    assert "easing.overshoot: 1.1" in contents
+    assert "scale: root.active ? (0.84 + 0.16 * presence) : (0.8 + 0.2 * presence)" in contents
+    assert "-(1 - root.presence) * 20" in contents
+    assert "root.notification.expire()" in contents
+
+
+def test_the_notification_text_is_clamped_to_the_available_space() -> None:
+    bar = BAR.read_text(encoding="utf-8")
+    chip = CHIP.read_text(encoding="utf-8")
+
+    assert "notificationChipMaxWidth:" in bar
+    assert "maxWidth: horizontalBar.notificationChipMaxWidth" in bar
+    assert "resourceMonitor.opacity > 0.01" in bar
+    assert "property int maxWidth: 260" in chip
+    assert "readonly property int maxTextWidth" in chip
+    assert "Math.min(root.maxWidth, content.implicitWidth + 16)" in chip
+    assert "width: Math.min(root.maxTextWidth," in chip
+    assert "function cleanText(value)" in chip
+    assert "elide: Text.ElideRight" in chip
+    assert "clip: true" in chip

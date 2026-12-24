@@ -154,9 +154,15 @@ Un segundo panel con pestañas (clic en el reloj o atajo) que incluye:
 
 ### Integración con el sistema
 
-- **Energía**: perfil de energía (ahorro/equilibrado/rendimiento) con la rueda
-  sobre el chip de batería; usa Solid de KDE en Plasma y
-  power-profiles-daemon en niri.
+- **Energía**: indicador de batería (UPower) en la barra con anillo de carga
+  e icono (sin porcentaje al lado; el detalle sale en el tooltip) y aviso al
+  20 % / 10 %; al pulsarlo abre Configs rápidas. El perfil energético
+  (ahorro/equilibrado/rendimiento) se cambia al pulsar o rodar sobre su chip,
+  con `steamosctl` en SteamOS, Solid de KDE en Plasma o power-profiles-daemon
+  en niri. Inspirado en Ambxst.
+- **Notificaciones visibles**: cuando llega un aviso la barra auto-oculta se
+  muestra con el chip redondeado (animación tipo Ambxst, texto elidido al
+  hueco libre y sin tapar los anillos), además del historial en Calendario.
 - **Pantallas**: monitor principal, ajustes de monitores (niri), brillo de
   monitores externos vía DDC/CI y luz nocturna.
 - **Ventanas**: enfocar, minimizar, restaurar, mover entre escritorios y
@@ -659,8 +665,10 @@ shell se copia en `~/.config/quickshell/caparazon`, los scripts en
    - **Utilidades**: `inotify-tools`, `wl-clipboard`, `python-dateutil`,
      `mpv` y `cava` también se extraen en `~/.local` (envoltorios en
      `~/.local/bin` y librerías en `~/.local/opt/caparazon-steamos/lib`).
-   - **Iconos**: se extrae `papirus-icon-theme` en
-     `~/.local/share/icons/` (`Papirus`, `Papirus-Dark`, `Papirus-Light`).
+   - **Iconos**: se extraen `tela-circle-icon-theme-black` y
+     `papirus-icon-theme` en `~/.local/share/icons/` (`Tela-circle-black-dark`
+     como tema principal y `Papirus`/`Papirus-Dark`/`Papirus-Light` como
+     respaldo).
    - **Módulos QML de Qt6** (`QtQuick.Effects/Layouts/Shapes`): si el sistema
      no los trae, el bootstrap avisa y deja la ruta exacta
      (`~/.local/lib/qt6/qml/`) donde copiarlos desde un sistema equivalente.
@@ -772,17 +780,23 @@ como `EnvironmentFile`. Si el archivo falta, arranca con escala 1.
   (`caparazon-wm icon-theme --set Papirus`, `caparazon-wm cursor-theme --set …`);
   la vigilancia de `kdeglobals` propaga a niri y GTK los cambios de tema de KDE.
 
-### Perfil energético
+### Batería y perfil energético
 
-El chip de batería cambia el perfil con la rueda; a mano:
+La barra muestra un indicador de batería con anillo de carga e icono (UPower):
+al pulsarlo se abren Configs rápidas, donde también aparece el estado de carga
+y el tiempo restante; el porcentaje y el tiempo también salen en el tooltip.
+Al bajar del 20 % o del 10 % sin cargador se lanza un aviso una sola vez. El
+chip de perfil energético cambia el perfil con un toque/clic o con la rueda; a
+mano:
 
 ```bash
 caparazon-wm power-profile               # estado actual (JSON)
 caparazon-wm power-profile --set balanced
 ```
 
-En Plasma usa Solid (powerdevil) y en niri `power-profiles-daemon`; solo cicla
-por los perfiles que el motor declara disponibles en tu hardware.
+En SteamOS usa `steamosctl` (low-power / balanced / performance), en Plasma
+Solid (powerdevil) y en niri `power-profiles-daemon`; solo cicla por los
+perfiles que el motor declara disponibles en tu hardware.
 
 ### Calendario de Google
 

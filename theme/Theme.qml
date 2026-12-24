@@ -90,8 +90,10 @@ QtObject {
     // ── Métricas ─────────────────────────────────────────────────────────
     readonly property int barHeight: 40     // alto de la barra visible
     readonly property int dockHeight: 52    // alto del dock visible
-    readonly property int dockHotEdge: 6    // franja sensible en el borde inferior
-    readonly property int barHotEdge: 6     // franja sensible de la barra dinámica
+    // Franja sensible más ancha que antes para que un dedo pueda revelar la
+    // barra o el dock en la pantalla táctil de la ROG Ally.
+    readonly property int dockHotEdge: 16   // franja sensible en el borde inferior
+    readonly property int barHotEdge: 16    // franja sensible de la barra dinámica
     // Margen alrededor de la barra/dock para ocultarse cuando una ventana
     // abierta o en movimiento se acerca a su zona.
     readonly property int smartHideMargin: 24
@@ -110,6 +112,9 @@ QtObject {
     readonly property int dockHideGrace: 600
     // Igual para la barra: no se aparta mientras el ratón va hacia ella.
     readonly property int barHideGrace: 600
+    // Tras un toque en el filo, la barra o el dock se quedan visibles este
+    // tiempo para poder pulsar sus botones sin depender del hover del ratón.
+    readonly property int touchRevealHold: 6000
 
     // ── Tipografía ───────────────────────────────────────────────────────
     readonly property string fontUI:   "Noto Sans Display"

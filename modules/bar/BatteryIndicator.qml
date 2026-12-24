@@ -1,0 +1,287 @@
+import Quickshell
+import Quickshell.Services.UPower
+import Quickshell.Widgets
+import QtQuick
+import QtQuick.Effects
+import QtQuick.Shapes
+import "../../theme"
+import "../icons"
+import "../icons/BarIcons.js" as BarIcons
+
+// Batería de la ROG Ally / portátiles (UPower), inspirado en el indicador
+// circular de Ambxst: anillo de carga, icono de batería y porcentaje visible.
+// Pulsar abre Configs rápidas, donde están el perfil energético y los
+// controles de potencia. Al pasar el ratón muestra estado y tiempo restante.
+Item {
+    id: root
+
+    property bool vertical: false
+    // Posición de la barra para orientar el globo de ayuda (Bar.qml puede
+    // pasarlos; por defecto, barra horizontal arriba).
+    property bool tipAbove: false
+    property bool barAtLeft: false
+
+    signal activated()
+
+    readonly property var device: UPower.displayDevice
+    readonly property bool available: root.device !== null
+        && root.device !== undefined
+        && root.device.type === UPowerDeviceType.Battery
+    readonly property int percentage: root.available
+        ? Math.max(0, Math.min(100, Math.round(root.device.percentage * 100)))
+        : 0
+    readonly property bool charging: root.available
+        && root.device.state === UPowerDeviceState.Charging
+    readonly property bool pluggedIn: root.available
+        && (root.device.state === UPowerDeviceState.Charging
+            || root.device.state === UPowerDeviceState.FullyCharged)
+    readonly property bool low: root.available && !root.pluggedIn
+        && root.percentage <= 20
+    readonly property bool critical: root.available && !root.pluggedIn
+        && root.percentage <= 10
+    readonly property color batteryColor: root.critical
+        ? Theme.m3Error
+        : (root.low ? Theme.m3Error : Theme.m3Primary)
+    property bool tipVisible: false
+
+    function formatTime(seconds) {
+        if (!(seconds > 0) || !isFinite(seconds))
+            return "";
+        const total = Math.max(1, Math.round(seconds / 60));
+        const hours = Math.floor(total / 60);
+        const minutes = total % 60;
+        if (hours > 0)
+            return minutes > 0
+                ? hours + " h " + minutes + " min"
+                : hours + " h";
+        return minutes + " min";
+    }
+
+    readonly property string tooltipText: {
+        if (!root.available)
+            return "";
+        const base = "Batería " + root.percentage + " %";
+        if (root.charging) {
+            const time = root.formatTime(root.device.timeToFull);
+            return base + " · Cargando"
+                + (time ? " · " + time + " para llenar" : "");
+        }
+        if (root.pluggedIn)
+            return base + " · Conectada";
+        const time = root.formatTime(root.device.timeToEmpty);
+        return base + (time ? " · " + time + " restantes" : "");
+    }
+
+    // Las cadenas de iconos viven en BarIcons.js, con alternativas explícitas
+    // para Tela-circle-black-dark: battery-good-charging,
+    // battery-full-charging, battery-full-charged, battery-full, battery-good,
+    // battery-medium, battery-low, battery-caution, battery-empty-symbolic,
+    // battery y battery-symbolic. Así nunca queda vacío en el tema activo.
+    function batteryIconNames() {
+        return BarIcons.batteryNames(
+            root.percentage, root.charging, root.pluggedIn);
+    }
+
+    // Mismo círculo de 26 px que el resto de indicadores de la barra: sólo
+    // icono + anillo de carga, sin texto de porcentaje al lado.
+    implicitWidth: 28
+    implicitHeight: 26
+    visible: root.available
+
+    Item {
+        id: dial
+        width: 26
+        height: 26
+        anchors.centerIn: parent
+
+        Rectangle {
+            id: background
+            anchors.fill: parent
+            radius: width / 2
+            color: root.low
+                ? Qt.rgba(Theme.m3Error.r, Theme.m3Error.g,
+                    Theme.m3Error.b, 0.20)
+                : (hover.hovered
+                    ? Qt.lighter(Theme.chipHover, 1.45)
+                    : Qt.lighter(Theme.chipHover, 1.3))
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.durFast
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+
+        Shape {
+            anchors.fill: parent
+            antialiasing: true
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeWidth: 2
+                strokeColor: Theme.hairline
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+
+                PathAngleArc {
+                    centerX: 13
+                    centerY: 13
+                    radiusX: 11
+                    radiusY: 11
+                    startAngle: -90
+                    sweepAngle: 360
+                }
+            }
+
+            ShapePath {
+                strokeWidth: 2
+                strokeColor: root.batteryColor
+                fillColor: "transparent"
+                capStyle: root.percentage > 0
+                    ? ShapePath.RoundCap
+                    : ShapePath.FlatCap
+
+                PathAngleArc {
+                    centerX: 13
+                    centerY: 13
+                    radiusX: 11
+                    radiusY: 11
+                    startAngle: -90
+                    sweepAngle: 360 * Math.max(0, Math.min(1,
+                        root.percentage / 100))
+                }
+            }
+        }
+
+        IconImage {
+            anchors.centerIn: parent
+            implicitSize: 16
+            source: IconResolver.firstOf(root.batteryIconNames())
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: root.low ? Theme.m3Error : Theme.iconTint
+            }
+        }
+    }
+
+    Timer {
+        id: tipDelay
+        interval: 350
+        repeat: false
+        onTriggered: if (hover.hovered)
+            root.tipVisible = true
+    }
+
+    HoverHandler {
+        id: hover
+        cursorShape: Qt.PointingHandCursor
+
+        onHoveredChanged: {
+            if (hovered) {
+                tipDelay.restart();
+            } else {
+                tipDelay.stop();
+                root.tipVisible = false;
+            }
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.PointingHandCursor
+        onPressed: {
+            tipDelay.stop();
+            root.tipVisible = false;
+        }
+        onClicked: root.activated()
+    }
+
+    Loader {
+        active: root.tipVisible && root.tooltipText !== ""
+        sourceComponent: PopupWindow {
+            id: tip
+            visible: true
+            color: "transparent"
+            grabFocus: false
+
+            readonly property int bleed: 14
+            readonly property int bodyWidth: Math.max(120,
+                tipContent.implicitWidth + 28)
+            readonly property int bodyHeight: 36
+
+            anchor.item: root
+            anchor.edges: root.vertical
+                ? (root.barAtLeft ? Edges.Right : Edges.Left)
+                : (root.tipAbove ? Edges.Bottom : Edges.Top)
+            anchor.gravity: root.vertical
+                ? (root.barAtLeft ? Edges.Right : Edges.Left)
+                : (root.tipAbove ? Edges.Top : Edges.Bottom)
+            anchor.adjustment: root.vertical
+                ? PopupAdjustment.SlideY
+                : PopupAdjustment.SlideX
+            anchor.rect.x: root.vertical
+                ? (root.barAtLeft
+                    ? Math.round((Theme.barHeight + root.width) / 2 + 6)
+                    : -Math.round((Theme.barHeight - root.width) / 2 + 6))
+                : Math.round(root.width / 2)
+            anchor.rect.y: root.vertical
+                ? Math.round(root.height / 2)
+                : (root.tipAbove
+                    ? -(Theme.barHeight - root.height) / 2 - 6
+                    : Math.round((Theme.barHeight + root.height) / 2 + 6))
+            anchor.rect.width: 1
+            anchor.rect.height: 1
+
+            implicitWidth: bodyWidth + bleed * 2
+            implicitHeight: bodyHeight + bleed * 2
+
+            mask: Region { item: bubble }
+
+            Item {
+                id: body
+                x: tip.bleed
+                y: tip.bleed
+                width: tip.bodyWidth
+                height: tip.bodyHeight
+
+                MultiEffect {
+                    source: bubble
+                    anchors.fill: bubble
+                    blurMax: 24
+                    shadowEnabled: true
+                    shadowColor: Theme.shadowColor
+                    shadowOpacity: 0.20
+                    shadowBlur: 0.32
+                    shadowHorizontalOffset: root.vertical
+                        ? (root.barAtLeft ? 3 : -3)
+                        : 0
+                    shadowVerticalOffset: root.vertical
+                        ? 0 : (root.tipAbove ? -3 : 3)
+                }
+
+                Rectangle {
+                    id: bubble
+                    anchors.fill: parent
+                    radius: 16
+                    color: Theme.surface
+                }
+
+                Text {
+                    id: tipContent
+                    anchors.centerIn: parent
+                    text: root.tooltipText
+                    color: Theme.m3OnSurface
+                    font.family: Theme.fontUI
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                    wrapMode: Text.NoWrap
+                    elide: Text.ElideNone
+                    textFormat: Text.PlainText
+                }
+            }
+        }
+    }
+}

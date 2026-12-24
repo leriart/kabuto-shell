@@ -410,8 +410,12 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                 property bool menuWasOpenOnPress: false
+                property bool longPressHandled: false
 
-                onPressed: menuWasOpenOnPress = trayMenu.opened
+                onPressed: {
+                    menuWasOpenOnPress = trayMenu.opened;
+                    longPressHandled = false;
+                }
 
                 function toggleMenu() {
                     if (trayMenu.opened)
@@ -420,9 +424,26 @@ Item {
                         trayMenu.open();
                 }
 
+                // Pulsación larga en táctil: abre el menú de la bandeja (o
+                // la acción secundaria si el icono no tiene menú).
+                onPressAndHold: {
+                    longPressHandled = true;
+                    const tray = item.modelData;
+                    if (tray.hasMenu) {
+                        if (!trayMenu.opened)
+                            trayMenu.open();
+                    } else {
+                        tray.secondaryActivate();
+                    }
+                }
+
                 onClicked: function (mouse) {
                     if (root.collapsed)
                         return;
+                    if (longPressHandled) {
+                        longPressHandled = false;
+                        return;
+                    }
 
                     const tray = item.modelData;
 

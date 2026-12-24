@@ -146,9 +146,15 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.NoButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         enabled: root.supported
         cursorShape: Qt.PointingHandCursor
+        // Toque/clic: pasa al siguiente perfil (ahorro → equilibrado →
+        // rendimiento). Antes este botón sólo reaccionaba a la rueda, así
+        // que en la ROG Ally no hacía nada.
+        onClicked: function(mouse) {
+            root.cycle(mouse.button === Qt.RightButton ? -1 : 1);
+        }
         onWheel: function(wheel) {
             if (wheel.angleDelta.y > 0)
                 root.cycle(1);

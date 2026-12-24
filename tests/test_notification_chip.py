@@ -29,7 +29,7 @@ def test_the_vertical_pill_is_a_centered_circle() -> None:
 
     assert "width: root.vertical ? 26 : root.width" in contents
     assert "height: root.vertical ? 26 : 28" in contents
-    assert "radius: root.vertical ? width / 2 : 9" in contents
+    assert "radius: root.vertical ? width / 2 : height / 2" in contents
     assert "anchors.horizontalCenter: parent.horizontalCenter" in contents
 
 
@@ -53,9 +53,10 @@ def test_the_chip_enters_with_fade_pop_and_slide() -> None:
 
     assert "property real presence: active ? 1 : 0" in contents
     assert "opacity: presence" in contents
-    assert "scale: 0.84 + 0.16 * presence" in contents
+    assert "root.active ? (0.84 + 0.16 * presence) : (0.8 + 0.2 * presence)" in contents
     assert "transform: Translate {" in contents
-    assert "easing.type: root.active ? Easing.OutBack : Easing.InCubic" in contents
+    assert "easing.type: root.active ? Easing.OutBack : Easing.OutQuad" in contents
+    assert "easing.overshoot: 1.1" in contents
 
 
 def test_the_clock_slides_when_the_hole_is_animated() -> None:

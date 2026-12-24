@@ -1174,6 +1174,7 @@ Item {
                         hoverEnabled: true
                         enabled: root.canSeek
                         cursorShape: Qt.PointingHandCursor
+                        preventStealing: true
 
                         function ratioAt(x) {
                             return Math.max(0, Math.min(1, x / width));
@@ -1378,6 +1379,7 @@ Item {
                 hoverEnabled: true
                 enabled: root.canSeek
                 cursorShape: Qt.PointingHandCursor
+                preventStealing: true
 
                 function ratioAt(x) {
                     return Math.max(0, Math.min(1, x / width));

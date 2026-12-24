@@ -22,6 +22,11 @@ ShellRoot {
         id: activeWindowService
     }
 
+    // Avisos de batería baja (una sola instancia para todas las pantallas).
+    BatteryAlertService {
+        id: batteryAlertService
+    }
+
     // Preferencias de Música compartidas por el panel, Configs y el
     // visualizador de fondo: una sola instancia evita que se pisen al
     // guardar y mantiene viva la preferencia con el menú cerrado.
@@ -210,6 +215,7 @@ ShellRoot {
                 summary: String(notification.summary || ""),
                 body: String(notification.body || ""),
                 appIcon: String(notification.appIcon || ""),
+                image: String(notification.image || ""),
                 desktopEntry: String(notification.desktopEntry || ""),
                 stamp: Date.now()
             });
@@ -546,4 +552,5 @@ ShellRoot {
             secondMenuState: shellRoot.secondMenuState
         }
     }
+
 }

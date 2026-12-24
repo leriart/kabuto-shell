@@ -55,6 +55,9 @@ Item {
     // Clic derecho sobre la tarjeta: el menú pide el menú flotante de la app.
     signal contextRequested()
 
+    // En táctil, pulsación larga = clic derecho.
+    property bool longPressHandled: false
+
     // IconResolver.resolved() ya prueba los candidatos de un nombre (exacto,
     // sin -symbolic, minúsculas, dominios invertidos) y resuelve también rutas
     // absolutas, como las de las AppImage (Icon=/home/.../.icons/limusic).
@@ -199,7 +202,17 @@ Item {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
+        onPressed: root.longPressHandled = false
+        onPressAndHold: {
+            root.longPressHandled = true;
+            root.contextRequested();
+        }
+        onCanceled: root.longPressHandled = false
         onClicked: function(mouse) {
+            if (root.longPressHandled) {
+                root.longPressHandled = false;
+                return;
+            }
             if (mouse.button === Qt.RightButton) {
                 root.contextRequested();
                 return;

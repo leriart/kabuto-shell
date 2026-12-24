@@ -137,8 +137,17 @@ PanelWindow {
     readonly property bool windowNear:
         BarSmartHide.anyWindowNear(bar.proximityMetrics, bar.windows, Theme.smartHideMargin)
             || (bar.windows.length === 0 && bar.windowAppIds.length > 0)
-    readonly property string smartState:
-        BarSmartHide.smartStateFor(bar.anchored, bar.pointerOnBar, bar.windowNear)
+    // Con una notificación activa la barra se muestra aunque el auto-ocultado
+    // la hubiera retirado: el chip de aviso vive en ella y así se ve al
+    // instante (y se puede tocar para descartarlo). No molestar la respeta.
+    readonly property bool notificationVisible:
+        bar.notificationServer !== null
+        && bar.notificationServer.trackedNotifications !== null
+        && bar.notificationServer.trackedNotifications.values.length > 0
+        && !(bar.quickState && bar.quickState.doNotDisturb)
+    readonly property string smartState: bar.notificationVisible
+        ? "revealed"
+        : BarSmartHide.smartStateFor(bar.anchored, bar.pointerOnBar, bar.windowNear)
     readonly property bool wantsReveal:
         bar.shown && (bar.anchored || bar.smartState === "revealed")
             && !ShellLayout.mareaSwitching
@@ -222,13 +231,40 @@ PanelWindow {
         y: rect.y
         width: rect.width
         height: rect.height
+
+        // Toque en el filo (o en el fondo de la barra): la revela y la
+        // mantiene unos segundos aunque el dedo no genere hover. En tactil
+        // no hay cursor que acerque al borde, así que sin esto la barra
+        // dinámica era imposible de abrir.
+        MouseArea {
+            id: revealArea
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            cursorShape: Qt.PointingHandCursor
+            onPressed: {
+                bar.touchHide.stop();
+                bar.pointerLeft = false;
+                bar.pointerOnBar = true;
+            }
+            onReleased: {
+                if (!bar.menuOpen && !barHover.hovered)
+                    bar.touchHide.restart();
+            }
+            onCanceled: {
+                if (!bar.menuOpen && !barHover.hovered)
+                    bar.touchHide.restart();
+            }
+            onClicked: {}
+        }
     }
 
     // El puntero al filo devuelve la barra y la mantiene mientras esté
     // encima o haya un menú abierto, como el dock.
     HoverHandler {
+        id: barHover
         onHoveredChanged: {
             if (hovered) {
+                touchHide.stop();
                 hideGrace.stop();
                 bar.pointerLeft = false;
                 bar.pointerOnBar = true;
@@ -247,6 +283,28 @@ PanelWindow {
         interval: Theme.barHideGrace
         onTriggered: if (!bar.menuOpen && bar.pointerLeft)
             bar.pointerOnBar = false
+    }
+
+    // Tras un toque, la barra sigue disponible para pulsar sus botones y se
+    // retira cuando pasa el tiempo (salvo que haya hover o un menú abierto).
+    Timer {
+        id: touchHide
+        interval: Theme.touchRevealHold
+        onTriggered: {
+            if (!bar.menuOpen && !barHover.hovered)
+                bar.pointerOnBar = false;
+        }
+    }
+
+    Connections {
+        target: bar
+        function onMenuOpenChanged() {
+            if (bar.menuOpen) {
+                touchHide.stop();
+            } else if (bar.pointerOnBar && !barHover.hovered) {
+                touchHide.restart();
+            }
+        }
     }
 
     onMenuOpenChanged: if (!menuOpen && pointerLeft)
@@ -529,8 +587,22 @@ PanelWindow {
             active: !bar.vertical
             sourceComponent: Component {
                 Item {
+                    id: horizontalBar
                     anchors.fill: parent
                     property alias tray: tray
+                    // Hueco disponible para el chip de notificación entre el
+                    // centro y los anillos/bandeja: nunca debe taparlos.
+                    readonly property int notificationChipMaxWidth: {
+                        if (rightCluster.width <= 0)
+                            return 180;
+                        const rightLimit = (resourceMonitor.opacity > 0.01
+                            ? resourceMonitor.x : rightCluster.x) - 12;
+                        const available = Math.max(0, 2 * (rightLimit - width / 2));
+                        const others = (updateChip.visible ? updateChip.width : 0)
+                            + clockChip.width
+                            + (mediaChip.visible ? mediaChip.width : 0) + 24;
+                        return Math.max(120, Math.min(260, Math.round(available - others)));
+                    }
                     // Centro visible de la franja: los grupos se anclan a un
                     // hermano dentro de este componente (los anchors no
                     // cruzan a los hermanos del Loader).
@@ -593,20 +665,25 @@ PanelWindow {
                             spacing: 8
 
                             UpdateChip {
+                                id: updateChip
                                 onActivated: bar.openSecondMenu("configs")
                             }
                             Clock {
+                                id: clockChip
                                 compact: bar.compactBar
                                 tipAbove: bar.atBottom
                                 barAtLeft: bar.atLeft
                                 onActivated: bar.openSecondMenu()
                             }
                             NotificationChip {
+                                maxWidth: horizontalBar.notificationChipMaxWidth
                                 server: bar.notificationServer
                                 suppressed: bar.quickState
                                     ? bar.quickState.doNotDisturb : false
                             }
-                            MediaChip {}
+                            MediaChip {
+                                id: mediaChip
+                            }
                         }
 
                         // ── Derecha: recursos + bandeja + red + volumen ───────────
@@ -678,11 +755,22 @@ PanelWindow {
                             Row {
                                 spacing: 4
 
-                                Network {}
+                                Network {
+                                    onActivated: bar.openSecondMenu("rapidas")
+                                }
+                                BatteryIndicator {
+                                    tipAbove: bar.atBottom
+                                    barAtLeft: bar.atLeft
+                                    onActivated: bar.openSecondMenu("rapidas")
+                                }
                                 PowerProfile {}
                                 BluetoothIndicator {}
-                                MicVolume {}
-                                Volume {}
+                                MicVolume {
+                                    onSettingsRequested: bar.openSecondMenu("rapidas")
+                                }
+                                Volume {
+                                    onSettingsRequested: bar.openSecondMenu("rapidas")
+                                }
                                 QuickSettingsButton {
                                     onActivated: bar.openSecondMenu("rapidas")
                                 }
@@ -814,6 +902,15 @@ PanelWindow {
                             Network {
                                 Layout.fillWidth: false
                                 Layout.alignment: Qt.AlignHCenter
+                                onActivated: bar.openSecondMenu("rapidas")
+                            }
+                            BatteryIndicator {
+                                Layout.fillWidth: false
+                                Layout.alignment: Qt.AlignHCenter
+                                vertical: true
+                                tipAbove: false
+                                barAtLeft: bar.atLeft
+                                onActivated: bar.openSecondMenu("rapidas")
                             }
                             PowerProfile {
                                 Layout.fillWidth: false
@@ -826,10 +923,12 @@ PanelWindow {
                             MicVolume {
                                 Layout.fillWidth: false
                                 Layout.alignment: Qt.AlignHCenter
+                                onSettingsRequested: bar.openSecondMenu("rapidas")
                             }
                             Volume {
                                 Layout.fillWidth: false
                                 Layout.alignment: Qt.AlignHCenter
+                                onSettingsRequested: bar.openSecondMenu("rapidas")
                             }
                             QuickSettingsButton {
                                 Layout.fillWidth: false
@@ -936,47 +1035,12 @@ PanelWindow {
         onClicked: bar.closeTrayMenu()
     }
 
-    // Capa modal a pantalla completa para cerrar el menú al pulsar el
-    // escritorio o cualquier ventana. Queda por debajo del popup del menú
-    // (que sigue recibiendo sus propios clics) y deja un hueco sobre la
-    // fila de iconos para no romper el cambio de bandeja en un solo clic.
-    Loader {
-        active: bar.activeTrayMenu !== null
-        sourceComponent: PanelWindow {
-            id: menuClickCatcher
-            screen: bar.screen
-            visible: true
-            anchors { top: true; left: true; right: true; bottom: true }
-            exclusiveZone: 0
-            focusable: false
-            color: "transparent"
-
-            mask: Region {
-                x: 0
-                y: 0
-                width: bar.screen ? bar.screen.width : bar.width
-                height: bar.screen ? bar.screen.height : bar.height
-
-                Region {
-                    x: hitArea.x + bar.activeTray.mapToItem(hitArea, 0, 0).x
-                    y: bar.vertical
-                        ? hitArea.y + bar.activeTray.mapToItem(hitArea, 0, 0).y
-                        : (bar.atBottom
-                            ? (bar.screen ? bar.screen.height : bar.height) - Theme.barHeight
-                            : 0)
-                    width: bar.activeTray.width
-                    height: bar.vertical ? bar.activeTray.height : Theme.barHeight
-                    intersection: Intersection.Subtract
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                onPressed: bar.closeTrayMenu()
-            }
-        }
-    }
+    // El menú de bandeja es un xdg_popup hijo de esta barra: KWin ya lo
+    // descarta al pulsar fuera y sus entradas reciben hover/clic. La antigua
+    // capa modal a pantalla completa se mapeaba POR ENCIMA del popup y se
+    // comía su hover y sus clics: los menús de Steam/Vesktop aparecían y
+    // desaparecían sin poder pulsar nada. Las dos barreras de la propia barra
+    // (arriba) siguen cerrando el menú al pulsar otro icono de la barra.
 
     Loader {
         // El menu se monta al abrir y se destruye al cerrar: mantener las

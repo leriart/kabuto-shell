@@ -59,6 +59,9 @@ def _run_cli(
 ) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env.pop("NIRI_SOCKET", None)
+    # Aislar del /sys/class/backlight real del anfitrión: los tests de DDC/CI
+    # deben seguir usando sólo su ddcutil falso salvo que pidan sysfs.
+    env.setdefault("CAPARAZON_BACKLIGHT_DIR", "/nonexistent-caparazon-backlight")
     if env_extra:
         env.update(env_extra)
     path_prepend = ""
@@ -1049,6 +1052,58 @@ def test_power_profile_prefers_ppd_on_niri() -> None:
     assert json.loads(result.stdout)["backend"] == "ppd"
 
 
+FAKE_STEAMOSCTL = """#!/bin/sh
+case "$1" in
+  get-available-performance-profiles)
+    printf '%s\\n' 'Profiles:' '' '- balanced' '- low-power' '- performance'
+    exit 0 ;;
+  get-performance-profile)
+    echo "Performance Profile: performance"
+    exit 0 ;;
+  set-performance-profile)
+    echo "set $2" >> "$FAKE_STEAMOSCTL_LOG"
+    exit 0 ;;
+  *) exit 1 ;;
+esac
+"""
+
+
+def test_power_profile_falls_back_to_steamosctl(tmp_path: Path) -> None:
+    """SteamOS no trae powerprofilesctl: steamosctl expone los perfiles."""
+    result = _run_cli(
+        ["power-profile"],
+        fake_bin={
+            "busctl": FAKE_BUSCTL_KWIN_OK,
+            "niri": FAKE_NIRI_FAIL,
+            "qdbus6": FAKE_QDBUS_DOWN,
+            "steamosctl": FAKE_STEAMOSCTL,
+        },
+    )
+
+    assert result.returncode == 0, result.stderr
+    doc = json.loads(result.stdout)
+    assert doc["backend"] == "steamos"
+    assert doc["profile"] == "performance"
+    assert doc["choices"] == ["balanced", "low-power", "performance"]
+
+
+def test_power_profile_sets_steamosctl(tmp_path: Path) -> None:
+    log = tmp_path / "steamosctl.log"
+    result = _run_cli(
+        ["power-profile", "--set", "low-power"],
+        env_extra={"FAKE_STEAMOSCTL_LOG": str(log)},
+        fake_bin={
+            "busctl": FAKE_BUSCTL_KWIN_OK,
+            "niri": FAKE_NIRI_FAIL,
+            "qdbus6": FAKE_QDBUS_DOWN,
+            "steamosctl": FAKE_STEAMOSCTL,
+        },
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert log.read_text(encoding="utf-8").strip() == "set low-power"
+
+
 def _icon_theme_env(tmp_path: Path) -> dict[str, str]:
     """Entorno aislado: HOME propio y rutas de iconos propias."""
     home = tmp_path / "home"
@@ -1509,6 +1564,52 @@ def test_cursor_theme_set_needs_a_theme(tmp_path: Path) -> None:
 # --- brillo -------------------------------------------------------------------
 
 
+def _fake_backlight(tmp_path: Path, *, current: int = 32768, maximum: int = 65535) -> Path:
+    root = tmp_path / "backlight"
+    device = root / "amdgpu_bl0"
+    device.mkdir(parents=True)
+    (device / "brightness").write_text(f"{current}\n", encoding="utf-8")
+    (device / "max_brightness").write_text(f"{maximum}\n", encoding="utf-8")
+    return root
+
+
+def test_brightness_prefers_the_sysfs_backlight(tmp_path: Path) -> None:
+    root = _fake_backlight(tmp_path)
+
+    result = _run_cli(
+        ["brightness"],
+        env_extra={"CAPARAZON_BACKLIGHT_DIR": str(root)},
+        fake_bin={"ddcutil": FAKE_DDCUTIL},
+    )
+
+    assert result.returncode == 0, result.stderr
+    doc = json.loads(result.stdout)
+    assert doc["available"] is True
+    assert doc["backend"] == "sysfs"
+    assert doc["display"] == "amdgpu_bl0"
+    assert doc["value"] == 32768
+    assert doc["max"] == 65535
+    assert doc["percent"] == 50
+    assert doc["error"] is None
+
+
+def test_brightness_sets_the_sysfs_backlight(tmp_path: Path) -> None:
+    root = _fake_backlight(tmp_path)
+
+    result = _run_cli(
+        ["brightness", "--set", "42"],
+        env_extra={"CAPARAZON_BACKLIGHT_DIR": str(root)},
+        fake_bin={"ddcutil": FAKE_DDCUTIL},
+    )
+
+    assert result.returncode == 0, result.stderr
+    doc = json.loads(result.stdout)
+    assert doc["backend"] == "sysfs"
+    assert doc["percent"] == 42
+    written = (root / "amdgpu_bl0" / "brightness").read_text(encoding="utf-8")
+    assert int(written.strip()) == round(42 * 65535 / 100)
+
+
 def test_brightness_reads_the_first_valid_ddc_display() -> None:
     result = _run_cli(["brightness"], fake_bin={"ddcutil": FAKE_DDCUTIL})
 
@@ -1910,6 +2011,90 @@ def test_record_start_keeps_the_options_of_the_running_recording(tmp_path: Path)
     assert "-k av1" not in args
 
     _run_cli(["record", "stop"], env_extra=environ)
+
+
+FAKE_RECORD_SPECTACLE = """#!/bin/sh
+printf '%s\\n' "$$" > "$FAKE_SPECTACLE_PIDFILE"
+printf '%s\\n' "$*" >> "$FAKE_SPECTACLE_LOG"
+exec sleep 60
+"""
+
+FAKE_RECORD_QDBUS = """#!/bin/sh
+case "$*" in
+  *RegisteredStatusNotifierItems*)
+    echo ':1.200/StatusNotifierItem'
+    exit 0 ;;
+  *"org.kde.StatusNotifierItem.Id"*)
+    echo 'Spectacle'
+    exit 0 ;;
+  *) exit 1 ;;
+esac
+"""
+
+FAKE_RECORD_GDBUS = """#!/bin/sh
+printf '%s\\n' "$*" >> "$FAKE_GDBUS_LOG"
+if [ -n "$FAKE_SPECTACLE_PIDFILE" ] && [ -f "$FAKE_SPECTACLE_PIDFILE" ]; then
+  kill -TERM "$(cat "$FAKE_SPECTACLE_PIDFILE")" 2>/dev/null || true
+fi
+exit 0
+"""
+
+
+def test_record_start_status_and_stop_with_spectacle(tmp_path: Path) -> None:
+    videos = tmp_path / "Videos"
+    cache = tmp_path / "cache"
+    log = tmp_path / "spectacle.log"
+    gdbus_log = tmp_path / "gdbus.log"
+    pidfile = tmp_path / "spectacle.pid"
+    environ = {
+        "HOME": str(tmp_path),
+        "XDG_CACHE_HOME": str(cache),
+        "FAKE_VIDEOS": str(videos),
+        "FAKE_SPECTACLE_LOG": str(log),
+        "FAKE_SPECTACLE_PIDFILE": str(pidfile),
+        "FAKE_GDBUS_LOG": str(gdbus_log),
+    }
+    fake_bin = {
+        "busctl": FAKE_BUSCTL_KWIN_OK,
+        "niri": FAKE_NIRI_FAIL,
+        "xdg-user-dir": FAKE_XDG_USER_DIR,
+        "spectacle": FAKE_RECORD_SPECTACLE,
+        "qdbus6": FAKE_RECORD_QDBUS,
+        "gdbus": FAKE_RECORD_GDBUS,
+    }
+
+    started = _run_cli(["record", "start"], env_extra=environ, fake_bin=fake_bin)
+    assert started.returncode == 0, started.stderr
+    doc = json.loads(started.stdout)
+    assert doc["recording"] is True
+    path = Path(doc["path"])
+    assert path.name.startswith("Grabación from ")
+    assert path.suffix == ".mp4"
+
+    status = _run_cli(["record", "status"], env_extra=environ)
+    assert status.returncode == 0, status.stderr
+    assert json.loads(status.stdout)["recording"] is True
+
+    paused = _run_cli(["record", "pause"], env_extra=environ)
+    assert paused.returncode == 0, paused.stderr
+    assert json.loads(paused.stdout)["paused"] is True
+    resumed = _run_cli(["record", "resume"], env_extra=environ)
+    assert resumed.returncode == 0, resumed.stderr
+    assert json.loads(resumed.stdout)["paused"] is False
+
+    stopped = _run_cli(
+        ["record", "stop"], env_extra=environ, fake_bin=fake_bin
+    )
+    assert stopped.returncode == 0, stopped.stderr
+    assert json.loads(stopped.stdout)["recording"] is False
+    assert not (cache / "caparazon" / "record.json").exists()
+
+    args = log.read_text(encoding="utf-8")
+    assert "-R s" in args
+    assert "-o" in args
+    assert str(path) in args
+    gdbus_args = gdbus_log.read_text(encoding="utf-8")
+    assert "org.kde.StatusNotifierItem.Activate" in gdbus_args
 
 
 def test_record_settings_returns_the_defaults(tmp_path: Path) -> None:

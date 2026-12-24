@@ -355,7 +355,7 @@ themes = set(state.get("themes", []))
 current = state.get("current", "")
 if state.get("configured") and current in themes:
     raise SystemExit(0)
-for candidate in (kde_theme, "Papirus-Dark", "Tela-circle-dark", "Adwaita", "breeze"):
+for candidate in (kde_theme, "Tela-circle-black-dark", "Tela-circle-dark", "Papirus-Dark", "Adwaita", "breeze"):
     if candidate and candidate in themes:
         print(candidate)
         raise SystemExit(0)
@@ -689,6 +689,22 @@ install_theme_engine() {
     bash "$ACCENT_THEME_SOURCE/install.sh" instalar
 }
 
+# El watcher de accent-theme sólo regenera cuando cambia kdeglobals. Si
+# Plasma escribe el nuevo AccentColor del wallpaper antes de que arranque el
+# servicio, la shell se quedaba con la paleta anterior hasta el siguiente
+# cambio de fondo. Un ExecStartPre genera una vez al arrancar (sin bloquear
+# el servicio si falla) y el watcher sigue atento a los cambios posteriores.
+install_accent_startup_generate() {
+    local dropin_dir="$CONFIG_HOME/systemd/user/accent-theme.service.d"
+    mkdir -p "$dropin_dir"
+    cat > "$dropin_dir/10-generate-on-start.conf" <<EOF
+[Service]
+ExecStartPre=-$ACCENT_THEME_BIN generate --source auto --once
+EOF
+    systemctl --user daemon-reload 2>/dev/null || true
+    systemctl --user try-restart accent-theme.service >/dev/null 2>&1 || true
+}
+
 register_caparazon_theme() {
     echo "Registrando las plantillas de Caparazon"
     "$ACCENT_THEME_BIN" register --app caparazon-shell \
@@ -769,6 +785,7 @@ install_theme() {
     require_kde_theme_dependencies
     fetch_theme_engine
     install_theme_engine
+    install_accent_startup_generate
     register_caparazon_theme
     link_xdg_cache
     validate_palette
@@ -787,6 +804,8 @@ remove_caparazon_theme() {
         "$ACCENT_THEME_TEMPLATE_DIR_MAMBA_NEGRA"
     rm -rf "$APP_THEME_CONFIG_DIR"
     rm -f "$CONFIG_HOME/caparazon/app-theme.json"
+    rm -f "$CONFIG_HOME/systemd/user/accent-theme.service.d/10-generate-on-start.conf"
+    rmdir "$CONFIG_HOME/systemd/user/accent-theme.service.d" 2>/dev/null || true
     rm -f "${ACCENT_THEME_PALETTES[@]}"
     if [ -L "$CACHE_HOME/caparazon" ]; then
         rm -f "$CACHE_HOME/caparazon"

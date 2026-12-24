@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Services.Mpris
 import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
@@ -295,6 +296,44 @@ Item {
     readonly property bool doNotDisturb: root.quickState
         ? root.quickState.doNotDisturb : false
 
+    // ── Batería (UPower) ──────────────────────────────────────────────
+    readonly property var batteryDevice: UPower.displayDevice
+    readonly property bool batteryAvailable: root.batteryDevice !== null
+        && root.batteryDevice.type === UPowerDeviceType.Battery
+    readonly property int batteryPercent: root.batteryAvailable
+        ? Math.max(0, Math.min(100, Math.round(root.batteryDevice.percentage * 100)))
+        : 0
+    readonly property bool batteryCharging: root.batteryAvailable
+        && root.batteryDevice.state === UPowerDeviceState.Charging
+    readonly property bool batteryPlugged: root.batteryAvailable
+        && (root.batteryDevice.state === UPowerDeviceState.Charging
+            || root.batteryDevice.state === UPowerDeviceState.FullyCharged)
+
+    function batteryFormatTime(seconds) {
+        if (!(seconds > 0) || !isFinite(seconds))
+            return "";
+        const total = Math.round(seconds / 60);
+        const hours = Math.floor(total / 60);
+        const minutes = total % 60;
+        if (hours > 0)
+            return hours + " h " + minutes + " min";
+        return minutes + " min";
+    }
+
+    function batterySummaryText() {
+        if (!root.batteryAvailable)
+            return "";
+        const base = "Batería " + root.batteryPercent + " %";
+        if (root.batteryCharging) {
+            const time = root.batteryFormatTime(root.batteryDevice.timeToFull);
+            return base + " · Cargando" + (time ? " · " + time + " para llenar" : "");
+        }
+        if (root.batteryPlugged)
+            return base + " · Conectada";
+        const time = root.batteryFormatTime(root.batteryDevice.timeToEmpty);
+        return base + (time ? " · " + time + " restantes" : "");
+    }
+
     // ── Brillo (CLI) ──────────────────────────────────────────────────
     property bool brightnessAvailable: false
     property real brightnessPercent: 0
@@ -526,6 +565,20 @@ Item {
         root.powerProfile = next;
         Quickshell.execDetached(["caparazon-wm", "power-profile", "--set", next]);
         profileRefresh.restart();
+    }
+
+    function powerProfileLabel() {
+        switch (String(root.powerProfile || "")) {
+        case "low-power":
+        case "power-saver":
+            return "Ahorro";
+        case "balanced":
+            return "Equilibrado";
+        case "performance":
+            return "Rendimiento";
+        default:
+            return String(root.powerProfile || "");
+        }
     }
 
     function applyBrightness(percent) {
@@ -1390,6 +1443,19 @@ Item {
                                         font.pixelSize: 15
                                         elide: Text.ElideRight
                                     }
+                                }
+
+                                Text {
+                                    id: batterySummary
+                                    visible: root.batteryAvailable
+                                    width: parent.width
+                                    text: root.batterySummaryText()
+                                    color: root.batteryPercent <= 20 && !root.batteryPlugged
+                                        ? Theme.m3Error : Qt.alpha(Theme.text, 0.72)
+                                    font.family: Theme.fontUI
+                                    font.pixelSize: 11
+                                    font.weight: Font.Medium
+                                    elide: Text.ElideRight
                                 }
                             }
                         }
@@ -2436,7 +2502,9 @@ Item {
                             maximum: 100
                             normalMaximum: 100
                             iconSource: IconResolver.firstOf([
-                                "display-brightness", "brightness"
+                                "display-brightness-symbolic", "display-brightness",
+                                "brightness", "video-display",
+                                "preferences-desktop-display"
                             ])
                             onMoved: (value) => {
                                 // Optimista: el asa ya está donde el puntero, así que
@@ -2557,7 +2625,7 @@ Item {
                             iconSource: IconResolver.firstOf(
                                 BarIcons.powerProfileNames(root.powerProfile))
                             title: "Energía"
-                            stateText: root.powerProfile
+                            stateText: root.powerProfileLabel()
                             active: root.powerProfile === "performance"
                             onActivated: root.cyclePowerProfile()
                         }

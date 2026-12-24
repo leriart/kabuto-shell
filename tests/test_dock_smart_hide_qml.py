@@ -20,8 +20,9 @@ def test_the_theme_declares_the_auto_hide_tokens() -> None:
     """La franja sensible y la gracia de ocultado salen del tema."""
     contents = THEME.read_text(encoding="utf-8")
 
-    assert "property int dockHotEdge: 6" in contents
+    assert "property int dockHotEdge: 16" in contents
     assert "property int dockHideGrace: 600" in contents
+    assert "property int touchRevealHold: 6000" in contents
 
 
 def test_the_dock_reads_the_pin_from_its_config() -> None:

@@ -10,6 +10,9 @@ import "../icons"
 Item {
     id: root
 
+    // Abre Configs rápidas (donde están el interruptor y las redes WiFi).
+    signal activated()
+
     implicitWidth: 28
     implicitHeight: 26
 
@@ -76,5 +79,12 @@ Item {
             colorization: 1.0
             colorizationColor: root.kind === "off" ? Theme.iconTintMuted : Theme.m3OnPrimary
         }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.activated()
     }
 }

@@ -138,7 +138,9 @@ _steamos_icon_pack_present() {
     local base
     for base in "${STEAMOS_RUNTIME_DATA}/icons" "${HOME}/.icons" \
         /usr/share/icons /usr/local/share/icons; do
-        [ -d "$base/Papirus-Dark" ] && return 0
+        # Tela Circle Black Dark es el tema principal del rice; Papirus queda
+        # como herencia/respaldo para iconos que Tela no traiga.
+        [ -d "$base/Tela-circle-black-dark" ] && return 0
     done
     return 1
 }
@@ -147,19 +149,29 @@ _steamos_install_icon_pack() {
     local root="$1" destination="${STEAMOS_RUNTIME_DATA}/icons"
     local icon_dir copied=0
     mkdir -p "$destination"
-    for icon_dir in "$root"/usr/share/icons/Papirus*; do
-        [ -d "$icon_dir" ] || continue
-        rm -rf "${destination:?}/$(basename "$icon_dir")"
-        cp -a "$icon_dir" "$destination/" || continue
-        copied=1
+    for pattern in 'Papirus*' 'Tela-circle-black*'; do
+        for icon_dir in "$root"/usr/share/icons/$pattern; do
+            [ -d "$icon_dir" ] || continue
+            rm -rf "${destination:?}/$(basename "$icon_dir")"
+            cp -a "$icon_dir" "$destination/" || continue
+            copied=1
+        done
     done
+    # Tela hereda de Papirus-Dark hicolor/breeze para completar huecos.
+    if [ -f "$destination/Tela-circle-black-dark/index.theme" ]; then
+        sed -i 's/^Inherits=.*/Inherits=Papirus-Dark,breeze-dark,hicolor,Adwaita,breeze/' \
+            "$destination/Tela-circle-black-dark/index.theme"
+    fi
     if [ "$copied" = 1 ] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
-        for icon_dir in "$destination"/Papirus*; do
+        for icon_dir in "$destination"/Papirus* "$destination"/Tela-circle-black*; do
             [ -f "$icon_dir/index.theme" ] || continue
             gtk-update-icon-cache -q -t "$icon_dir" 2>/dev/null || true
         done
     fi
-    [ "$copied" = 1 ] && [ -d "$destination/Papirus-Dark" ]
+    [ "$copied" = 1 ] && {
+        [ -d "$destination/Tela-circle-black-dark" ] \
+            || [ -d "$destination/Papirus-Dark" ]
+    }
 }
 
 steamos_stage_runtime() {
@@ -222,7 +234,7 @@ steamos_stage_runtime() {
         packages+=(cava)
     fi
     if [ "$need_icons" = 1 ]; then
-        packages+=(papirus-icon-theme)
+        packages+=(papirus-icon-theme tela-circle-icon-theme-black)
     fi
 
     # pacman -Sp solo imprime URLs (sin descargar ni pedir root) e incluye
@@ -367,9 +379,9 @@ steamos_stage_runtime() {
 
     if [ "$need_icons" = 1 ]; then
         if _steamos_install_icon_pack "$root"; then
-            _steamos_log "Papirus listo en ${STEAMOS_RUNTIME_DATA}/icons"
+            _steamos_log "Tela Circle Black Dark + Papirus listos en ${STEAMOS_RUNTIME_DATA}/icons"
         else
-            _steamos_warn "no pude extraer papirus-icon-theme de los paquetes de SteamOS."
+            _steamos_warn "no pude extraer los temas de iconos de los paquetes de SteamOS."
         fi
     fi
 
