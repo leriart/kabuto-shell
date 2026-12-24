@@ -269,11 +269,11 @@ Las curvas replican el lenguaje de **AmBXST** (`tests/test_animation_curves.py`)
 | `Theme.durFast` | **130 ms**, `Easing.OutQuart` (hover, toggles, aparición de chips, color de controles) |
 | `Theme.dur` | **220 ms**, `Easing.OutQuart` (flotantes, dropdown, subida de bloques, pliegues) |
 | `animOpen` / `animClose` (los 3 menús) | **260 ms / 170 ms**; `closeTimer.interval = animClose + 20` |
-| Apertura de tarjeta de menú | AppMenu/SecondMenu: `opacity: 0` con `duration 200` `OutQuart`; `scale: 0.92 → 1` con `animOpen`, `Easing.OutBack`, `overshoot: 1.2`; entrada `y: 14 → 0` con la misma curva; cierre `OutQuart` e `animClose`. PowerMenu: fundido + desenfoque progresivo (`MultiEffect blur`, `entryBlur 1→0`), sin desplazamiento vertical |
-| Tiles de AppMenu | ola `PauseAnimation { duration: root.active ? Math.min(index * 10, 150) : 0 }`; `scale 0.95 → 1` `OutBack` `overshoot 1.02`; `y` desde `Math.min(6 + index * 2, 18)` con `OutQuart` |
-| Raíl de SecondMenu | cascada de `index * 45 ms` por botón (`PauseAnimation`); apertura/cierre `OutQuart` |
-| Panel de SecondMenu | `y: 16 → 0` y opacidad con `animOpen`/`animClose` (`OutQuart`) |
-| `FloatingMenu` / `DropdownChoice` / menú contextual de tile | opacidad 220 ms `OutQuart`, `scale 0.96 → 1`, `y ±5 px` desde el disparador, `transformOrigin` arriba/abajo según `above`/`opensUpward`; `visible: opacity > 0` |
+| Apertura de tarjeta de menú | AppMenu (lanzador) y SecondMenu: sólo fundido (`opacity: 0 → 1` con `duration 200` al abrir y `animClose` al cerrar, `OutQuart`), sin `Translate` vertical ni escala. PowerMenu: fundido + desenfoque progresivo (`MultiEffect blur`, `entryBlur 1→0`), sin desplazamiento vertical |
+| Tiles de AppMenu | ola de fundido `PauseAnimation { duration: root.active ? Math.min(index * 10, 150) : 0 }` + opacidad con `animOpen`/`animClose` (`OutQuart`); sin escala ni `y` |
+| Raíl de SecondMenu | cascada de `index * 45 ms` por botón (`PauseAnimation`); apertura/cierre en opacidad `OutQuart` |
+| Panel de SecondMenu | sólo opacidad con `animOpen`/`animClose` (`OutQuart`), sin `y` ni escala |
+| `FloatingMenu` / `DropdownChoice` / menú contextual de tile | sólo fundido de opacidad 220 ms `OutQuart`, `visible: opacity > 0`; sin escala ni deslizamiento vertical |
 | `ExpandableBlock` | `progress` con `durFast`, altura/opacidad/desplazamiento ligados al mismo progreso |
 | `NotificationChip` | `presence`: abrir 280 ms `OutBack` overshoot 1.12, cerrar 150 ms `OutQuart`; `scale 0.84 + 0.16 * presence`; desliz 6 px; `width` con `Theme.dur`; `slot` 260 ms |
 | `PowerMenu` | scrim suave `0.32` sobre escritorio desenfocado (`BackgroundEffect.blurRegion` a pantalla completa); apertura 260 ms en fundido + blur (sin `Translate` de entrada); acciones 150 px, hover `scale 1.10`, press `0.90`, elevación `-3`; spring `spring: 4.2`, `damping: 0.42`, `mass: 1`, `epsilon: 0.005`; despedida: tipeo 70 ms, retención 900 ms, `OutQuart` |
@@ -386,7 +386,7 @@ microinteracciones; las duraciones de apertura/cierre de menú son contrato de
 - Raíl idéntico al de AppMenu (44×alto, radio 18, `Theme.chip`, sin borde,
   `spacing 3`), botones `RailButton` con cascada de 45 ms al abrir.
 - `contentArea` con los mismos márgenes que AppMenu. El `Loader` del panel
-  hace fundido y `y: 16 → 0` con `animOpen`/`animClose`.
+  hace sólo fundido con `animOpen`/`animClose`, sin desplazarse desde abajo.
 - Categorías base upstream (orden): `rapidas` ("Configs rápidas"), `calendario`
   ("Calendario"), `musica` ("Música"), `diseno` ("Diseño"), `sistema`
   ("Monitor del sistema"), `configs` (glifo `猫`, "Configs de Kabuto
@@ -472,7 +472,8 @@ microinteracciones; las duraciones de apertura/cierre de menú son contrato de
   `Theme.chipHover`, sin backend `opacity 0.5` y sin acento.
 - Desplegables: `FloatingMenu` se superpone (`z: 30`) pegado al disparador
   (6 px), radio `Theme.radius + 4`, `Theme.chip`, borde 1 `m3Outline`, padding
-  8, animación `.96`/±5/220 ms; solo uno abierto a la vez; clic fuera cierra;
+  8, apertura en fundido 220 ms `OutQuart` (sin escala ni ±5 px); solo uno
+  abierto a la vez; clic fuera cierra;
   lista de audio/Bluetooth/WiFi se traga los clics para no cruzar a las tiles.
 - Botones de icono y chevrons: círculos/áreas táctiles; hover `chipHover`,
   activo `m3Primary`; en Kabuto los objetivos táctiles crecen a ~36 px
@@ -564,7 +565,8 @@ microinteracciones; las duraciones de apertura/cierre de menú son contrato de
   flotante `z: 80`, radio `Theme.radius + 4`, `popup`, borde 1 `m3Outline`
   por override, padding 8, 6 filas visibles centradas en el valor actual,
   rueda y flechas `▴/▾` (18×14 radio 6 `chipHover`, texto 9 `m3Primary`),
-  swatch 14/12 px; animación `.96`/±5/220 ms; elección cierra y emite; no
+  swatch 14/12 px; apertura en fundido 220 ms `OutQuart` (sin escala ni
+  deslizamiento); elección cierra y emite; no
   empuja el layout ni crea scroll interno; el panel contenedor sube `z` al
   abrir.
 - **`SettingSwitch` / `CompactToggle` / `ToggleRow`**: pista con `m3Primary`

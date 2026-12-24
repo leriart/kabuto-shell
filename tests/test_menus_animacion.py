@@ -1,15 +1,17 @@
 """Contrato del lenguaje de animacion de los menus.
 
-AppMenu y SecondMenu "crecen" desde el centro: escala 0.92 -> 1 con rebote
-sutil (OutBack overshoot 1.2) al abrir, OutQuart al cerrar, y bajan 14 px de
-entrada. El menu de sesion (PowerMenu) aparece en fundido con desenfoque,
-sin desplazarse desde abajo, sobre un velo suave que deja ver el escritorio
-desenfocado. Abrid 260 ms, cerrad 170 ms: agil.
+AppMenu (lanzador) y SecondMenu aparecen en fundido con OutQuart, sin
+desplazarse desde abajo ni crecer con rebote. Los tiles del lanzador mantienen
+su ola de fundido y los submenus flotantes (menu contextual del tile,
+FloatingMenu y DropdownChoice) tambien aparecen solo con opacidad. El menu de
+sesion (PowerMenu) aparece en fundido con desenfoque, sin desplazarse desde
+abajo, sobre un velo suave que deja ver el escritorio desenfocado. Abrir
+260 ms, cerrar 170 ms: agil.
 
 La sombra del borde es estatica (0.38): se probo un brillo que llegaba
 70 ms tarde y no se apreciaba, asi que se descarto.
 
-Ademas las ventanas de menu se montan siempre: si el Loader las
+Ademas las ventanas de menu se montan cuando se abren: si el Loader las
 recreara al abrir, el componente naceria ya en reposo y ningun Behavior
 tendria nada que animar.
 """
@@ -23,6 +25,8 @@ RAIL_STEP_MS = 45
 
 APPMENU = Path("modules/appmenu/AppMenu.qml")
 SECONDMENU = Path("modules/secondmenu/SecondMenu.qml")
+QUICKSETTINGS = Path("modules/secondmenu/QuickSettingsPanel.qml")
+DROPDOWN = Path("modules/secondmenu/DropdownChoice.qml")
 POWERMENU = Path("modules/bar/PowerMenu.qml")
 BAR = Path("modules/bar/Bar.qml")
 
@@ -64,33 +68,41 @@ def test_los_tres_menus_declaran_tiempos_abrir_y_cerrar() -> None:
         )
 
 
-def test_la_tarjeta_crece_desde_el_centro_con_rebote() -> None:
+def test_la_tarjeta_aparece_en_fundido_sin_desplazarse_desde_abajo() -> None:
     for path, marker, end in (
         (APPMENU, "id: card", "id: searchBox"),
         (SECONDMENU, "id: card", "MultiEffect"),
     ):
         block = card_block(path, marker, end)
-        easing_cond = "easing.type: root.active ? Easing.OutBack : Easing.OutQuart"
-        assert "0.92" in block, f"{path}: la tarjeta debe partir de 0.92"
-        assert easing_cond in block, (
-            f"{path}: falta OutBack al abrir / OutQuart al cerrar"
+        assert "opacity: root.active ? 1 : 0" in block, (
+            f"{path}: la tarjeta debe aparecer por opacidad"
         )
-        assert "easing.overshoot: 1.2" in block, (
-            f"{path}: el rebote sutil debe ser overshoot 1.2"
+        assert "Behavior on opacity" in block, f"{path}: falta el fundido"
+        assert "easing.type: Easing.OutQuart" in block, (
+            f"{path}: el fundido debe usar OutQuart"
         )
-        assert re.search(r"y: root\.active \? 0 : 14\b", block), (
-            f"{path}: falta el desplazamiento de 14 px"
+        assert "transform: Translate" not in block, (
+            f"{path}: la tarjeta no debe entrar desde abajo"
+        )
+        assert "y: root.active ? 0 : 14" not in block, (
+            f"{path}: la tarjeta no debe conservar el desplazamiento de 14 px"
+        )
+        assert "scale:" not in block, (
+            f"{path}: la tarjeta no debe aparecer con pop de escala"
+        )
+        assert "Behavior on scale" not in block, (
+            f"{path}: sobra la animación de escala"
         )
 
 
-def test_la_opacidad_se_adelanta_un_poco_a_la_escala() -> None:
+def test_la_opacidad_de_la_tarjeta_abre_en_200ms_y_cierra_con_animclose() -> None:
     for path, marker, end in (
         (APPMENU, "id: card", "id: searchBox"),
         (SECONDMENU, "id: card", "MultiEffect"),
     ):
         block = card_block(path, marker, end)
         assert "duration: root.active ? 200 : root.animClose" in block, (
-            f"{path}: la opacidad debe correr 200 ms al abrir"
+            f"{path}: la opacidad debe correr 200 ms al abrir y animClose al cerrar"
         )
 
 
@@ -131,13 +143,18 @@ def test_los_menus_no_oscurecen_el_escritorio() -> None:
         )
 
 
-def test_los_tiles_del_menu_de_apps_entran_en_ola_con_micro_pop() -> None:
+def test_los_tiles_del_menu_de_apps_entran_en_ola_de_fundido() -> None:
     grid = grid_block()
     wave = f"Math.min(index * {WAVE_STEP_MS}, {MAX_WAVE_MS})"
     assert wave in grid, "falta la ola capped de los tiles"
     assert "root.active ?" in grid, "la ola debe anularse al cerrar"
-    assert re.search(r"easing\.overshoot: 1\.0[1-9]", grid), (
-        "los tiles deben entrar con micro-pop"
+    assert "Behavior on opacity" in grid, "los tiles deben fundirse"
+    assert "transform: Translate" not in grid, (
+        "los tiles no deben subir desde abajo"
+    )
+    assert "Behavior on y" not in grid, "sobra la animación vertical de los tiles"
+    assert "scale:" not in grid and "Behavior on scale" not in grid, (
+        "los tiles no deben entrar con pop de escala"
     )
 
 
@@ -152,13 +169,46 @@ def test_el_menu_de_sesion_conserva_su_velo_suave_y_farewell() -> None:
     assert "scrim.opacity = 0.52" not in text
 
 
-def test_el_submenu_acompana_con_rail_y_panel() -> None:
+def test_el_submenu_acompana_con_rail_y_panel_en_fundido() -> None:
     text = source(SECONDMENU)
     assert f"index * {RAIL_STEP_MS}" in text, "falta el desfase del rail"
-    assert "panelLoader" in text, "el panel debe tener lift propio"
-    assert re.search(r"y: root\.active \? 0 : 16\b", text), (
-        "el panel se asienta desde 16 px"
+    assert "panelLoader" in text, "el panel debe tener fundido propio"
+    panel = text[text.index("id: panelLoader"):text.index("sourceComponent:", text.index("id: panelLoader"))]
+    assert "opacity: root.active ? 1 : 0" in panel
+    assert "Behavior on opacity" in panel
+    assert "transform: Translate" not in panel, (
+        "el panel no debe subir desde abajo"
     )
+    assert "y: root.active ? 0 : 16" not in text
+
+
+def test_los_submenus_flotantes_aparecen_solo_con_fundido() -> None:
+    appmenu = source(APPMENU)
+    tile_menu = appmenu[appmenu.index("id: tileMenu"):appmenu.index("id: tileMenuHolder")]
+    assert "opacity: tileMenu.open ? 1 : 0" in tile_menu
+    assert "visible: opacity > 0" in tile_menu
+    assert "Behavior on opacity" in tile_menu
+    assert "scale:" not in tile_menu and "Behavior on scale" not in tile_menu
+    assert "transform: Translate" not in tile_menu
+    assert "Behavior on y" not in tile_menu
+
+    quick = source(QUICKSETTINGS)
+    floating = quick[quick.index("component FloatingMenu"):quick.index("StyledSurface {", quick.index("component FloatingMenu"))]
+    assert "opacity: menu.open ? 1 : 0" in floating
+    assert "visible: opacity > 0" in floating
+    assert "Behavior on opacity" in floating
+    assert "scale:" not in floating and "Behavior on scale" not in floating
+    assert "transform: Translate" not in floating
+    assert "Behavior on y" not in floating
+
+    dropdown = source(DROPDOWN)
+    listing = dropdown[dropdown.index("id: list"):dropdown.index("Column {", dropdown.index("id: list"))]
+    assert "opacity: root.open ? 1 : 0" in listing
+    assert "visible: opacity > 0" in listing
+    assert "Behavior on opacity" in listing
+    assert "scale:" not in listing and "Behavior on scale" not in listing
+    assert "transform: Translate" not in listing
+    assert "Behavior on y" not in listing
 
 
 def test_los_tres_menus_solo_se_montan_mientras_estan_abiertos() -> None:

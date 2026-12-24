@@ -94,10 +94,12 @@ def test_dropdown_follows_the_quick_settings_floating_menu_style() -> None:
     assert "property bool compact: false" in dropdown
     assert "visible: opacity > 0" in dropdown
     assert "opacity: root.open ? 1 : 0" in dropdown
-    assert "scale: root.open ? 1.0 : 0.96" in dropdown
-    assert "y: root.open ? 0 : (root.opensUpward ? 5 : -5)" in dropdown
     assert "Behavior on opacity" in dropdown
-    assert "Behavior on scale" in dropdown
+    # Fundido puro, sin escala ni deslizamiento desde el disparador.
+    assert "scale: root.open ? 1.0 : 0.96" not in dropdown
+    assert "Behavior on scale" not in dropdown
+    assert "transform: Translate" not in dropdown
+    assert "Behavior on y" not in dropdown
     assert "radius: Theme.radius + 4" in dropdown
     assert "StyledSurface {" in dropdown
     assert 'variant: root.open ? "focus" : "internalbg"' in dropdown
@@ -160,7 +162,8 @@ def test_dropdown_supports_swatch_options_and_upward_opening() -> None:
     assert "function swatchFor(key)" in dropdown
     assert "id: currentSwatch" in dropdown
     assert "id: optionSwatch" in dropdown
-    assert "root.opensUpward ? Item.Bottom : Item.Top" in dropdown
+    assert "top: root.opensUpward ? undefined : button.bottom" in dropdown
+    assert "bottom: root.opensUpward ? button.top : undefined" in dropdown
 
 
 def test_setting_switch_keeps_the_off_track_visible_without_neutral_border() -> None:

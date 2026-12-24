@@ -37,10 +37,12 @@ Item {
         id: fallbackCfg
     }
 
-    // Fuente de audio compartida: cava a 128 bandas.
+    // Fuente de audio compartida: cava a 128 bandas y, para `line`, la onda
+    // real del monitor capturada por el backend Go.
     VisualizerFeed {
         id: feed
         active: root.active && root.visible
+        wantWaveform: root.active && root.visible && root.style === "line"
     }
 
     VisualizerAuraMotion {
@@ -62,6 +64,10 @@ Item {
         active: root.visible && root.active && !root.aura
         sourceLevels: feed.levels
         sourceSounding: feed.sourceSounding
+            || (root.style === "line" && feed.waveSounding)
+        sourceWaveform: feed.waveSamples
+        sourceWaveSounding: feed.waveSounding
+        sourceWaveReady: feed.waveReady
         fps: root.cfg ? root.cfg.fps : 60
         adaptive: root.cfg ? root.cfg.adaptive : true
     }

@@ -102,4 +102,26 @@ ipc_args=("$target" "$action")
 if [ "$#" -eq 3 ]; then
     ipc_args+=("$3")
 fi
-exec quickshell -p "$target_dir" ipc call "${ipc_args[@]}"
+
+# KGlobalAccel lanza los atajos de comando mediante una unidad transitoria de
+# systemd --user, cuyo PATH puede no incluir ~/.local/bin (SteamOS/Bazzite).
+# Resolver el binario aquí evita que Meta falle con "quickshell: not found"
+# aunque el wrapper sí se encuentre por su ruta absoluta en Exec=.
+QUICKSHELL_BIN="$(command -v quickshell 2>/dev/null || true)"
+if [ -z "$QUICKSHELL_BIN" ]; then
+    for candidate in \
+        "$HOME/.local/bin/quickshell" \
+        "$BIN_DIR/quickshell" \
+        /usr/local/bin/quickshell \
+        /usr/bin/quickshell; do
+        if [ -x "$candidate" ]; then
+            QUICKSHELL_BIN="$candidate"
+            break
+        fi
+    done
+fi
+if [ -z "$QUICKSHELL_BIN" ]; then
+    echo "kabuto-shell-ipc: no encuentro el binario quickshell" >&2
+    exit 1
+fi
+exec "$QUICKSHELL_BIN" -p "$target_dir" ipc call "${ipc_args[@]}"

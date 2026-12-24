@@ -261,14 +261,12 @@ def test_the_floating_menu_overlays_without_pushing_the_layout() -> None:
     assert "z: 30" in menu
     assert "opacity: menu.open ? 1 : 0" in menu
     assert "visible: opacity > 0" in menu
-    # Transición suave: fade + leve escala + deslizamiento desde el disparador.
+    # Transición en fundido puro: sin escala ni deslizamiento desde el disparador.
     assert "Behavior on opacity" in menu
-    assert "scale: menu.open ? 1.0 : 0.96" in menu
-    assert "transformOrigin: menu.above ? Item.Bottom : Item.Top" in menu
-    assert "Behavior on scale" in menu
-    assert "transform: Translate {" in menu
-    assert "y: menu.open ? 0 : (menu.above ? 5 : -5)" in menu
-    assert "Behavior on y" in menu
+    assert "scale: menu.open ? 1.0 : 0.96" not in menu
+    assert "Behavior on scale" not in menu
+    assert "transform: Translate" not in menu
+    assert "Behavior on y" not in menu
     assert "y: menu.above ? -menu.height - 6 : parent.height + 6" in menu
     assert "height: holder.childrenRect.height + 16" in menu
     assert "StyledSurface {" in menu

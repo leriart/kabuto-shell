@@ -628,6 +628,7 @@ Item {
                     delegate: Rectangle {
                         id: wallpaperCard
                         required property var modelData
+                        required property int index
 
                         readonly property string path:
                             String(wallpaperCard.modelData.path || "")

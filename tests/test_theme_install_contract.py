@@ -268,9 +268,13 @@ def test_installer_registers_the_global_menu_shortcut(tmp_path: Path) -> None:
     assert str(home / ".config" / "quickshell" / "kabuto") not in content
     assert not (applications / "net.local.quickshell-2.desktop").exists()
     # Copia para KGlobalAccelD (registro en caliente y respaldo de arranque).
+    # Fuera de applications/ KIO exige un .desktop ejecutable y con shebang;
+    # si no, KGlobalAccel registra Meta pero ApplicationLauncherJob lo rechaza.
     hot = home / ".local" / "share" / "kglobalaccel" / "net.local.kabuto-menu.desktop"
     assert hot.is_file()
     assert hot.read_text(encoding="utf-8") == content
+    assert content.startswith("#!/usr/bin/env xdg-open\n")
+    assert os.access(hot, os.X_OK)
     shortcuts = (home / ".config" / "kglobalshortcutsrc").read_text(encoding="utf-8")
     assert "[services][net.local.kabuto-menu.desktop]" in shortcuts
     assert "_launch=Meta" in shortcuts
@@ -289,7 +293,7 @@ def test_installer_frees_meta_from_the_plasma_launcher(tmp_path: Path) -> None:
     shortcuts = config / "kglobalshortcutsrc"
     shortcuts.write_text(
         "[plasmashell]\n"
-        "activate application launcher=Alt+F1,Meta\\tAlt+F1,Lanzador\n"
+        "activate application launcher=Meta\\tAlt+F1,Alt+F1,Lanzador\n"
         "other action=Ctrl+Space,Ctrl+Space,Otra\n",
         encoding="utf-8",
     )
@@ -298,13 +302,41 @@ def test_installer_frees_meta_from_the_plasma_launcher(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     content = shortcuts.read_text(encoding="utf-8")
-    # Bug de parseo: la lista activa antes del tabulador es Alt+F1,Meta; se
-    # quita Meta entero y se conserva Alt+F1 y el resto de la línea/archivo.
-    assert "activate application launcher=Alt+F1\\tAlt+F1,Lanzador" in content
-    assert "activate application launcher=Alt+F1,Meta" not in content
+    # KGlobalAccel guarda tres campos separados por comas (activas, defaults,
+    # nombre) y dentro de cada campo las alternativas van con \t. Se quita Meta
+    # de las activas, se conserva Alt+F1 y se respeta el resto del archivo.
+    assert "activate application launcher=Alt+F1,Alt+F1,Lanzador" in content
+    assert "activate application launcher=Meta" not in content
     assert "_launch=Meta" in content
     # El resto de atajos de plasmashell no se toca.
     assert "other action=Ctrl+Space,Ctrl+Space,Otra" in content
+
+
+def test_installer_frees_meta_but_keeps_plasma_launcher_defaults(
+    tmp_path: Path,
+) -> None:
+    """Quitar Meta de las claves activas no debe romper el campo de defaults."""
+    if shutil.which("git") is None:
+        pytest.skip("git no disponible")
+    engine = make_fake_engine(tmp_path)
+    environ = isolated_environment(tmp_path, engine_repository=engine)
+    home = tmp_path / "home"
+    config = home / ".config"
+    config.mkdir(parents=True)
+    shortcuts = config / "kglobalshortcutsrc"
+    shortcuts.write_text(
+        "[plasmashell]\n"
+        "activate application launcher=Meta,Meta\\tAlt+F1,Lanzador\n",
+        encoding="utf-8",
+    )
+
+    result = run_installer("instalar", environ)
+
+    assert result.returncode == 0, result.stderr
+    content = shortcuts.read_text(encoding="utf-8")
+    # Activas = Alt+F1; defaults intactos (Meta y Alt+F1); nombre intacto.
+    assert "activate application launcher=Alt+F1,Meta\\tAlt+F1,Lanzador" in content
+    assert "_launch=Meta" in content
 
 
 def test_installer_keeps_a_custom_plasma_launcher_shortcut(tmp_path: Path) -> None:
@@ -396,7 +428,7 @@ def test_installer_registers_and_cleans_kglobalaccel_over_dbus(tmp_path: Path) -
     shortcuts = config / "kglobalshortcutsrc"
     shortcuts.write_text(
         "[plasmashell]\n"
-        "activate application launcher=Alt+F1,Meta\\tAlt+F1,Lanzador\n",
+        "activate application launcher=Meta\\tAlt+F1,Alt+F1,Lanzador\n",
         encoding="utf-8",
     )
     fake_bin = tmp_path / "fake-gdbus"
@@ -446,7 +478,10 @@ def test_installer_registers_and_cleans_kglobalaccel_over_dbus(tmp_path: Path) -
     ]
     assert new_sets, "no se registró el atajo nuevo en KGlobalAccel"
     assert new_sets[0][1] == "[([16777250,0,0,0],)]"
-    assert new_sets[0][2] == "4"
+    # Flags 6 = SetPresent (2) | NoAutoloading (4): sin SetPresent la acción
+    # existe y se puede invokeShortcut(), pero KGlobalAccelD la descarta en
+    # keyEvent() porque isPresent queda falso y Meta no dispara nada.
+    assert new_sets[0][2] == "6"
 
     old_id = ["net.local.quickshell-2.desktop", "_launch", "Kabuto Menu", "Kabuto Menu"]
     old_sets = [

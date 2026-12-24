@@ -185,32 +185,14 @@ PanelWindow {
         anchors.centerIn: parent
         width: root.cardWidth
         height: root.cardHeight
+        // Aparición y cierre en fundido, sin desplazamiento vertical ni pop
+        // de escala: el menú no debe subir desde abajo.
         opacity: root.active ? 1 : 0
-        scale: root.active ? 1 : 0.92
-        transformOrigin: Item.Center
 
         Behavior on opacity {
             NumberAnimation {
                 duration: root.active ? 200 : root.animClose
                 easing.type: Easing.OutQuart
-            }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: root.active ? root.animOpen : root.animClose
-                easing.type: root.active ? Easing.OutBack : Easing.OutQuart
-                easing.overshoot: 1.2
-            }
-        }
-
-        transform: Translate {
-            y: root.active ? 0 : 14
-            Behavior on y {
-                NumberAnimation {
-                    duration: root.active ? root.animOpen : root.animClose
-                    easing.type: root.active ? Easing.OutBack : Easing.OutQuart
-                    easing.overshoot: 1.2
-                }
             }
         }
 
@@ -457,18 +439,10 @@ PanelWindow {
             Loader {
                 id: panelLoader
                 anchors.fill: parent
-                // El panel acompana la tarjeta: fundido con lift propio;
-                // al cambiar de seccion el contenido ya esta asentado.
+                // El panel acompaña a la tarjeta con su propio fundido, sin
+                // deslizarse desde abajo; al cambiar de sección el contenido
+                // ya está asentado.
                 opacity: root.active ? 1 : 0
-                transform: Translate {
-                    y: root.active ? 0 : 16
-                    Behavior on y {
-                        NumberAnimation {
-                            duration: root.active ? root.animOpen : root.animClose
-                            easing.type: root.active ? Easing.OutQuart : Easing.OutQuart
-                        }
-                    }
-                }
                 Behavior on opacity {
                     NumberAnimation {
                         duration: root.active ? root.animOpen : root.animClose

@@ -1366,20 +1366,7 @@ Item {
             NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
-        // Asoma desde el borde de su disparador con un leve escalado, para
-        // que no aparezca de golpe sobre las tiles.
-        scale: menu.open ? 1.0 : 0.96
-        transformOrigin: menu.above ? Item.Bottom : Item.Top
-        Behavior on scale {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
-        }
-        transform: Translate {
-            y: menu.open ? 0 : (menu.above ? 5 : -5)
-            Behavior on y {
-                NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
-            }
-        }
-
+        // Fundido puro, sin escala ni deslizamiento desde el disparador.
         y: menu.above ? -menu.height - 6 : parent.height + 6
         height: holder.childrenRect.height + 16
 

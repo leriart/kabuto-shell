@@ -23,12 +23,13 @@ Ryoku. El contexto de referencias de estilo está en
 | `ui/lib/place.js` | `lib/place.js` | Igual (matriz de giro/inclinación/perspectiva). |
 | `ui/lib/aura.js` | `lib/aura.js` | Igual (perfiles, 12 sectores, contraste, seguimiento). |
 | `shell/.../visualizer/VisualizerView.qml` | `VisualizerView.qml` | Fuente de audio `VisualizerFeed`; paleta desde `Theme` y colores personalizados; sin `Scheme`/wallpaper lighting. |
-| `.../visualizer/Motion.qml` | `VisualizerMotion.qml` | Sin singletons `Config`/`Spectrum`/`Waveform`/`Performance`: entradas `sourceLevels`, `sourceSounding`, `fps`, `adaptive`. `line` sintetiza traza con bandas (ver límites). |
+| `.../visualizer/Motion.qml` | `VisualizerMotion.qml` | Sin singletons `Config`/`Spectrum`/`Waveform`/`Performance`: entradas `sourceLevels`, `sourceSounding`, `sourceWaveform`, `sourceWaveSounding`, `sourceWaveReady`, `fps`, `adaptive`. `line` usa la onda real de `wave.json` y conserva la traza sintética como respaldo. |
 | `.../visualizer/AuraMotion.qml` | `VisualizerAuraMotion.qml` | Igual que Motion para el campo `aura`; entrada de audio compartida. |
 | `.../visualizer/Singletons/VizItem.qml` | `VizItem.qml` | Defaults de color con tokens de `Theme`; mismos defaults numéricos y alias. |
 | `.../desktop/options/VisualizerOptions.qml` | tarjeta `visualizerCard` de `modules/secondmenu/ShellConfigPanel.qml` | Todos los controles con textos en español, tokens de Kabuto y tarjeta propia a ancho completo dentro del Flickable único del panel; el compacto Vinilo/Cassette queda en la tarjeta Música. |
 | `ui/Singletons/VizStyles.qml` | `lib/viz.js` (`styles`) | Catálogo de los 16 estilos traducido al español y reglas de aplicabilidad puras; sin `Canvas`/`CanvasRenderingContext2D` de Ryoku. |
-| — | `VisualizerFeed.qml`, `lib/color.js`, `VizHexField.qml` | Nuevos, originales de Kabuto: lector de `waves.json`, matemática de color pura y campo hex sin `QtQuick.Controls`. |
+| `shell/plugin/wavecapture.cpp` + `Singletons/Waveform.qml` | `VisualizerFeed.qml` + `backend/cmd/kabuto-spectrumfeed/wave.go` | Captura de monitor con `pactl` + `pw-record` (o `parec`) como subcomando Go `--wave`; publica `wave.json` con 220 muestras y sólo vive mientras el estilo `line` la pide. |
+| — | `VisualizerFeed.qml`, `lib/color.js`, `VizHexField.qml` | Nuevos, originales de Kabuto: lector de `waves.json`/`wave.json`, matemática de color pura y campo hex sin `QtQuick.Controls`. |
 
 `spectrum.frag.qsb` y `aura.frag.qsb` se copiaron ya compilados desde Ryoku.
 Si se edita un `.frag`, se recompila con el `qsb` de Qt 6:
@@ -179,10 +180,15 @@ viajan como datos de configuración).
 - `fps` 30/45/60 mueve el Timer de movimiento; el governor `adaptive` baja a
   30/24 fps si el frame tarda más de lo pedido de forma sostenida (mismas
   histéresis y permanencia de Ryoku).
-- El `line` de Ryoku usaba una captura de forma de onda (`WaveCapture`) que
-  Kabuto no tiene; aquí se dibuja una traza osciloscópica centrada en 0.5 a
-  partir de las bandas de cava (dos senos desfasados modulados por el nivel).
-  No se añaden dependencias ni capturas externas.
+- El `line` usa la forma de onda real del monitor: `kabuto-spectrumfeed --wave`
+  resuelve el monitor del sink predeterminado con `pactl`, graba PCM s16 mono
+  a 48 kHz con `pw-record` (o `parec` si falta) y publica `wave.json` con 220
+  muestras por frame a 60 fps, marca de tiempo y `silent`. `VisualizerFeed`
+  enciende ese proceso sólo mientras el estilo `line` está activo y
+  `VisualizerMotion` normaliza contra un pico que decae y centra en 0.5. Si
+  `pactl`/`pw-record` no están disponibles o la captura aún no está fresca,
+  se conserva la traza sintética con bandas de cava como respaldo para que la
+  línea nunca quede vacía.
 - Calibración de geometría y estado: `grow: center` usa medio recorrido en
   barras/discos/segmentos (antes el shader los recortaba contra la caja);
   `reflectPx` se anula en `frame` y estilos ya centrados; `fitBox` recorta a
@@ -225,6 +231,10 @@ viajan como datos de configuración).
   estilos/ajustes en `MusicSettings`/`VizItem`/`VisualizerView`/panel,
   shaders, pantalla completa sin recortes, audio compartido, idle/fps y
   ausencia de singletons de Ryoku, hex fijos o `QtQuick.Controls`.
+- `tests/test_visualizer_waveform.py`: prueba de extremo a extremo del
+  subcomando Go `kabuto-spectrumfeed --wave` con `pactl`/`pw-record` falsos
+  (220 muestras finitas y frescas en `wave.json`) y contrato estático del
+  cableado de `line` en `VisualizerFeed`/`VisualizerView`/`VisualizerMotion`.
 - `tests/test_desktop_visualizer.py`: contrato del fondo, de la tarjeta
   Configs → Visualizador de audio y de las instancias por pantalla.
 - `tests/test_visualizer_calibration.py`: simulación con node de los 16

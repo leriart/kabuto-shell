@@ -152,6 +152,15 @@ def test_the_gallery_shows_thumbnail_name_type_and_active_badge() -> None:
     assert "preview" in source
     assert "sourceSize.width" in source
     assert "sourceSize.height" in source
+    # El delegado del Repeater dentro del Grid debe declarar su índice como
+    # propiedad requerida: sin esto `index` no existe en onClicked y la
+    # tarjeta no aplica el fondo.
+    delegate = block(
+        source,
+        r"delegate: Rectangle \{.*?id: wallpaperCard(.*?)\n                    \}",
+    )
+    assert "required property var modelData" in delegate
+    assert "required property int index" in delegate
 
 
 def test_the_gallery_has_empty_loading_error_and_retry_states() -> None:

@@ -451,7 +451,13 @@ func main() {
 		conf, fifo, waves := paths(args[1])
 		fmt.Println(encodeCompact(map[string]string{
 			"conf": conf, "fifo": fifo, "waves": waves,
+			"wave": wavePath(args[1]),
 		}))
+	case "--wave":
+		if len(args) < 2 {
+			os.Exit(2)
+		}
+		runWaveCapture(args[1])
 	case "--decode-ascii":
 		if len(args) < 3 {
 			os.Exit(2)

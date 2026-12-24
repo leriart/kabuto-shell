@@ -33,9 +33,14 @@ Item {
     onCfgChanged: if (!motion.cfg) motion.cfg = fallbackCfg
 
     // Fuente de audio (0..1) y si el frame trae señal. Los aporta
-    // VisualizerFeed desde waves.json.
+    // VisualizerFeed desde waves.json. Para `line`, sourceWaveform trae las
+    // muestras -1..1 de la onda real capturada; si aún no está lista se
+    // conserva la traza sintética de respaldo.
     property var sourceLevels: []
     property bool sourceSounding: false
+    property var sourceWaveform: []
+    property bool sourceWaveSounding: false
+    property bool sourceWaveReady: false
     property int fps: 60
     property bool adaptive: true
 
@@ -227,12 +232,13 @@ Item {
         }
     }
 
-    // El estilo `line` de Ryoku usa la forma de onda real; Kabuto sólo tiene
-    // las 128 bandas de frecuencia de cava (kabuto-spectrumfeed), así que se
-    // resuelve una traza oscilante centrada en 0.5 a partir de esas bandas:
-    // el silencio queda en la línea central y cada banda mueve la amplitud de
-    // su tramo con dos senos desfasados. Queda documentado como límite en
-    // docs/visualizer-ryoku.md.
+    // La captura de onda del backend (kabuto-spectrumfeed --wave) entrega
+    // muestras -1..1; se pliegan al número de bandas, se normalizan contra un
+    // pico que decae (como cava) y se centran en 0.5, la ranura que lee el
+    // shader. Si la captura no está disponible se usa una traza sintética con
+    // las bandas de cava para que `line` nunca quede vacío.
+    property real scopePeak: 0.15
+
     function restScope() {
         var flat = new Array(motion.bands);
         for (var f = 0; f < motion.bands; f++)
@@ -261,6 +267,54 @@ Item {
             motion.maxLevel = amp;
             return;
         }
+
+        // Onda real del monitor cuando el backend ya publicó un frame vivo.
+        if (motion.sourceWaveReady) {
+            var wav = motion.sourceWaveform;
+            if (!motion.sourceWaveSounding || !wav || wav.length < 2) {
+                motion.restScope();
+                if (!motion.sourceSounding && motion.activity < 0.003)
+                    motion.idleSettled = true;
+                return;
+            }
+            var folded = SpectrumMath.resample(wav, n);
+            var framePeak = 0;
+            for (var j = 0; j < n; j++) {
+                var m = Math.abs(Number(folded[j]) || 0);
+                if (m > framePeak)
+                    framePeak = m;
+            }
+            motion.scopePeak = Math.max(framePeak, motion.scopePeak - dt * 0.25);
+            var norm = motion.cfg.gain / Math.max(0.02, motion.scopePeak);
+            var traceOut = new Array(n);
+            var traceMax = 0;
+            for (var k = 0; k < n; k++) {
+                var v = Math.tanh((Number(folded[k]) || 0) * norm * 0.9);
+                traceOut[k] = SpectrumMath.scopeMap(v);
+                var absValue = Math.abs(v);
+                if (absValue > traceMax)
+                    traceMax = absValue;
+            }
+            motion.scopeHeld = [];
+            motion.levels = traceOut;
+            motion.maxLevel = traceMax;
+            if (motion.wantPeaks) {
+                var tracePk = motion.peaks;
+                var traceNp = new Array(n);
+                for (var tp = 0; tp < n; tp++) {
+                    var tracePc = (tracePk && tp < tracePk.length)
+                        ? tracePk[tp] - dt * 0.5 : 0;
+                    traceNp[tp] = traceOut[tp] > tracePc
+                        ? traceOut[tp] : Math.max(0, tracePc);
+                }
+                motion.peaks = traceNp;
+            } else if (motion.peaks && motion.peaks.length) {
+                motion.peaks = [];
+            }
+            return;
+        }
+
+        // Respaldo: traza sintética a partir de las bandas de cava.
         var src = SpectrumMath.resample(motion.sourceLevels, n);
         var prev = motion.scopeHeld;
         var idleAmt = motion.wantIdleWave ? (1 - motion.activity) : 0;
@@ -323,6 +377,7 @@ Item {
         motion.idleSettled = false;
     }
     onScopeChanged: if (motion.scope && !motion.animating) motion.restScope()
+    onSourceWaveSoundingChanged: motion.idleSettled = false
     onFoldBandsChanged: motion.idleSettled = false
     Component.onCompleted: if (motion.scope) motion.restScope()
     onWantIdleWaveChanged: motion.idleSettled = false

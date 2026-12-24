@@ -35,7 +35,7 @@ PanelWindow {
 
     readonly property int animDuration: 220
     // Lenguaje unificado de apertura/cierre (ver tests/test_menus_animacion.py):
-    // abrir con OutQuint y elevar; cerrar con despedida rapida sin cascada.
+    // abrir y cerrar en fundido con OutQuart; sin deslizamiento desde abajo.
     readonly property int animOpen: 260
     readonly property int animClose: 170
     readonly property int cardWidth: Math.min(860,
@@ -1663,32 +1663,14 @@ PanelWindow {
         anchors.centerIn: parent
         width: root.cardWidth
         height: root.cardHeight
+        // Aparición y cierre en fundido, sin desplazamiento vertical ni pop
+        // de escala: el menú no debe subir desde abajo.
         opacity: root.active ? 1 : 0
-        scale: root.active ? 1 : 0.92
-        transformOrigin: Item.Center
 
         Behavior on opacity {
             NumberAnimation {
                 duration: root.active ? 200 : root.animClose
                 easing.type: Easing.OutQuart
-            }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: root.active ? root.animOpen : root.animClose
-                easing.type: root.active ? Easing.OutBack : Easing.OutQuart
-                easing.overshoot: 1.2
-            }
-        }
-
-        transform: Translate {
-            y: root.active ? 0 : 14
-            Behavior on y {
-                NumberAnimation {
-                    duration: root.active ? root.animOpen : root.animClose
-                    easing.type: root.active ? Easing.OutBack : Easing.OutQuart
-                    easing.overshoot: 1.2
-                }
             }
         }
 
@@ -2430,27 +2412,10 @@ PanelWindow {
                             id: gridCell
                             width: appGrid.cellWidth
                             height: appGrid.cellHeight
-                            // Ola de tiles: desfase capped por indice con micro-pop;
+                            // Ola de tiles: fundido con desfase acotado por índice;
                             // al cerrar el desfase vale cero y la despedida es 1:1.
+                            // Sin desplazamiento vertical ni escala.
                             opacity: root.active ? 1 : 0
-                            scale: root.active ? 1 : 0.95
-                            transformOrigin: Item.Center
-                            transform: Translate {
-                                y: root.active ? 0 : Math.min(6 + index * 2, 18)
-                                Behavior on y {
-                                    NumberAnimation {
-                                        duration: root.active ? root.animOpen : root.animClose
-                                        easing.type: root.active ? Easing.OutQuart : Easing.OutQuart
-                                    }
-                                }
-                            }
-                            Behavior on scale {
-                                NumberAnimation {
-                                    duration: root.active ? root.animOpen : root.animClose
-                                    easing.type: root.active ? Easing.OutBack : Easing.OutQuart
-                                    easing.overshoot: 1.02
-                                }
-                            }
                             Behavior on opacity {
                                 SequentialAnimation {
                                     PauseAnimation {
@@ -3413,7 +3378,7 @@ PanelWindow {
 
             // Menú flotante de la app (clic derecho sobre un tile). Mismo
             // lenguaje que los FloatingMenu de Configs rápidas: burbuja chip
-            // con borde, asomo con escala desde el tile y filas de 32 px.
+            // con borde, aparición en fundido y filas de 32 px.
             Rectangle {
                 id: tileMenu
 
@@ -3434,22 +3399,9 @@ PanelWindow {
                 z: 50
                 visible: opacity > 0
                 opacity: tileMenu.open ? 1 : 0
+                // Fundido puro: sin escala ni deslizamiento desde el tile.
                 Behavior on opacity {
                     NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
-                }
-
-                // Asoma desde el borde del tile con un leve escalado, para
-                // que no aparezca de golpe sobre la cuadrícula.
-                scale: tileMenu.open ? 1.0 : 0.96
-                transformOrigin: tileMenu.above ? Item.Bottom : Item.Top
-                Behavior on scale {
-                    NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
-                }
-                transform: Translate {
-                    y: tileMenu.open ? 0 : (tileMenu.above ? 5 : -5)
-                    Behavior on y {
-                        NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
-                    }
                 }
 
                 radius: Theme.radius + 4

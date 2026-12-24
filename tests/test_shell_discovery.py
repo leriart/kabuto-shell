@@ -251,6 +251,28 @@ def test_the_ipc_validates_targets_actions_and_arguments(tmp_path: Path) -> None
     assert not log.exists()
 
 
+def test_the_ipc_finds_quickshell_in_home_bin_without_path(tmp_path: Path) -> None:
+    """La unidad transitoria de KGlobalAccel puede no traer ~/.local/bin."""
+    wrapper, log, env = _make_ipc_harness(tmp_path)
+    home = Path(env["HOME"])
+    local_bin = home / ".local" / "bin"
+    local_bin.mkdir(parents=True)
+    quickshell = local_bin / "quickshell"
+    quickshell.write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$*" >> "$QUICKSHELL_LOG"\n',
+        encoding="utf-8",
+    )
+    quickshell.chmod(0o755)
+    env["PATH"] = "/usr/bin:/bin"
+
+    result = _run_ipc(wrapper, env, "menu", "toggle")
+
+    assert result.returncode == 0, result.stderr
+    assert log.read_text(encoding="utf-8").strip() == (
+        f"-p {env['FAKE_SHELL_DIR']} ipc call menu toggle"
+    )
+
+
 def test_the_ipc_finds_the_path_helper_in_bin_dir_or_path(tmp_path: Path) -> None:
     root = tmp_path
     wrapper_dir = root / "standalone"

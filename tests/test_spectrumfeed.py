@@ -84,6 +84,7 @@ def test_the_state_files_live_in_the_datadir(
     assert payload["conf"] == str(tmp_path / "cava.conf")
     assert payload["fifo"] == str(tmp_path / "cava.fifo")
     assert payload["waves"] == str(tmp_path / "waves.json")
+    assert payload["wave"] == str(tmp_path / "wave.json")
 
 
 def test_normalize_lifts_a_quiet_frame_to_full_scale(sampler: Path) -> None:

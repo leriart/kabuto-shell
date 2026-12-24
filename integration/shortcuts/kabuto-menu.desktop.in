@@ -1,3 +1,4 @@
+#!/usr/bin/env xdg-open
 [Desktop Entry]
 Exec=@BIN_DIR@/kabuto-shell-ipc menu toggle
 Name=Kabuto Menu

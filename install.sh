@@ -631,10 +631,15 @@ install_shortcut() {
     # Copia en la ruta que escanea KGlobalAccelD (kglobalaccel/*.desktop):
     # permite registrar el componente en caliente aunque ksycoca aún no haya
     # incorporado la entrada de applications, y sirve de respaldo al arrancar.
+    # KIO sólo acepta lanzar un .desktop fuera de applications si es ejecutable
+    # (KDesktopFile::isAuthorizedDesktopFile): sin el bit +x KGlobalAccel
+    # registra el atajo pero ApplicationLauncherJob lo rechaza con "Access
+    # denied, not owned by root and executable flag not set". El shebang de la
+    # plantilla y el modo 755 lo hacen confiable de inmediato.
     local kglobalaccel_dir="$DATA_HOME/kglobalaccel"
     mkdir -p "$kglobalaccel_dir"
     cp -f "$desktop" "$kglobalaccel_dir/$MENU_SHORTCUT_DESKTOP_ID"
-    chmod 644 "$kglobalaccel_dir/$MENU_SHORTCUT_DESKTOP_ID"
+    chmod 755 "$kglobalaccel_dir/$MENU_SHORTCUT_DESKTOP_ID"
     if [ "${DISTRO_FAMILY:-unknown}" = "steamos" ]; then
         install -m644 \
             "$REPO/integration/shortcuts/steamos-gaming-mode.desktop" \
@@ -810,44 +815,63 @@ bind_shortcut_key() {
 # menú de Kabuto Shell.
 free_meta_for_kabuto() {
     local file="$1"
-    local line value prefix_lit prefix_tab active rest
-    local item cleaned new_line tmp changed=0
-    local -a active_items=() filtered=()
+    local line value new_value new_line tmp changed=0
+    local i ch escaped token keys_csv cleaned_raw
+    local -a fields=() active_items=() filtered=()
     [ -f "$file" ] || return 0
     line="$(grep -m1 '^activate application launcher=' "$file" 2>/dev/null || true)"
     [ -n "$line" ] || return 0
     value="${line#*=}"
-    # La lista activa va antes del tabulador (KConfig lo guarda como \t
-    # literal, aunque también aceptamos un tab real) separada por comas.
-    prefix_lit="${value%%\\t*}"
-    prefix_tab="${value%%$'\t'*}"
-    if [ "$prefix_lit" != "$value" ] \
-            && { [ "$prefix_tab" = "$value" ] || [ "${#prefix_lit}" -le "${#prefix_tab}" ]; }; then
-        active="$prefix_lit"
-    elif [ "$prefix_tab" != "$value" ]; then
-        active="$prefix_tab"
-    else
-        active="$value"
-    fi
-    rest="${value:${#active}}"
-    local IFS=','
+    # KGlobalAccel serializa cada acción como tres campos separados por comas
+    # sin escapar: claves activas, claves por defecto y nombre visible. Dentro
+    # de un campo las alternativas van separadas por un tabulador, que KConfig
+    # guarda como la secuencia literal \t; una coma escapada (\,) pertenece al
+    # campo. Sólo se quita Meta de las claves ACTIVAS: el campo de defaults se
+    # conserva para que KDE muestre su valor original.
+    local cur=""
+    escaped=0
+    for ((i = 0; i < ${#value}; i++)); do
+        ch="${value:i:1}"
+        if [ "$escaped" = 1 ]; then
+            cur+="$ch"
+            escaped=0
+        elif [ "$ch" = "\\" ]; then
+            cur+="$ch"
+            escaped=1
+        elif [ "$ch" = "," ]; then
+            fields+=("$cur")
+            cur=""
+        else
+            cur+="$ch"
+        fi
+    done
+    fields+=("$cur")
+    [ "${#fields[@]}" -ge 2 ] || return 0
+    local active="${fields[0]}"
+    active="${active//\\t/$'\t'}"
+    local IFS=$'\t'
     read -r -a active_items <<< "$active"
-    for item in "${active_items[@]}"; do
-        item="${item#"${item%%[![:space:]]*}"}"
-        item="${item%"${item##*[![:space:]]}"}"
-        if [ "${item,,}" = "meta" ]; then
+    for token in "${active_items[@]}"; do
+        token="${token#"${token%%[![:space:]]*}"}"
+        token="${token%"${token##*[![:space:]]}"}"
+        if [ "${token,,}" = "meta" ]; then
             changed=1
             continue
         fi
-        [ -n "$item" ] && filtered+=("$item")
+        [ -n "$token" ] && filtered+=("$token")
     done
     [ "$changed" = 1 ] || return 0
     if [ "${#filtered[@]}" -eq 0 ]; then
-        cleaned="Alt+F1"
-    else
-        cleaned="$(IFS=','; printf '%s' "${filtered[*]}")"
+        filtered=(Alt+F1)
     fi
-    new_line="${line%%=*}=${cleaned}${rest}"
+    keys_csv="$(IFS=','; printf '%s' "${filtered[*]}")"
+    cleaned_raw="$(IFS=$'\t'; printf '%s' "${filtered[*]}")"
+    cleaned_raw="${cleaned_raw//$'\t'/\\t}"
+    new_value="$cleaned_raw"
+    for ((i = 1; i < ${#fields[@]}; i++)); do
+        new_value+=",${fields[$i]}"
+    done
+    new_line="${line%%=*}=${new_value}"
     tmp="$(mktemp "${file}.XXXXXX" 2>/dev/null || true)"
     if [ -n "$tmp" ]; then
         if ORIG_LINE="$line" NEW_LINE="$new_line" awk '
@@ -866,7 +890,7 @@ free_meta_for_kabuto() {
     # Aplicarlo en caliente evita reiniciar KWin o cerrar la sesión.
     if command -v gdbus >/dev/null 2>&1; then
         local keys action_id
-        if keys="$(kglobalaccel_keys_from_shortcuts "$cleaned")"; then
+        if keys="$(kglobalaccel_keys_from_shortcuts "$keys_csv")"; then
             action_id="$(kglobalaccel_action_id "plasmashell" "activate application launcher" "" "")"
             kglobalaccel_call setShortcutKeys "$action_id" "$keys" 4
         fi
@@ -889,8 +913,12 @@ register_menu_shortcut_kglobalaccel() {
         "$MENU_SHORTCUT_DESKTOP_ID" "$MENU_SHORTCUT_ACTION" \
         "$MENU_SHORTCUT_FRIENDLY" "$MENU_SHORTCUT_FRIENDLY")"
     kglobalaccel_call doRegister "$action_id"
+    # Flags 6 = SetPresent (2) | NoAutoloading (4). Sin SetPresent la acción
+    # recién registrada guarda las teclas pero queda con isPresent=false: D-Bus
+    # la lista y invokeShortcut() funciona, pero pulsar Meta no dispara nada
+    # porque KGlobalAccelD descarta acciones inactivas en keyEvent().
     kglobalaccel_call setShortcutKeys "$action_id" \
-        "[([${MENU_SHORTCUT_KEYCODE},0,0,0],)]" 4
+        "[([${MENU_SHORTCUT_KEYCODE},0,0,0],)]" 6
 }
 
 clear_menu_shortcut_kglobalaccel() {
