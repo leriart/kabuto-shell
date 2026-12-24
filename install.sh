@@ -529,6 +529,9 @@ install_shell_service() {
     if systemctl --user is-active --quiet kabuto-shell.service 2>/dev/null; then
         was_active=1
     fi
+    # Limpia enlaces viejos de default.target antes de recrear los de
+    # graphical-session.target.
+    systemctl --user disable kabuto-shell.service >/dev/null 2>&1 || true
     systemctl --user enable --now kabuto-shell.service \
         || warn "no se pudo habilitar kabuto-shell.service"
     # El escáner QML de Quickshell cachea la lista de tipos por carpeta; tras

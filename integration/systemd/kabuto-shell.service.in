@@ -17,5 +17,4 @@ Slice=session.slice
 
 [Install]
 Alias=kabuto-shell.service
-WantedBy=default.target
 WantedBy=graphical-session.target
