@@ -124,7 +124,21 @@ def test_the_installer_installs_the_go_backend_on_plasma(tmp_path: Path) -> None
     assert not (shell_dir / "scripts" / "wallpaper.py").exists()
     assert (bin_dir / "kabuto-shell-ipc").is_file()
     # En Plasma el atajo global sigue siendo el de KDE y no se copia niri.
-    assert (home / ".config" / "kglobalshortcutsrc").is_file()
+    shortcuts = (home / ".config" / "kglobalshortcutsrc").read_text(encoding="utf-8")
+    assert "[services][net.local.kabuto-menu.desktop]" in shortcuts
+    assert "_launch=Meta" in shortcuts
+    desktop = (
+        home
+        / ".local"
+        / "share"
+        / "applications"
+        / "net.local.kabuto-menu.desktop"
+    )
+    assert desktop.is_file()
+    assert (
+        f"Exec={bin_dir / 'kabuto-shell-ipc'} menu toggle"
+        in desktop.read_text(encoding="utf-8")
+    )
     assert not (home / ".config" / "niri").exists()
     unit = (
         home / ".config" / "systemd" / "user" / "kabuto-shell.service"

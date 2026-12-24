@@ -244,7 +244,7 @@ ColumnLayout {
             Behavior on opacity {
                 NumberAnimation {
                     duration: Theme.durFast
-                    easing.type: Easing.OutCubic
+                    easing.type: Easing.OutQuart
                 }
             }
         }

@@ -201,7 +201,7 @@ PopupWindow {
 
         opacity: root.opened ? 1 : 0
         Behavior on opacity {
-            NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 110; easing.type: Easing.OutQuart }
         }
 
         Item {
@@ -270,7 +270,7 @@ PopupWindow {
                                 Behavior on opacity {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
                             }

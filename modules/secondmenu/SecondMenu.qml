@@ -192,13 +192,13 @@ PanelWindow {
         Behavior on opacity {
             NumberAnimation {
                 duration: root.active ? 200 : root.animClose
-                easing.type: Easing.OutCubic
+                easing.type: Easing.OutQuart
             }
         }
         Behavior on scale {
             NumberAnimation {
                 duration: root.active ? root.animOpen : root.animClose
-                easing.type: root.active ? Easing.OutBack : Easing.InCubic
+                easing.type: root.active ? Easing.OutBack : Easing.OutQuart
                 easing.overshoot: 1.2
             }
         }
@@ -208,7 +208,7 @@ PanelWindow {
             Behavior on y {
                 NumberAnimation {
                     duration: root.active ? root.animOpen : root.animClose
-                    easing.type: root.active ? Easing.OutBack : Easing.InCubic
+                    easing.type: root.active ? Easing.OutBack : Easing.OutQuart
                     easing.overshoot: 1.2
                 }
             }
@@ -262,7 +262,7 @@ PanelWindow {
             Behavior on opacity {
                 NumberAnimation {
                     duration: root.animOpen
-                    easing.type: Easing.OutCubic
+                    easing.type: Easing.OutQuart
                 }
             }
 
@@ -432,7 +432,7 @@ PanelWindow {
                                 }
                                 NumberAnimation {
                                     duration: root.active ? root.animOpen : root.animClose
-                                    easing.type: root.active ? Easing.OutQuint : Easing.OutCubic
+                                    easing.type: root.active ? Easing.OutQuart : Easing.OutQuart
                                 }
                             }
                         }
@@ -465,14 +465,14 @@ PanelWindow {
                     Behavior on y {
                         NumberAnimation {
                             duration: root.active ? root.animOpen : root.animClose
-                            easing.type: root.active ? Easing.OutQuint : Easing.OutCubic
+                            easing.type: root.active ? Easing.OutQuart : Easing.OutQuart
                         }
                     }
                 }
                 Behavior on opacity {
                     NumberAnimation {
                         duration: root.active ? root.animOpen : root.animClose
-                        easing.type: root.active ? Easing.OutQuint : Easing.OutCubic
+                        easing.type: root.active ? Easing.OutQuart : Easing.OutQuart
                     }
                 }
                 sourceComponent: {

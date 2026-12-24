@@ -50,9 +50,12 @@ def test_user_bootstrap_uses_the_steamos_runtime() -> None:
 
 def test_installer_resolves_quickshell_and_persists_the_plasma_path() -> None:
     template = SHORTCUT_TEMPLATE.read_text(encoding="utf-8")
-    assert "@QUICKSHELL_BIN@" in template
+    assert "Exec=@BIN_DIR@/kabuto-shell-ipc menu toggle" in template
+    assert "@QUICKSHELL_BIN@" not in template
+    assert "@SHELL_PATH@" not in template
     installer = INSTALLER.read_text(encoding="utf-8")
     assert "command -v quickshell" in installer
+    assert "kabuto-shell-ipc" in installer
     assert "install_plasma_path" in installer
     assert "10-kabuto-path.sh" in installer
     assert "steamos-gaming-mode.desktop" in installer

@@ -243,7 +243,7 @@ function shouldCrossfade(previous, next) {
 
 // Copia del spec de transición. `incoming` es la capa nueva y `outgoing` la
 // vieja; los offsets son fracciones del ancho de pantalla. La transición es
-// solapada: la capa nueva entra encima (OutCubic) con zoom 0.97→1.0 OutBack
+// solapada: la capa nueva entra encima (OutQuart) con zoom 0.97→1.0 OutBack
 // mientras la vieja sigue opaca debajo, para no dejar ver un fondo negro.
 // `curves`
 // nombra las curvas para que cada renderer (shell o plugin de Plasma) las
@@ -296,14 +296,14 @@ function transitionSpec(mode, fromScale, toScale) {
         durationFactor: PHASE_RATIO,
         curves: {
             outgoing: {
-                opacity: "InOutCubic",
-                scale: "OutCubic",
-                offset: "OutCubic"
+                opacity: "OutQuart",
+                scale: "OutQuart",
+                offset: "OutQuart"
             },
             incoming: {
-                opacity: "OutCubic",
-                scale: normalized === "slide" ? "OutCubic" : "OutBack",
-                offset: "OutCubic"
+                opacity: "OutQuart",
+                scale: normalized === "slide" ? "OutQuart" : "OutBack",
+                offset: "OutQuart"
             }
         }
     };

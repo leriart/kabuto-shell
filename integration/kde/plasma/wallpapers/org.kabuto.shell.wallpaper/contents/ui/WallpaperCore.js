@@ -2,7 +2,7 @@
 //
 // Clasifica archivos y convierte rutas locales a URL file:// seguras para la
 // imagen fija de respaldo. Conserva además el spec de transición solapada
-// (asentamiento de 120 ms, entrada OutCubic con zoom OutBack y sin hueco
+// (asentamiento de 120 ms, entrada OutQuart con zoom OutBack y sin hueco
 // oscuro) como contrato puro compartido con las pruebas de node; el plugin de
 // Plasma ya no anima ni transiciona: eso lo hace WallpaperLayer en Quickshell.
 // No usa QML ni archivos, así que puede probarse con node.
@@ -145,14 +145,14 @@ function transitionSpec(mode, fromScale, toScale) {
         durationFactor: PHASE_RATIO,
         curves: {
             outgoing: {
-                opacity: "InOutCubic",
-                scale: "OutCubic",
-                offset: "OutCubic"
+                opacity: "OutQuart",
+                scale: "OutQuart",
+                offset: "OutQuart"
             },
             incoming: {
-                opacity: "OutCubic",
-                scale: normalized === "slide" ? "OutCubic" : "OutBack",
-                offset: "OutCubic"
+                opacity: "OutQuart",
+                scale: normalized === "slide" ? "OutQuart" : "OutBack",
+                offset: "OutQuart"
             }
         }
     };

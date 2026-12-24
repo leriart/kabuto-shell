@@ -1,10 +1,10 @@
-"""Contrato del lenguaje de animacion unificado de los tres menus.
+"""Contrato del lenguaje de animacion de los menus.
 
-El menu "crece" desde el centro: escala 0.92 -> 1 con rebote sutil
-(OutBack overshoot 1.2) al abrir, InCubic al cerrar. Y baja de entrada
-14 px, la opacidad se adelanta a la escala y el contenido acompana
-escalonado (tiles, rail, panel).
-Abrid 260 ms, cerrad 170 ms: agil.
+AppMenu y SecondMenu "crecen" desde el centro: escala 0.92 -> 1 con rebote
+sutil (OutBack overshoot 1.2) al abrir, OutQuart al cerrar, y bajan 14 px de
+entrada. El menu de sesion (PowerMenu) aparece en fundido con desenfoque,
+sin desplazarse desde abajo, sobre un velo suave que deja ver el escritorio
+desenfocado. Abrid 260 ms, cerrad 170 ms: agil.
 
 La sombra del borde es estatica (0.38): se probo un brillo que llegaba
 70 ms tarde y no se apreciaba, asi que se descarto.
@@ -68,13 +68,12 @@ def test_la_tarjeta_crece_desde_el_centro_con_rebote() -> None:
     for path, marker, end in (
         (APPMENU, "id: card", "id: searchBox"),
         (SECONDMENU, "id: card", "MultiEffect"),
-        (POWERMENU, "id: content", "Fase de despedida"),
     ):
         block = card_block(path, marker, end)
-        easing_cond = "easing.type: root.active ? Easing.OutBack : Easing.InCubic"
+        easing_cond = "easing.type: root.active ? Easing.OutBack : Easing.OutQuart"
         assert "0.92" in block, f"{path}: la tarjeta debe partir de 0.92"
         assert easing_cond in block, (
-            f"{path}: falta OutBack al abrir / InCubic al cerrar"
+            f"{path}: falta OutBack al abrir / OutQuart al cerrar"
         )
         assert "easing.overshoot: 1.2" in block, (
             f"{path}: el rebote sutil debe ser overshoot 1.2"
@@ -88,12 +87,30 @@ def test_la_opacidad_se_adelanta_un_poco_a_la_escala() -> None:
     for path, marker, end in (
         (APPMENU, "id: card", "id: searchBox"),
         (SECONDMENU, "id: card", "MultiEffect"),
-        (POWERMENU, "id: content", "Fase de despedida"),
     ):
         block = card_block(path, marker, end)
         assert "duration: root.active ? 200 : root.animClose" in block, (
             f"{path}: la opacidad debe correr 200 ms al abrir"
         )
+
+
+def test_el_menu_de_sesion_aparece_en_fundido_sin_deslizarse() -> None:
+    text = source(POWERMENU)
+    block = card_block(POWERMENU, "id: content", "Fase de despedida")
+
+    assert "property real entryBlur: root.active ? 0 : 1" in text
+    assert "Behavior on entryBlur" in text
+    assert "blurEnabled: root.entryBlur > 0.01" in block
+    assert "blur: root.entryBlur" in block
+    assert "easing.type: Easing.OutQuart" in block
+    # Ya no entra desde abajo: sin Translate de entrada en contenido/acciones.
+    assert "y: root.active ? 0 : 14" not in block
+    assert "y: (root.active ? 0 : 18)" not in text
+    assert "root.active ? 0 : 14" not in text
+    assert "root.active ? 0 : 18" not in text
+    assert "scale: root.farewell ? 0.92" not in block
+    # El hover sigue teniendo su micro-elevación.
+    assert "y: actionHover.hovered && !actionMouse.pressed ? -3 : 0" in text
 
 
 def test_la_sombra_del_borde_es_estatica() -> None:
@@ -124,10 +141,15 @@ def test_los_tiles_del_menu_de_apps_entran_en_ola_con_micro_pop() -> None:
     )
 
 
-def test_el_menu_de_sesion_conserva_su_scrim_fuerte_y_farewell() -> None:
+def test_el_menu_de_sesion_conserva_su_velo_suave_y_farewell() -> None:
     text = source(POWERMENU)
-    assert "scrim.opacity = 0.52" in text, "el scrim 0.52 del farewell no se toca"
+    assert "readonly property real scrimOpacity: 0.32" in text
+    assert "scrim.opacity = root.scrimOpacity" in text
     assert "farewellHold" in text, "el menu de sesion conserva su farewell"
+    # El fondo se ve: desenfoque de toda la ventana y velo suave.
+    blur = text[text.index("BackgroundEffect.blurRegion"):text.index("WlrLayershell.layer")]
+    assert "width: root.width" in blur and "height: root.height" in blur
+    assert "scrim.opacity = 0.52" not in text
 
 
 def test_el_submenu_acompana_con_rail_y_panel() -> None:

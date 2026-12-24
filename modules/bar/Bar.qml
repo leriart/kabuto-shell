@@ -634,7 +634,7 @@ PanelWindow {
             Behavior on color {
                 ColorAnimation {
                     duration: Theme.durFast
-                    easing.type: Easing.OutCubic
+                    easing.type: Easing.OutQuart
                 }
             }
 
@@ -790,7 +790,7 @@ PanelWindow {
             Behavior on opacity {
                 NumberAnimation {
                     duration: Theme.dur
-                    easing.type: Easing.OutCubic
+                    easing.type: Easing.OutQuart
                 }
             }
 
@@ -845,7 +845,7 @@ PanelWindow {
             Behavior on opacity {
                 NumberAnimation {
                     duration: Theme.dur
-                    easing.type: Easing.OutCubic
+                    easing.type: Easing.OutQuart
                 }
             }
 
@@ -1708,7 +1708,7 @@ PanelWindow {
                             Behavior on opacity {
                                 NumberAnimation {
                                     duration: Theme.durFast + 60
-                                    easing.type: Easing.OutCubic
+                                    easing.type: Easing.OutQuart
                                 }
                             }
                             onActivated: bar.openSecondMenu("sistema")

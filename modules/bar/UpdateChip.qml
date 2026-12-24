@@ -31,11 +31,11 @@ Item {
     opacity: shown ? 1 : 0
 
     Behavior on width {
-        NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
     }
 
     Behavior on opacity {
-        NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
     }
 
     Item {

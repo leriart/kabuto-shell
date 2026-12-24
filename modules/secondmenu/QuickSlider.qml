@@ -104,7 +104,7 @@ Item {
         opacity: root.available ? 1 : 0.5
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
         }
 
         IconImage {
@@ -153,7 +153,7 @@ Item {
             }
 
             Behavior on rotation {
-                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
             }
         }
 
@@ -195,7 +195,7 @@ Item {
                     enabled: !root.dragging
                     NumberAnimation {
                         duration: Theme.durFast
-                        easing.type: Easing.OutCubic
+                        easing.type: Easing.OutQuart
                     }
                 }
             }
@@ -216,7 +216,7 @@ Item {
                     enabled: !root.dragging
                     NumberAnimation {
                         duration: Theme.durFast
-                        easing.type: Easing.OutCubic
+                        easing.type: Easing.OutQuart
                     }
                 }
             }

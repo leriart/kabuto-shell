@@ -30,15 +30,15 @@ StyledSurface {
         : Theme.textDim
 
     Behavior on iconColor {
-        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
     }
 
     Behavior on textColor {
-        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
     }
 
     Behavior on stateColor {
-        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
     }
 
     signal activated()

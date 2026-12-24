@@ -536,7 +536,7 @@ Item {
         opacity: root.playing ? 1 : 0
 
         Behavior on opacity {
-            NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 260; easing.type: Easing.OutQuart }
         }
 
         // La mitad de barras por lado con el doble de grosor: los pares de

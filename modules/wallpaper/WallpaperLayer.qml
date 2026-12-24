@@ -33,7 +33,7 @@ import "WallpaperLogic.js" as WallpaperLogic
   mientras la actual sigue a opacidad 1; cuando la entrante avisa de contenido
   listo se espera un asentamiento de 120 ms (con temporizador de seguridad de
   3000 ms para formatos que nunca avisan) y comienza la transición solapada:
-  la capa nueva se coloca encima y entra con OutCubic y zoom 0.97→1.0 OutBack
+  la capa nueva se coloca encima y entra con OutQuart y zoom 0.97→1.0 OutBack
   mientras la vieja sigue opaca debajo, sin enseñar el fondo del tema entre
   cambios. Al terminar se vacía la capa saliente para soltar su decodificador.
   La primera carga es directa.
@@ -116,7 +116,7 @@ PanelWindow {
     property string pendingTarget: ""
     property int swapToken: 0
     property int swapDuration: 700
-    property int incomingScaleEasing: Easing.OutCubic
+    property int incomingScaleEasing: Easing.OutQuart
     // Índice de la capa vieja que se mantiene debajo hasta que la nueva
     // pinte de verdad (GIF grandes tardan más que el timeout de seguridad).
     property int cleanupIndex: -1
@@ -467,7 +467,7 @@ PanelWindow {
         animNewOffset.from = spec.incoming.offsetFrom;
         animNewOffset.to = spec.incoming.offsetTo;
         root.incomingScaleEasing = spec.curves.incoming.scale === "OutBack"
-            ? Easing.OutBack : Easing.OutCubic;
+            ? Easing.OutBack : Easing.OutQuart;
 
         root.updatePlayback();
         root.updateKenBurns();
@@ -1109,7 +1109,7 @@ PanelWindow {
             id: animNewOpacity
             property: "opacity"
             duration: root.swapDuration
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuart
         }
         NumberAnimation {
             id: animNewScale
@@ -1121,7 +1121,7 @@ PanelWindow {
             id: animNewOffset
             property: "slideOffset"
             duration: root.swapDuration
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuart
         }
     }
 

@@ -89,7 +89,7 @@ Item {
         Behavior on opacity {
             NumberAnimation {
                 duration: root.active ? Theme.durFast : 0
-                easing.type: Easing.OutCubic
+                easing.type: Easing.OutQuart
             }
         }
     }
@@ -137,7 +137,7 @@ Item {
         Behavior on color {
             ColorAnimation {
                 duration: root.active ? Theme.durFast : 0
-                easing.type: Easing.OutCubic
+                easing.type: Easing.OutQuart
             }
         }
     }
@@ -179,7 +179,7 @@ Item {
             property: "rotation"
             to: 0
             duration: 85
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuart
         }
         PauseAnimation { duration: 240 }
     }
@@ -190,7 +190,7 @@ Item {
         property: "rotation"
         to: 0
         duration: 0
-        easing.type: Easing.OutCubic
+        easing.type: Easing.OutQuart
     }
 
     HoverHandler {

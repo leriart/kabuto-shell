@@ -34,7 +34,16 @@ PanelWindow {
     // el farewell conserva animDuration, abrir/cerrar usan su propia pareja.
     readonly property int animOpen: 260
     readonly property int animClose: 170
+    // Velo suave: deja lucir el escritorio desenfocado por KWin detrás.
+    readonly property real scrimOpacity: 0.32
+    property real entryBlur: root.active ? 0 : 1
     readonly property int farewellHold: 900
+    Behavior on entryBlur {
+        NumberAnimation {
+            duration: root.active ? root.animOpen : root.animClose
+            easing.type: Easing.OutQuart
+        }
+    }
     readonly property int typeInterval: 70
     readonly property int farewellFontSize: Math.round(Math.min(78, Math.max(44, width * 0.04)))
     property bool farewell: false
@@ -144,7 +153,7 @@ PanelWindow {
         scrim.opacity = 0;
         Qt.callLater(function() {
             if (root.opened)
-                scrim.opacity = 0.52;
+                scrim.opacity = root.scrimOpacity;
         });
     }
 
@@ -216,8 +225,14 @@ PanelWindow {
     color: "transparent"
     // Desenfoque del escritorio detrás del scrim (ext-background-effect-v1).
     // Aquí es deliberado: el scrim a pantalla completa se apoya en el
-    // escritorio desenfocado. En AppMenu y SecondMenu no va.
-    BackgroundEffect.blurRegion: Region { item: root.contentItem }
+    // escritorio desenfocado y semitransparente para que el fondo se note.
+    // En AppMenu y SecondMenu no va.
+    BackgroundEffect.blurRegion: Region {
+        x: 0
+        y: 0
+        width: root.width
+        height: root.height
+    }
     // Por encima de barra, dock y popups.
     WlrLayershell.layer: WlrLayer.Overlay
     // Scope reconocido por KWin: los menús no entran en la vista de escritorios.
@@ -244,7 +259,7 @@ PanelWindow {
                 duration: root.farewell
                     ? root.animDuration
                     : (root.opened ? root.animOpen : root.animClose)
-                easing.type: Easing.OutCubic
+                easing.type: Easing.OutQuart
             }
         }
     }
@@ -262,33 +277,13 @@ PanelWindow {
         visible: root.opened || root.closing
         enabled: root.active && !root.farewell
         opacity: root.farewell ? 0 : (root.active ? 1 : 0)
-        scale: root.farewell ? 0.92 : (root.active ? 1 : 0.92)
-        transformOrigin: Item.Center
-        transform: Translate {
-            y: root.active ? 0 : 14
-            Behavior on y {
-                NumberAnimation {
-                    duration: root.farewell
-                        ? root.animDuration
-                        : (root.active ? root.animOpen : root.animClose)
-                    easing.type: root.active ? Easing.OutQuint : Easing.OutCubic
-                }
-            }
-        }
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: root.active ? 200 : root.animClose
-                easing.type: Easing.OutCubic
-            }
-        }
-        Behavior on scale {
             NumberAnimation {
                 duration: root.farewell
                     ? root.animDuration
                     : (root.active ? root.animOpen : root.animClose)
-                easing.type: root.active ? Easing.OutBack : Easing.InCubic
-                easing.overshoot: 1.2
+                easing.type: Easing.OutQuart
             }
         }
 
@@ -297,13 +292,22 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: 36
 
+            // Aparición en fundido: el icono se desenfoca y aclara a la vez,
+            // sin desplazamiento vertical desde abajo.
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                blurEnabled: root.entryBlur > 0.01
+                blur: root.entryBlur
+                blurMax: 28
+            }
+
             Repeater {
                 model: [
-                    { key: "lock",     delay: 0 },
-                    { key: "logout",   delay: 55 },
-                    { key: "suspend",  delay: 110 },
-                    { key: "shutdown", delay: 165 },
-                    { key: "reboot",   delay: 220 }
+                    { key: "lock" },
+                    { key: "logout" },
+                    { key: "suspend" },
+                    { key: "shutdown" },
+                    { key: "reboot" }
                 ]
 
                 delegate: Item {
@@ -319,36 +323,22 @@ PanelWindow {
                     Behavior on iconColor {
                         ColorAnimation {
                             duration: Theme.durFast
-                            easing.type: Easing.OutCubic
+                            easing.type: Easing.OutQuart
                         }
                     }
 
                     width: 128
                     height: 128
-                    opacity: root.active ? 1 : 0
                     scale: actionMouse.pressed ? 0.90
                         : actionHover.hovered ? 1.10 : 1
                     transformOrigin: Item.Center
 
                     transform: Translate {
-                        y: (root.active ? 0 : 18)
-                            + (actionHover.hovered && !actionMouse.pressed ? -3 : 0)
+                        y: actionHover.hovered && !actionMouse.pressed ? -3 : 0
                         Behavior on y {
-                            SpringAnimation {
-                                spring: 4.2
-                                damping: 0.42
-                                mass: 1
-                                epsilon: 0.005
-                            }
-                        }
-                    }
-
-                    Behavior on opacity {
-                        SequentialAnimation {
-                            PauseAnimation { duration: action.modelData.delay }
                             NumberAnimation {
-                                duration: root.animDuration
-                                easing.type: Easing.OutCubic
+                                duration: Theme.durFast
+                                easing.type: Easing.OutQuart
                             }
                         }
                     }
@@ -411,7 +401,7 @@ PanelWindow {
         transformOrigin: Item.Center
 
         Behavior on opacity {
-            NumberAnimation { duration: 420; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 420; easing.type: Easing.OutQuart }
         }
         Behavior on scale {
             NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.03 }
@@ -420,7 +410,7 @@ PanelWindow {
         transform: Translate {
             y: root.farewellVisible ? 0 : 12
             Behavior on y {
-                NumberAnimation { duration: 420; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 420; easing.type: Easing.OutQuart }
             }
         }
 

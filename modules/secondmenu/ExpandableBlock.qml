@@ -29,7 +29,7 @@ Item {
     Behavior on progress {
         NumberAnimation {
             duration: Theme.durFast
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuart
         }
     }
 

@@ -110,7 +110,7 @@ Item {
     Behavior on open {
         NumberAnimation {
             duration: root.foldDuration
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuart
         }
     }
 
@@ -173,7 +173,7 @@ Item {
     Behavior on width {
         NumberAnimation {
             duration: root.foldDuration
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuart
         }
     }
 
@@ -181,7 +181,7 @@ Item {
         enabled: root.vertical
         NumberAnimation {
             duration: root.foldDuration
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuart
         }
     }
 
@@ -217,14 +217,14 @@ Item {
             enabled: !root.vertical
             NumberAnimation {
                 duration: Theme.durFast
-                easing.type: Easing.OutCubic
+                easing.type: Easing.OutQuart
             }
         }
 
         Behavior on color {
             ColorAnimation {
                 duration: root.foldDuration
-                easing.type: Easing.OutCubic
+                easing.type: Easing.OutQuart
             }
         }
     }
@@ -269,7 +269,7 @@ Item {
                     // duración, así el último icono de la fila se va antes.
                     duration: root.foldDuration - 140
                         + (rep.count - 1 - index) * 22
-                    easing.type: Easing.OutCubic
+                    easing.type: Easing.OutQuart
                 }
             }
 
@@ -279,7 +279,7 @@ Item {
                     // duración, así el último icono de la fila se va antes.
                     duration: root.foldDuration - 140
                         + (rep.count - 1 - index) * 22
-                    easing.type: Easing.OutCubic
+                    easing.type: Easing.OutQuart
                 }
             }
             // La cápsula ya es el fondo del grupo; el hover no debe pintar
@@ -297,7 +297,7 @@ Item {
                 scale: trayHover.hovered ? 1.08 : 1.0
 
                 Behavior on scale {
-                    NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
                 }
 
                 layer.enabled: true
@@ -344,7 +344,7 @@ Item {
                     property: "rotation"
                     to: 0
                     duration: 85
-                    easing.type: Easing.OutCubic
+                    easing.type: Easing.OutQuart
                 }
                 PauseAnimation { duration: 240 }
             }
@@ -355,7 +355,7 @@ Item {
                 property: "rotation"
                 to: 0
                 duration: 120
-                easing.type: Easing.OutCubic
+                easing.type: Easing.OutQuart
             }
 
             // Mismo retardo que el tooltip de recursos. El cierre espera un
@@ -612,7 +612,7 @@ Item {
         Behavior on rotation {
             NumberAnimation {
                 duration: root.foldDuration - 80
-                easing.type: Easing.OutCubic
+                easing.type: Easing.OutQuart
             }
         }
 

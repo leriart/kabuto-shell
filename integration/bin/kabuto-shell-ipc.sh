@@ -1,5 +1,9 @@
 #!/bin/bash
-# Ejecuta un comando IPC de la shell (menu, menu2, power).
+# Ejecuta un comando IPC de la shell (menu, menu2, power, overlays).
+#
+# Acepta las acciones en español (abrir/cerrar/alternar) y en inglés
+# (open/close/toggle); a Quickshell siempre le llega el nombre canónico en
+# inglés, que es el de los IpcHandler de shell.qml.
 #
 # La ruta de la shell viva no es fija: install.sh la deja en
 # ~/.config/quickshell/kabuto, pero un clon anterior puede seguir
@@ -8,21 +12,82 @@
 # automático antiguo.
 set -euo pipefail
 
-SELF="$(command -v "$0" 2>/dev/null || printf '%s' "$0")"
-SELF_DIR="$(cd "$(dirname "$SELF")" && pwd)"
-HELPER="$SELF_DIR/kabuto-shell-path.sh"
-if [ ! -x "$HELPER" ]; then
-    HELPER="$(command -v kabuto-shell-path 2>/dev/null || true)"
+usage() {
+    cat >&2 <<'EOF'
+uso: kabuto-shell-ipc <menu|menu2|power|overlays> <abrir|cerrar|alternar|open|close|toggle> [categoria]
+EOF
+}
+
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+    usage
+    exit 2
 fi
 
+target="${1,,}"
+raw_action="${2,,}"
+case "$target" in
+    menu|menu2|power|overlays) ;;
+    *)
+        echo "kabuto-shell-ipc: objetivo inválido: $1" >&2
+        usage
+        exit 2
+        ;;
+esac
+case "$raw_action" in
+    abrir|open) action="open" ;;
+    cerrar|close) action="close" ;;
+    alternar|toggle) action="toggle" ;;
+    *)
+        echo "kabuto-shell-ipc: acción inválida: $2" >&2
+        usage
+        exit 2
+        ;;
+esac
+case "$target" in
+    overlays)
+        if [ "$action" != "close" ] || [ "$#" -ne 2 ]; then
+            echo "kabuto-shell-ipc: overlays sólo admite close" >&2
+            usage
+            exit 2
+        fi
+        ;;
+    menu2)
+        if [ "$#" -eq 3 ] && [ "$action" != "open" ]; then
+            echo "kabuto-shell-ipc: sólo menu2 open admite categoría" >&2
+            usage
+            exit 2
+        fi
+        ;;
+    menu|power)
+        if [ "$#" -ne 2 ]; then
+            echo "kabuto-shell-ipc: $target no admite argumentos extra" >&2
+            usage
+            exit 2
+        fi
+        ;;
+esac
+
+SELF="$(command -v -- "$0" 2>/dev/null || printf '%s' "$0")"
+SELF_DIR="$(cd "$(dirname "$SELF")" && pwd)"
+BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
+
+HELPER=""
+for candidate in \
+    "$SELF_DIR/kabuto-shell-path.sh" \
+    "$SELF_DIR/kabuto-shell-path" \
+    "$BIN_DIR/kabuto-shell-path.sh" \
+    "$BIN_DIR/kabuto-shell-path"; do
+    if [ -x "$candidate" ]; then
+        HELPER="$candidate"
+        break
+    fi
+done
+if [ -z "$HELPER" ]; then
+    HELPER="$(command -v kabuto-shell-path 2>/dev/null || true)"
+fi
 if [ -z "$HELPER" ] || [ ! -x "$HELPER" ]; then
     echo "kabuto-shell-ipc: no encuentro kabuto-shell-path.sh" >&2
     exit 1
-fi
-
-if [ "$#" -eq 0 ]; then
-    echo "uso: kabuto-shell-ipc <menu|menu2|power> <abrir|cerrar|alternar> [categoria]" >&2
-    exit 2
 fi
 
 target_dir="$("$HELPER" || true)"
@@ -33,4 +98,8 @@ if [ -z "$target_dir" ]; then
     exit 1
 fi
 
-exec quickshell -p "$target_dir" ipc call "$@"
+ipc_args=("$target" "$action")
+if [ "$#" -eq 3 ]; then
+    ipc_args+=("$3")
+fi
+exec quickshell -p "$target_dir" ipc call "${ipc_args[@]}"

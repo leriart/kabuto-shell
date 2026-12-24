@@ -247,11 +247,11 @@ Item {
         spacing: 9
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
         Behavior on scale {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
         // Punto rojo discreto mientras se graba (aunque el menú esté cerrado).
@@ -312,11 +312,11 @@ Item {
         spacing: 0
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
         Behavior on scale {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
         Rectangle {
@@ -389,11 +389,11 @@ Item {
         showBorder: false
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
         Behavior on scale {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
         Item {
@@ -442,7 +442,7 @@ Item {
                         }
 
                         Behavior on scale {
-                            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
                         }
                     }
 
@@ -492,7 +492,7 @@ Item {
                         }
 
                         Behavior on scale {
-                            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
                         }
                     }
 
@@ -572,7 +572,7 @@ Item {
                         }
 
                         Behavior on scale {
-                            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
                         }
                     }
 
@@ -629,7 +629,7 @@ Item {
                         }
 
                         Behavior on scale {
-                            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
                         }
                     }
 
@@ -700,11 +700,11 @@ Item {
         showBorder: false
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
         Behavior on scale {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
         Row {

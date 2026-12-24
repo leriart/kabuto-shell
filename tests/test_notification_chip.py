@@ -56,7 +56,7 @@ def test_the_chip_enters_with_fade_pop_and_slide() -> None:
     assert "scale: 0.84 + 0.16 * presence" in contents
     assert "transform: Translate {" in contents
     assert "duration: root.active ? 280 : 150" in contents
-    assert "easing.type: root.active ? Easing.OutBack : Easing.InCubic" in contents
+    assert "easing.type: root.active ? Easing.OutBack : Easing.OutQuart" in contents
     assert "easing.overshoot: 1.12" in contents
 
 

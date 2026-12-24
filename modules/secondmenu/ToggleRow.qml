@@ -81,14 +81,14 @@ Item {
                 Behavior on x {
                     NumberAnimation {
                         duration: Theme.durFast
-                        easing.type: Easing.OutCubic
+                        easing.type: Easing.OutQuart
                     }
                 }
 
                 Behavior on color {
                     ColorAnimation {
                         duration: Theme.durFast
-                        easing.type: Easing.OutCubic
+                        easing.type: Easing.OutQuart
                     }
                 }
             }

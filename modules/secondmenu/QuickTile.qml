@@ -46,23 +46,23 @@ StyledSurface {
         ? Theme.surfaceItemColor("primary") : Theme.iconTint
 
     Behavior on iconColor {
-        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
     }
 
     Behavior on textColor {
-        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
     }
 
     Behavior on subtitleColor {
-        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
     }
 
     Behavior on subtitleIconColor {
-        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
     }
 
     Behavior on chevronColor {
-        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+        ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
     }
 
     signal activated()
@@ -162,7 +162,7 @@ StyledSurface {
         NumberAnimation on opacity {
             id: subtitleFade
             duration: Theme.durFast
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuart
         }
     }
 
@@ -182,7 +182,7 @@ StyledSurface {
         }
 
         Behavior on rotation {
-            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
         }
     }
 

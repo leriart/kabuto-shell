@@ -80,7 +80,7 @@ Item {
             from: 0
             to: 1
             duration: 220
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuart
         }
     }
 
@@ -356,7 +356,7 @@ Item {
     readonly property bool albumSmall: root.hasLyrics && !root.compact
     property real albumMix: root.albumSmall ? 0 : 1
     Behavior on albumMix {
-        NumberAnimation { duration: 420; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 420; easing.type: Easing.OutQuart }
     }
 
     // Posición para la letra: con palabras se interpola a cada fotograma
@@ -661,7 +661,7 @@ Item {
                         // modo no lo desplace a destiempo.
                         property real shiftAmount: root.playing ? 0 : 1
                         Behavior on shiftAmount {
-                            NumberAnimation { duration: 480; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: 480; easing.type: Easing.OutQuart }
                         }
                         readonly property real shift: shiftAmount * stage.coverSize * 0.22
 
@@ -870,7 +870,7 @@ Item {
                         Behavior on focusAmount {
                             NumberAnimation {
                                 duration: 240
-                                easing.type: Easing.OutCubic
+                                easing.type: Easing.OutQuart
                             }
                         }
                         readonly property real dimOpacity: Math.max(0.3,
@@ -886,7 +886,7 @@ Item {
                         Behavior on height {
                             NumberAnimation {
                                 duration: 240
-                                easing.type: Easing.OutCubic
+                                easing.type: Easing.OutQuart
                             }
                         }
 
@@ -913,7 +913,7 @@ Item {
                                 Behavior on blur {
                                     NumberAnimation {
                                         duration: 280
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
                             }
@@ -1119,7 +1119,7 @@ Item {
                         readonly property color rest: Theme.m3OutlineVariant
 
                         Behavior on amp {
-                            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: 350; easing.type: Easing.OutQuart }
                         }
 
                         onAmpChanged: wave.requestPaint()
@@ -1329,7 +1329,7 @@ Item {
                 ? 1.0 : 0.38
 
             Behavior on opacity {
-                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 140; easing.type: Easing.OutQuart }
             }
 
             HoverHandler {

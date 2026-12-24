@@ -166,7 +166,7 @@ Item {
     visible: hasPlayer
 
     Behavior on height {
-        NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 240; easing.type: Easing.OutQuart }
     }
 
     function syncPosition() {
@@ -414,7 +414,7 @@ Item {
         opacity: root.expanded ? 1 : 0
 
         Behavior on opacity {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 200; easing.type: Easing.OutQuart }
         }
 
         MusicButton {

@@ -1,16 +1,19 @@
 // Recoloreado de los iconos del dock.
 //
 // Los iconos de app no deben convertirse en siluetas planas: su identidad
-// importa. En lugar de sustituir todos sus píxeles por un color (como hacía
-// `colorization: 1.0`), este módulo calcula un plan fraccional para MultiEffect:
-// colorización parcial hacia un tinte de acento o tinta apagada, un pequeño
-// ajuste de brillo/contraste/saturación y un halo (shadow) con el color de
-// acento para foco, hover y pulsación.
+// importa. El color lo aplica ahora DockTint.qml con una proyección a la
+// paleta activa (adaptación del shader de AmBXST, GPL-3.0), que conserva el
+// alfa y mezcla el resultado con el icono original. Este módulo calcula el
+// plan puro de estado que consume esa capa:
 //
-// La decisión de una sola capa con MultiEffect fraccional es deliberada:
-// conserva el icono original mezclado con el tinte, evita duplicar cargas y
-// no necesita ShaderEffect propio. MultiEffect acepta colorization 0..1,
-// brightness/contrast en -1..1 y saturation desde -1 (escala de grises).
+// - paletteMix: cuánto se mezcla la proyección de paleta con el icono
+//   original (0.2..0.85; nunca 1.0, que borraría la identidad del icono).
+// - brightness/contrast/saturation: ajustes suaves que acompaña el
+//   MultiEffect de DockApp para integrar el resultado en la superficie.
+// - haloColor/haloOpacity/haloBlur: halo del shadow de MultiEffect para
+//   running, focused, hovered y pressed.
+// - tint/tintContrast: tinte de acento representativo del estado, usado para
+//   garantizar contraste contra la superficie en ambos extremos (claro/oscuro).
 //
 // Toda la lógica es pura (sin Qt ni QML) para poder probarla con node:
 // - colores en hex (#rgb, #rrggbb, #rrggbbaa), rgb()/rgba() o componentes
@@ -21,12 +24,14 @@
 
 "use strict";
 
-// Límites del plan. La colorización nunca llega a 1.0: eso borraría la
-// identidad del icono. Los demás valores siguen los rangos que entiende
-// MultiEffect (brightness/contrast -1..1, saturation -1.., halo 0..1).
+// Límites del plan. La mezcla de paleta nunca llega a 1.0: eso borraría la
+// identidad del icono. Su mínimo coincide con el slider (20 %) para que
+// apagarlo sea cuestión del interruptor y no de un tinte casi invisible.
+// Los demás valores siguen los rangos que entiende MultiEffect
+// (brightness/contrast -1..1, saturation -1.., halo 0..1).
 var LIMITS = {
-    colorizationMin: 0.0,
-    colorizationMax: 0.85,
+    paletteMixMin: 0.2,
+    paletteMixMax: 0.85,
     brightnessMin: -0.12,
     brightnessMax: 0.15,
     lightBrightnessMin: -0.06,
@@ -45,23 +50,24 @@ var LIMITS = {
 // cada perfil (3.0..3.5).
 var HALO_MIN_CONTRAST = 2.5;
 
-// Color neutro de relleno cuando el recolor está apagado: MultiEffect ignora
-// el color con colorización 0, pero el plan debe seguir trayendo hex válidos.
+// Color neutro de relleno cuando el recolor está apagado: la capa de paleta
+// no se instancia y MultiEffect queda neutro, pero el plan debe seguir
+// trayendo hex válidos.
 var NEUTRAL_COLOR = "#808080";
 
 // Perfiles por estado. Los valores se eligen según la superficie (clara u
 // oscura) porque el mismo ajuste no funciona en ambos extremos:
 //
-// - idle: integra el icono en la superficie sin apagarlo. Poca colorización
-//   hacia la tinta apagada, desaturación leve y un brillo casi neutro. En
-//   oscuro se sube un poco el brillo para no dejar iconos muertos; en claro
-//   se baja muy poco para ganar contraste sin oscurecer de más.
-// - running: realce con acento, colorización fraccional (no bloque plano) y
-//   halo suave.
-// - focused: más acento que running, halo más marcado y algo más de contraste.
-// - hovered: recupera el color y el brillo del icono (colorización baja) y
+// - idle: integra el icono en la paleta sin apagarlo. Mezcla moderada de la
+//   proyección, desaturación leve y un brillo casi neutro. En oscuro se sube
+//   un poco el brillo para no dejar iconos muertos; en claro se baja muy poco
+//   para ganar contraste sin oscurecer de más.
+// - running: realce con la paleta activa (más mezcla que idle) y halo suave.
+// - focused: más proyección que running, halo más marcado y algo más de
+//   contraste.
+// - hovered: recupera el color y el brillo del icono (mezcla mínima) y
 //   enciende el halo para que el feedback sea inequívoco.
-// - pressed: respuesta táctil inmediata con acento y halo medio.
+// - pressed: respuesta táctil inmediata con la paleta y halo medio.
 //
 // tint: qué token temático usar como base ("muted", "accent", "hover").
 // tintMix: cuánto se mezcla esa base con la superficie para integrarla.
@@ -69,7 +75,7 @@ var NEUTRAL_COLOR = "#808080";
 // textual ~3:1; se sube en estados activos).
 var PROFILES = {
     idle: {
-        colorization: { light: 0.56, dark: 0.52 },
+        paletteMix: { light: 0.56, dark: 0.52 },
         brightness: { light: -0.02, dark: 0.03 },
         contrast: { light: 0.04, dark: 0.03 },
         saturation: { light: -0.10, dark: -0.08 },
@@ -80,7 +86,7 @@ var PROFILES = {
         minContrast: 3.0
     },
     running: {
-        colorization: { light: 0.68, dark: 0.64 },
+        paletteMix: { light: 0.68, dark: 0.64 },
         brightness: { light: 0.0, dark: 0.05 },
         contrast: { light: 0.06, dark: 0.05 },
         saturation: { light: -0.04, dark: 0.0 },
@@ -91,7 +97,7 @@ var PROFILES = {
         minContrast: 3.2
     },
     focused: {
-        colorization: { light: 0.80, dark: 0.76 },
+        paletteMix: { light: 0.80, dark: 0.76 },
         brightness: { light: 0.02, dark: 0.08 },
         contrast: { light: 0.08, dark: 0.07 },
         saturation: { light: 0.02, dark: 0.04 },
@@ -102,7 +108,7 @@ var PROFILES = {
         minContrast: 3.5
     },
     hovered: {
-        colorization: { light: 0.18, dark: 0.14 },
+        paletteMix: { light: 0.20, dark: 0.20 },
         brightness: { light: 0.05, dark: 0.10 },
         contrast: { light: 0.03, dark: 0.02 },
         saturation: { light: 0.10, dark: 0.12 },
@@ -113,7 +119,7 @@ var PROFILES = {
         minContrast: 3.0
     },
     pressed: {
-        colorization: { light: 0.60, dark: 0.56 },
+        paletteMix: { light: 0.60, dark: 0.56 },
         brightness: { light: 0.0, dark: 0.05 },
         contrast: { light: 0.06, dark: 0.05 },
         saturation: { light: -0.02, dark: 0.02 },
@@ -530,17 +536,17 @@ function baseTintFor(profile, theme) {
     return theme.iconTintMuted;
 }
 
-// Plan neutro para cuando el usuario apaga el recoloreado: MultiEffect no
-// toca el icono original (sin tinte, sin ajustes y sin halo). Sólo cambia
-// lightSurface según el tema; el resto es constante para que el apagado se
-// comporte igual en superficies claras y oscuras.
+// Plan neutro para cuando el usuario apaga el recoloreado: DockTint no
+// instancia el shader y MultiEffect no toca el icono original (sin mezcla de
+// paleta, sin ajustes y sin halo). Sólo cambia lightSurface según el tema; el
+// resto es constante para que el apagado se comporte igual en superficies
+// claras y oscuras.
 function disabledPlan(state, theme) {
     return {
         state: state,
         enabled: false,
         lightSurface: theme.lightSurface,
-        colorization: roundNumber(0, 3),
-        colorizationColor: NEUTRAL_COLOR,
+        paletteMix: roundNumber(0, 3),
         tint: NEUTRAL_COLOR,
         tintContrast: roundNumber(1, 3),
         minContrast: roundNumber(0, 3),
@@ -563,12 +569,13 @@ function disabledPlan(state, theme) {
 // ...) como hex, rgb() o componentes { r, g, b, a }.
 // `enabledInput` permite apagar el recolor: sólo `false` lo desactiva; las
 // llamadas de dos argumentos siguen activas por compatibilidad.
-// `strengthInput` (0.2..1.0, por defecto 1.0) escala la colorización para que
-// el usuario pueda suavizarla sin volver al tinte casi invisible anterior.
+// `strengthInput` (0.2..1.0, por defecto 1.0) escala la mezcla de paleta para
+// que el usuario pueda suavizarla sin volver al tinte casi invisible.
 //
-// Devuelve valores listos para MultiEffect:
-// - colorization 0..0.85 y colorizationColor (tinte opaco); conserva parte
-//   del color original del icono, pero se nota la paleta elegida
+// Devuelve valores para DockTint y el MultiEffect que lo acompaña:
+// - paletteMix 0.2..0.85 (0 si está apagado): mezcla de la proyección de
+//   paleta con el icono original; conserva la identidad sin volverlo plano
+// - tint/tintContrast: tinte de acento representativo con contraste mínimo
 // - brightness/contrast/saturation como desplazamientos de MultiEffect
 // - haloColor/haloOpacity/haloBlur para el shadow (glow sin desplazamiento)
 function plan(stateInput, themeInput, enabledInput, strengthInput) {
@@ -594,8 +601,8 @@ function plan(stateInput, themeInput, enabledInput, strengthInput) {
         HALO_MIN_CONTRAST, theme.primary, theme.onSurface);
     var haloHex = toHex(haloAdjusted);
 
-    var colorization = clamp(profile.colorization[mode] * strength,
-        LIMITS.colorizationMin, LIMITS.colorizationMax);
+    var paletteMix = clamp(profile.paletteMix[mode] * strength,
+        LIMITS.paletteMixMin, LIMITS.paletteMixMax);
     var brightness = clamp(profile.brightness[mode],
         LIMITS.brightnessMin, LIMITS.brightnessMax);
     if (theme.lightSurface)
@@ -615,8 +622,7 @@ function plan(stateInput, themeInput, enabledInput, strengthInput) {
         state: state,
         enabled: true,
         lightSurface: theme.lightSurface,
-        colorization: roundNumber(colorization, 3),
-        colorizationColor: tintHex,
+        paletteMix: roundNumber(paletteMix, 3),
         tint: tintHex,
         tintContrast: roundNumber(tintContrast, 3),
         minContrast: roundNumber(profile.minContrast, 3),

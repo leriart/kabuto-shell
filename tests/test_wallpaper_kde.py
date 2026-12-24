@@ -211,8 +211,8 @@ process.stdout.write(JSON.stringify(out));
     assert spec["incoming"]["scaleFrom"] == 0.97
     assert spec["incoming"]["scaleTo"] == 1.0
     assert spec["outgoing"]["scaleTo"] == pytest.approx(1.04)
-    assert spec["curves"]["outgoing"]["opacity"] == "InOutCubic"
-    assert spec["curves"]["incoming"]["opacity"] == "OutCubic"
+    assert spec["curves"]["outgoing"]["opacity"] == "OutQuart"
+    assert spec["curves"]["incoming"]["opacity"] == "OutQuart"
     assert spec["curves"]["incoming"]["scale"] == "OutBack"
     plan = transition["plan"]
     assert plan["mode"] == "slide"

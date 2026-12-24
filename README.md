@@ -53,9 +53,9 @@ Kabuto Shell es una capa de interfaz QML para **KDE Plasma 6 sobre Wayland**. No
 
 | Área | Qué incluye |
 | --- | --- |
-| **Barra y dock** | Barra configurable con módulos de escritorios, ventana activa, multimedia, sistema, red, sonido, batería y bandeja. Dock con apps ancladas, auto-ocultado, modo anclado y tamaño ajustable desde **Configs de Kabuto Shell**. |
+| **Barra y dock** | Barra configurable con módulos de escritorios, ventana activa, multimedia, sistema, red, sonido, batería y bandeja. Dock con apps ancladas, auto-ocultado, modo anclado, tamaño ajustable y recoloreado de iconos por proyección a la paleta activa (estilo AmBXST) desde **Configs de Kabuto Shell**. |
 | **Menús y sesión** | Menú central con búsqueda, lanzador de apps, galería de fondos accesible con clic derecho en el lanzador, calendario, música, monitor del sistema, configuraciones y menú de energía. |
-| **Apariencia** | Tarjeta única con pestañas **Forma**, **Estilo visual** y **Paleta**: perfiles visuales, paletas claras/oscuras, esquinas y sombras coherentes. |
+| **Apariencia** | Tarjeta única con pestañas **Forma**, **Estilo visual** y **Paleta**: perfiles visuales, paletas claras/oscuras, esquinas, sombras coherentes y animaciones con las curvas de AmBXST (`OutQuart`, `OutBack`). |
 | **Iconos lineales** | Familia propia de iconos SVG lineales inspirados en trazos de kanji, teñidos siempre desde el tema. |
 | **Fondos** | Motor QML de fondos fijos, GIF y vídeo con transiciones solapadas, extractor de paleta y sincronización con el fondo de KDE. |
 | **Música** | Panel con vinilo o cassette compacto, carátula, letra sincronizada, controles MPRIS y visualizador de audio de fondo con 16 estilos y ajustes completos. |
@@ -116,7 +116,7 @@ Los cambios de estilo, paleta y fondo se sincronizan con el tema global de KDE y
 
 ### Atajos y CLI
 
-Atajo global por defecto: **Meta** abre el menú central. Los atajos pueden modificarse desde **Configuración del sistema → Teclado → Atajos**.
+Atajo global por defecto: **Meta** abre el menú central mediante `kabuto-shell-ipc` (entrada `net.local.kabuto-menu.desktop`). Los atajos pueden modificarse desde **Configuración del sistema → Teclado → Atajos**.
 
 ```sh
 kabuto status                     # estado general
@@ -125,7 +125,7 @@ kabuto wallpaper list             # fondos disponibles
 kabuto wallpaper set <archivo>    # cambiar fondo
 kabuto style source wallpaper     # paleta desde el fondo
 kabuto-wm windows              # ventanas públicas
-kabuto-shell-ipc menu toggle   # abrir menú central
+kabuto-shell-ipc menu toggle   # abrir menú central (también abrir/cerrar/alternar)
 kabuto-shell-ipc menu2 open configs
 ```
 

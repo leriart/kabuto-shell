@@ -1670,13 +1670,13 @@ PanelWindow {
         Behavior on opacity {
             NumberAnimation {
                 duration: root.active ? 200 : root.animClose
-                easing.type: Easing.OutCubic
+                easing.type: Easing.OutQuart
             }
         }
         Behavior on scale {
             NumberAnimation {
                 duration: root.active ? root.animOpen : root.animClose
-                easing.type: root.active ? Easing.OutBack : Easing.InCubic
+                easing.type: root.active ? Easing.OutBack : Easing.OutQuart
                 easing.overshoot: 1.2
             }
         }
@@ -1686,7 +1686,7 @@ PanelWindow {
             Behavior on y {
                 NumberAnimation {
                     duration: root.active ? root.animOpen : root.animClose
-                    easing.type: root.active ? Easing.OutBack : Easing.InCubic
+                    easing.type: root.active ? Easing.OutBack : Easing.OutQuart
                     easing.overshoot: 1.2
                 }
             }
@@ -1925,7 +1925,7 @@ PanelWindow {
                     opacity: width > 0 ? 1 : 0
 
                     Behavior on opacity {
-                        NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
                     }
 
                     StyledSurface {
@@ -2097,7 +2097,7 @@ PanelWindow {
                                     Behavior on opacity {
                                         NumberAnimation {
                                             duration: Theme.durFast
-                                            easing.type: Easing.OutCubic
+                                            easing.type: Easing.OutQuart
                                         }
                                     }
                                 }
@@ -2113,7 +2113,7 @@ PanelWindow {
                                     Behavior on opacity {
                                         NumberAnimation {
                                             duration: Theme.durFast
-                                            easing.type: Easing.OutCubic
+                                            easing.type: Easing.OutQuart
                                         }
                                     }
                                 }
@@ -2214,7 +2214,7 @@ PanelWindow {
                                 Behavior on opacity {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
                             }
@@ -2229,7 +2229,7 @@ PanelWindow {
                                 Behavior on opacity {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
                             }
@@ -2440,14 +2440,14 @@ PanelWindow {
                                 Behavior on y {
                                     NumberAnimation {
                                         duration: root.active ? root.animOpen : root.animClose
-                                        easing.type: root.active ? Easing.OutQuint : Easing.OutCubic
+                                        easing.type: root.active ? Easing.OutQuart : Easing.OutQuart
                                     }
                                 }
                             }
                             Behavior on scale {
                                 NumberAnimation {
                                     duration: root.active ? root.animOpen : root.animClose
-                                    easing.type: root.active ? Easing.OutBack : Easing.OutCubic
+                                    easing.type: root.active ? Easing.OutBack : Easing.OutQuart
                                     easing.overshoot: 1.02
                                 }
                             }
@@ -2458,7 +2458,7 @@ PanelWindow {
                                     }
                                     NumberAnimation {
                                         duration: root.active ? root.animOpen : root.animClose
-                                        easing.type: root.active ? Easing.OutQuint : Easing.OutCubic
+                                        easing.type: root.active ? Easing.OutQuart : Easing.OutQuart
                                     }
                                 }
                             }
@@ -2908,7 +2908,7 @@ PanelWindow {
                             Behavior on opacity {
                                 NumberAnimation {
                                     duration: Theme.durFast
-                                    easing.type: Easing.OutCubic
+                                    easing.type: Easing.OutQuart
                                 }
                             }
                         }
@@ -3040,7 +3040,7 @@ PanelWindow {
                                 Behavior on opacity {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
                             }
@@ -3435,7 +3435,7 @@ PanelWindow {
                 visible: opacity > 0
                 opacity: tileMenu.open ? 1 : 0
                 Behavior on opacity {
-                    NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
                 }
 
                 // Asoma desde el borde del tile con un leve escalado, para
@@ -3443,12 +3443,12 @@ PanelWindow {
                 scale: tileMenu.open ? 1.0 : 0.96
                 transformOrigin: tileMenu.above ? Item.Bottom : Item.Top
                 Behavior on scale {
-                    NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
                 }
                 transform: Translate {
                     y: tileMenu.open ? 0 : (tileMenu.above ? 5 : -5)
                     Behavior on y {
-                        NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
                     }
                 }
 

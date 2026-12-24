@@ -53,9 +53,9 @@ Kabuto Shell is a QML interface layer for **KDE Plasma 6 on Wayland**. It does n
 
 | Area | What you get |
 | --- | --- |
-| **Bar and dock** | Configurable bar with workspaces, active window, media, system, network, audio, battery and tray modules. Dock with pinned apps, auto-hide, anchored mode and size controls from **Kabuto Shell Configs**. |
+| **Bar and dock** | Configurable bar with workspaces, active window, media, system, network, audio, battery and tray modules. Dock with pinned apps, auto-hide, anchored mode, size controls and icon recoloring by projection onto the active palette (AmBXST style) from **Kabuto Shell Configs**. |
 | **Menus and session** | Central searchable menu, app launcher, wallpaper gallery accessible by right-clicking the launcher, calendar, music, system monitor, configs and power menu. |
-| **Appearance** | Single card with **Shape**, **Visual style** and **Palette** tabs: visual profiles, light/dark palettes, corners and consistent shadows. |
+| **Appearance** | Single card with **Shape**, **Visual style** and **Palette** tabs: visual profiles, light/dark palettes, corners, consistent shadows and animations using AmBXST curves (`OutQuart`, `OutBack`). |
 | **Line icons** | Original family of SVG line icons inspired by kanji strokes, always tinted from the theme. |
 | **Wallpapers** | QML engine for still images, GIFs and video with overlapping transitions, palette extraction and KDE wallpaper sync. |
 | **Music** | Panel with vinyl or compact cassette, cover art, synchronized lyrics, MPRIS controls and a background audio visualizer with 16 styles and full settings. |
@@ -116,7 +116,7 @@ Style, palette and wallpaper changes sync with the KDE global theme and boot spl
 
 ### Shortcuts and CLI
 
-Default global shortcut: **Meta** opens the central menu. Shortcuts can be changed in **System Settings → Keyboard → Shortcuts**.
+Default global shortcut: **Meta** opens the central menu through `kabuto-shell-ipc` (entry `net.local.kabuto-menu.desktop`). Shortcuts can be changed in **System Settings → Keyboard → Shortcuts**.
 
 ```sh
 kabuto status                     # overall status
@@ -125,7 +125,7 @@ kabuto wallpaper list             # available wallpapers
 kabuto wallpaper set <file>       # change wallpaper
 kabuto style source wallpaper     # palette from wallpaper
 kabuto-wm windows              # window list
-kabuto-shell-ipc menu toggle   # open central menu
+kabuto-shell-ipc menu toggle   # open central menu (also abrir/cerrar/alternar)
 kabuto-shell-ipc menu2 open configs
 ```
 

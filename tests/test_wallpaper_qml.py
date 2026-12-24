@@ -457,14 +457,14 @@ process.stdout.write(JSON.stringify(out));
     assert zoom["safetyTimeoutMs"] == 3000
     assert zoom["curves"] == {
         "outgoing": {
-            "opacity": "InOutCubic",
-            "scale": "OutCubic",
-            "offset": "OutCubic",
+            "opacity": "OutQuart",
+            "scale": "OutQuart",
+            "offset": "OutQuart",
         },
         "incoming": {
-            "opacity": "OutCubic",
+            "opacity": "OutQuart",
             "scale": "OutBack",
-            "offset": "OutCubic",
+            "offset": "OutQuart",
         },
     }
     assert fade["curves"]["incoming"]["scale"] == "OutBack"
@@ -719,7 +719,7 @@ def test_wallpaper_layer_transitions_and_ken_burns() -> None:
     assert '"fade"' in layer or "fade" in layer
     assert "zoom" in layer
     assert "slide" in layer
-    assert "Easing.OutCubic" in layer
+    assert "Easing.OutQuart" in layer
     assert "Easing.OutBack" in layer
     assert "animNewOpacity" in layer
     assert "animNewScale" in layer
@@ -992,7 +992,7 @@ def test_wallpaper_layer_transition_overlaps_without_black_gap_and_cleans_up() -
     assert "ParallelAnimation {\n        id: swapAnimation" in layer
     swap = layer.split("id: swapAnimation", 1)[1].split("id: safetyTimer", 1)[0]
     assert "SequentialAnimation {" not in swap
-    assert "Easing.OutCubic" in swap
+    assert "Easing.OutQuart" in swap
     assert "easing.type: root.incomingScaleEasing" in swap
     assert "animNewOpacity" in swap
     assert "animNewScale" in swap

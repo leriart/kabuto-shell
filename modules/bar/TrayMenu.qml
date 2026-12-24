@@ -300,7 +300,7 @@ PanelWindow {
 
         opacity: root.opened ? 1 : 0
         Behavior on opacity {
-            NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 110; easing.type: Easing.OutQuart }
         }
 
         // Clic fuera de la tarjeta: cierra el menú raíz. La franja de la
@@ -410,7 +410,7 @@ PanelWindow {
                                 Behavior on opacity {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
                             }

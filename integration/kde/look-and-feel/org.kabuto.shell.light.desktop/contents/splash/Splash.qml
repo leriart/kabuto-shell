@@ -111,7 +111,7 @@ Rectangle {
             color: root.accent
 
             Behavior on width {
-                NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 100; easing.type: Easing.OutQuart }
             }
         }
     }
@@ -123,6 +123,6 @@ Rectangle {
         from: 0
         to: 1
         duration: 120
-        easing.type: Easing.OutCubic
+        easing.type: Easing.OutQuart
     }
 }

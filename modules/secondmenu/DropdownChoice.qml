@@ -182,17 +182,17 @@ Item {
         visible: opacity > 0
         opacity: root.open ? 1 : 0
         Behavior on opacity {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
         scale: root.open ? 1.0 : 0.96
         transformOrigin: root.opensUpward ? Item.Bottom : Item.Top
         Behavior on scale {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
         transform: Translate {
             y: root.open ? 0 : (root.opensUpward ? 5 : -5)
             Behavior on y {
-                NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
             }
         }
 

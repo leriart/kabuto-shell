@@ -146,7 +146,7 @@ Item {
                     Behavior on opacity {
                         NumberAnimation {
                             duration: Theme.durFast
-                            easing.type: Easing.OutCubic
+                            easing.type: Easing.OutQuart
                         }
                     }
 
@@ -212,14 +212,14 @@ Item {
             Behavior on height {
                 NumberAnimation {
                     duration: 180
-                    easing.type: Easing.OutCubic
+                    easing.type: Easing.OutQuart
                 }
             }
 
             Behavior on opacity {
                 NumberAnimation {
                     duration: 140
-                    easing.type: Easing.OutCubic
+                    easing.type: Easing.OutQuart
                 }
             }
 

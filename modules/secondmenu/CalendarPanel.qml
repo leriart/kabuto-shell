@@ -452,7 +452,7 @@ Item {
                                             Behavior on color {
                                                 ColorAnimation {
                                                     duration: Theme.durFast
-                                                    easing.type: Easing.OutCubic
+                                                    easing.type: Easing.OutQuart
                                                 }
                                             }
                                         }

@@ -13,8 +13,9 @@ Item {
     property int instanceCount: 0
     property bool focused: false
     // El recolor de iconos se puede apagar desde Barra y dock; apagado deja
-    // el icono original intacto (sin tinte, ajustes ni halo). La fuerza
-    // permite suavizar el tinte sin volver al recolor imperceptible.
+    // el icono original intacto (sin shader de paleta, ajustes ni halo). La
+    // fuerza (0.2..1.0) mezcla la proyección con el icono original para que
+    // el slider module el tinte sin volverlo imperceptible.
     property bool recolorEnabled: true
     property real recolorStrength: 1.0
     // Borde de la pantalla donde vive el dock: "bottom", "top", "left" o
@@ -43,75 +44,68 @@ Item {
     property real dragPressX: 0
     property real dragPressY: 0
 
-    signal dragStarted()
+    signal dragStarted
     signal dragMoved(real sceneX, real sceneY)
     signal dragFinished(real sceneX, real sceneY, bool canceled)
     readonly property bool highlighted: hover.hovered || root.touchPressed
     readonly property color restingIconColor: hover.hovered ? Theme.iconTintHover : Theme.iconTintMuted
     // Tinta semántica histórica del dock (se conserva como contrato de tema).
-    readonly property color iconColor: root.running
-        ? (Theme.lightSurface ? Theme.iconTint : Theme.m3Primary)
-        : root.restingIconColor
+    readonly property color iconColor: root.running ? (Theme.lightSurface ? Theme.iconTint : Theme.m3Primary) : root.restingIconColor
     // Estado que consume el algoritmo de recolor. La pulsación manda sobre el
     // hover para que el feedback táctil sea inmediato; después hover, foco de
     // ventana activa, app abierta y reposo.
-    readonly property string iconState: root.touchPressed
-        ? "pressed"
-        : (hover.hovered
-            ? "hovered"
-            : (root.focused
-                ? "focused"
-                : (root.running ? "running" : "idle")))
+    readonly property string iconState: root.touchPressed ? "pressed" : (hover.hovered ? "hovered" : (root.focused ? "focused" : (root.running ? "running" : "idle")))
     // Tokens del tema que usa DockRecolor.js. Se pasan como objeto para que
     // el plan se recalcule solo al cambiar de estilo (Perla/Ghost/OLED/...).
     readonly property var recolorTheme: ({
-        surface: Theme.surface,
-        surfaceContainer: Theme.surface,
-        surfaceContainerHigh: Theme.chip,
-        surfaceContainerHighest: Theme.chipHover,
-        primary: Theme.m3Primary,
-        onSurface: Theme.m3OnSurface,
-        onPrimary: Theme.m3OnPrimary,
-        iconTint: Theme.iconTint,
-        iconTintMuted: Theme.iconTintMuted,
-        iconTintHover: Theme.iconTintHover,
-        glowColor: Theme.glowColor,
-        lightSurface: Theme.lightSurface
-    })
-    // Plan reactivo (colorización fraccional + ajustes + halo) generado por
-    // lógica pura y testeable en modules/dock/DockRecolor.js.
-    readonly property var recolorPlan: DockRecolor.plan(
-        root.iconState, root.recolorTheme, root.recolorEnabled,
-        root.recolorStrength)
-    readonly property color dotColor: root.focused
-        ? Theme.m3Primary
-        : Theme.textDim
+            surface: Theme.surface,
+            surfaceContainer: Theme.surface,
+            surfaceContainerHigh: Theme.chip,
+            surfaceContainerHighest: Theme.chipHover,
+            primary: Theme.m3Primary,
+            onSurface: Theme.m3OnSurface,
+            onPrimary: Theme.m3OnPrimary,
+            iconTint: Theme.iconTint,
+            iconTintMuted: Theme.iconTintMuted,
+            iconTintHover: Theme.iconTintHover,
+            glowColor: Theme.glowColor,
+            lightSurface: Theme.lightSurface
+        })
+    // Plan reactivo (mezcla de paleta + ajustes + halo) generado por lógica
+    // pura y testeable en modules/dock/DockRecolor.js. El color lo aplica
+    // DockTint con la paleta real de Theme; aquí sólo se decide cuánto teñir
+    // y cómo iluminar cada estado.
+    readonly property var recolorPlan: DockRecolor.plan(root.iconState, root.recolorTheme, root.recolorEnabled, root.recolorStrength)
+    readonly property color dotColor: root.focused ? Theme.m3Primary : Theme.textDim
     // Primero los candidatos de la entrada de .desktop (si llegan ya
     // preparados), después el Icon= de la app y, si es un pin antiguo sin
     // iconCandidates, su entryId y alias. El orden importa: el icono exacto
     // del .desktop manda sobre cualquier nombre genérico.
-    readonly property var iconCandidates: {
-        const result = [];
-        function push(value) {
-            if (value === undefined || value === null)
-                return;
-            const text = String(value).trim();
-            if (text.length === 0 || result.indexOf(text) !== -1)
-                return;
-            result.push(text);
-        }
+    readonly property var iconCandidates: collectIconCandidates()
+
+    function collectIconCandidates() {
+        const raw = [];
         if (root.app && Array.isArray(root.app.iconCandidates)) {
             for (let i = 0; i < root.app.iconCandidates.length; ++i)
-                push(root.app.iconCandidates[i]);
+                raw.push(root.app.iconCandidates[i]);
         }
         if (root.app) {
-            push(root.app.icon);
+            raw.push(root.app.icon);
             if (!root.app.iconCandidates) {
-                push(String(root.app.entryId || "").replace(/\.desktop$/, ""));
+                raw.push(String(root.app.entryId || "").replace(/\.desktop$/, ""));
                 const matches = root.app.matches || [];
                 for (let i = 0; i < matches.length; ++i)
-                    push(matches[i]);
+                    raw.push(matches[i]);
             }
+        }
+        const result = [];
+        for (let i = 0; i < raw.length; ++i) {
+            if (raw[i] === undefined || raw[i] === null)
+                continue;
+            const text = String(raw[i]).trim();
+            if (text.length === 0 || result.indexOf(text) !== -1)
+                continue;
+            result.push(text);
         }
         return result;
     }
@@ -138,9 +132,10 @@ Item {
 
     implicitWidth: 44
     implicitHeight: 44
-    // Contenedor con capa MultiEffect (igual que hacía IconImage) para que
-    // el recolor se aplique; la Image interna pide 128 px de fuente para que
-    // los SVG no se rastericen a 29 px y se vean pixelados con escala.
+    // Contenedor del icono: la Image pide 128 px de fuente para que los SVG
+    // no se rastericen a 29 px y se vean pixelados con escala; DockTint
+    // aplica la proyección a la paleta y el MultiEffect de alrededor sólo
+    // ajusta brillo/contraste/saturación y dibuja el halo de foco/hover.
     Item {
         id: appIcon
         anchors.centerIn: parent
@@ -153,7 +148,10 @@ Item {
         transform: Translate {
             y: root.highlighted ? -1 : 0
             Behavior on y {
-                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+                NumberAnimation {
+                    duration: Theme.durFast
+                    easing.type: Easing.OutQuart
+                }
             }
         }
 
@@ -172,55 +170,83 @@ Item {
             visible: root.iconSource !== ""
         }
 
-        // Una sola capa con MultiEffect fraccional: conserva el color
-        // original del icono y lo mezcla con el tinte del plan (idle, running,
-        // focused, hovered, pressed), sin silueta plana ni ShaderEffect.
-        // El halo de foco/hover es el shadow del mismo efecto, centrado.
-        // La capa vive en el Item contenedor (no en la Image): así el
-        // MultiEffect sí recibe la textura y aplica el plan de DockRecolor.
-        layer.enabled: true
-        layer.smooth: true
-        layer.effect: MultiEffect {
-            colorization: root.recolorPlan.colorization
-            colorizationColor: root.recolorPlan.colorizationColor
-            brightness: root.recolorPlan.brightness
-            contrast: root.recolorPlan.contrast
-            saturation: root.recolorPlan.saturation
-            shadowEnabled: root.recolorPlan.haloOpacity > 0.01
-            shadowColor: root.recolorPlan.haloColor
-            shadowBlur: root.recolorPlan.haloBlur
-            shadowOpacity: root.recolorPlan.haloOpacity
-            shadowHorizontalOffset: 0
-            shadowVerticalOffset: 0
+        // Capa del icono tintado. DockTint (proyección a la paleta de Theme,
+        // adaptación de AmBXST GPL-3.0) sustituye al antiguo tinte plano y
+        // conserva la identidad del icono; el MultiEffect envuelve el
+        // resultado para ajustes finos y el halo (shadow) centrado de
+        // running/focused/hovered/pressed. Apagado el recolor la capa se
+        // oculta y la Image original queda intacta, sin instanciar shader.
+        Item {
+            id: tintedIcon
+            anchors.fill: parent
+            visible: root.recolorEnabled
 
-            Behavior on colorization {
-                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            DockTint {
+                id: appTint
+                anchors.fill: parent
+                sourceItem: appIconImage
+                active: root.recolorEnabled
+                intensity: root.recolorPlan.paletteMix
+                sharpness: 20.0
             }
-            Behavior on brightness {
-                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
-            }
-            Behavior on contrast {
-                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
-            }
-            Behavior on saturation {
-                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
-            }
-            Behavior on colorizationColor {
-                ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
-            }
-            Behavior on shadowColor {
-                ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
-            }
-            Behavior on shadowOpacity {
-                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
-            }
-            Behavior on shadowBlur {
-                NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+
+            layer.enabled: true
+            layer.smooth: true
+            layer.effect: MultiEffect {
+                brightness: root.recolorPlan.brightness
+                contrast: root.recolorPlan.contrast
+                saturation: root.recolorPlan.saturation
+                shadowEnabled: root.recolorPlan.haloOpacity > 0.01
+                shadowColor: root.recolorPlan.haloColor
+                shadowBlur: root.recolorPlan.haloBlur
+                shadowOpacity: root.recolorPlan.haloOpacity
+                shadowHorizontalOffset: 0
+                shadowVerticalOffset: 0
+
+                Behavior on brightness {
+                    NumberAnimation {
+                        duration: Theme.durFast
+                        easing.type: Easing.OutQuart
+                    }
+                }
+                Behavior on contrast {
+                    NumberAnimation {
+                        duration: Theme.durFast
+                        easing.type: Easing.OutQuart
+                    }
+                }
+                Behavior on saturation {
+                    NumberAnimation {
+                        duration: Theme.durFast
+                        easing.type: Easing.OutQuart
+                    }
+                }
+                Behavior on shadowColor {
+                    ColorAnimation {
+                        duration: Theme.durFast
+                        easing.type: Easing.OutQuart
+                    }
+                }
+                Behavior on shadowOpacity {
+                    NumberAnimation {
+                        duration: Theme.durFast
+                        easing.type: Easing.OutQuart
+                    }
+                }
+                Behavior on shadowBlur {
+                    NumberAnimation {
+                        duration: Theme.durFast
+                        easing.type: Easing.OutQuart
+                    }
+                }
             }
         }
 
         Behavior on scale {
-            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.durFast
+                easing.type: Easing.OutQuart
+            }
         }
     }
 
@@ -269,9 +295,11 @@ Item {
             property: "rotation"
             to: 0
             duration: 85
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuart
         }
-        PauseAnimation { duration: 240 }
+        PauseAnimation {
+            duration: 240
+        }
     }
 
     NumberAnimation {
@@ -280,7 +308,7 @@ Item {
         property: "rotation"
         to: 0
         duration: 120
-        easing.type: Easing.OutCubic
+        easing.type: Easing.OutQuart
     }
 
     // Indicador de app abierta: punto del lado exterior, sin cápsula de
@@ -289,12 +317,8 @@ Item {
     Rectangle {
         id: runningDot
         visible: root.running
-        x: root.side
-            ? (root.atRight ? parent.width - width : 0)
-            : Math.round((parent.width - width) / 2)
-        y: root.side
-            ? Math.round((parent.height - height) / 2)
-            : (root.atTop ? 0 : parent.height - height)
+        x: root.side ? (root.atRight ? parent.width - width : 0) : Math.round((parent.width - width) / 2)
+        y: root.side ? Math.round((parent.height - height) / 2) : (root.atTop ? 0 : parent.height - height)
         width: 4
         height: 4
         radius: width / 2
@@ -302,11 +326,17 @@ Item {
         opacity: root.focused ? 1.0 : 0.65
 
         Behavior on color {
-            ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            ColorAnimation {
+                duration: Theme.durFast
+                easing.type: Easing.OutQuart
+            }
         }
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            NumberAnimation {
+                duration: Theme.durFast
+                easing.type: Easing.OutQuart
+            }
         }
     }
 
@@ -340,8 +370,7 @@ Item {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
-        cursorShape: root.dragging
-            ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+        cursorShape: root.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
 
         function scenePoint(mouse) {
             return root.mapToItem(null, mouse.x, mouse.y);
@@ -353,8 +382,7 @@ Item {
             root.dragging = false;
             root.dragDeltaX = 0;
             root.dragDeltaY = 0;
-            root.dragCandidate = mouse.button === Qt.LeftButton
-                && root.app && root.app.pinned === true;
+            root.dragCandidate = mouse.button === Qt.LeftButton && root.app && root.app.pinned === true;
             const point = scenePoint(mouse);
             root.dragPressX = point.x;
             root.dragPressY = point.y;
@@ -365,8 +393,7 @@ Item {
             const point = scenePoint(mouse);
             const dx = point.x - root.dragPressX;
             const dy = point.y - root.dragPressY;
-            if (!root.dragging
-                    && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+            if (!root.dragging && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
                 root.dragging = true;
                 root.longPressHandled = true;
                 root.dragStarted();

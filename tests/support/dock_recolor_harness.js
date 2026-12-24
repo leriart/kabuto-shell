@@ -1,8 +1,9 @@
 // Escenarios del recolor de iconos del dock.
 //
 // Carga modules/dock/DockRecolor.js (la misma lógica pura que usa DockApp.qml
-// vía QML) y devuelve por stdout un JSON con los planes para varios estados y
-// paletas (claras y oscuras), además de las operaciones de color básicas.
+// vía QML) y devuelve por stdout un JSON con los planes de mezcla de paleta,
+// ajustes y halo para varios estados y paletas (claras y oscuras), además de
+// las operaciones de color básicas.
 
 "use strict";
 
@@ -145,9 +146,9 @@ for (const [themeId, theme] of Object.entries(themes)) {
             theme.tokens,
             false,
         );
-        // Contraste recalculado desde el hex devuelto y la superficie real.
+        // Contraste recalculado desde el tinte devuelto y la superficie real.
         contrastFromOutput[themeId][state] = DockRecolor.contrastRatio(
-            first.colorizationColor,
+            first.tint,
             theme.tokens.surface,
         );
         haloContrastFromOutput[themeId][state] = DockRecolor.contrastRatio(

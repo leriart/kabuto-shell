@@ -332,7 +332,7 @@ Item {
         target: galleryFlick
         property: "contentY"
         duration: Theme.dur
-        easing.type: Easing.OutCubic
+        easing.type: Easing.OutQuart
     }
 
     // ── Cabecera ───────────────────────────────────────────────────────
@@ -520,7 +520,7 @@ Item {
                         Behavior on opacity {
                             NumberAnimation {
                                 duration: Theme.durFast
-                                easing.type: Easing.OutCubic
+                                easing.type: Easing.OutQuart
                             }
                         }
                     }
@@ -658,7 +658,7 @@ Item {
                             Behavior on opacity {
                                 NumberAnimation {
                                     duration: Theme.durFast
-                                    easing.type: Easing.OutCubic
+                                    easing.type: Easing.OutQuart
                                 }
                             }
                         }

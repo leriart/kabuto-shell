@@ -50,7 +50,7 @@ Item {
     Behavior on presence {
         NumberAnimation {
             duration: root.active ? 280 : 150
-            easing.type: root.active ? Easing.OutBack : Easing.InCubic
+            easing.type: root.active ? Easing.OutBack : Easing.OutQuart
             easing.overshoot: 1.12
         }
     }
@@ -65,7 +65,7 @@ Item {
     // desliza en vez de dar un salto.
     property real slot: root.vertical && root.active ? 26 : 0
     Behavior on slot {
-        NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 260; easing.type: Easing.OutQuart }
     }
     Layout.preferredWidth: root.vertical
         ? (root.active ? Theme.barHeight : 0)
@@ -73,7 +73,7 @@ Item {
     Layout.preferredHeight: root.vertical ? root.slot : root.height
 
     Behavior on width {
-        NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
     }
 
     Timer {

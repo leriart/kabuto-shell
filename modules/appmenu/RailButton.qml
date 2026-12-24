@@ -42,7 +42,7 @@ Item {
         opacity: root.selected ? 1 : 0
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
         }
     }
 
@@ -54,7 +54,7 @@ Item {
         opacity: !root.selected && hover.hovered ? 1 : 0
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
         }
     }
 

@@ -27,7 +27,7 @@ Item {
         color: hover.hovered ? Theme.chipHover : "transparent"
 
         Behavior on color {
-            ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
         }
     }
 

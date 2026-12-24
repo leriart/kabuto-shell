@@ -1363,7 +1363,7 @@ Item {
         visible: opacity > 0
         opacity: menu.open ? 1 : 0
         Behavior on opacity {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
 
         // Asoma desde el borde de su disparador con un leve escalado, para
@@ -1371,12 +1371,12 @@ Item {
         scale: menu.open ? 1.0 : 0.96
         transformOrigin: menu.above ? Item.Bottom : Item.Top
         Behavior on scale {
-            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
         }
         transform: Translate {
             y: menu.open ? 0 : (menu.above ? 5 : -5)
             Behavior on y {
-                NumberAnimation { duration: Theme.dur; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Theme.dur; easing.type: Easing.OutQuart }
             }
         }
 
@@ -1734,13 +1734,13 @@ Item {
                                 Behavior on opacity {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
                                 Behavior on scale {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
 
@@ -1835,13 +1835,13 @@ Item {
                                 Behavior on opacity {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
                                 Behavior on scale {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
 
@@ -2031,13 +2031,13 @@ Item {
                                 Behavior on opacity {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
                                 Behavior on scale {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
 
@@ -2115,13 +2115,13 @@ Item {
                                 Behavior on opacity {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
                                 Behavior on scale {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
 
@@ -2364,7 +2364,7 @@ Item {
                                 Behavior on rotation {
                                     NumberAnimation {
                                         duration: Theme.durFast
-                                        easing.type: Easing.OutCubic
+                                        easing.type: Easing.OutQuart
                                     }
                                 }
                             }

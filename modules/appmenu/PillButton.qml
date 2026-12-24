@@ -40,7 +40,7 @@ Item {
         opacity: !root.primary && root.enabled && hover.hovered ? 1 : 0
 
         Behavior on opacity {
-            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutQuart }
         }
     }
 

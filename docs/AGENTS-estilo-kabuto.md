@@ -53,7 +53,7 @@ QML y de sus tests de contrato (`test_menus_no_blur.py`,
 6. **Hover por opacidad, nunca por color hacia `"transparent"`.** En Qt
    `"transparent"` es negro con alfa 0; interpolar el color pasa por tonos
    negros. Se pintan dos capas (fondo activo y fondo hover) y se anima la
-   opacidad con `Theme.durFast` (`Easing.OutCubic`). Al perder una selección,
+   opacidad con `Theme.durFast` (`Easing.OutQuart`). Al perder una selección,
    el apagado es inmediato (`duration: 0` cuando no está activo).
 7. **La sombra es una receta, no una decoración.** Solo hay tres recetas
    válidas en la base:
@@ -235,7 +235,7 @@ luminancia de `m3SurfaceContainer`; en superficie clara `iconTint` es
 | `QuickSlider` | alto 62, radio `Theme.radius` (16), `Theme.chip`; icono 16 a la izquierda (`leftMargin 12`, `topMargin 11`), pista 12 px radio 6 `Theme.hairline`, relleno `m3Primary`, exceso `Qt.darker(m3Primary, 1.6)`, asa 16 radio 8 `m3Primary` con borde 2 `Theme.surface` |
 | `QuickTile` | alto 56, radio `Theme.radius`, `chip` normal / `chipHover` hover / `m3Primary` activo; icono 18 (`leftMargin 12`), título 12 `DemiBold`, subtítulo 10; chevron 14 |
 | `QuickMiniTile` | 128×56 implícito (la rejilla lo estira), radio `Theme.radius`, icono 18, título 11 `DemiBold`, estado 9; contenido centrado verticalmente; hover `chipHover` |
-| `ExpandableBlock` | alto `holder.implicitHeight * progress`, opacidad `progress`, `clip: true`, `Theme.durFast` `OutCubic`, desplazamiento `(1 - progress) * 6` |
+| `ExpandableBlock` | alto `holder.implicitHeight * progress`, opacidad `progress`, `clip: true`, `Theme.durFast` `OutQuart`, desplazamiento `(1 - progress) * 6` |
 | `PillButton` | alto 34, radio `height/2`, padding lateral 14 total (`+28`), icono 15, texto 12 `DemiBold`; primario `m3Primary`/`m3OnPrimary`, secundario `Theme.chip`/`Theme.text`; disabled `opacity: 0.45` |
 | Botón principal de panel | alto 34, radio `Theme.radius`, `m3Primary`, texto `m3OnPrimary` 12 `DemiBold`; deshabilitado `Theme.chip`/`Theme.text` |
 | `PositionPicker` | alto 30, radio 10, `spacing 4`; activo `m3Primary`/`m3OnPrimary`, inactivo `Theme.chip`/`Theme.text`; 4 flechas 16 px `DemiBold` |
@@ -243,7 +243,7 @@ luminancia de `m3SurfaceContainer`; en superficie clara `iconTint` es
 | `NotificationHistory` | tarjeta radio 16, `Theme.chip`, márgenes 14; cabecera 22; botón de volumen 22×22 radio 11; acciones inferiores 34 px radio 12; filas 60 px radio 12; icono 38×38 radio 10 `Qt.alpha(m3Primary, 0.24)`; texto 11/9; badges de conteo 22×22 radio 11 |
 | `CalendarPanel` | layout `Row spacing 12`; tarjeta mes radio 16 `Theme.chip`, márgenes 16/14, `spacing 8`; cabecera mes 30; badge G 24 radio 12; días radio 10, hoy con borde `m3Primary`, seleccionado `m3Primary`/`m3OnPrimary`; columna derecha 220–280; reloj 46 `DemiBold`; píldora clima 30 alto radio 15 `m3Primary` |
 | `MusicPanel` | tarjeta de controles 72 alto radio 24 `Qt.alpha(Theme.chip, 0.72)`; botones de control en fila; letra sin tarjeta (13 `Normal` `textDim` / 20 `Bold` `Theme.text`); título del álbum 18 `Noto Serif` |
-| `PowerMenu` | iconos de sesión 150 px (mín. 64 por test), hit 128×128, `Row spacing 36`; sin círculo de fondo ni etiquetas; scrim `opacity 0.52`; despedida serif CJK JP 44–78 px |
+| `PowerMenu` | iconos de sesión 150 px (mín. 64 por test), hit 128×128, `Row spacing 36`; sin círculo de fondo ni etiquetas; scrim suave `opacity 0.32` sobre escritorio desenfocado; despedida serif CJK JP 44–78 px |
 | `Dock` | alto 52; `DockApp` 44×44 (icono 24 upstream; Kabuto 29 px con `Image` 128 px y `MultiEffect`); `MusicWidget` 256×42 radio 12 `Theme.chip`; punto de app abierta 4 px; contador 17 radio círculo `m3Primary` borde 2 `Theme.surface`, texto 9 `Bold` `m3OnPrimary` |
 
 Regla de alturas: los hosts de panel son `Item` con
@@ -252,21 +252,33 @@ Regla de alturas: los hosts de panel son `Item` con
 
 ### 2.5 Movimiento
 
+Las curvas replican el lenguaje de **AmBXST** (`tests/test_animation_curves.py`):
+
+- **`OutQuart`** es la curva estándar para opacidad, color, hover, tamaño,
+  posición, listas, controles, sliders, menús y cierres.
+- **`OutBack`** se conserva para pops/escala de apertura (con
+  `easing.overshoot` 1.02–1.2 según el caso).
+- **`OutCubic`** queda reservado al deslizamiento de barra y dock (como
+  `BarContent`/`DockContent` de AmBXST) para no cambiar su sensación física.
+- **`InOutSine`** se usa en bucles ambientales/Ken Burns y **`OutQuad`/
+  `InOutQuad`** en oscilaciones cortas (wobble de iconos, campanas).
+- No se usan `InCubic` ni `OutQuint` en la UI normal.
+
 | Uso | Valor |
 |---|---|
-| `Theme.durFast` | **130 ms**, `Easing.OutCubic` (hover, toggles, aparición de chips, color de controles) |
-| `Theme.dur` | **220 ms**, `Easing.OutCubic` (flotantes, dropdown, subida de bloques, pliegues) |
+| `Theme.durFast` | **130 ms**, `Easing.OutQuart` (hover, toggles, aparición de chips, color de controles) |
+| `Theme.dur` | **220 ms**, `Easing.OutQuart` (flotantes, dropdown, subida de bloques, pliegues) |
 | `animOpen` / `animClose` (los 3 menús) | **260 ms / 170 ms**; `closeTimer.interval = animClose + 20` |
-| Apertura de tarjeta de menú | `opacity: 0` con `duration 200` `OutCubic`; `scale: 0.92 → 1` con `animOpen`, `Easing.OutBack`, `overshoot: 1.2`; entrada `y: 14 → 0` con la misma curva; cierre `InCubic` e `animClose` |
-| Tiles de AppMenu | ola `PauseAnimation { duration: root.active ? Math.min(index * 10, 150) : 0 }`; `scale 0.95 → 1` `OutBack` `overshoot 1.02`; `y` desde `Math.min(6 + index * 2, 18)` con `OutQuint` |
-| Raíl de SecondMenu | cascada de `index * 45 ms` por botón (`PauseAnimation`); apertura `animOpen` `OutQuint`, cierre `animClose` `OutCubic` |
-| Panel de SecondMenu | `y: 16 → 0` y opacidad con `animOpen`/`animClose` (`OutQuint`/`OutCubic`) |
-| `FloatingMenu` / `DropdownChoice` / menú contextual de tile | opacidad 220 ms `OutCubic`, `scale 0.96 → 1`, `y ±5 px` desde el disparador, `transformOrigin` arriba/abajo según `above`/`opensUpward`; `visible: opacity > 0` |
+| Apertura de tarjeta de menú | AppMenu/SecondMenu: `opacity: 0` con `duration 200` `OutQuart`; `scale: 0.92 → 1` con `animOpen`, `Easing.OutBack`, `overshoot: 1.2`; entrada `y: 14 → 0` con la misma curva; cierre `OutQuart` e `animClose`. PowerMenu: fundido + desenfoque progresivo (`MultiEffect blur`, `entryBlur 1→0`), sin desplazamiento vertical |
+| Tiles de AppMenu | ola `PauseAnimation { duration: root.active ? Math.min(index * 10, 150) : 0 }`; `scale 0.95 → 1` `OutBack` `overshoot 1.02`; `y` desde `Math.min(6 + index * 2, 18)` con `OutQuart` |
+| Raíl de SecondMenu | cascada de `index * 45 ms` por botón (`PauseAnimation`); apertura/cierre `OutQuart` |
+| Panel de SecondMenu | `y: 16 → 0` y opacidad con `animOpen`/`animClose` (`OutQuart`) |
+| `FloatingMenu` / `DropdownChoice` / menú contextual de tile | opacidad 220 ms `OutQuart`, `scale 0.96 → 1`, `y ±5 px` desde el disparador, `transformOrigin` arriba/abajo según `above`/`opensUpward`; `visible: opacity > 0` |
 | `ExpandableBlock` | `progress` con `durFast`, altura/opacidad/desplazamiento ligados al mismo progreso |
-| `NotificationChip` upstream | `presence`: abrir 280 ms `OutBack` overshoot 1.12, cerrar 150 ms `InCubic`; `scale 0.84 + 0.16 * presence`; desliz 6 px; `width` con `Theme.dur` (Kabuto actual usa 300/220 ms; ver §5.2); `slot` 260 ms |
-| `PowerMenu` | apertura 260/200/170 como los menús; upstream tiene 4 acciones con retrasos `0, 55, 110, 165` ms; Kabuto añade `suspend` y usa `0, 55, 110, 165, 220` (lock, logout, suspend, shutdown, reboot); spring `spring: 4.2`, `damping: 0.42`, `mass: 1`, `epsilon: 0.005`; hover `scale 1.10`, press `0.90`, `y -3`; despedida: intervalo de tipeo 70 ms, retención 900 ms |
+| `NotificationChip` | `presence`: abrir 280 ms `OutBack` overshoot 1.12, cerrar 150 ms `OutQuart`; `scale 0.84 + 0.16 * presence`; desliz 6 px; `width` con `Theme.dur`; `slot` 260 ms |
+| `PowerMenu` | scrim suave `0.32` sobre escritorio desenfocado (`BackgroundEffect.blurRegion` a pantalla completa); apertura 260 ms en fundido + blur (sin `Translate` de entrada); acciones 150 px, hover `scale 1.10`, press `0.90`, elevación `-3`; spring `spring: 4.2`, `damping: 0.42`, `mass: 1`, `epsilon: 0.005`; despedida: tipeo 70 ms, retención 900 ms, `OutQuart` |
 | Tema automático | revisión cada `30000` ms; mañana Perla (6–12), tarde Material (12–19), noche OLED (19–6) |
-| Carrusel/animaciones de dock | rebote de ancho 130 + 190 ms `OutCubic`; `widthBounce`; `MusicWidget` alto `240 ms OutCubic` |
+| Barra/dock | deslizamiento de revelado/ocultado y frame con `OutCubic` (AmBXST); rebote de ancho y `MusicWidget` con sus duraciones actuales |
 
 Regla: `Theme.durFast`/`Theme.dur` son los únicos tiempos permitidos para
 microinteracciones; las duraciones de apertura/cierre de menú son contrato de
@@ -539,7 +551,7 @@ microinteracciones; las duraciones de apertura/cierre de menú son contrato de
 - **Hover**: siempre dos capas (fondo base + capa de hover con
   `opacity: hover.hovered ? 1 : 0` y `Behavior on opacity` `durFast`); los
   botones que cambian de color (tiles, `QuickSlider` relleno, toggles) usan
-  `ColorAnimation` con `Theme.durFast` `OutCubic`, pero **nunca** hacia
+  `ColorAnimation` con `Theme.durFast` `OutQuart`, pero **nunca** hacia
   `"transparent"`.
 - **`SegmentedChoice`**: fila de segmentos con `options: [{ key, label }]`,
   `value`, `picked(key)`, `compact`; los segmentos inactivos sobre una
@@ -890,7 +902,7 @@ puntos concretos (el detalle canónico está en §1–§3):
       `Qt.alpha(token, …)`/`Qt.darker`/`Qt.lighter` justificados.
 - [ ] Sin `QtQuick.Controls`. Interacción con `MouseArea`, `HoverHandler`,
       `Flickable`, `ListView`/`GridView` y los controles propios.
-- [ ] Hover con dos capas y `opacity` animada (`Theme.durFast`, `OutCubic`);
+- [ ] Hover con dos capas y `opacity` animada (`Theme.durFast`, `OutQuart`);
       si se anima color, nunca hacia `"transparent"`. Duraciones: `durFast`
       130 ms, `dur` 220 ms; apertura/cierre de menús 260/170 ms.
 

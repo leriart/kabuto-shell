@@ -39,7 +39,7 @@ Item {
     readonly property color sheenColor: Theme.m3OnSurface
 
     Behavior on out {
-        NumberAnimation { duration: 480; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 480; easing.type: Easing.OutQuart }
     }
 
     width: coverSize * 0.92

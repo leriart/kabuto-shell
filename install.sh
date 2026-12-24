@@ -66,9 +66,17 @@ REQUIRED_THEME_DEPENDENCIES=(matugen python3 inotifywait flock git)
 # kreadconfig6 viene de KDE Frameworks: solo se exige en sesiones Plasma.
 KDE_ONLY_THEME_DEPENDENCIES=(kreadconfig6)
 THEME_APT_PACKAGES="matugen python3 inotify-tools util-linux libkf6config-bin git"
-MENU_SHORTCUT_ID="net.local.quickshell-2"
+# ID propio de Kabuto para el atajo del menú. No reutilizamos el histórico
+# net.local.quickshell-2.desktop: KWin/KGlobalAccel cachea el KService de ese
+# componente con el Exec antiguo hasta reiniciar la sesión.
+MENU_SHORTCUT_ID="net.local.kabuto-menu"
+MENU_SHORTCUT_DESKTOP_ID="${MENU_SHORTCUT_ID}.desktop"
+MENU_SHORTCUT_ACTION="_launch"
+MENU_SHORTCUT_FRIENDLY="Kabuto Menu"
 MENU_SHORTCUT_KEY="Meta"
-MENU_SHORTCUT_SECTION="[services][${MENU_SHORTCUT_ID}.desktop]"
+MENU_SHORTCUT_KEYCODE=16777250
+LEGACY_SHORTCUT_ID="net.local.quickshell-2"
+MENU_SHORTCUT_SECTION="[services][${MENU_SHORTCUT_DESKTOP_ID}]"
 MENU_SHORTCUT_PATTERN="^\[services\]\[${MENU_SHORTCUT_ID//./\\.}\.desktop\]$"
 
 # Presentación sobria de la salida: secciones, pasos y avisos. Los colores
@@ -559,27 +567,44 @@ existing_shell_dir() {
 }
 
 # Restos de atajos de versiones antiguas: net.local.kabuto-*.desktop*
-# (incluidos los que acabaron con doble .desktop) y sus secciones en
-# kglobalshortcutsrc. Nunca toca el atajo principal net.local.quickshell-2.
+# (incluidos los que acabaron con doble .desktop), el antiguo atajo principal
+# net.local.quickshell-2.desktop y sus secciones en kglobalshortcutsrc. El
+# atajo nuevo (net.local.kabuto-menu.desktop) nunca se toca.
 cleanup_legacy_shortcuts() {
     local applications="$DATA_HOME/applications"
-    local file shortcuts tmp
-    if [ -d "$applications" ]; then
-        for file in "$applications"/net.local.kabuto-*.desktop*; do
+    local file base shortcuts tmp
+    local dir
+    for dir in "$applications" "$DATA_HOME/kglobalaccel"; do
+        [ -d "$dir" ] || continue
+        for file in "$dir"/net.local.kabuto-*.desktop* \
+                    "$dir"/net.local.quickshell-2.desktop*; do
             [ -e "$file" ] || [ -L "$file" ] || continue
+            base="$(basename "$file")"
+            [ "$base" = "$MENU_SHORTCUT_DESKTOP_ID" ] && continue
             rm -f "$file"
         done
-    fi
+    done
     shortcuts="$CONFIG_HOME/kglobalshortcutsrc"
     [ -f "$shortcuts" ] || return 0
-    if ! grep -Eq '^\[services\]\[net\.local\.kabuto-[^]]*\]$' "$shortcuts"; then
+    if ! grep -Eq '^\[(services\]\[)?net\.local\.(kabuto-|quickshell-2\.desktop)' "$shortcuts"; then
         return 0
     fi
     tmp="$(mktemp "${shortcuts}.XXXXXX" 2>/dev/null || true)"
     [ -n "$tmp" ] || return 0
-    if ! awk '
+    if ! NEW_SECTION="$MENU_SHORTCUT_SECTION" NEW_TOP="[${MENU_SHORTCUT_DESKTOP_ID}]" awk '
         /^\[/ {
-            skip = ($0 ~ /^\[services\]\[net\.local\.kabuto-[^]]*\]$/)
+            skip = 0
+            if ($0 ~ /^\[services\]\[net\.local\.kabuto-[^]]*\]$/ \
+                && $0 != ENVIRON["NEW_SECTION"]) {
+                skip = 1
+            } else if ($0 ~ /^\[services\]\[net\.local\.quickshell-2\.desktop[^]]*\]$/) {
+                skip = 1
+            } else if ($0 ~ /^\[net\.local\.kabuto-[^]]*\]$/ \
+                && $0 != ENVIRON["NEW_TOP"]) {
+                skip = 1
+            } else if ($0 ~ /^\[net\.local\.quickshell-2\.desktop[^]]*\]$/) {
+                skip = 1
+            }
         }
         !skip { print }
     ' "$shortcuts" > "$tmp"; then
@@ -591,22 +616,25 @@ cleanup_legacy_shortcuts() {
 }
 
 install_shortcut() {
-    local shell_path="$1"
     local applications="$DATA_HOME/applications"
-    local desktop="$applications/$MENU_SHORTCUT_ID.desktop"
-    local quickshell_bin
-    quickshell_bin="$(command -v quickshell 2>/dev/null || true)"
-    # Ruta absoluta si quickshell vive en ~/.local/bin (SteamOS/Bazzite): el
-    # atajo se lanza desde la sesion de Plasma, cuyo PATH puede no incluirlo.
-    [ -n "$quickshell_bin" ] || quickshell_bin="quickshell"
+    local desktop="$applications/$MENU_SHORTCUT_DESKTOP_ID"
     info "Instalando el atajo global del menú"
     mkdir -p "$applications"
     cleanup_legacy_shortcuts
-    sed -e "s|@SHELL_PATH@|$shell_path|g" \
-        -e "s|@QUICKSHELL_BIN@|$quickshell_bin|g" \
+    # Exec estable: el wrapper resuelve la shell viva y traduce las acciones.
+    # No dependemos de la ruta de config ni del binario de Quickshell, que
+    # pueden cambiar entre instalaciones o sesiones.
+    sed -e "s|@BIN_DIR@|$BIN_DIR|g" \
         "$REPO/integration/shortcuts/kabuto-menu.desktop.in" \
         > "$desktop"
     chmod 644 "$desktop"
+    # Copia en la ruta que escanea KGlobalAccelD (kglobalaccel/*.desktop):
+    # permite registrar el componente en caliente aunque ksycoca aún no haya
+    # incorporado la entrada de applications, y sirve de respaldo al arrancar.
+    local kglobalaccel_dir="$DATA_HOME/kglobalaccel"
+    mkdir -p "$kglobalaccel_dir"
+    cp -f "$desktop" "$kglobalaccel_dir/$MENU_SHORTCUT_DESKTOP_ID"
+    chmod 644 "$kglobalaccel_dir/$MENU_SHORTCUT_DESKTOP_ID"
     if [ "${DISTRO_FAMILY:-unknown}" = "steamos" ]; then
         install -m644 \
             "$REPO/integration/shortcuts/steamos-gaming-mode.desktop" \
@@ -614,7 +642,9 @@ install_shortcut() {
     fi
     install_plasma_path
     bind_shortcut_key
+    clear_legacy_menu_shortcut_kglobalaccel
     refresh_service_cache
+    register_menu_shortcut_kglobalaccel
 }
 
 # La sesion Plasma no suele traer ~/.local/bin en el PATH (SteamOS, Bazzite).
@@ -638,14 +668,124 @@ refresh_service_cache() {
     for builder in kbuildsycoca6 kbuildsycoca5; do
         if command -v "$builder" >/dev/null 2>&1; then
             "$builder" --noincremental >/dev/null 2>&1 || true
-            return 0
         fi
     done
 }
 
 refresh_shortcut_hint() {
     if pgrep -x kwin_wayland >/dev/null 2>&1; then
-        info "El atajo global de KDE se activa al reiniciar la sesión."
+        info "El atajo global de KDE se registra en caliente; si no responde, reinicia la sesión."
+    fi
+}
+
+# --- KGlobalAccel (D-Bus) -------------------------------------------------
+
+kglobalaccel_call() {
+    local method="$1"
+    shift
+    command -v gdbus >/dev/null 2>&1 || return 0
+    gdbus call --session \
+        --dest org.kde.kglobalaccel --object-path /kglobalaccel \
+        --method "org.kde.KGlobalAccel.$method" "$@" \
+        >/dev/null 2>&1 || true
+}
+
+# KGlobalAccel usa actionId de 4 strings: componente único, acción única y
+# sus nombres visibles.
+kglobalaccel_action_id() {
+    printf '["%s","%s","%s","%s"]' "$1" "$2" "$3" "$4"
+}
+
+# Traduce una secuencia de KDE (Alt+F1, Ctrl+Space, Meta...) al entero de
+# teclas combinadas de Qt que espera KGlobalAccel. Devuelve 1 si no sabe
+# interpretarla para no aplicar un atajo equivocado en caliente.
+shortcut_to_qt_keycode() {
+    local spec="$1"
+    case "${spec,,}" in
+        ""|none) return 1 ;;
+        meta) printf '%s' "$MENU_SHORTCUT_KEYCODE"; return 0 ;;
+    esac
+    local combined=0 part upper key num
+    local -a parts=()
+    local IFS='+'
+    read -r -a parts <<< "$spec"
+    [ "${#parts[@]}" -gt 0 ] || return 1
+    for part in "${parts[@]}"; do
+        part="${part#"${part%%[![:space:]]*}"}"
+        part="${part%"${part##*[![:space:]]}"}"
+        upper="${part^^}"
+        [ -n "$upper" ] || return 1
+        case "$upper" in
+            CTRL|CONTROL) combined=$((combined | 0x04000000)) ;;
+            ALT) combined=$((combined | 0x08000000)) ;;
+            SHIFT) combined=$((combined | 0x02000000)) ;;
+            META|SUPER|WIN) combined=$((combined | 0x10000000)) ;;
+            *)
+                key=0
+                case "$upper" in
+                    F*)
+                        num="${upper#F}"
+                        case "$num" in
+                            ''|*[!0-9]*) return 1 ;;
+                        esac
+                        if [ "$num" -ge 1 ] && [ "$num" -le 24 ]; then
+                            key=$((0x01000030 + num - 1))
+                        else
+                            return 1
+                        fi
+                        ;;
+                    [A-Z]) key="$(printf '%d' "'$upper")" ;;
+                    [0-9]) key=$((0x30 + 10#$upper)) ;;
+                    SPACE) key=$((0x20)) ;;
+                    TAB) key=$((0x01000001)) ;;
+                    ESC|ESCAPE) key=$((0x01000000)) ;;
+                    RETURN|ENTER) key=$((0x01000004)) ;;
+                    BACKSPACE) key=$((0x01000003)) ;;
+                    DELETE|DEL) key=$((0x01000007)) ;;
+                    INSERT|INS) key=$((0x01000006)) ;;
+                    HOME) key=$((0x01000010)) ;;
+                    END) key=$((0x01000011)) ;;
+                    PAGEUP|PAGE_UP|PGUP) key=$((0x01000016)) ;;
+                    PAGEDOWN|PAGE_DOWN|PGDOWN) key=$((0x01000017)) ;;
+                    LEFT) key=$((0x01000012)) ;;
+                    RIGHT) key=$((0x01000013)) ;;
+                    UP) key=$((0x01000014)) ;;
+                    DOWN) key=$((0x01000015)) ;;
+                    PRINT) key=$((0x01000009)) ;;
+                    *) return 1 ;;
+                esac
+                combined=$((combined | key))
+                ;;
+        esac
+    done
+    [ "$combined" -ne 0 ] || return 1
+    printf '%s' "$combined"
+}
+
+kglobalaccel_keys_from_shortcuts() {
+    local list="$1"
+    local -a tokens=()
+    local token code out="" first=1
+    local IFS=','
+    read -r -a tokens <<< "$list"
+    for token in "${tokens[@]}"; do
+        token="${token#"${token%%[![:space:]]*}"}"
+        token="${token%"${token##*[![:space:]]}"}"
+        [ -n "$token" ] || continue
+        if ! code="$(shortcut_to_qt_keycode "$token")"; then
+            return 1
+        fi
+        if [ "$first" -eq 1 ]; then
+            out="[([${code},0,0,0],)"
+            first=0
+        else
+            out="${out},([${code},0,0,0],)"
+        fi
+    done
+    if [ "$first" -eq 1 ]; then
+        printf '[]'
+    else
+        printf '%s]' "$out"
     fi
 }
 
@@ -666,38 +806,112 @@ bind_shortcut_key() {
 
 # KGlobalAccel no dispara ninguna de las dos acciones cuando dos comparten el
 # mismo atajo. plasmashell usa Meta por defecto para su lanzador, así que se
-# queda solo con Alt+F1 y Meta pasa a ser exclusivo del menú de Kabuto Shell.
+# queda con sus demás atajos activos (Alt+F1) y Meta pasa a ser exclusivo del
+# menú de Kabuto Shell.
 free_meta_for_kabuto() {
     local file="$1"
-    local line current
+    local line value prefix_lit prefix_tab active rest
+    local item cleaned new_line tmp changed=0
+    local -a active_items=() filtered=()
+    [ -f "$file" ] || return 0
     line="$(grep -m1 '^activate application launcher=' "$file" 2>/dev/null || true)"
-    current="${line#*=}"
-    current="${current%%,*}"
-    if [ -n "$current" ] && ! printf '%s' "$current" | grep -q "Meta"; then
-        return 0
+    [ -n "$line" ] || return 0
+    value="${line#*=}"
+    # La lista activa va antes del tabulador (KConfig lo guarda como \t
+    # literal, aunque también aceptamos un tab real) separada por comas.
+    prefix_lit="${value%%\\t*}"
+    prefix_tab="${value%%$'\t'*}"
+    if [ "$prefix_lit" != "$value" ] \
+            && { [ "$prefix_tab" = "$value" ] || [ "${#prefix_lit}" -le "${#prefix_tab}" ]; }; then
+        active="$prefix_lit"
+    elif [ "$prefix_tab" != "$value" ]; then
+        active="$prefix_tab"
+    else
+        active="$value"
     fi
-    if [ -n "$line" ]; then
-        sed -i 's|^\(activate application launcher=\)[^,]*|\1Alt+F1|' "$file"
+    rest="${value:${#active}}"
+    local IFS=','
+    read -r -a active_items <<< "$active"
+    for item in "${active_items[@]}"; do
+        item="${item#"${item%%[![:space:]]*}"}"
+        item="${item%"${item##*[![:space:]]}"}"
+        if [ "${item,,}" = "meta" ]; then
+            changed=1
+            continue
+        fi
+        [ -n "$item" ] && filtered+=("$item")
+    done
+    [ "$changed" = 1 ] || return 0
+    if [ "${#filtered[@]}" -eq 0 ]; then
+        cleaned="Alt+F1"
+    else
+        cleaned="$(IFS=','; printf '%s' "${filtered[*]}")"
+    fi
+    new_line="${line%%=*}=${cleaned}${rest}"
+    tmp="$(mktemp "${file}.XXXXXX" 2>/dev/null || true)"
+    if [ -n "$tmp" ]; then
+        if ORIG_LINE="$line" NEW_LINE="$new_line" awk '
+            BEGIN {
+                orig = ENVIRON["ORIG_LINE"]
+                repl = ENVIRON["NEW_LINE"]
+                done = 0
+            }
+            !done && $0 == orig { print repl; done = 1; next }
+            { print }
+        ' "$file" > "$tmp"; then
+            cat "$tmp" > "$file"
+        fi
+        rm -f "$tmp"
     fi
     # Aplicarlo en caliente evita reiniciar KWin o cerrar la sesión.
     if command -v gdbus >/dev/null 2>&1; then
-        gdbus call --session \
-            --dest org.kde.kglobalaccel --object-path /kglobalaccel \
-            --method org.kde.KGlobalAccel.setShortcutKeys \
-            "['plasmashell','activate application launcher','','']" \
-            "[([150994992,0,0,0],)]" 4 >/dev/null 2>&1 || true
+        local keys action_id
+        if keys="$(kglobalaccel_keys_from_shortcuts "$cleaned")"; then
+            action_id="$(kglobalaccel_action_id "plasmashell" "activate application launcher" "" "")"
+            kglobalaccel_call setShortcutKeys "$action_id" "$keys" 4
+        fi
     fi
+}
+
+clear_legacy_menu_shortcut_kglobalaccel() {
+    command -v gdbus >/dev/null 2>&1 || return 0
+    local action_id
+    action_id="$(kglobalaccel_action_id \
+        "${LEGACY_SHORTCUT_ID}.desktop" "$MENU_SHORTCUT_ACTION" \
+        "$MENU_SHORTCUT_FRIENDLY" "$MENU_SHORTCUT_FRIENDLY")"
+    kglobalaccel_call setShortcutKeys "$action_id" "[]" 4
+}
+
+register_menu_shortcut_kglobalaccel() {
+    command -v gdbus >/dev/null 2>&1 || return 0
+    local action_id
+    action_id="$(kglobalaccel_action_id \
+        "$MENU_SHORTCUT_DESKTOP_ID" "$MENU_SHORTCUT_ACTION" \
+        "$MENU_SHORTCUT_FRIENDLY" "$MENU_SHORTCUT_FRIENDLY")"
+    kglobalaccel_call doRegister "$action_id"
+    kglobalaccel_call setShortcutKeys "$action_id" \
+        "[([${MENU_SHORTCUT_KEYCODE},0,0,0],)]" 4
+}
+
+clear_menu_shortcut_kglobalaccel() {
+    command -v gdbus >/dev/null 2>&1 || return 0
+    local action_id
+    action_id="$(kglobalaccel_action_id \
+        "$MENU_SHORTCUT_DESKTOP_ID" "$MENU_SHORTCUT_ACTION" \
+        "$MENU_SHORTCUT_FRIENDLY" "$MENU_SHORTCUT_FRIENDLY")"
+    kglobalaccel_call setShortcutKeys "$action_id" "[]" 4
 }
 
 remove_shortcut() {
     cleanup_legacy_shortcuts
-    rm -f "$DATA_HOME/applications/$MENU_SHORTCUT_ID.desktop"
+    rm -f "$DATA_HOME/applications/$MENU_SHORTCUT_DESKTOP_ID"
+    rm -f "$DATA_HOME/kglobalaccel/$MENU_SHORTCUT_DESKTOP_ID"
     rm -f "$DATA_HOME/applications/steamos-gaming-mode.desktop"
     local file="$CONFIG_HOME/kglobalshortcutsrc"
-    if [ ! -f "$file" ]; then
-        return 0
+    if [ -f "$file" ]; then
+        sed -i "/$MENU_SHORTCUT_PATTERN/,/^\[/ s|^_launch=.*|_launch=none|" "$file"
     fi
-    sed -i "/$MENU_SHORTCUT_PATTERN/,/^\[/ s|^_launch=.*|_launch=none|" "$file"
+    clear_menu_shortcut_kglobalaccel
 }
 
 # Drop-ins de escala que instala este script. Sólo se borran los nuestros y

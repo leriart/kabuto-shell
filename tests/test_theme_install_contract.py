@@ -254,16 +254,27 @@ def test_installer_registers_the_global_menu_shortcut(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     home = tmp_path / "home"
-    desktop = (
-        home / ".local" / "share" / "applications" / "net.local.quickshell-2.desktop"
-    )
+    applications = home / ".local" / "share" / "applications"
+    desktop = applications / "net.local.kabuto-menu.desktop"
     assert desktop.is_file()
     content = desktop.read_text(encoding="utf-8")
-    assert "ipc call menu toggle" in content
-    assert str(home / ".config" / "quickshell" / "kabuto") in content
+    # Exec estable: wrapper absoluto instalado, sin rutas de config ni
+    # binario de Quickshell que KWin pueda cachear mal.
+    assert (
+        f"Exec={home / '.local' / 'bin' / 'kabuto-shell-ipc'} menu toggle"
+        in content
+    )
+    assert "ipc call menu toggle" not in content
+    assert str(home / ".config" / "quickshell" / "kabuto") not in content
+    assert not (applications / "net.local.quickshell-2.desktop").exists()
+    # Copia para KGlobalAccelD (registro en caliente y respaldo de arranque).
+    hot = home / ".local" / "share" / "kglobalaccel" / "net.local.kabuto-menu.desktop"
+    assert hot.is_file()
+    assert hot.read_text(encoding="utf-8") == content
     shortcuts = (home / ".config" / "kglobalshortcutsrc").read_text(encoding="utf-8")
-    assert "[services][net.local.quickshell-2.desktop]" in shortcuts
+    assert "[services][net.local.kabuto-menu.desktop]" in shortcuts
     assert "_launch=Meta" in shortcuts
+    assert "net.local.quickshell-2.desktop" not in shortcuts
 
 
 def test_installer_frees_meta_from_the_plasma_launcher(tmp_path: Path) -> None:
@@ -278,7 +289,7 @@ def test_installer_frees_meta_from_the_plasma_launcher(tmp_path: Path) -> None:
     shortcuts = config / "kglobalshortcutsrc"
     shortcuts.write_text(
         "[plasmashell]\n"
-        "activate application launcher=Meta\\tAlt+F1,Meta\\tAlt+F1,Lanzador\n"
+        "activate application launcher=Alt+F1,Meta\\tAlt+F1,Lanzador\n"
         "other action=Ctrl+Space,Ctrl+Space,Otra\n",
         encoding="utf-8",
     )
@@ -287,7 +298,10 @@ def test_installer_frees_meta_from_the_plasma_launcher(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     content = shortcuts.read_text(encoding="utf-8")
-    assert "activate application launcher=Alt+F1," in content
+    # Bug de parseo: la lista activa antes del tabulador es Alt+F1,Meta; se
+    # quita Meta entero y se conserva Alt+F1 y el resto de la línea/archivo.
+    assert "activate application launcher=Alt+F1\\tAlt+F1,Lanzador" in content
+    assert "activate application launcher=Alt+F1,Meta" not in content
     assert "_launch=Meta" in content
     # El resto de atajos de plasmashell no se toca.
     assert "other action=Ctrl+Space,Ctrl+Space,Otra" in content
@@ -328,6 +342,7 @@ def test_installer_cleans_legacy_shortcuts_and_keeps_the_main_shortcut(
     applications = home / ".local" / "share" / "applications"
     applications.mkdir(parents=True)
     legacy = [
+        applications / "net.local.quickshell-2.desktop",
         applications / "net.local.kabuto-configs.desktop",
         applications / "net.local.kabuto-power.desktop.desktop",
         applications / "net.local.kabuto-screenshot.desktop.bak",
@@ -354,13 +369,129 @@ def test_installer_cleans_legacy_shortcuts_and_keeps_the_main_shortcut(
     assert result.returncode == 0, result.stderr
     for path in legacy:
         assert not path.exists(), path
-    main = applications / "net.local.quickshell-2.desktop"
+    main = applications / "net.local.kabuto-menu.desktop"
     assert main.is_file()
+    assert "net.local.quickshell-2.desktop" not in main.read_text(encoding="utf-8")
     content = shortcuts.read_text(encoding="utf-8")
-    assert "net.local.kabuto-" not in content
-    assert "[services][net.local.quickshell-2.desktop]" in content
+    for legacy_id in (
+        "net.local.kabuto-configs.desktop",
+        "net.local.kabuto-power.desktop.desktop",
+        "net.local.quickshell-2.desktop",
+    ):
+        assert legacy_id not in content, legacy_id
+    assert "[services][net.local.kabuto-menu.desktop]" in content
     assert "_launch=Meta" in content
     assert "[other]" in content and "key=value" in content
+
+
+def test_installer_registers_and_cleans_kglobalaccel_over_dbus(tmp_path: Path) -> None:
+    """Registro en caliente con actionId de 4 campos y limpieza de Meta."""
+    if shutil.which("git") is None:
+        pytest.skip("git no disponible")
+    engine = make_fake_engine(tmp_path)
+    environ = isolated_environment(tmp_path, engine_repository=engine)
+    home = tmp_path / "home"
+    config = home / ".config"
+    config.mkdir(parents=True)
+    shortcuts = config / "kglobalshortcutsrc"
+    shortcuts.write_text(
+        "[plasmashell]\n"
+        "activate application launcher=Alt+F1,Meta\\tAlt+F1,Lanzador\n",
+        encoding="utf-8",
+    )
+    fake_bin = tmp_path / "fake-gdbus"
+    fake_bin.mkdir()
+    log = tmp_path / "gdbus.log"
+    gdbus = fake_bin / "gdbus"
+    gdbus.write_text(
+        "#!/bin/sh\n"
+        '{\n'
+        "  printf 'CALL'\n"
+        '  for arg in "$@"; do printf \'\\t%s\' "$arg"; done\n'
+        "  printf '\\n'\n"
+        '} >> "$GDBUS_LOG"\n',
+        encoding="utf-8",
+    )
+    gdbus.chmod(0o755)
+    environ["PATH"] = f"{fake_bin}:{environ['PATH']}"
+    environ["GDBUS_LOG"] = str(log)
+
+    result = run_installer("instalar", environ)
+
+    assert result.returncode == 0, result.stderr
+    calls: list[tuple[str, list[str]]] = []
+    for line in log.read_text(encoding="utf-8").splitlines():
+        fields = line.split("\t")
+        assert fields[0] == "CALL"
+        args = fields[1:]
+        method_index = args.index("--method")
+        method = args[method_index + 1]
+        calls.append((method, args[method_index + 2 :]))
+
+    def action_ids_for(method: str) -> list[list[str]]:
+        return [
+            cast("list[str]", json.loads(args[0]))
+            for call_method, args in calls
+            if call_method == method and args
+        ]
+
+    new_id = ["net.local.kabuto-menu.desktop", "_launch", "Kabuto Menu", "Kabuto Menu"]
+    assert new_id in action_ids_for("org.kde.KGlobalAccel.doRegister")
+
+    new_sets = [
+        args
+        for method, args in calls
+        if method == "org.kde.KGlobalAccel.setShortcutKeys"
+        and json.loads(args[0]) == new_id
+    ]
+    assert new_sets, "no se registró el atajo nuevo en KGlobalAccel"
+    assert new_sets[0][1] == "[([16777250,0,0,0],)]"
+    assert new_sets[0][2] == "4"
+
+    old_id = ["net.local.quickshell-2.desktop", "_launch", "Kabuto Menu", "Kabuto Menu"]
+    old_sets = [
+        args
+        for method, args in calls
+        if method == "org.kde.KGlobalAccel.setShortcutKeys"
+        and json.loads(args[0]) == old_id
+    ]
+    assert old_sets, "no se quitó el atajo viejo en KGlobalAccel"
+    assert old_sets[0][1] == "[]"
+    assert old_sets[0][2] == "4"
+
+    plasma_sets = [
+        args
+        for method, args in calls
+        if method == "org.kde.KGlobalAccel.setShortcutKeys"
+        and json.loads(args[0])[0] == "plasmashell"
+    ]
+    assert plasma_sets, "no se liberó Meta del lanzador de plasmashell"
+    assert len(json.loads(plasma_sets[0][0])) == 4
+    assert plasma_sets[0][1] == "[([150994992,0,0,0],)]"
+    assert "16777250" not in plasma_sets[0][1]
+    assert plasma_sets[0][2] == "4"
+
+
+def test_installer_tolerates_a_failing_gdbus(tmp_path: Path) -> None:
+    if shutil.which("git") is None:
+        pytest.skip("git no disponible")
+    engine = make_fake_engine(tmp_path)
+    environ = isolated_environment(tmp_path, engine_repository=engine)
+    fake_bin = tmp_path / "fake-gdbus-fail"
+    fake_bin.mkdir()
+    gdbus = fake_bin / "gdbus"
+    gdbus.write_text("#!/bin/sh\nexit 7\n", encoding="utf-8")
+    gdbus.chmod(0o755)
+    environ["PATH"] = f"{fake_bin}:{environ['PATH']}"
+
+    result = run_installer("instalar", environ)
+
+    assert result.returncode == 0, result.stderr
+    shortcuts = (
+        tmp_path / "home" / ".config" / "kglobalshortcutsrc"
+    ).read_text(encoding="utf-8")
+    assert "[services][net.local.kabuto-menu.desktop]" in shortcuts
+    assert "_launch=Meta" in shortcuts
 
 
 def test_uninstall_removes_only_managed_scale_dropins(tmp_path: Path) -> None:

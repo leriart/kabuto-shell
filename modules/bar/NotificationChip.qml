@@ -86,7 +86,7 @@ Item {
     Behavior on presence {
         NumberAnimation {
             duration: root.active ? 280 : 150
-            easing.type: root.active ? Easing.OutBack : Easing.InCubic
+            easing.type: root.active ? Easing.OutBack : Easing.OutQuart
             easing.overshoot: 1.12
         }
     }
@@ -102,7 +102,7 @@ Item {
     // salir el aviso el reloj y la carátula se deslicen, en vez de saltar.
     property real slot: root.vertical && root.active ? 26 : 0
     Behavior on slot {
-        NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 260; easing.type: Easing.OutQuart }
     }
     // El ColumnLayout manda el tamaño: sin preferidos usa implicitWidth (0) y
     // el chip se dibuja fuera de la barra; sin aviso no debe reservar hueco.
@@ -114,7 +114,7 @@ Item {
     Behavior on width {
         NumberAnimation {
             duration: root.active ? 300 : 220
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuart
         }
     }
 

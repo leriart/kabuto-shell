@@ -60,3 +60,6 @@ kabuto logs --lines 50
   `--no-restart`; `wallpaper.json` además se recarga en caliente.
 - `KABUTO_NO_SYSTEMCTL=1` evita ejecutar `systemctl --user` (útil en pruebas o
   entornos sin systemd).
+- El atajo global del menú usa `kabuto-shell-ipc` con `menu toggle` (también
+  acepta `abrir/cerrar/alternar` en español y `open/close/toggle` en inglés;
+  `menu2 open <categoría>` admite categoría y `overlays close` cierra overlays).
