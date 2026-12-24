@@ -1711,13 +1711,15 @@ Item {
                             width: parent.width
                             height: 96
 
-                            StyledSurface {
+                            // Tarjeta tonal translúcida del Caparazón original
+                            // (no es una superficie de perfil).
+                            Rectangle {
                                 id: insightBackground
                                 anchors.fill: parent
                                 radius: Theme.radius
-                                variant: insightHover.hovered
-                                    ? "focus" : "internalbg"
-                                showBorder: false
+                                color: insightHover.hovered
+                                    ? Qt.alpha(Theme.chipHover, 0.94)
+                                    : Qt.alpha(Theme.chip, 0.86)
                             }
 
                             // Vista de calendario: semana actual, lunes a domingo.
@@ -1993,13 +1995,13 @@ Item {
                             width: parent.width
                             height: 124
 
-                            StyledSurface {
+                            Rectangle {
                                 id: phraseBackground
                                 anchors.fill: parent
                                 radius: Theme.radius
-                                variant: phraseHover.hovered
-                                    ? "focus" : "internalbg"
-                                showBorder: false
+                                color: phraseHover.hovered
+                                    ? Qt.alpha(Theme.chipHover, 0.94)
+                                    : Qt.alpha(Theme.chip, 0.86)
                             }
 
                             // El fondo alterna la tarjeta; se declara antes de
@@ -2306,7 +2308,7 @@ Item {
                         anchors.margins: 12
                         height: 36
 
-                        StyledSurface {
+                        Rectangle {
                             id: recordPill
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
@@ -2315,13 +2317,12 @@ Item {
                             radius: 15
                             enabled: root.recordAvailable
                             opacity: root.recordAvailable ? 1 : 0.5
-
-                            variant: recordHover.hovered ? "focus" : "chip"
                             // La grabación conserva su tinta de error; el
-                            // resto usa la superficie del perfil activo.
+                            // resto usa los tonos chip/chipHover originales.
                             color: root.recording
-                                ? Theme.m3ErrorContainer : "transparent"
-                            showBorder: false
+                                ? Theme.m3ErrorContainer
+                                : (recordHover.hovered
+                                    ? Theme.chipHover : Theme.chip)
 
                             HoverHandler {
                                 id: recordHover

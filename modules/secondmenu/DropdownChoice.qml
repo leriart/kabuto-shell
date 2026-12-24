@@ -116,6 +116,8 @@ Item {
         radius: root.compact ? 8 : 10
         variant: root.open ? "focus" : "internalbg"
         showBorder: true
+        borderWidth: 1
+        borderColor: root.open ? Theme.m3Primary : Theme.m3OutlineVariant
 
         Rectangle {
             id: currentSwatch
@@ -206,6 +208,8 @@ Item {
         radius: Theme.radius + 4
         variant: "popup"
         showBorder: true
+        borderWidth: 1
+        borderColor: Theme.m3Outline
         clip: true
         z: 80
 

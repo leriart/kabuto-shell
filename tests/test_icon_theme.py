@@ -92,6 +92,13 @@ def test_the_first_observed_theme_is_only_a_baseline() -> None:
     assert_case(cases, "a_theme_that_appears_later_asks_for_a_restart")
 
 
+def test_a_cursor_change_only_syncs_without_restart() -> None:
+    cases = run_cases()
+    assert_case(cases, "a_new_cursor_syncs_without_restarting")
+    assert_case(cases, "the_same_cursor_stays_quiet")
+    assert_case(cases, "first_cursor_is_only_a_baseline")
+
+
 def test_the_restart_command_prefers_a_transient_unit() -> None:
     cases = run_cases()
     assert_case(cases, "the_restart_command_uses_a_transient_unit")

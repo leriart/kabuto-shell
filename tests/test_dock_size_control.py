@@ -13,6 +13,7 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "BarDockPanel.qml"
+DOCK = REPOSITORY_ROOT / "modules" / "dock" / "Dock.qml"
 
 
 def panel_contents() -> str:
@@ -127,3 +128,31 @@ def test_the_dock_size_still_persists_in_dock_json() -> None:
     assert "data['dockScale'] = float(extra)" in contents
     assert 'root.dockPath, "scale", "0", String(wanted)' in contents
     assert "os.replace(tmp, path)" in contents
+
+
+def test_the_dock_width_is_content_plus_compact_padding_not_form_dependent() -> None:
+    """El ancho visible es contenido escalado + 8 px por lado (como la barra).
+
+    El labio clásico añade el margen de sus esquinas (radiusTop) para que el
+    contenido no se salga de la silueta. No lleva el antiguo +16 ni el aire de
+    la sombra dentro del plástico, y no depende de la forma elegida.
+    """
+    contents = DOCK.read_text(encoding="utf-8")
+
+    assert "readonly property int dockPad: 8" in contents
+    assert "readonly property int dockLipClearance:" in contents
+    assert "dock.dockHasLip ? Theme.radiusTop : 0" in contents
+    assert "readonly property int dockEdgePad: dock.dockPad + dock.dockLipClearance" in contents
+    # Sólo el labio clásico lleva el margen extra; flotante/integrado no.
+    assert 'Theme.dockVariant === "default" && !Theme.cutCorners' in contents
+    assert "dock.dockHasLip ? Theme.radiusTop : 0" in contents
+    target = contents[
+        contents.index("readonly property int targetWidth:")
+        : contents.index("property int dockWidth:")
+    ]
+    assert "Math.round(dock.contentLength * dock.visualScale)" in target
+    assert "+ 2 * dock.dockEdgePad" in target
+    assert "+ 16" not in target
+    assert "Theme.padH" not in target
+    assert "Theme.shadowPad" not in target
+    assert "dockVariant" not in target

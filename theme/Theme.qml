@@ -14,13 +14,21 @@ QtObject {
     // La forma (barra, dock, esquinas) se puede sobrescribir desde Apariencia
     // → Forma sin cambiar el perfil visual ni la paleta. "auto" respeta la
     // forma propia del perfil.
+    // Propiedades string explícitas para que QML registre la dependencia de
+    // ThemeStyle aunque su FileView cargue después de crear Theme.
+    readonly property string shapeBarPreference: ThemeStyle.shapeBar || "auto"
+    readonly property string shapeDockPreference: ThemeStyle.shapeDock || "auto"
+    readonly property string shapeCornersPreference: ThemeStyle.shapeCorners || "auto"
     readonly property var shapeOverrides: ({
-        bar: ThemeStyle.shapeBar || "auto",
-        dock: ThemeStyle.shapeDock || "auto",
-        corners: ThemeStyle.shapeCorners || "auto"
+        bar: theme.shapeBarPreference,
+        dock: theme.shapeDockPreference,
+        corners: theme.shapeCornersPreference
     })
     readonly property var styleProfile: StyleProfiles.applyShape(
-        StyleProfiles.profile(theme.profileId), theme.shapeOverrides)
+        StyleProfiles.profile(theme.profileId),
+        ({ bar: theme.shapeBarPreference,
+           dock: theme.shapeDockPreference,
+           corners: theme.shapeCornersPreference }))
     readonly property string profileName: theme.styleProfile.name
     readonly property string profileKanji: theme.styleProfile.kanji
     readonly property int roundness: StyleProfiles.roundnessOf(theme.styleProfile)
@@ -158,6 +166,9 @@ QtObject {
     // con MultiEffect detrás de la barra. Kabuto conserva la difuminada de
     // siempre; Dotsquared/Retro usan un desplazamiento duro sin blur.
     readonly property color shadowColor: theme.styleProfile.shadows.color || "#000000"
+    // Color de las cuñas de las esquinas de pantalla (Ambxst usa negro de
+    // bisel; aquí sale de la sombra del perfil para no fijar un hex).
+    readonly property color screenCornerColor: theme.shadowColor
     readonly property real shadowOpacity: theme.styleProfile.shadows.opacity
     readonly property real shadowBlur: theme.styleProfile.shadows.blur
     readonly property int shadowOffsetY: theme.styleProfile.shadows.offsetY

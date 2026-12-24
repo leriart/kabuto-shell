@@ -1050,3 +1050,86 @@ def test_matugen_palette_keeps_reading_theme_style_palette_file() -> None:
     assert "watchChanges: true" in contents
     assert "onPathChanged" in contents
     assert "onFileChanged: colorsFile.reload()" in contents
+
+
+# ---------------------------------------------------------------------------
+# frame: primer fotograma fijo para fondos animados
+# ---------------------------------------------------------------------------
+
+
+def test_frame_returns_static_images_unchanged(sandbox) -> None:
+    image = sandbox["tmp"] / "foto.png"
+    image.write_bytes(b"png")
+    payload = run_ok(
+        sandbox["env"], "frame", str(image), "--cache", str(sandbox["cache"])
+    )
+    assert payload["ok"] is True
+    assert payload["path"] == str(image)
+    assert payload["cached"] is False
+    assert payload["kind"] == "image"
+
+
+def test_frame_extracts_and_caches_first_frame_of_gif_and_video(
+    sandbox,
+) -> None:
+    ffmpeg = write_fake_ffmpeg(sandbox["bin"], sandbox["logs"] / "ffmpeg.log")
+    assert ffmpeg.is_file()
+    gif = sandbox["tmp"] / "anim.gif"
+    gif.write_bytes(b"GIF89a")
+    video = sandbox["tmp"] / "clip.mp4"
+    video.write_bytes(b"mp4")
+
+    gif_payload = run_ok(
+        sandbox["env"], "frame", str(gif), "--cache", str(sandbox["cache"])
+    )
+    assert gif_payload["cached"] is False
+    gif_frame = Path(gif_payload["path"])
+    assert gif_frame.is_file()
+    assert gif_frame.name.endswith(".png")
+    assert gif_frame.parent == sandbox["cache"] / "wallpapers" / "frames"
+    assert gif_frame.read_bytes() == b"fake-media-frame"
+    assert not any(
+        path.name.endswith(".tmp") for path in gif_frame.parent.iterdir()
+    )
+
+    cached = run_ok(
+        sandbox["env"], "frame", str(gif), "--cache", str(sandbox["cache"])
+    )
+    assert cached["cached"] is True
+    assert cached["path"] == str(gif_frame)
+
+    video_payload = run_ok(
+        sandbox["env"], "frame", str(video), "--cache", str(sandbox["cache"])
+    )
+    video_frame = Path(video_payload["path"])
+    assert video_frame.is_file()
+    assert video_frame.name.endswith(".jpg")
+    assert video_frame != gif_frame
+    calls = [
+        line.split("\t")
+        for line in (sandbox["logs"] / "ffmpeg.log").read_text(
+            encoding="utf-8"
+        ).splitlines()
+        if line.strip()
+    ]
+    assert len(calls) == 2
+    assert "-frames:v" in calls[0]
+    assert "1" in calls[0]
+
+
+def test_frame_reports_clear_errors_without_ffmpeg_or_on_failure(
+    sandbox,
+) -> None:
+    gif = sandbox["tmp"] / "anim.gif"
+    gif.write_bytes(b"GIF89a")
+    no_tool = run_error(
+        sandbox["env"], "frame", str(gif), "--cache", str(sandbox["cache"])
+    )
+    assert "ffmpeg" in no_tool["error"].lower()
+
+    write_fake_ffmpeg(sandbox["bin"], sandbox["logs"] / "ffmpeg.log")
+    env = dict(sandbox["env"])
+    env["FAKE_FFMPEG_FAIL"] = "1"
+    failed = run_error(env, "frame", str(gif), "--cache", str(sandbox["cache"]))
+    assert "fotograma" in failed["error"].lower()
+    assert not list((sandbox["cache"] / "wallpapers" / "frames").glob("*.png"))

@@ -86,34 +86,68 @@ Item {
     readonly property color dotColor: root.focused
         ? Theme.m3Primary
         : Theme.textDim
-readonly property var iconCandidates: root.app.iconCandidates
-    ? root.app.iconCandidates
-    : [root.app.icon]
-
-readonly property string iconSource: iconSourceFromCandidates()
-
-// Prueba cada candidato de icono en orden: el de la entrada de .desktop,
-// el appId tal cual (los nombres de tema distinguen mayúsculas) y, por
-// último, el icono genérico.
-function iconSourceFromCandidates() {
-    // appIcon prefiere el índice de temas rectangulares (Papirus, Breeze,
-    // Adwaita, hicolor) para que el dock no muestre los círculos de Tela.
-    for (let i = 0; i < root.iconCandidates.length; ++i) {
-        const found = IconResolver.appIcon(String(root.iconCandidates[i] || ""));
-        if (found.length > 0)
-            return found;
+    // Primero los candidatos de la entrada de .desktop (si llegan ya
+    // preparados), después el Icon= de la app y, si es un pin antiguo sin
+    // iconCandidates, su entryId y alias. El orden importa: el icono exacto
+    // del .desktop manda sobre cualquier nombre genérico.
+    readonly property var iconCandidates: {
+        const result = [];
+        function push(value) {
+            if (value === undefined || value === null)
+                return;
+            const text = String(value).trim();
+            if (text.length === 0 || result.indexOf(text) !== -1)
+                return;
+            result.push(text);
+        }
+        if (root.app && Array.isArray(root.app.iconCandidates)) {
+            for (let i = 0; i < root.app.iconCandidates.length; ++i)
+                push(root.app.iconCandidates[i]);
+        }
+        if (root.app) {
+            push(root.app.icon);
+            if (!root.app.iconCandidates) {
+                push(String(root.app.entryId || "").replace(/\.desktop$/, ""));
+                const matches = root.app.matches || [];
+                for (let i = 0; i < matches.length; ++i)
+                    push(matches[i]);
+            }
+        }
+        return result;
     }
-    return IconResolver.appIcon("application-x-executable");
-}
+
+    // La resolución es síncrona por candidatos directos: el icono correcto
+    // está disponible en el primer fotograma, sin esperar a un índice
+    // asíncrono ni mostrar primero el icono circular de Tela.
+    readonly property string iconSource: iconSourceFromCandidates()
+
+    // Prueba cada candidato de icono en orden: el de la entrada de .desktop,
+    // el appId tal cual (los nombres de tema distinguen mayúsculas) y, por
+    // último, el icono genérico.
+    function iconSourceFromCandidates() {
+        // appIcon prefiere los temas rectangulares (Papirus, Breeze,
+        // Adwaita, hicolor/Flatpak) para que el dock no muestre los círculos
+        // de Tela.
+        for (let i = 0; i < root.iconCandidates.length; ++i) {
+            const found = IconResolver.appIcon(String(root.iconCandidates[i] || ""));
+            if (found.length > 0)
+                return found;
+        }
+        return IconResolver.appIcon("application-x-executable");
+    }
 
     implicitWidth: 44
     implicitHeight: 44
-    IconImage {
+    // Contenedor con capa MultiEffect (igual que hacía IconImage) para que
+    // el recolor se aplique; la Image interna pide 128 px de fuente para que
+    // los SVG no se rastericen a 29 px y se vean pixelados con escala.
+    Item {
         id: appIcon
         anchors.centerIn: parent
-        implicitSize: 29
+        width: 29
+        height: 29
         // Icono de la app un 20 % mayor: 24 × 1.2 = 28.8 → 29 px. El
-        // contenedor táctil sigue siendo de 44×44 (antes implicitSize: 24).
+        // contenedor táctil sigue siendo de 44×44.
         transformOrigin: Item.Center
         scale: root.highlighted ? 1.07 : 1.0
         transform: Translate {
@@ -122,13 +156,30 @@ function iconSourceFromCandidates() {
                 NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic }
             }
         }
-        source: root.iconSource
+
+        Image {
+            id: appIconImage
+            anchors.fill: parent
+            fillMode: Image.PreserveAspectFit
+            source: root.iconSource
+            sourceSize.width: 128
+            sourceSize.height: 128
+            smooth: true
+            mipmap: true
+            // Carga local síncrona: el icono ya está listo en el primer
+            // fotograma en vez de aparecer en dos tandas.
+            asynchronous: false
+            visible: root.iconSource !== ""
+        }
 
         // Una sola capa con MultiEffect fraccional: conserva el color
         // original del icono y lo mezcla con el tinte del plan (idle, running,
         // focused, hovered, pressed), sin silueta plana ni ShaderEffect.
         // El halo de foco/hover es el shadow del mismo efecto, centrado.
+        // La capa vive en el Item contenedor (no en la Image): así el
+        // MultiEffect sí recibe la textura y aplica el plan de DockRecolor.
         layer.enabled: true
+        layer.smooth: true
         layer.effect: MultiEffect {
             colorization: root.recolorPlan.colorization
             colorizationColor: root.recolorPlan.colorizationColor

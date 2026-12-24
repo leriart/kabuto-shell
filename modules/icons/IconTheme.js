@@ -85,6 +85,22 @@ function themeDecision(previous, current, baselineKnown) {
     return { theme: before, restart: false };
 }
 
+// Decisión para el cursor: igual que el tema de iconos pero sin reiniciar
+// la shell (Qt no pinta el cursor; KWin/Plasma lo aplican y el vigilante
+// sólo tiene que propagarlo a GTK/niri). `sync` pide ejecutar kde-theme-sync.
+function cursorDecision(previous, current, baselineKnown) {
+    var before = typeof previous === "string" ? previous : "";
+    var now = typeof current === "string" ? current : "";
+
+    if (now.length === 0)
+        return { theme: before, restart: false, sync: false };
+    if (!baselineKnown)
+        return { theme: now, restart: false, sync: false };
+    if (now !== before)
+        return { theme: now, restart: false, sync: true };
+    return { theme: before, restart: false, sync: false };
+}
+
 // Comando que reinicia la unidad de la shell.
 //
 // La unidad transitoria vive fuera del cgroup de la shell: así el reinicio

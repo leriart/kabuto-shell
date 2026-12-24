@@ -164,13 +164,13 @@ const cases = [
         id: "mascara-arriba",
         detail: "arriba la barra acepta el cuerpo menos el aire de la sombra",
         run: () => maskRect("revealed", topMetrics),
-        expected: { x: 12, y: 0, width: 1896, height: 40 },
+        expected: { x: 0, y: 0, width: 1920, height: 40 },
     },
     {
         id: "mascara-abajo",
         detail: "abajo el cuerpo se pega al filo inferior",
         run: () => maskRect("revealed", bottomMetrics),
-        expected: { x: 12, y: 12, width: 1896, height: 40 },
+        expected: { x: 0, y: 12, width: 1920, height: 40 },
     },
     {
         id: "mascara-izquierda",
@@ -183,6 +183,35 @@ const cases = [
         detail: "a la derecha la columna deja el aire de la sombra por dentro",
         run: () => maskRect("revealed", rightMetrics),
         expected: { x: 12, y: 0, width: 40, height: 1920 },
+    },
+    {
+        id: "mascara-fraccion-revelada-arriba",
+        detail: "con ancho fraccional sólo el tramo de la barra acepta clics",
+        run: () => maskRect("revealed", {
+            ...topMetrics,
+            barWidthFrac: 0.84,
+            edgeInset: 4,
+        }),
+        expected: { x: 154, y: 4, width: 1613, height: 40 },
+    },
+    {
+        id: "mascara-fraccion-oculta-arriba",
+        detail: "oculta, la franja sensible tampoco tapa los laterales",
+        run: () => maskRect("hidden", {
+            ...topMetrics,
+            barWidthFrac: 0.84,
+        }),
+        expected: { x: 154, y: 0, width: 1613, height: 6 },
+    },
+    {
+        id: "mascara-fraccion-revelada-abajo",
+        detail: "abajo con inset de forma la máscara coincide con la superficie",
+        run: () => maskRect("revealed", {
+            ...bottomMetrics,
+            barWidthFrac: 0.84,
+            edgeInset: 4,
+        }),
+        expected: { x: 154, y: 8, width: 1613, height: 40 },
     },
     {
         id: "oculta-offset-deslizamiento",

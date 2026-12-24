@@ -18,7 +18,7 @@ Item {
     property string subtitle: ""
     property string iconKind: ""
     // Si no está vacío, pinta un glifo de texto en el badge en lugar del
-    // icono vectorial (mismo patrón que RailButton: kanji 猫).
+    // icono vectorial (mismo patrón que RailButton: kanji 兜).
     property string glyph: ""
     property var headerAction: null
     // Ancho de la zona de acción; las tarjetas con selector compacto la

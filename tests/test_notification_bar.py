@@ -37,11 +37,11 @@ def test_the_chip_animation_matches_the_ambxst_style() -> None:
     contents = CHIP.read_text(encoding="utf-8")
 
     assert "property real presence: active ? 1 : 0" in contents
-    assert "duration: root.active ? 300 : 260" in contents
-    assert "easing.type: root.active ? Easing.OutBack : Easing.OutQuad" in contents
-    assert "easing.overshoot: 1.1" in contents
-    assert "scale: root.active ? (0.84 + 0.16 * presence) : (0.8 + 0.2 * presence)" in contents
-    assert "-(1 - root.presence) * 20" in contents
+    assert "duration: root.active ? 280 : 150" in contents
+    assert "easing.type: root.active ? Easing.OutBack : Easing.InCubic" in contents
+    assert "easing.overshoot: 1.12" in contents
+    assert "scale: 0.84 + 0.16 * presence" in contents
+    assert "(root.active ? 1 : -1) * (1 - root.presence) * 6" in contents
     assert "root.notification.expire()" in contents
 
 

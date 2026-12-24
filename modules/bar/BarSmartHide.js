@@ -126,17 +126,23 @@ function edges(metrics) {
 }
 
 // Rectángulo de la parte visible que acepta el puntero, relativo a la
-// ventana. Oculta deja sólo una franja fina en el filo: es lo que permite
-// volver a llamarla sin que la barra tape nada. El cuerpo va pegado al filo
-// y el aire de la sombra queda del lado de dentro.
+// ventana. Oculta deja sólo una franja fina en el filo, limitada al tramo
+// horizontal que ocupa la barra (no a todo el monitor): así los clics en la
+// ventana al lado de la barra no se pierden. Revelada o anclada cubre
+// exactamente la superficie visible, con su inset de forma y el ancho
+// fraccional, sin el aire de la sombra ni los márgenes laterales.
 function maskRect(state, metrics) {
     var e = edges(metrics);
-    var hot = metrics.hotEdge;
-    var thickness = metrics.barThickness;
-    var pad = metrics.shadowPad;
+    var hot = Number(metrics.hotEdge) || 0;
+    var thickness = Number(metrics.barThickness) || 0;
+    var edgeInset = Number(metrics.edgeInset) || 0;
+    if (!isFinite(edgeInset) || edgeInset < 0)
+        edgeInset = 0;
 
-    if (state === "hidden") {
-        if (e.vertical) {
+    if (e.vertical) {
+        // La barra vertical cruza todo el alto: el tramo visible es todo el
+        // eje largo y el grosor queda en el borde izquierdo o derecho.
+        if (state === "hidden") {
             return {
                 x: e.left ? 0 : metrics.surfaceWidth - hot,
                 y: 0,
@@ -145,25 +151,33 @@ function maskRect(state, metrics) {
             };
         }
         return {
-            x: 0,
-            y: e.top ? 0 : metrics.surfaceHeight - hot,
-            width: metrics.surfaceWidth,
-            height: hot,
-        };
-    }
-
-    if (e.vertical) {
-        return {
-            x: e.left ? 0 : metrics.surfaceWidth - thickness,
+            x: e.left ? edgeInset : metrics.surfaceWidth - thickness - edgeInset,
             y: 0,
             width: thickness,
             height: metrics.surfaceHeight,
         };
     }
+
+    var fraction = typeof metrics.barWidthFrac === "number"
+        && isFinite(metrics.barWidthFrac)
+        ? Math.max(0, Math.min(1, metrics.barWidthFrac)) : 1;
+    var visibleWidth = Math.max(0,
+        Math.round(metrics.surfaceWidth * fraction));
+    var visibleX = Math.round((metrics.surfaceWidth - visibleWidth) / 2);
+
+    if (state === "hidden") {
+        return {
+            x: visibleX,
+            y: e.top ? 0 : metrics.surfaceHeight - hot,
+            width: visibleWidth,
+            height: hot,
+        };
+    }
     return {
-        x: pad,
-        y: e.top ? 0 : metrics.surfaceHeight - thickness,
-        width: metrics.surfaceWidth - 2 * pad,
+        x: visibleX,
+        y: e.top ? edgeInset
+            : metrics.surfaceHeight - thickness - edgeInset,
+        width: visibleWidth,
         height: thickness,
     };
 }
@@ -177,7 +191,13 @@ function barOffset(state, metrics) {
 }
 
 // Franja que el compositor le reserva: sólo en modo anclado. Revelada al
-// pasar el ratón no debe empujar las ventanas.
-function exclusiveZone(barAnchored, barThickness) {
-    return barAnchored ? barThickness : 0;
+// pasar el ratón no debe empujar las ventanas. Incluye el inset de forma
+// (contenida/píldora) para que las ventanas no invadan la superficie.
+function exclusiveZone(barAnchored, barThickness, edgeInset) {
+    if (!barAnchored)
+        return 0;
+    var inset = Number(edgeInset);
+    if (!isFinite(inset) || inset < 0)
+        inset = 0;
+    return barThickness + inset;
 }

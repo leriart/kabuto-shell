@@ -124,9 +124,98 @@ Singleton {
         return roots;
     }
 
+    // Raíces de temas de app agrupadas en el orden de appIconThemeOrder.
+    // Dentro de un tema se prueba el mejor tamaño/vectorial primero, igual
+    // que hace IconNames.iconRank: así la resolución directa no depende de un
+    // índice asíncrono y el icono está listo en el primer fotograma.
+    readonly property var appIconThemeRoots: {
+        const order = root.appIconThemeOrder;
+        const roots = root.appIconRoots;
+        const groups = [];
+        for (let t = 0; t < order.length; ++t) {
+            const theme = String(order[t] || "");
+            const list = [];
+            for (let i = 0; i < roots.length; ++i) {
+                const base = String(roots[i] || "");
+                const slash = base.lastIndexOf("/");
+                const name = slash === -1 ? base : base.slice(slash + 1);
+                if (name === theme)
+                    list.push(base);
+            }
+            groups.push(list);
+        }
+        return groups;
+    }
+
+    // Combinaciones carpeta/extension ordenadas por iconRank descendente.
+    // Incluye los tamaños con rank por defecto (55) para no perder iconos de
+    // temas que no siguen la nomenclatura habitual.
+    readonly property var appIconProbeSuffixes: {
+        const dirs = [
+            "scalable", "128x128", "96x96", "72x72", "64x64", "48x48",
+            "32x32", "512x512", "256x256", "192x192", "42x42", "36x36",
+            "24x24", "22x22", "18x18", "16x16", "8x8", "4x4"
+        ];
+        const exts = [".svg", ".png", ".xpm", ".jpg", ".jpeg", ".webp"];
+        const result = [];
+        for (let d = 0; d < dirs.length; ++d) {
+            for (let e = 0; e < exts.length; ++e) {
+                const item = {
+                    dir: dirs[d],
+                    ext: exts[e],
+                    order: result.length,
+                    rank: IconNames.iconRank(
+                        "/icons/Theme/" + dirs[d] + "/apps/x" + exts[e], [])
+                };
+                result.push(item);
+            }
+        }
+        result.sort(function(left, right) {
+            if (right.rank !== left.rank)
+                return right.rank - left.rank;
+            return left.order - right.order;
+        });
+        return result;
+    }
+
+    // Sonda síncrona para no recorrer raíces de temas que no existen.
+    FileView {
+        id: appRootProbe
+        blockAllReads: true
+        printErrors: false
+    }
+
+    // Raíces de temas existentes, calculadas una vez al completar el
+    // singleton (fuera de cualquier binding reactivo): así resolver un icono
+    // no muta FileView.loaded mientras QML evalúa el binding iconSource del
+    // dock y no se dispara un binding loop.
+    property var appActiveIconRoots: []
+
+    function buildActiveIconRoots() {
+        const groups = [];
+        const sourceGroups = root.appIconThemeRoots;
+        for (let t = 0; t < sourceGroups.length; ++t) {
+            const themeRoots = sourceGroups[t] || [];
+            const active = [];
+            for (let r = 0; r < themeRoots.length; ++r) {
+                const base = String(themeRoots[r] || "");
+                if (base.length === 0)
+                    continue;
+                appRootProbe.path = base;
+                appRootProbe.text();
+                // loaded es true también para un directorio existente aunque
+                // FileView no pueda leer su contenido como texto.
+                if (appRootProbe.loaded === true)
+                    active.push(base);
+            }
+            groups.push(active);
+        }
+        return groups;
+    }
+
     Component.onCompleted: {
+        root.appActiveIconRoots = root.buildActiveIconRoots();
         iconScan.running = true;
-        appIconScan.running = true;
         themeQuery.running = true;
     }
 
@@ -238,65 +327,43 @@ Singleton {
         onExited: root.userIcons = root.scanMap
     }
 
-    // Índice paralelo sólo con temas de app no circulares. Se construye
-    // línea a línea para no acumular salida y se reemplaza de golpe al
-    // terminar; así no bloquea el arranque de la shell.
-    property var appScanMap: ({})
-    property var appIcons: ({})
-
-    Process {
-        id: appIconScan
-
-        command: ["bash", "-c",
-            'for d in "$@"; do [ -d "$d" ] && find "$d" -maxdepth 4 \\( -type f -o -xtype f \\) -printf "%f\\t%p\\n"; done 2>/dev/null',
-            "caparazon-app-icons"].concat(root.appIconRoots)
-
-        stdout: SplitParser {
-            onRead: function(line) {
-                const tab = line.indexOf("\t");
-                if (tab < 1)
-                    return;
-                const name = IconNames.stem(line.slice(0, tab));
-                if (name.length === 0)
-                    return;
-                const path = line.slice(tab + 1);
-                const current = root.appScanMap[name];
-                if (current !== undefined
-                        && IconNames.iconRank(path, root.appIconThemeOrder)
-                            >= IconNames.iconRank(current, root.appIconThemeOrder))
-                    return;
-                root.appScanMap[name] = path;
-            }
-        }
-
-        onRunningChanged: if (running)
-            root.appScanMap = ({})
-        onExited: root.appIcons = root.appScanMap
-    }
-
-    // Ruta resuelta en el índice de apps, sin URL, para poder ordenar por
-    // tema y tamaño.
-    function appIndexedPath(name) {
-        const map = root.appIcons;
-        const hit = map[name];
-        return hit ? String(hit) : "";
-    }
-
-    function appIndexedByName(name) {
-        const names = IconNames.candidates(name);
-        let bestPath = "";
-        let bestRank = -1;
-        for (let i = 0; i < names.length; ++i) {
-            const indexed = root.appIndexedPath(names[i]);
-            if (indexed.length > 0) {
-                const rank = IconNames.iconRank(indexed, root.appIconThemeOrder);
-                if (rank > bestRank) {
-                    bestRank = rank;
-                    bestPath = indexed;
+    // Ruta absoluta del primer icono que exista con ese nombre exacto,
+    // recorriendo temas y tamaños en el mismo orden que IconNames.iconRank.
+    // Se comprueba con Quickshell.iconPath(ruta, true), que valida el archivo
+    // de forma síncrona sin esperar a ningún proceso de indexado.
+    function appThemeIconPath(name) {
+        const suffixes = root.appIconProbeSuffixes;
+        const groups = root.appActiveIconRoots.length > 0
+            ? root.appActiveIconRoots
+            : root.appIconThemeRoots;
+        for (let t = 0; t < groups.length; ++t) {
+            const themeRoots = groups[t] || [];
+            if (themeRoots.length === 0)
+                continue;
+            for (let s = 0; s < suffixes.length; ++s) {
+                const suffix = suffixes[s];
+                for (let r = 0; r < themeRoots.length; ++r) {
+                    const path = themeRoots[r] + "/" + suffix.dir + "/apps/"
+                        + name + suffix.ext;
+                    if (String(Quickshell.iconPath(path, true)).length > 0)
+                        return String(Qt.resolvedUrl(path));
                 }
             }
         }
-        return bestPath.length > 0 ? String(Qt.resolvedUrl(bestPath)) : "";
+        return "";
+    }
+
+    // Prueba los candidatos del nombre en orden: primero el Icon= exacto del
+    // .desktop y sólo después alias o sufijos. Dentro de cada candidato manda
+    // el tema rectangular y, a igual tema, el tamaño/vectorial de mayor rank.
+    function appIndexedByName(name) {
+        const names = IconNames.candidates(name);
+        for (let i = 0; i < names.length; ++i) {
+            const found = root.appThemeIconPath(names[i]);
+            if (found.length > 0)
+                return found;
+        }
+        return "";
     }
 
     // Icono de identidad de una app (dock, lanzador): usa el tema rectangular

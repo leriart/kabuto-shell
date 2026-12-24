@@ -79,13 +79,11 @@ def test_wallpaper_settings_exposes_the_config_fields_and_methods() -> None:
     for snippet in (
         "property bool enabled: false",
         'property string current: ""',
-        "property var folders:",
-        "~/Pictures/Wallpapers",
-        "~/.local/share/wallpapers",
+        "property var folders: []",
         'property string scheme: "scheme-tonal-spot"',
         "property bool colorsFromWallpaper: true",
         'property string transition: "fade"',
-        "property int transitionMs: 700",
+        "property int transitionMs: 300",
         "property bool kenBurns: false",
         "property bool loaded: false",
         "property bool syncing: false",
@@ -95,6 +93,7 @@ def test_wallpaper_settings_exposes_the_config_fields_and_methods() -> None:
         "property bool extracting: false",
         'property string extractError: ""',
         'property string lastExtracted: ""',
+        'property string pickError: ""',
     ):
         assert snippet in settings, snippet
 
@@ -103,6 +102,9 @@ def test_wallpaper_settings_exposes_the_config_fields_and_methods() -> None:
         "function setCurrent(",
         "function clearToKde(",
         "function setFolders(",
+        "function addFolder(",
+        "function removeFolder(",
+        "function chooseFolder(",
         "function setScheme(",
         "function setColorsFromWallpaper(",
         "function setTransition(",
@@ -113,6 +115,12 @@ def test_wallpaper_settings_exposes_the_config_fields_and_methods() -> None:
     ):
         assert method in settings, method
 
+    # Las carpetas no están fijas en el código: el usuario las elige.
+    assert "~/Pictures/Wallpapers" not in settings
+    assert "~/.local/share/wallpapers" not in settings
+    assert '\\"folders\\":[]' in settings
+    assert "kdialog" in settings and "zenity" in settings
+    assert "folderPicker" in settings
     assert "decodeURIComponent(" in settings
     assert 'Qt.resolvedUrl("../scripts/wallpaper.py")' in settings
     assert ".replace(/^file:\\/\\//, \"\")" in settings
@@ -294,6 +302,15 @@ const out = {
         slide: L.transitionSpec("slide", 0.97, 1.0),
         invalid: L.transitionSpec("nope", 0.97, 1.0),
         copySafe: zoomAgain.incoming.scaleFrom === 0.97
+    },
+    timing: {
+        settle: L.SETTLE_MS,
+        safety: L.READY_TIMEOUT_MS,
+        phase700: L.transitionPhaseDuration(700, 700),
+        phaseMax: L.transitionPhaseDuration(1500, 700),
+        phaseLow: L.transitionPhaseDuration(100, 700),
+        phaseInvalid: L.transitionPhaseDuration("x", 700),
+        plan: L.transitionPlan("zoom", 700, 0.97, 1.0)
     }
 };
 process.stdout.write(JSON.stringify(out));
@@ -379,11 +396,12 @@ process.stdout.write(JSON.stringify(out));
     invalid = cast("dict[str, object]", specs["invalid"])
 
     assert fade["mode"] == "fade"
+    # Crossfade de Ax-Less: la entrante hace zoom 0.97 -> 1 OutBack.
     assert cast("dict[str, object]", fade["incoming"]) == {
         "opacityFrom": 0,
         "opacityTo": 1,
-        "scaleFrom": 1,
-        "scaleTo": 1,
+        "scaleFrom": 0.97,
+        "scaleTo": 1.0,
         "offsetFrom": 0,
         "offsetTo": 0,
     }
@@ -407,6 +425,37 @@ process.stdout.write(JSON.stringify(out));
     assert cast("float", slide_out["offsetTo"]) < 0
     assert invalid["mode"] == "fade"
     assert specs["copySafe"] is True
+
+    assert zoom["settleMs"] == 120
+    assert zoom["safetyTimeoutMs"] == 3000
+    assert zoom["curves"] == {
+        "outgoing": {
+            "opacity": "InOutCubic",
+            "scale": "OutCubic",
+            "offset": "OutCubic",
+        },
+        "incoming": {
+            "opacity": "OutCubic",
+            "scale": "OutBack",
+            "offset": "OutCubic",
+        },
+    }
+    assert fade["curves"]["incoming"]["scale"] == "OutBack"
+
+    timing = cast("dict[str, object]", data["timing"])
+    assert timing["settle"] == 120
+    assert timing["safety"] == 3000
+    assert timing["phase700"] == 933
+    assert timing["phaseMax"] == 2000
+    assert timing["phaseLow"] == 267
+    assert timing["phaseInvalid"] == 933
+    plan = cast("dict[str, object]", timing["plan"])
+    assert plan["mode"] == "zoom"
+    assert plan["durationMs"] == 700
+    assert plan["phaseDurationMs"] == 933
+    assert plan["settleMs"] == 120
+    assert plan["safetyTimeoutMs"] == 3000
+    assert cast("dict[str, object]", plan["incoming"])["scaleFrom"] == 0.97
 
 
 def test_wallpaper_logic_helpers_parse_and_build_cli_args_with_node() -> None:
@@ -555,7 +604,7 @@ def test_wallpaper_layer_has_two_crossfading_layers_and_renderers() -> None:
     assert "id: layerA" in layer
     assert "id: layerB" in layer
     assert layer.count("Image {") >= 2
-    assert layer.count("AnimatedImage {") >= 2
+    assert "AnimatedImage {" not in layer
     assert layer.count("MediaPlayer {") >= 2
     assert layer.count("VideoOutput {") >= 2
     assert layer.count("AudioOutput {") >= 2
@@ -564,7 +613,8 @@ def test_wallpaper_layer_has_two_crossfading_layers_and_renderers() -> None:
     assert "asynchronous: true" in layer
     assert "mipmap: true" in layer
     assert "cache: false" in layer
-    assert "playing:" in layer
+    assert "function mediaKind(kind)" in layer
+    assert "onSourceChanged: root.updatePlayback()" in layer
     assert "loops: MediaPlayer.Infinite" in layer
     assert "muted: true" in layer
     assert "volume: 0" in layer
@@ -572,7 +622,7 @@ def test_wallpaper_layer_has_two_crossfading_layers_and_renderers() -> None:
     assert "MediaPlayer.BufferedMedia" in layer
     assert "MediaPlayer.InvalidMedia" in layer
     assert "Image.Ready" in layer
-    assert "AnimatedImage.Ready" in layer
+    assert "function mediaKind(kind)" in layer
     assert "onErrorOccurred" in layer
     assert "videoPlayerA.play()" in layer
     assert "videoPlayerA.pause()" in layer
@@ -612,19 +662,17 @@ def test_wallpaper_layer_transitions_and_ken_burns() -> None:
 
     assert "function beginTransition(" in layer
     assert "WallpaperLogic.transitionSpec(" in layer
-    assert "WallpaperLogic.clampDuration(" in layer
+    assert "WallpaperLogic.transitionPhaseDuration(" in layer
     assert "WallpaperSettings.transitionMs" in layer
     assert '"fade"' in layer or "fade" in layer
     assert "zoom" in layer
     assert "slide" in layer
     assert "Easing.OutCubic" in layer
-    assert "Easing.InOutCubic" in layer
-    assert "animOldOpacity" in layer
+    assert "Easing.OutBack" in layer
     assert "animNewOpacity" in layer
-    assert "animOldScale" in layer
     assert "animNewScale" in layer
-    assert "animOldOffset" in layer
     assert "animNewOffset" in layer
+    assert "animOldOpacity" not in layer
     assert 'property: "opacity"' in layer
     assert 'property: "scale"' in layer
     assert 'property: "slideOffset"' in layer
@@ -643,6 +691,209 @@ def test_wallpaper_layer_transitions_and_ken_burns() -> None:
     assert "onVisibleChanged" in layer
     assert "root.playbackEnabled" in layer
     assert HEX_COLOR.search(layer) is None
+
+
+def test_wallpaper_layer_has_own_source_per_layer_for_every_media() -> None:
+    layer = contents(LAYER)
+
+    # Cada capa declara su propia fuente y cada renderer lee la de su capa.
+    assert layer.count('property string source: ""') == 2
+    for renderer in ("imageA", "imageB", "videoPlayerA", "videoPlayerB"):
+        assert renderer in layer
+    for snippet in (
+        "WallpaperLogic.fileUrl(layerA.source)",
+        "WallpaperLogic.fileUrl(layerB.source)",
+        "layerA.kind === \"image\"",
+        "layerB.kind === \"image\"",
+        "root.mediaKind(layerA.kind)",
+        "root.mediaKind(layerB.kind)",
+    ):
+        assert snippet in layer, snippet
+    # No se comparte una única fuente entre las dos capas.
+    start_a = layer.index("id: layerA")
+    start_b = layer.index("id: layerB")
+    block_a = layer[start_a:start_b]
+    block_b = layer[start_b:layer.index("// ── Transición", start_b)]
+    assert "layerA.source" in block_a and "layerB.source" not in block_a
+    assert "layerB.source" in block_b and "layerA.source" not in block_b
+    # La capa frontal sigue visible mientras la trasera carga oculta.
+    start = layer.split("function startLoading(target)", 1)[1].split(
+        "function cancelLoading()", 1
+    )[0]
+    assert "currentFront.layerActive = true" in start
+    assert "currentFront.opacity = 1" in start
+    assert "layer.preloading = true" in start
+    assert "layer.opacity = spec.incoming.opacityFrom" in start
+    assert "layer.source = target" in start
+
+
+def test_wallpaper_layer_waits_for_ready_then_settles_120ms_with_3s_timeout() -> None:
+    layer = contents(LAYER)
+
+    assert "settleTimer" in layer
+    assert "interval: 120" in layer
+    assert 'root.phase = "settling"' in layer
+    assert "settleTimer.restart()" in layer
+    assert "settleTimer.stop()" in layer
+    assert "interval: 3000" in layer
+    assert "safetyTimer.restart()" in layer
+    assert "safetyTimer.stop()" in layer
+    assert "function onSafetyTimeout(" in layer
+    assert "function layerReady(" in layer
+    assert "function layerFailed(" in layer
+    assert "function checkLayerReady(" in layer
+
+    # Ready y timeout pasan por el asentamiento antes de iniciar la
+    # transición; el timeout no deja la capa bloqueada.
+    ready_block = layer.split("function layerReady(index)", 1)[1].split(
+        "function layerFailed(index)", 1
+    )[0]
+    assert "layer.ready = true" in ready_block
+    assert "safetyTimer.stop()" in ready_block
+    assert 'root.phase = "settling"' in ready_block
+    assert "settleTimer.restart()" in ready_block
+    timeout_block = layer.split("function onSafetyTimeout(token)", 1)[1].split(
+        "function beginTransition()", 1
+    )[0]
+    assert "layer.ready = true" in timeout_block
+    assert 'root.phase = "settling"' in timeout_block
+    assert "settleTimer.restart()" in timeout_block
+    settle_timer = layer.split("id: settleTimer", 1)[1].split("Timer {", 1)[0]
+    assert 'root.phase === "settling"' in settle_timer
+    assert "root.beginTransition()" in settle_timer
+    # Un fallo de archivo no bloquea: también completa la transición.
+    failed_block = layer.split("function layerFailed(index)", 1)[1].split(
+        "function loadInitial(target)", 1
+    )[0]
+    assert "root.layerReady(index)" in failed_block
+
+
+def test_wallpaper_layer_transition_overlaps_without_black_gap_and_cleans_up() -> None:
+    layer = contents(LAYER)
+
+    assert "ParallelAnimation {\n        id: swapAnimation" in layer
+    swap = layer.split("id: swapAnimation", 1)[1].split("id: safetyTimer", 1)[0]
+    assert "SequentialAnimation {" not in swap
+    assert "Easing.OutCubic" in swap
+    assert "easing.type: root.incomingScaleEasing" in swap
+    assert "animNewOpacity" in swap
+    assert "animNewScale" in swap
+    assert "animNewOffset" in swap
+    # Nada hace fade-out de la capa vieja antes de pintar la nueva: la vieja
+    # sigue opaca debajo y la nueva entra encima (sin fondo negro intermedio).
+    assert "animOld" not in layer
+    assert "Easing.OutBack" in layer
+    begin = layer.split("function beginTransition()", 1)[1].split(
+        "function finishTransition()", 1
+    )[0]
+    assert "oldLayer.z = 0" in begin
+    assert "newLayer.z = 1" in begin
+    assert "oldLayer.opacity = 1" in begin
+    assert "spec.incoming.scaleFrom" in begin
+    assert "animNewOpacity.target = newLayer" in begin
+    assert 'spec.curves.incoming.scale === "OutBack"' in begin
+    assert "WallpaperLogic.transitionPhaseDuration(" in begin
+    assert "root.swapDuration + 800" in begin
+    finish = layer.split("function finishTransition()", 1)[1].split(
+        "function syncTarget()", 1
+    )[0]
+    assert "root.resetLayer(oldLayer, oldIndex)" in finish
+    assert "newLayer.opacity = 1" in finish
+    assert "newLayer.scale = 1" in finish
+    assert "newLayer.slideOffset = 0" in finish
+    assert "newLayer.z = 0" in finish
+    assert "root.front = newIndex" in finish
+    reset = layer.split("function resetLayer(layer, index)", 1)[1].split(
+        "function mediaKind(", 1)[0]
+    assert 'layer.source = ""' in reset
+    assert 'layer.kind = ""' in reset
+    assert "videoPlayerA.pause()" in reset
+    assert "videoPlayerB.pause()" in reset
+    assert "videoPlayerA.stop()" in reset
+    assert "layer.opacity = 0" in reset
+    assert "layer.z = 0" in reset
+    start_block = layer.split("function startLoading(target)", 1)[1].split(
+        "function cancelLoading()", 1
+    )[0]
+    assert "layer.z = 1" in start_block
+    assert "currentFront.z = 0" in start_block
+
+
+def test_wallpaper_layer_queues_rapid_changes_without_emptying_both_layers() -> None:
+    layer = contents(LAYER)
+
+    assert "pendingTarget" in layer
+    sync = layer.split("function syncTarget()", 1)[1].split(
+        "function abortAll()", 1
+    )[0]
+    assert 'root.phase === "transitioning"' in sync
+    assert "root.pendingTarget = target === root.incomingSource" in sync
+    assert 'root.phase === "loading" || root.phase === "settling"' in sync
+    assert "root.cancelLoading()" in sync
+    assert "root.startLoading(target)" in sync
+    assert "root.loadInitial(target)" in sync
+    load_initial = layer.split("function loadInitial(target)", 1)[1].split(
+        "function startLoading(target)", 1
+    )[0]
+    assert "root.resetLayer(layerA, 0)" in load_initial
+    assert "root.resetLayer(layerB, 1)" in load_initial
+    assert "layerA.source = target" in load_initial
+    assert "root.phase = \"idle\"" in load_initial
+    # finishTransition retoma el último destino encolado.
+    finish = layer.split("function finishTransition()", 1)[1].split(
+        "function syncTarget()", 1
+    )[0]
+    assert "root.pendingTarget = \"\"" in finish
+    assert "root.syncTarget()" in finish
+    # Mientras se carga el siguiente no se vacía la capa frontal.
+    start = layer.split("function startLoading(target)", 1)[1].split(
+        "function cancelLoading()", 1
+    )[0]
+    assert "root.resetLayer(layer, backIndex)" in start
+    assert "currentFront.layerActive = true" in start
+    assert "layer.preloading = true" in start
+
+
+def test_wallpaper_settings_syncs_with_plasma_and_shell_layer_stays_mounted() -> None:
+    settings = contents(SETTINGS)
+    layer = contents(LAYER)
+
+    assert 'Qt.resolvedUrl("../scripts/kde-wallpaper-sync.py")' in settings
+    assert "kdeSyncPath" in settings
+    assert "property bool kdeSyncRunning: false" in settings
+    assert "property bool kdeSyncPending: false" in settings
+    assert 'property string kdeSyncError: ""' in settings
+    assert "readonly property bool plasmaSession" in settings
+    assert "XDG_CURRENT_DESKTOP" in settings
+    assert "KDE_FULL_SESSION" in settings
+    assert "function kdeSyncArgs(" in settings
+    assert "function scheduleKdeSync(" in settings
+    assert "function applyKdeSync(" in settings
+    assert "function handleKdeSyncExit(" in settings
+    assert "kdeSyncProcess.command = root.kdeSyncArgs()" in settings
+    assert "kdeSyncProcess.running = true" in settings
+    assert 'id: kdeSyncTimer' in settings
+    assert 'id: kdeSyncProcess' in settings
+    assert '"--path", root.current' in settings
+    assert '"--transition", root.transition' in settings
+    assert '"--duration-ms", String(root.transitionMs)' in settings
+    assert '"--ken-burns=1"' in settings
+    assert "kdeSyncProcess.running" in settings
+    assert "root.kdeSyncPending = true" in settings
+    # Se programa al cargar, al activar y al cambiar cualquiera de los
+    # parámetros que entiende el plugin de Plasma.
+    assert settings.count("root.scheduleKdeSync();") >= 8
+    # clearToKde deja de gestionar KDE: sólo apaga el motor, no sincroniza.
+    clear = settings.split("function clearToKde()", 1)[1].split(
+        "function folderForStorage(", 1
+    )[0]
+    assert "return root.setEnabled(false);" in clear
+    assert "applyKdeSync" not in clear
+    assert "kdeSyncProcess" not in clear
+    # En Plasma el plugin QML de Plasma es el único motor (decodifica y
+    # transiciona); la capa de Quickshell no se monta para no duplicar.
+    assert 'visible: WallpaperSettings.enabled && WallpaperSettings.current !== ""' in layer
+    assert "&& !WallpaperSettings.plasmaSession" in layer
 
 
 # ── shell.qml ────────────────────────────────────────────────────────────
@@ -748,7 +999,39 @@ def test_wallpaper_panel_has_header_settings_and_controls() -> None:
     assert "WallpaperSettings.extractColors()" in panel
     assert "WallpaperSettings.extractError" in panel
     assert "WallpaperSettings.lastExtracted" in panel
-    assert '"Carpetas: "' in panel
+    assert '"Carpetas de fondos"' in panel
+    assert '"Elegir carpeta…"' in panel
+    assert "WallpaperSettings.chooseFolder()" in panel
+    assert "WallpaperSettings.removeFolder(" in panel
+    assert "WallpaperSettings.pickError" in panel
+    assert "Repeater {" in panel
+
+
+def test_wallpaper_folders_are_user_selected_and_not_hardcoded() -> None:
+    settings = contents(SETTINGS)
+    panel = contents(PANEL)
+    cli = (REPOSITORY_ROOT / "integration" / "bin" / "kabuto-cli.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert "defaultFolders" not in settings
+    assert "nextFolders = cleanFolders" in settings
+    assert "function folderForStorage(" in settings
+    assert "function addFolder(" in settings
+    assert "function removeFolder(" in settings
+    assert "function chooseFolder(" in settings
+    assert "function handleFolderPicked(" in settings
+    assert 'kdialog --title "Elegir carpeta de fondos"' in settings
+    assert "zenity --file-selection --directory" in settings
+    assert "id: folderPicker" in settings
+    assert "WallpaperSettings.removeFolder(" in panel
+    assert "WallpaperSettings.chooseFolder()" in panel
+    # Sin carpetas se deja la galería vacía en vez de escanear rutas fijas.
+    assert "if (folders.length === 0)" in settings
+    assert "root.wallpapers = [];" in settings
+    # La CLI tampoco vuelve a inyectar carpetas fijas.
+    assert "DEFAULT_WALLPAPER_FOLDERS: list[str] = []" in cli
+    assert "sin carpetas configuradas" in cli
 
 
 def test_wallpaper_panel_has_gallery_filters_and_states() -> None:

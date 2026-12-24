@@ -16,16 +16,16 @@ Item {
     property bool selected: false
     // false = se muestra el icono con sus colores originales (logo de la distro)
     property bool tint: true
-    // Si no está vacío, pinta un glifo de texto en vez del icono (kanji 猫).
+    // Si no está vacío, pinta un glifo de texto en vez del icono (kanji 兜).
     property string glyph: ""
 
     signal activated()
 
-    // Tinta de la superficie de acento: el perfil decide si es clara u oscura.
-    readonly property color selectedInk: Theme.surfaceItemColor("primary")
-    readonly property color iconColor: root.selected
-        ? root.selectedInk
-        : (hover.hovered ? Theme.iconTintHover : Theme.iconTintMuted)
+    // Como en el Caparazón original el icono no cambia de tinta por estar
+    // seleccionado: la píldora de acento marca la selección y el hover manda
+    // en la tinta del glifo.
+    readonly property color iconColor:
+        hover.hovered ? Theme.iconTintHover : Theme.iconTintMuted
 
     implicitWidth: 36
     implicitHeight: 32

@@ -44,23 +44,43 @@ def test_resolver_indexes_user_system_and_flatpak_icon_exports() -> None:
     assert 'XDG_DATA_DIRS' in contents
     assert 'flatpak/exports/share/icons/hicolor' in contents
     assert '/var/lib/flatpak/exports/share/icons/hicolor' in contents
-    # El índice de apps es un segundo find en streaming, no bloquea el arranque.
-    assert "id: appIconScan" in contents
-    assert "maxdepth 4" in contents
-    assert "SplitParser" in contents
-    assert "appIconScan.running = true" in contents
+    # Los iconos de apps ya no esperan a un proceso de indexado asíncrono:
+    # se resuelven por candidatos directos en el primer fotograma.
+    assert "id: appIconScan" not in contents
+    assert "appIconsScanned" not in contents
+    assert "appScanMap" not in contents
+    assert "function appThemeIconPath(name)" in contents
+    assert "function appIndexedByName(name)" in contents
+    assert "readonly property var appIconThemeRoots:" in contents
+    assert "readonly property var appIconProbeSuffixes:" in contents
 
 
 def test_resolver_exposes_app_icon_with_system_fallback() -> None:
     contents = RESOLVER.read_text(encoding="utf-8")
 
-    assert "function appIndexedByName(name)" in contents
     assert "function appIcon(name)" in contents
-    assert "IconNames.iconRank(indexed, root.appIconThemeOrder)" in contents
+    assert "function appThemeIconPath(name)" in contents
+    assert "function appIndexedByName(name)" in contents
+    assert "IconNames.candidates(name)" in contents
+    assert "Quickshell.iconPath(path, true)" in contents
+    assert "Qt.resolvedUrl(path)" in contents
     assert "root.appIndexedByName(raw)" in contents
     assert "return root.resolved(raw);" in contents
     assert 'if (kind === "url")' in contents
     assert 'if (kind === "path")' in contents
+    # El probe directo replica el ranking de IconNames.iconRank y prefiere
+    # los temas rectangulares antes que el tema circular de la sesión.
+    assert "IconNames.iconRank(" in contents
+    assert "root.appIconThemeRoots" in contents
+    assert "appIconThemeOrder" in contents
+    # El primer candidato que exista gana: no se elige un alias con mejor
+    # rank que el icono exacto de la entrada .desktop.
+    function_start = contents.index("function appIndexedByName(name)")
+    function_end = contents.index("function appIcon(name)", function_start)
+    function_block = contents[function_start:function_end]
+    assert "root.appThemeIconPath(names[i])" in function_block
+    assert "return found;" in function_block
+    assert "iconRank" not in function_block
 
 
 def test_dock_uses_app_icon_resolution_and_never_returns_empty() -> None:
@@ -77,3 +97,7 @@ def test_dock_uses_app_icon_resolution_and_never_returns_empty() -> None:
     assert "IconResolver.resolved(" not in body
     assert "IconResolver.source(" not in body
     assert 'IconResolver.appIcon("application-x-executable")' in body
+    # Sin puerta de espera: el icono correcto se resuelve de una vez.
+    assert "IconResolver.appIconsScanned" not in contents
+    assert "readonly property string iconSource: iconSourceFromCandidates()" in contents
+    assert "asynchronous: false" in contents

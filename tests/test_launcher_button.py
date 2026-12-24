@@ -2,7 +2,7 @@
 
 El logo de la distro sólo aparece si el tema de iconos lo trae, así que el
 botón acababa con un icono genérico que no destacaba. Ahora muestra el kanji
-猫 en el color de enfasis.
+兜 en el color de enfasis.
 """
 
 from __future__ import annotations
@@ -14,10 +14,10 @@ LAUNCHER_BUTTON = REPOSITORY_ROOT / "modules" / "bar" / "LauncherButton.qml"
 
 
 def test_the_launcher_shows_the_neko_kanji() -> None:
-    """El botón de la barra muestra 猫 con la fuente CJK del tema."""
+    """El botón de la barra muestra 兜 con la fuente CJK del tema."""
     contents = LAUNCHER_BUTTON.read_text(encoding="utf-8")
 
-    assert 'text: "猫"' in contents
+    assert 'text: "兜"' in contents
     assert "font.family: Theme.fontJP" in contents
 
 

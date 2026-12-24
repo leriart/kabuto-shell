@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import QtQuick
 import "modules/bar"
 import "modules/appmenu"
+import "modules/corners"
 import "modules/dock"
 import "modules/icons"
 import "modules/music"
@@ -63,6 +64,16 @@ ShellRoot {
         }
     }
 
+    // Esquinas redondeadas de pantalla (Ambxst): una capa overlay sin
+    // entrada por monitor, con el tamaño y el color del perfil activo.
+    Variants {
+        model: Quickshell.screens
+        delegate: ScreenCorners {
+            screen: modelData
+            windows: activeWindowService.windows
+        }
+    }
+
     // Visualizador de audio de fondo: la ventana sólo existe mientras está
     // activado en Configs > Música. Se coloca sobre el wallpaper y detrás de
     // barra, dock y ventanas, y se funde cuando no hay reproducción.
@@ -72,6 +83,7 @@ ShellRoot {
         DesktopVisualizer {
             enabled: musicSettingsStore.desktopVisualizer
             visualizerStyle: musicSettingsStore.desktopVisualizerStyle
+            settings: musicSettingsStore
             screen: ShellLayout.primaryScreen
         }
     }

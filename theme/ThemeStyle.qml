@@ -9,7 +9,8 @@ import "StyleProfiles.js" as StyleProfiles
 
   Se guarda en ~/.config/caparazon/style.json como
   {"style":"oled","auto":false,"profile":"kabuto","paletteSource":"accent",
-  "shapeBar":"auto","shapeDock":"auto","shapeCorners":"auto"} y
+  "shapeBar":"auto","shapeDock":"auto","shapeCorners":"auto",
+  "screenCorners":true} y
   se escribe de forma atómica (a un .tmp y renombrando). MatugenPalette lee
   la paleta que corresponde al estilo y la fuente activa (los colores del
   sistema o los extraídos de un wallpaper) y Theme resuelve las superficies
@@ -58,6 +59,9 @@ Item {
     property string shapeBar: "auto"
     property string shapeDock: "auto"
     property string shapeCorners: "auto"
+    // Esquinas redondeadas de pantalla (capas overlay en las cuatro
+    // esquinas del monitor, como enableCorners de Ambxst).
+    property bool screenCorners: true
     property bool loaded: false
     property bool syncing: false
 
@@ -135,6 +139,8 @@ Item {
     }
 
     function setShapeDock(value) {
+        if (value === "island")
+            value = "floating";
         if (root.shapeDockOptions.indexOf(value) === -1)
             return false;
         if (root.shapeDock === value)
@@ -152,7 +158,17 @@ Item {
         return true;
     }
 
+    function setScreenCorners(value) {
+        const wanted = value === true;
+        if (root.screenCorners === wanted)
+            return false;
+        root.screenCorners = wanted;
+        return true;
+    }
+
     function setShape(bar, dock, corners) {
+        if (dock === "island")
+            dock = "floating";
         if (root.shapeBarOptions.indexOf(bar) === -1
                 || root.shapeDockOptions.indexOf(dock) === -1
                 || root.shapeCornerOptions.indexOf(corners) === -1)
@@ -223,7 +239,9 @@ Item {
                 + "\",\"paletteSource\":\"" + root.paletteSource
                 + "\",\"shapeBar\":\"" + root.shapeBar
                 + "\",\"shapeDock\":\"" + root.shapeDock
-                + "\",\"shapeCorners\":\"" + root.shapeCorners + "\"}",
+                + "\",\"shapeCorners\":\"" + root.shapeCorners
+                + "\",\"screenCorners\":" + (root.screenCorners ? "true" : "false")
+                + "}",
             root.configPath
         ];
         writer.running = true;
@@ -236,6 +254,7 @@ Item {
     onShapeBarChanged: if (!root.syncing) root.save()
     onShapeDockChanged: if (!root.syncing) root.save()
     onShapeCornersChanged: if (!root.syncing) root.save()
+    onScreenCornersChanged: if (!root.syncing) root.save()
 
     Timer {
         interval: 30000
@@ -277,6 +296,7 @@ Item {
             property string shapeBar: "auto"
             property string shapeDock: "auto"
             property string shapeCorners: "auto"
+            property bool screenCorners: true
         }
     }
 
@@ -300,10 +320,13 @@ Item {
                 : adapter.paletteSource;
             root.shapeBar = root.shapeBarOptions.indexOf(adapter.shapeBar) === -1
                 ? "auto" : adapter.shapeBar;
-            root.shapeDock = root.shapeDockOptions.indexOf(adapter.shapeDock) === -1
-                ? "auto" : adapter.shapeDock;
+            const adapterDock = adapter.shapeDock === "island"
+                ? "floating" : adapter.shapeDock;
+            root.shapeDock = root.shapeDockOptions.indexOf(adapterDock) === -1
+                ? "auto" : adapterDock;
             root.shapeCorners = root.shapeCornerOptions.indexOf(adapter.shapeCorners) === -1
                 ? "auto" : adapter.shapeCorners;
+            root.screenCorners = adapter.screenCorners !== false;
             root.syncing = false;
             root.loaded = true;
             if (root.autoStyle)

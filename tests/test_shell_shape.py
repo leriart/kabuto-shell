@@ -35,6 +35,7 @@ const base = S.profile("liquid-glass");
 const before = JSON.stringify(base);
 const auto = S.applyShape("liquid-glass", { bar: "auto", dock: "auto", corners: "auto" });
 const custom = S.applyShape("liquid-glass", { bar: "lip", dock: "default", corners: "square" });
+const island = S.applyShape("liquid-glass", { bar: "lip", dock: "island" });
 const cut = S.applyShape("liquid-glass", { bar: "contained", dock: "integrated", corners: "cut" });
 const lithicRound = S.applyShape("lithic", { corners: "round" });
 const retroRound = S.applyShape("retro", { corners: "round" });
@@ -43,7 +44,7 @@ const invalid = S.applyShape("liquid-glass", { bar: "nope", dock: "nope", corner
 const unknownProfile = S.applyShape("no-existe", { bar: "pill" });
 process.stdout.write(JSON.stringify({
   before, after: JSON.stringify(S.profile("liquid-glass")),
-  auto, custom, cut, lithicRound, retroRound, kabutoAuto, invalid, unknownProfile
+  auto, custom, island, cut, lithicRound, retroRound, kabutoAuto, invalid, unknownProfile
 }));
 """.replace("__MODULE__", json.dumps(str(STYLE_PROFILES)))
     result = subprocess.run(  # noqa: S603
@@ -73,6 +74,10 @@ def test_apply_shape_overrides_only_the_requested_axes() -> None:
     assert custom["roundness"] == 0
     assert custom["chamfer"] == 0
     assert custom["id"] == "liquid-glass"
+    # "island" es el alias amigable de la isla (dock flotante) y no toca la barra.
+    island = data["island"]
+    assert island["bar"]["shape"] == "lip"
+    assert island["dock"]["variant"] == "floating"
     # El chaflán a 45° activa corners "cut" y anula el redondeo.
     cut = data["cut"]
     assert cut["bar"]["shape"] == "contained"
@@ -99,9 +104,12 @@ def test_theme_resolves_effective_profile_with_shape_overrides() -> None:
     theme = THEME.read_text(encoding="utf-8")
 
     assert "readonly property var shapeOverrides:" in theme
-    assert 'bar: ThemeStyle.shapeBar || "auto"' in theme
-    assert 'dock: ThemeStyle.shapeDock || "auto"' in theme
-    assert 'corners: ThemeStyle.shapeCorners || "auto"' in theme
+    assert 'readonly property string shapeBarPreference: ThemeStyle.shapeBar || "auto"' in theme
+    assert 'readonly property string shapeDockPreference: ThemeStyle.shapeDock || "auto"' in theme
+    assert 'readonly property string shapeCornersPreference: ThemeStyle.shapeCorners || "auto"' in theme
+    assert "bar: theme.shapeBarPreference" in theme
+    assert "dock: theme.shapeDockPreference" in theme
+    assert "corners: theme.shapeCornersPreference" in theme
     assert "StyleProfiles.applyShape(" in theme
     assert "StyleProfiles.profile(theme.profileId)" in theme
     assert "readonly property string barShape: theme.barStyle.shape" in theme
@@ -122,7 +130,8 @@ def test_theme_style_persists_shape_independently_from_profile_and_palette() -> 
         "function setShapeCorners(value)",
         "function setShape(bar, dock, corners)",
         "root.shapeBarOptions.indexOf(adapter.shapeBar)",
-        "root.shapeDockOptions.indexOf(adapter.shapeDock)",
+        'const adapterDock = adapter.shapeDock === "island"',
+        "root.shapeDockOptions.indexOf(adapterDock)",
         "root.shapeCornerOptions.indexOf(adapter.shapeCorners)",
         "onShapeBarChanged: if (!root.syncing) root.save()",
         "onShapeDockChanged: if (!root.syncing) root.save()",
@@ -144,7 +153,7 @@ def test_forma_panel_offers_independent_shape_controls() -> None:
         'label: "Contenida"',
         'label: "Píldora"',
         'label: "Clásico"',
-        'label: "Flotante"',
+        'label: "Isla"',
         'label: "Integrado"',
         'label: "Redondeadas"',
         'label: "Rectas"',
@@ -154,6 +163,15 @@ def test_forma_panel_offers_independent_shape_controls() -> None:
         "ThemeStyle.setShapeCorners(key)",
         'ThemeStyle.setShape("auto", "auto", "auto")',
         "Theme.surfaceItemColor(",
+        "component ShapePreviewCard: StyledSurface {",
+        "Canvas {",
+        "function paintPreview(",
+        "function barLipPath(",
+        "function dockLipPath(",
+        'onPicked: (key) => shapePanel.pickBar(key)',
+        'onPicked: (key) => shapePanel.pickDock(key)',
+        "selected: ThemeStyle.shapeBar === modelData.key",
+        "selected: ThemeStyle.shapeDock === modelData.key",
     ):
         assert token in contents, token
     assert "QtQuick.Controls" not in contents
@@ -172,3 +190,13 @@ def test_appearance_and_shell_panels_use_forma_not_presets() -> None:
     assert 'label: "Perfiles"' not in appearance
     assert "FormaPanel" in appearance
     assert "PresetsPanel {" not in shell
+
+
+def test_island_is_the_friendly_alias_of_floating_dock() -> None:
+    style = THEME_STYLE.read_text(encoding="utf-8")
+    panel = FORMA_PANEL.read_text(encoding="utf-8")
+    assert 'if (value === "island")' in style
+    assert 'value = "floating";' in style
+    assert 'adapter.shapeDock === "island"' in style
+    assert 'label: "Isla"' in panel
+    assert 'label: "Isla", note: "Dock flotante' in panel

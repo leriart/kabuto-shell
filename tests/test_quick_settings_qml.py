@@ -728,9 +728,9 @@ def test_the_hero_cards_use_profile_surfaces() -> None:
 
     for card in (insight, phrase):
         assert "radius: Theme.radius" in card
-        assert "StyledSurface {" in card
-        assert '? "focus" : "internalbg"' in card
-        assert "showBorder: false" in card
+        assert "Rectangle {" in card
+        assert "Qt.alpha(Theme.chipHover, 0.94)" in card
+        assert "Qt.alpha(Theme.chip, 0.86)" in card
         assert "border.width" not in card
         assert "Theme.m3OnSurface.b, 0.18" not in card
     # Nada de los fondos anteriores tipo vidrio blanco.
@@ -739,13 +739,13 @@ def test_the_hero_cards_use_profile_surfaces() -> None:
     # La píldora de grabación usa el perfil y conserva su acento de error.
     record_id = contents.index("id: recordPill")
     record = contents[
-        contents.rfind("StyledSurface {", 0, record_id):
+        contents.rfind("Rectangle {", 0, record_id):
         contents.index("HoverHandler {", record_id)
     ]
-    assert "StyledSurface {" in record
-    assert 'variant: recordHover.hovered ? "focus" : "chip"' in record
+    assert "Rectangle {" in record
     assert "Theme.m3ErrorContainer" in record
-    assert "showBorder: false" in record
+    assert "Theme.chipHover" in record
+    assert "Theme.chip" in record
     assert "border.width" not in record
 
 

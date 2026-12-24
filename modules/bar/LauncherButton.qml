@@ -34,12 +34,12 @@ Item {
         cursorShape: Qt.PointingHandCursor
     }
 
-    // Kanji de neko (猫) en el color de enfasis. El logo de la distro sólo
+    // Kanji 兜 (kabuto) en el color de enfasis. El logo de la distro sólo
     // aparece si el tema de iconos lo trae, así que el botón acababa con un
     // icono genérico que no destacaba en la barra.
     Text {
         anchors.centerIn: parent
-        text: "猫"
+        text: "兜"
         color: Theme.m3Primary
         font.family: Theme.fontJP
         font.pixelSize: 17

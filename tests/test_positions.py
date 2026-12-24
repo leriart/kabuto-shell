@@ -192,9 +192,10 @@ def test_the_vertical_buttons_expand_inside_the_card() -> None:
 
     # El cristal se calcula con el largo plegado y sigue al contenido animado.
     assert "readonly property int restContent: dock.vertical" in contents
-    assert "readonly property int collapsedLength: Math.max(308," in contents
+    assert "readonly property int collapsedLength: Math.max(" in contents
+    assert "2 * dock.dockEdgePad," in contents
     assert "dock.deployAnimating" in contents
-    assert "parent.height\n                - (dock.collapsedLength + 2 * Theme.shadowPad)) / 2" in contents
+    assert "Math.round((parent.height - dock.collapsedLength) / 2)" in contents
 
     # La tarjeta lleva sus tres botones dentro y se pliega con la altura.
     assert "property bool expanded: false" in widget
@@ -235,3 +236,63 @@ def test_the_category_is_named_after_the_shell() -> None:
     assert "Configs de Kabuto Shell" in rail
     assert "Configs de la shell" not in rail
     assert "Configs de la shell" not in PANEL.read_text(encoding="utf-8")
+
+
+def test_the_dock_uses_one_compact_visible_width_for_every_shape() -> None:
+    """El plástico mide contenido escalado + 8 px por lado, sin shadowPad ni forma.
+
+    El aire de la sombra queda fuera del cuerpo visible y el ancho no cambia
+    al alternar default/floating/integrated.
+    """
+    contents = DOCK.read_text(encoding="utf-8")
+
+    assert "readonly property int dockPad: 8" in contents
+    assert "readonly property int dockLipClearance:" in contents
+    assert "readonly property int dockEdgePad: dock.dockPad + dock.dockLipClearance" in contents
+    assert "readonly property int maxFloatingLift: 10" in contents
+    target = contents[
+        contents.index("readonly property int targetWidth:")
+        : contents.index("property int dockWidth:")
+    ]
+    assert "Math.round(dock.contentLength * dock.visualScale)" in target
+    assert "+ 2 * dock.dockEdgePad" in target
+    assert "+ 16" not in target
+    assert "Theme.padH" not in target
+    assert "Theme.shadowPad" not in target
+    assert "dockVariant" not in target
+    # El mismo cuerpo visible sirve para las tres formas y las dos orientaciones.
+    assert "width: dock.vertical ? Theme.dockHeight : dock.dockWidth" in contents
+    assert "height: dock.vertical ? dock.dockWidth : Theme.dockHeight" in contents
+    # El contenido se centra en la superficie visible, no en un lienzo mayor.
+    assert "anchors.horizontalCenter: parent.horizontalCenter" in contents
+    assert "readonly property var bodyWindowRect:" in contents
+
+
+def test_the_dock_forms_have_their_own_geometry_without_resizing() -> None:
+    """Default, flotante e integrado comparten tamaño y cambian silueta/posición."""
+    contents = DOCK.read_text(encoding="utf-8")
+
+    # Ventana de grosor fijo: cambiar de forma no redimensiona la superficie.
+    assert "readonly property int dockWindowThickness:" in contents
+    assert "Theme.dockHeight + Theme.shadowPad + dock.maxFloatingLift" in contents
+    assert "implicitWidth: dock.dockWindowWidth" in contents
+    assert "implicitHeight: dock.dockWindowHeight" in contents
+    # Flotante: hueco del perfil, sin encoger la superficie.
+    assert 'readonly property bool floatingDock: Theme.dockVariant === "floating"' in contents
+    assert "Number(Theme.dockStyle.margin)" in contents
+    assert "readonly property int dockSurfaceInset: 0" in contents
+    assert "readonly property int dockSurfaceInsetY: 0" in contents
+    # Default con labio propio (Shape clásico o StyledSurface con lip).
+    assert 'Theme.dockVariant === "default" && !dock.classicDock' in contents
+    assert "lip: dock.dockLipSurface" in contents
+    assert "lipSide: dock.position" in contents
+    assert "&& !Theme.cutCorners" in contents
+    # Integrado: pegado al filo, sin labio, con banda/borde propio y el
+    # chaflán/radio interior conservado (esquinas del filo rectas).
+    assert 'readonly property bool integratedDock: Theme.dockVariant === "integrated"' in contents
+    assert "borderWidth: dock.dockSurfaceBorderWidth" in contents
+    assert "dockSurfaceOverhangLeft" in contents
+    assert "dockSurfaceOverhangRight" in contents
+    assert "dockSurfaceOverhangTop" in contents
+    assert "dockSurfaceOverhangBottom" in contents
+    assert "Theme.cutCorners ? Theme.chamfer : dock.dockSurfaceRadius" in contents

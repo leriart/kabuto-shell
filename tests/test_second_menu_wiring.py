@@ -108,7 +108,7 @@ def test_the_configs_category_uses_the_menu_kanji() -> None:
     contents_menu = contents(SECOND_MENU)
 
     assert 'key: "configs"' in contents_menu
-    assert 'glyph: "猫"' in contents_menu
+    assert 'glyph: "兜"' in contents_menu
     assert 'root.category === "configs"' in contents_menu
     assert "ShellConfigPanel {" in contents_menu
 

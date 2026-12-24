@@ -141,9 +141,10 @@ PanelWindow {
         return null;
     }
 
-    // Barra FLOTANTE: no abarca todo el ancho. Márgenes laterales simétricos
-    // => queda centrada y pegada al borde elegido (de ahí "nace"). El ancho
-    // lo da ShellLayout.effectiveBarWidth (0.88 normal; 1.0 en Modo Marea).
+    // El labio clásico conserva el ancho fraccional de siempre
+    // (ShellLayout.effectiveBarWidth). Las formas Contenida y Píldora ocupan
+    // el ancho completo con sólo su inset de forma, sin espacios sobrantes.
+    readonly property bool lipShape: Theme.barShape === "lip"
     readonly property int sideMargin: Math.round(((screen ? screen.width : 1920) * (1 - ShellLayout.effectiveBarWidth)) / 2)
     // Modo Marea: barra a todo el ancho y fondo transparente para que se vea
     // el visualizador que va detrás.
@@ -169,18 +170,22 @@ PanelWindow {
         : (Theme.barShape === "contained"
             ? (Theme.roundness === 0 ? 0 : Math.min(Theme.radius, 12))
             : Theme.radius)
-    // Forma del shell: Labio, Contenida y Píldora se separan de verdad del
-    // filo y de los laterales; Contenida es una barra compacta (6 % del
-    // monitor por lado) de esquinas moderadas y Píldora una cápsula ancha de
-    // extremos totalmente redondeados.
+    // Forma del shell (geometría Ambxst/Kabuto): las tres formas comparten
+    // exactamente el mismo ancho y tamaño (barWidthFrac, centrado); sólo
+    // cambian la silueta y el inset respecto al filo. Los botones finales
+    // quedan a 8 px del borde visible en Contenida/Píldora (sin huecos).
+    readonly property bool thinContainedFrame:
+        Theme.barShape === "contained"
+        && Theme.barStyle.frame === true
+        && bar.barFrameBorderWidth > 0
+    readonly property int containedEdgeInset:
+        bar.thinContainedFrame ? Math.min(bar.barFrameBorderWidth, 4) : 4
     readonly property int shapeEdgeInset: bar.marea ? 0
-        : (Theme.barShape === "lip" ? 0 : 6)
-    readonly property int shapeSideInset: bar.marea ? 0
-        : (Theme.barShape === "pill" ? 18
-            : (Theme.barShape === "contained"
-                ? Math.max(48, Math.round(
-                    (bar.screen ? bar.screen.width : 1920) * 0.06))
-                : 0))
+        : (Theme.barShape === "lip" ? 0
+            : (Theme.barShape === "pill" ? 4 : bar.containedEdgeInset))
+    // Sin inset lateral extra: Labio, Contenida y Píldora conservan el mismo
+    // ancho al cambiar de forma (no se extienden a los lados).
+    readonly property int shapeSideInset: 0
     readonly property color barBaseColor: {
         const surface = bar.barSurfaceStyle;
         const stops = surface && surface.stops ? surface.stops : null;
@@ -222,8 +227,15 @@ PanelWindow {
     // la pared visible radiusTop px dentro del frame y el aire de la sombra
     // suma shadowPad; sin descontarlos el lanzador y el botón de apagado
     // quedaban a 2 px del filo.
-    readonly property int edgeMargin: Theme.shadowPad + Theme.radiusTop
-        + Theme.padH + bar.shapeSideInset
+    // Margen de los extremos del carril: el labio conserva el aire clásico
+    // del trazo; Contenida y Píldora pegan los botones finales al borde de la
+    // isla/barra (8 px interiores) en vez de dejar huecos sobrantes.
+    readonly property int compactEdgePadding: 8
+    readonly property int verticalEndMargin: bar.lipShape
+        ? Theme.padH + Theme.radiusTop : bar.compactEdgePadding
+    readonly property int edgeMargin: bar.lipShape
+        ? bar.sideMargin + Theme.radiusTop + Theme.padH
+        : bar.sideMargin + bar.compactEdgePadding
 
     // Borde al que se pega: "top" (por defecto), "bottom", "left" o "right".
     // Todo lo que mira al borde (forma, sombra, entrada) se espeja. En los
@@ -314,18 +326,16 @@ PanelWindow {
         left: bar.vertical ? bar.atLeft : true
         right: bar.vertical ? bar.atRight : true
     }
-    // La ventana es más ancha que la barra por shadowPad: ese aire alberga
-    // la sombra. Los márgenes laterales se descuentan para que la barra
-    // visible siga midiendo exactamente barWidthFrac del monitor.
+    // La ventana ocupa siempre todo el monitor; el labio conserva su ancho
+    // fraccional (sideMargin) y Contenida/Píldora usan su inset de forma.
     margins {
         top: 0
         bottom: 0
-        left: bar.vertical
-            ? (bar.atLeft ? 0 : bar.sideMargin - Theme.shadowPad)
-            : (bar.marea ? 0 : bar.sideMargin - Theme.shadowPad)
-        right: bar.vertical
-            ? (bar.atRight ? 0 : bar.sideMargin - Theme.shadowPad)
-            : (bar.marea ? 0 : bar.sideMargin - Theme.shadowPad)
+        // La ventana cubre siempre el monitor (o el grosor en vertical). Así
+        // cambiar Forma en caliente no depende de redimensionar la superficie
+        // layer-shell; el ancho del labio se aplica dentro del frame.
+        left: 0
+        right: 0
     }
 
     // Acabado SÓLIDO tipo Material 3 (sin blur ni borde): superficie opaca.
@@ -349,7 +359,8 @@ PanelWindow {
             : Theme.barHeight + Theme.shadowPad)
     // Dinámica y oculta no reserva franja: las ventanas llegan al borde.
     exclusiveZone: bar.shown
-        ? BarSmartHide.exclusiveZone(bar.anchored, Theme.barHeight)
+        ? BarSmartHide.exclusiveZone(bar.anchored, Theme.barHeight,
+            bar.shapeEdgeInset)
         : 0
     color: "transparent"
 
@@ -371,7 +382,9 @@ PanelWindow {
                 : Theme.barHeight + Theme.shadowPad,
             barThickness: Theme.barHeight,
             shadowPad: Theme.shadowPad,
-            hotEdge: Theme.barHotEdge
+            hotEdge: Theme.barHotEdge,
+            edgeInset: bar.shapeEdgeInset,
+            barWidthFrac: bar.vertical ? 1 : ShellLayout.effectiveBarWidth
         })
         x: rect.x
         y: rect.y
@@ -798,15 +811,14 @@ PanelWindow {
                 ? (bar.atLeft
                     ? bar.shapeEdgeInset
                     : parent.width - width - bar.shapeEdgeInset)
-                : (bar.marea ? 0
-                    : Theme.shadowPad + bar.shapeSideInset)
+                : (bar.marea ? 0 : bar.sideMargin)
             y: bar.vertical ? 0 : (bar.atBottom
                 ? parent.height - height - bar.shapeEdgeInset
                 : bar.shapeEdgeInset)
             width: bar.vertical
                 ? Theme.barHeight
                 : (bar.marea ? parent.width
-                    : parent.width - 2 * (Theme.shadowPad + bar.shapeSideInset))
+                    : parent.width - 2 * bar.sideMargin)
             height: bar.vertical ? parent.height : Theme.barHeight
             // El fondo de la barra desaparece en Modo Marea con fundido.
             opacity: bar.marea ? 0 : 1
@@ -844,6 +856,16 @@ PanelWindow {
             variant: "bar"
             radius: bar.barRadius
             showBorder: bar.barBorderVisible
+            // Con labio, StyledSurface traza el borde siguiendo la silueta
+            // cóncava; si el perfil pide marco sin borde propio se usa su
+            // grosor, igual que hacía el trazo de GlassPath.
+            borderWidth: bar.lipSurface
+                ? (bar.barSurfaceBorderWidth > 0
+                    ? bar.barSurfaceBorderWidth
+                    : (Theme.barStyle.frame === true
+                        ? bar.barFrameBorderWidth : -1))
+                : -1
+            borderColor: bar.lipSurface ? bar.barBorderColor : "transparent"
             lip: bar.lipSurface
             lipSide: bar.position
             x: glass.x
@@ -1494,7 +1516,7 @@ PanelWindow {
                             visible: bar.vertical
                             width: Theme.barHeight
                             anchors {
-                                top: parent.top; topMargin: Theme.padH + Theme.radiusTop
+                                top: parent.top; topMargin: bar.verticalEndMargin
                                 horizontalCenter: barCenter.horizontalCenter
                             }
                             spacing: 14
@@ -1584,7 +1606,7 @@ PanelWindow {
                             visible: bar.vertical
                             width: Theme.barHeight
                             anchors {
-                                bottom: parent.bottom; bottomMargin: Theme.padH + Theme.radiusTop
+                                bottom: parent.bottom; bottomMargin: bar.verticalEndMargin
                                 horizontalCenter: barCenter.horizontalCenter
                             }
                             spacing: 4

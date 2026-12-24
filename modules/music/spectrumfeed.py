@@ -15,8 +15,10 @@ Uso: spectrumfeed.py <datadir>
 
 import json
 import os
+import signal
 import subprocess
 import sys
+import threading
 import time
 
 # 128 bandas: el modo compacto las agrupa en sus 32 barras y el visualizador
@@ -90,18 +92,68 @@ def cava_config(fifo):
 
 
 def ensure_cava(conf, fifo):
-    """Arranca cava si no está ya corriendo con esta configuración."""
-    if running(f"cava -p {conf}"):
-        return
+    """Arranca cava capturando stdout además de leer el FIFO raw.
+
+    El cava real escribe bytes en el FIFO, pero en SteamOS hay un sustituto de
+    usuario que publica líneas ASCII ``v;v;...`` por stdout. Se reemplaza
+    cualquier cava viejo de esta misma config para que el nuevo quede bajo
+    nuestro control (y no se quede huérfano tras reiniciar la shell).
+    """
+    pattern = f"cava -p {conf}"
+    for pid in running(pattern):
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
     os.makedirs(os.path.dirname(conf), exist_ok=True)
     with open(conf, "w") as f:
         f.write(cava_config(fifo))
     if not os.path.exists(fifo):
         os.mkfifo(fifo)
-    subprocess.Popen(["cava", "-p", conf],
-                     start_new_session=True,
-                     stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL)
+    return subprocess.Popen(["cava", "-p", conf],
+                            start_new_session=True,
+                            stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL)
+
+
+# Serializa las escrituras atómicas de los dos lectores (FIFO y stdout).
+_publish_lock = threading.Lock()
+
+
+def publish(waves, spec):
+    """Publica un frame de forma atómica para que la shell nunca lea medio."""
+    try:
+        with _publish_lock:
+            with open(waves + ".tmp", "w") as f:
+                json.dump({"ts": time.time(), "spec": spec}, f)
+            os.replace(waves + ".tmp", waves)
+    except OSError:
+        pass
+
+
+def read_ascii_cava(proc, waves):
+    """Lee los frames ``v;v;...`` del shim de cava por stdout (0..100)."""
+    stream = getattr(proc, "stdout", None)
+    if stream is None:
+        return
+    try:
+        for raw_line in iter(stream.readline, b""):
+            line = raw_line.decode("utf-8", "replace").strip()
+            if not line or ";" not in line:
+                continue
+            values = []
+            for token in line.split(";"):
+                try:
+                    number = float(token)
+                except ValueError:
+                    number = 0.0
+                values.append(max(0, min(255, int(round(number * 2.55)))))
+            if values:
+                if len(values) < BARS:
+                    values.extend([0] * (BARS - len(values)))
+                publish(waves, values[:BARS])
+    except (OSError, ValueError):
+        pass
 
 
 def split_frames(buffer, size=BARS):
@@ -125,16 +177,6 @@ def read_chunk(fd):
         return None
 
 
-def publish(waves, spec):
-    """Publica un frame de forma atómica para que la shell nunca lea medio."""
-    try:
-        with open(waves + ".tmp", "w") as f:
-            json.dump({"ts": time.time(), "spec": spec}, f)
-        os.replace(waves + ".tmp", waves)
-    except OSError:
-        pass
-
-
 def main(datadir):
     """Publica los frames de cava en waves.json hasta que la maten."""
     conf, fifo, waves = paths(datadir)
@@ -147,7 +189,15 @@ def main(datadir):
     if os.fork() != 0:
         os._exit(0)
     os.setsid()
-    ensure_cava(conf, fifo)
+    proc = ensure_cava(conf, fifo)
+
+    def start_reader(process):
+        if process is not None and process.stdout is not None:
+            thread = threading.Thread(
+                target=read_ascii_cava, args=(process, waves), daemon=True)
+            thread.start()
+
+    start_reader(proc)
     fd = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK)
     buffer = b""
     reference = 0.0
@@ -165,8 +215,15 @@ def main(datadir):
             now = time.monotonic()
             if now - last_check >= CHECK_SECONDS:
                 last_check = now
-                if not running(f"cava -p {conf}"):
-                    ensure_cava(conf, fifo)
+                dead = proc is None or proc.poll() is not None
+                if dead or not running(f"cava -p {conf}"):
+                    if proc is not None and proc.poll() is None:
+                        try:
+                            proc.terminate()
+                        except OSError:
+                            pass
+                    proc = ensure_cava(conf, fifo)
+                    start_reader(proc)
             time.sleep(IDLE_SLEEP)
     finally:
         os.close(fd)

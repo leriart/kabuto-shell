@@ -360,16 +360,6 @@ PanelWindow {
                         }
                     }
 
-                    StyledSurface {
-                        anchors.centerIn: parent
-                        width: 116
-                        height: 116
-                        variant: actionHover.hovered || actionMouse.pressed
-                            ? "focus" : "chip"
-                        radius: width / 2
-                        showBorder: false
-                    }
-
                     LineIcon {
                         id: actionLineIcon
                         anchors.centerIn: parent

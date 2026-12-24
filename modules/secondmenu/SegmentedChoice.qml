@@ -41,7 +41,7 @@ Row {
             width: slot
             height: control.height
             radius: control.compact ? 9 : 12
-            variant: segment.current ? "primary" : "chip"
+            variant: segment.current ? "primary" : "internalbg"
             showBorder: false
             opacity: segment.optionDisabled ? 0.35 : 1
 

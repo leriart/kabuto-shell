@@ -52,7 +52,8 @@ def test_the_bar_uses_the_shared_smart_hide_calculation() -> None:
 
     assert '"BarSmartHide.js" as BarSmartHide' in contents
     assert "BarSmartHide.stateFor(bar.anchored, bar.pointerOnBar)" in contents
-    assert "BarSmartHide.exclusiveZone(bar.anchored, Theme.barHeight)" in contents
+    assert "BarSmartHide.exclusiveZone(bar.anchored, Theme.barHeight," in contents
+    assert "bar.shapeEdgeInset)" in contents
     assert "BarSmartHide.maskRect(bar.smartState" in contents
 
 

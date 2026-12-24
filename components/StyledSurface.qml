@@ -51,6 +51,10 @@ Item {
     // Si tiene alfa > 0, pinta un relleno sólido en lugar del del perfil.
     property color color: "transparent"
     property bool showBorder: true
+    // Override opcional de borde (p. ej. foco m3Primary en desplegables).
+    // -1 = usar el borde del perfil; >0 o color con alfa lo sustituyen.
+    property int borderWidth: -1
+    property color borderColor: "transparent"
     // Silueta clásica de barra "labio" (borde cóncavo) para las superficies
     // que no usan GlassPath (degradados/halftones). lipSide: top/bottom/left/right.
     property bool lip: false
@@ -103,6 +107,8 @@ Item {
     onColorChanged: canvas.requestPaint()
     onSurfaceChanged: canvas.requestPaint()
     onShowBorderChanged: canvas.requestPaint()
+    onBorderWidthChanged: canvas.requestPaint()
+    onBorderColorChanged: canvas.requestPaint()
     onLipChanged: canvas.requestPaint()
     onLipSideChanged: canvas.requestPaint()
     onWidthChanged: canvas.requestPaint()
@@ -174,7 +180,11 @@ Item {
             ctx.lineTo(point[0], point[1]);
         }
         function addArc(cx, cy, r, start, end) {
-            const steps = r <= 0 ? 0 : 6;
+            if (r <= 0) {
+                addLine(cx, cy);
+                return;
+            }
+            const steps = Math.max(6, Math.ceil(r / 2));
             for (let i = 0; i <= steps; ++i) {
                 const angle = start + (end - start) * (i / steps);
                 addLine(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
@@ -185,13 +195,18 @@ Item {
         const start = map(0, 0);
         ctx.moveTo(start[0], start[1]);
         addLine(len, 0);
-        addArc(len - rt, 0, rt, 0, Math.PI / 2);
+        // Cuña cóncava del filo: centro en el extremo del filo (len, rt),
+        // no en (len - rt, 0). Así el arco es tangente al borde y a la pared
+        // y vacía la esquina hacia dentro igual que GlassPath.
+        addArc(len, rt, rt, -Math.PI / 2, -Math.PI);
         addLine(len - rt, thick - rb);
+        // Esquinas interiores convexas (mismo sentido que GlassPath).
         addArc(len - rt - rb, thick - rb, rb, 0, Math.PI / 2);
         addLine(rt + rb, thick);
         addArc(rt + rb, thick - rb, rb, Math.PI / 2, Math.PI);
         addLine(rt, rt);
-        addArc(rt, 0, rt, Math.PI / 2, Math.PI);
+        // Segunda cuña cóncava del filo, espejo de la primera.
+        addArc(0, rt, rt, 0, -Math.PI / 2);
         ctx.closePath();
     }
 
@@ -386,20 +401,35 @@ Item {
         ctx.restore();
 
         const border = surface.border || ({});
-        const borderWidth = Number(border.width) || 0;
+        const borderWidth = root.borderWidth >= 0
+            ? root.borderWidth : (Number(border.width) || 0);
         if (root.showBorder && borderWidth > 0) {
+            const strokeColor = root.borderColor.a > 0
+                ? root.borderColor
+                : (border.color || Theme.m3OutlineVariant);
             ctx.save();
-            ctx.lineWidth = borderWidth;
-            ctx.strokeStyle = border.color || Theme.m3OutlineVariant;
-            const half = borderWidth / 2;
-            // En un chaflán el borde interior se encoge media línea menos
-            // que un radio: el corte baja 0,586 × half para seguir a 45°.
-            const innerCut = Math.max(0, root.chamferSize - half * 0.5858);
-            root.outlinePath(
-                ctx, half, half,
-                Math.max(0, w - borderWidth), Math.max(0, h - borderWidth),
-                Math.max(0, root.resolvedRadius - half), innerCut);
-            ctx.stroke();
+            ctx.strokeStyle = strokeColor;
+            if (root.lip && !root.cutCorners) {
+                // El labio tiene esquinas cóncavas: encoger el radio no las
+                // desplaza igual que las convexas. Se recorta a la silueta
+                // exacta y se traza el contorno con el doble de grosor para
+                // que el borde interior siga el filo sin cruzarlo.
+                ctx.lineWidth = borderWidth * 2;
+                root.lipPath(ctx, 0, 0, w, h, root.resolvedRadius);
+                ctx.clip();
+                ctx.stroke();
+            } else {
+                ctx.lineWidth = borderWidth;
+                const half = borderWidth / 2;
+                // En un chaflán el borde interior se encoge media línea menos
+                // que un radio: el corte baja 0,586 × half para seguir a 45°.
+                const innerCut = Math.max(0, root.chamferSize - half * 0.5858);
+                root.outlinePath(
+                    ctx, half, half,
+                    Math.max(0, w - borderWidth), Math.max(0, h - borderWidth),
+                    Math.max(0, root.resolvedRadius - half), innerCut);
+                ctx.stroke();
+            }
             ctx.restore();
         }
     }

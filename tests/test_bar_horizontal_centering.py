@@ -56,8 +56,12 @@ def test_the_horizontal_ends_keep_a_margin_from_the_lip() -> None:
     """El lanzador y el apagado no se pegan al filo del labio."""
     contents = BAR.read_text(encoding="utf-8")
 
-    assert "readonly property int edgeMargin: Theme.shadowPad + Theme.radiusTop" in contents
-    assert "+ Theme.padH + bar.shapeSideInset" in contents
+    assert "readonly property int compactEdgePadding: 8" in contents
+    assert "readonly property int edgeMargin: bar.lipShape" in contents
+    assert "? bar.sideMargin + Theme.radiusTop + Theme.padH" in contents
+    assert ": bar.sideMargin + bar.compactEdgePadding" in contents
+    assert "readonly property int verticalEndMargin: bar.lipShape" in contents
+    assert contents.count("Margin: bar.verticalEndMargin") == 2
     # Un margen por extremo; el valor ya descuenta el labio del trazo y la
     # separación lateral de la forma contenida/píldora.
     assert contents.count("Margin: bar.edgeMargin") == 2

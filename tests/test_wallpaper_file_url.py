@@ -59,5 +59,5 @@ def test_wallpaper_qml_uses_file_urls_for_media_sources() -> None:
     layer = LAYER.read_text(encoding="utf-8")
     panel = PANEL.read_text(encoding="utf-8")
 
-    assert layer.count("WallpaperLogic.fileUrl(") >= 6
+    assert layer.count("WallpaperLogic.fileUrl(") >= 4
     assert "WallpaperLogic.fileUrl(wallpaperCard.previewSource)" in panel

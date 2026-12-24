@@ -196,7 +196,8 @@ def test_dropdown_follows_the_quick_settings_floating_menu_style() -> None:
     assert 'variant: optionRow.current ? "primary" : "focus"' in dropdown
     assert 'Theme.surfaceItemColor("primary")' in dropdown
     assert "radius: root.compact ? 8 : 10" in dropdown
-    assert "Theme.m3OutlineVariant" not in dropdown
+    assert "borderColor: root.open ? Theme.m3Primary : Theme.m3OutlineVariant" in dropdown
+    assert "borderColor: Theme.m3Outline" in dropdown
 
 
 def test_shared_card_exposes_compact_content_spacing() -> None:

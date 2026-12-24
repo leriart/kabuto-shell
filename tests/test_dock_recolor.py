@@ -473,6 +473,28 @@ def test_the_dock_app_binds_every_multi_effect_parameter_to_the_plan() -> None:
     assert "shadowColor: Theme.glowColor" not in contents
 
 
+def test_the_recolor_layer_wraps_the_icon_image() -> None:
+    """El MultiEffect de recolor está en el Item contenedor, no en la Image.
+
+    Una Image directa con layer.effect no recibía bien la textura; el Item
+    contenedor con layer.enabled/MultiEffect aplica el plan sobre la Image
+    interna sin dejar de pedir la fuente a 128 px.
+    """
+    contents = dock_app_contents()
+    start = contents.index("Item {\n        id: appIcon")
+    block = contents[start : contents.index("\n    }", start)]
+
+    assert "Image {" in block
+    assert "id: appIconImage" in block
+    assert "sourceSize.width: 128" in block
+    assert "smooth: true" in block
+    assert "mipmap: true" in block
+    assert "layer.enabled: true" in block
+    assert "layer.effect: MultiEffect" in block
+    assert "colorization: root.recolorPlan.colorization" in block
+    assert "colorizationColor: root.recolorPlan.colorizationColor" in block
+
+
 def test_the_dock_app_keeps_its_visual_and_touch_contracts() -> None:
     contents = dock_app_contents()
 
@@ -486,7 +508,10 @@ def test_the_dock_app_keeps_its_visual_and_touch_contracts() -> None:
     # Interacciones y medidas que no deben cambiar.
     assert "implicitWidth: 44" in contents
     assert "implicitHeight: 44" in contents
-    assert "implicitSize: 29" in contents
+    assert "id: appIcon" in contents
+    assert "width: 29" in contents
+    assert "height: 29" in contents
+    assert "layer.enabled: true" in contents
     assert "hoverWobble" in contents
     assert "resetTilt" in contents
     assert "id: runningDot" in contents

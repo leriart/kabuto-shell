@@ -1,0 +1,23 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Kabuto Shell"
+            }
+        ],
+        "Category": "",
+        "Description": "Tema global Kabuto: Material 3 oscuro opaco, acento lavanda #d0bcff, superficies sólidas, tema Plasma y decoración Aurorae redondeada basados en Colloid (GPL-3.0).",
+        "Description[es]": "Tema global Kabuto: Material 3 oscuro opaco, acento lavanda #d0bcff, superficies sólidas, tema Plasma y decoración Aurorae redondeada basados en Colloid (GPL-3.0).",
+        "EnabledByDefault": true,
+        "Id": "org.kabuto.shell.desktop",
+        "License": "GPL-3.0-or-later",
+        "Name": "Kabuto",
+        "Name[es]": "Kabuto",
+        "Version": "1.0.0",
+        "Website": "https://github.com/leriart/kabuto-shell"
+    },
+    "Keywords": "Desktop;Workspace;Appearance;Look and Feel;Logout;Lock;Suspend;Shutdown;Hibernate;",
+    "Keywords[es]": "Escritorio;Espacio de trabajo;Apariencia;Aspecto visual;Cerrar sesion;Bloquear;Suspender;Apagar;Hibernar;",
+    "X-Plasma-APIVersion": "2"
+}

@@ -60,7 +60,7 @@ Reglas:
   con aro sutil y el kanji 兜 (kabuto, casco samurái) en blanco puro
   (`#ffffff`), vectorizado como path para no depender de fuentes. Se lee igual
   sobre fondos claros y oscuros.
-- **Dock:** los iconos de app miden 29 px sobre un contenedor táctil de 44 px y se resuelven con `IconResolver.appIcon()` contra un índice de temas rectangulares (Papirus, Breeze, Adwaita, hicolor y exports de Flatpak) antes de caer al tema de la sesión, para no mostrar los glifos circulares de Tela-circle. `DockRecolor.js` calcula un plan fraccional (colorización, brillo, contraste, saturación y halo) con el acento de la paleta; los estados son `idle`, `running`, `focused`, `hovered` y `pressed`, y el recoloreado se puede desactivar con `dockRecolor: false` o suavizar con `dockRecolorStrength` (0.2–1.0) en `dock.json`.
+- **Dock:** los iconos de app miden 29 px sobre un contenedor táctil de 44 px y se resuelven con `IconResolver.appIcon()` contra un índice de temas rectangulares (Papirus, Breeze, Adwaita, hicolor y exports de Flatpak) antes de caer al tema de la sesión, para no mostrar los glifos circulares de Tela-circle; el índice prioriza el icono de mayor rango (tema preferido, tamaño/vectorial) y `DockApp` pide `sourceSize` 128 px con `smooth`/`mipmap` + `Image` directo para que los SVG no se rastericen a 29 px y se vean pixelados con escalado 1.25/1.5. `DockRecolor.js` calcula un plan fraccional (colorización, brillo, contraste, saturación y halo) con el acento de la paleta; los estados son `idle`, `running`, `focused`, `hovered` y `pressed`, y el recoloreado se puede desactivar con `dockRecolor: false` o suavizar con `dockRecolorStrength` (0.2–1.0) en `dock.json`.
 - **Iconos de menús y tarjetas:** 76 SVG lineales-kanji en `assets/icons/line/` cubren barra, lanzador, menú secundario, tarjetas de Configs y el icono de fondos; `ConfigIcon` y `RailButton`/`PillButton` prefieren `LineIcon` con respaldo del tema.
 - **Barra:** los módulos viven en tres carriles libres (`left`, `center`,
   `right`) definidos en `bar.json`. El reloj se ancla al centro exacto de la
@@ -108,7 +108,7 @@ Reglas:
   (Material, OLED, Perla, Ghost, Mamba Negra y modo automático). Elegir un
   estilo no cambia la paleta ni la forma; elegir una paleta no devuelve el
   perfil a `kabuto`.
-- **Fondos:** `theme/WallpaperSettings.qml` + `modules/wallpaper/` montan una
+- **Fondos:** las carpetas no están fijas en código: se añaden con el selector nativo (`kdialog`/`zenity`) y se quitan desde `WallpaperPanel`, persistiendo en `wallpaper.json`; `theme/WallpaperSettings.qml` + `modules/wallpaper/` montan una
   capa `PanelWindow` en `WlrLayer.Background` por pantalla (sin foco ni
   entrada), con dos capas A/B para crossfade/zoom/deslizamiento, imágenes,
   GIF (`AnimatedImage`) y vídeo (`MediaPlayer` + `VideoOutput`, silenciado y
@@ -118,10 +118,25 @@ Reglas:
   paleta con matugen (9 esquemas) o fallback ffmpeg/Python y escribe
   `colors-wallpaper-<paleta>.json`; `ThemeStyle.paletteSource` elige entre
   `accent` y `wallpaper`.
+- **Forma por elemento:** Apariencia → Forma ofrece tarjetas con vista previa
+  dibujada para elegir la barra (Labio, Contenida, Píldora o Del estilo) y el
+  dock (Clásico, Isla, Integrado o Del estilo) de forma independiente; «Isla»
+  es el nombre visible del dock flotante (`floating`, con alias `island` en
+  `style.json`). Las esquinas y las cuñas de pantalla se eligen aparte.
+- **Fondos en KDE y niri:** en Plasma el fondo elegido se sincroniza con
+  `scripts/kde-wallpaper-sync.py` mediante el plugin QML de usuario
+  `org.kabuto.shell.wallpaper` (instalado por `kde-theme-sync.py`), que renderiza
+  imagen, GIF y vídeo con transiciones Ax-Less de dos capas; en niri (o sin
+  Plasma) las dibuja `modules/wallpaper/WallpaperLayer.qml`. Las superficies
+  glass con forma Labio usan la silueta cóncava de `StyledSurface` corregida.
   Las escenas/presets dejaron de mostrarse en Apariencia; la forma se edita
   directamente en la pestaña Forma y el atajo **Modo Gaming** de SteamOS
   (`steamosctl switch-to-game-mode`, icono `gaming-return`) sigue en el dock
   de fábrica.
+
+## Tema global de KDE
+
+`integration/kde/` contiene los temas globales **Kabuto**, **Kabuto Claro** y **Kabuto Perla** para Plasma 6, los temas Plasma `kabuto`/`kabuto-light`/`kabuto-perla`, las decoraciones Aurorae `Kabuto`/`KabutoLight`/`KabutoPerla` y los esquemas `Kabuto*.colors`. Los temas Plasma y Aurorae se materializan en la instalación desde los recursos completos de **Colloid KDE** (GPL-3.0, en `integration/kde/upstream/colloid/`): variante sólida sin blur, metadatos Plasma 6, nombres Kabuto y recolor con la paleta Material 3 activa. `scripts/kde-theme-sync.py` los instala en `$XDG_DATA_HOME`, sincroniza `Kabuto.colors` y los SVG de `kabuto`/`Kabuto` con la paleta activa de la shell y puede aplicar el tema sin `sudo`; `install.sh` lo ejecuta con `--install --sync --no-apply` y deja el comando `kabuto-kde-theme`. Documentación: [`docs/kde-theme.md`](docs/kde-theme.md).
 
 ## Componentes
 

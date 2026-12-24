@@ -281,10 +281,25 @@ Flickable {
             SettingSwitch {
                 Layout.fillWidth: true
                 label: "Usar motor de Kabuto"
-                note: "Muestra el fondo elegido en una capa propia sobre el wallpaper de KDE."
+                note: "En Plasma aplica el fondo con el plugin de Kabuto; en niri usa su capa propia."
                 value: WallpaperSettings.enabled
                 onToggled: WallpaperSettings.setEnabled(
                     !WallpaperSettings.enabled)
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: WallpaperSettings.kdeSyncRunning
+                    || WallpaperSettings.kdeSyncError !== ""
+                text: WallpaperSettings.kdeSyncError !== ""
+                    ? "No se pudo aplicar el fondo en KDE: "
+                        + WallpaperSettings.kdeSyncError
+                    : "Aplicando fondo en KDE…"
+                color: WallpaperSettings.kdeSyncError !== ""
+                    ? Theme.m3Error : Theme.textDim
+                font.family: Theme.fontUI
+                font.pixelSize: 11
+                wrapMode: Text.WordWrap
             }
 
             SettingSwitch {
@@ -435,13 +450,145 @@ Flickable {
                 }
             }
 
-            Text {
+            ColumnLayout {
                 Layout.fillWidth: true
-                text: "Carpetas: " + root.foldersText
-                color: Theme.textDim
-                font.family: Theme.fontUI
-                font.pixelSize: 11
-                wrapMode: Text.WordWrap
+                spacing: 6
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Carpetas de fondos"
+                        color: Theme.text
+                        font.family: Theme.fontUI
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+
+                    StyledSurface {
+                        id: pickFolderButton
+
+                        Layout.preferredWidth: pickFolderLabel.implicitWidth + 26
+                        Layout.preferredHeight: 32
+                        radius: Theme.radius
+                        variant: pickFolderHover.hovered
+                            ? "primaryFocus" : "primary"
+                        showBorder: false
+
+                        Text {
+                            id: pickFolderLabel
+
+                            anchors.centerIn: parent
+                            text: "Elegir carpeta…"
+                            color: Theme.surfaceItemColor("primary")
+                            font.family: Theme.fontUI
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+
+                        HoverHandler {
+                            id: pickFolderHover
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: WallpaperSettings.chooseFolder()
+                        }
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    visible: (WallpaperSettings.folders || []).length === 0
+                    text: "Sin carpetas configuradas. Elige una carpeta para buscar fondos."
+                    color: Theme.textDim
+                    font.family: Theme.fontUI
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
+                }
+
+                Repeater {
+                    model: WallpaperSettings.folders || []
+
+                    delegate: StyledSurface {
+                        id: folderRow
+
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 34
+                        radius: 10
+                        variant: "internalbg"
+                        showBorder: false
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 5
+                            spacing: 8
+
+                            LineIcon {
+                                name: "folder"
+                                size: 16
+                                color: Theme.iconTintMuted
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: String(folderRow.modelData || "")
+                                color: Theme.text
+                                font.family: Theme.fontUI
+                                font.pixelSize: 11
+                                elide: Text.ElideMiddle
+                            }
+
+                            StyledSurface {
+                                Layout.preferredWidth: removeLabel.implicitWidth + 16
+                                Layout.preferredHeight: 24
+                                radius: 8
+                                variant: removeHover.hovered ? "focus" : "chip"
+                                showBorder: false
+
+                                Text {
+                                    id: removeLabel
+                                    anchors.centerIn: parent
+                                    text: "Quitar"
+                                    color: Theme.text
+                                    font.family: Theme.fontUI
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                }
+
+                                HoverHandler {
+                                    id: removeHover
+                                    cursorShape: Qt.PointingHandCursor
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: WallpaperSettings.removeFolder(
+                                        String(folderRow.modelData))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    visible: WallpaperSettings.pickError !== ""
+                    text: WallpaperSettings.pickError
+                    color: Theme.m3Error
+                    font.family: Theme.fontUI
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
+                }
             }
         }
 

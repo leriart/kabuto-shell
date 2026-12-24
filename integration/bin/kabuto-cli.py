@@ -67,11 +67,8 @@ DEFAULT_TRANSITION = "fade"
 DEFAULT_TRANSITION_MS = 700
 MIN_TRANSITION_MS = 200
 MAX_TRANSITION_MS = 1500
-DEFAULT_WALLPAPER_FOLDERS = [
-    "~/Pictures/Wallpapers",
-    "~/Pictures",
-    "~/.local/share/wallpapers",
-]
+# Sin carpetas fijas: se eligen en el panel Fondos.
+DEFAULT_WALLPAPER_FOLDERS: list[str] = []
 WALLPAPER_EXTENSIONS = {
     ".jpg",
     ".jpeg",
@@ -2059,7 +2056,7 @@ def _wallpaper_status_text(data: dict[str, Any], path: Path) -> str:
     folders_text = (
         ", ".join(str(item) for item in folders)
         if isinstance(folders, list) and folders
-        else ", ".join(DEFAULT_WALLPAPER_FOLDERS)
+        else "sin carpetas configuradas"
     )
     lines = [
         f"Configuración de fondos ({path})",
@@ -2167,9 +2164,12 @@ def _cmd_wallpaper_list(args: list[str]) -> int:
             for item in raw_folders:
                 if isinstance(item, str) and item.strip():
                     folders.append(os.path.expanduser(item.strip()))
-    for folder in folders:
-        scan_args.extend(["--dir", folder])
-    payload = execute_wallpaper_json(scan_args)
+    if not folders:
+        payload = {"ok": True, "wallpapers": [], "folders": []}
+    else:
+        for folder in folders:
+            scan_args.extend(["--dir", folder])
+        payload = execute_wallpaper_json(scan_args)
     if not isinstance(payload, dict):
         raise CliError("wallpaper.py scan devolvió una respuesta inesperada.", 1)
     wallpapers = payload.get("wallpapers", [])

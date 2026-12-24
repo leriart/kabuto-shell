@@ -726,6 +726,144 @@ def build_fallback_palettes(rgb_bytes: bytes) -> dict[str, dict[str, str]]:
 
 
 # ---------------------------------------------------------------------------
+# Primer fotograma fijo para fondos animados
+# ---------------------------------------------------------------------------
+
+
+def _frame_cache_valid(
+    meta_path: Path,
+    frame_path: Path,
+    source: Path,
+    mtime_ns: int,
+    size: int,
+) -> bool:
+    try:
+        if not frame_path.is_file() or frame_path.stat().st_size <= 0:
+            return False
+        data = json.loads(meta_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (
+        isinstance(data, dict)
+        and data.get("source") == str(source)
+        and data.get("mtime_ns") == mtime_ns
+        and data.get("size") == size
+    )
+
+
+def extract_first_frame(
+    source_arg: str,
+    *,
+    cache: Path,
+    ffmpeg_arg: str | None = None,
+) -> dict[str, Any]:
+    """Devuelve una imagen fija con el primer fotograma de un GIF o vídeo.
+
+    Los fondos fijos se devuelven tal cual. El fotograma se cachea en
+    ``<cache>/wallpapers/frames`` para que KDE reciba siempre una imagen
+    estática y no un segundo GIF/vídeo reproduciéndose.
+    """
+    raw = str(source_arg or "").strip()
+    if not raw:
+        raise WallpaperError("Falta la ruta del wallpaper.", 2)
+    source = Path(os.path.abspath(os.path.expanduser(raw)))
+    try:
+        info = source.stat()
+        if not source.is_file():
+            raise WallpaperError(f"No es un archivo válido: {source}")
+    except OSError as exc:
+        raise WallpaperError(f"No se puede leer el wallpaper {source}: {exc}") from exc
+    kind = EXTENSION_KINDS.get(source.suffix.lower())
+    if kind is None:
+        raise WallpaperError(
+            f"Formato de wallpaper no reconocido: {source.suffix or source.name}"
+        )
+    if kind == "image":
+        return {
+            "ok": True,
+            "source": str(source),
+            "path": str(source),
+            "kind": "image",
+            "cached": False,
+        }
+
+    ffmpeg = _resolve_tool(ffmpeg_arg, "ffmpeg")
+    if not ffmpeg:
+        raise WallpaperError(
+            "Se necesita ffmpeg para extraer el primer fotograma de "
+            f"{source.name}."
+        )
+
+    real_source = Path(os.path.realpath(str(source)))
+    key = _sha1_text(str(real_source))
+    frames_dir = cache / "wallpapers" / "frames"
+    ext = ".png" if kind == "animated" else ".jpg"
+    target = frames_dir / f"{key}{ext}"
+    meta = frames_dir / f"{key}.json"
+    if _frame_cache_valid(meta, target, real_source, info.st_mtime_ns, info.st_size):
+        return {
+            "ok": True,
+            "source": str(source),
+            "path": str(target),
+            "kind": "image",
+            "cached": True,
+        }
+
+    try:
+        frames_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise WallpaperError(
+            f"No se pudo preparar la caché de fotogramas: {exc}"
+        ) from exc
+
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{key}-", suffix=ext, dir=str(frames_dir)
+    )
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    command = [ffmpeg, "-y", "-i", str(source), "-frames:v", "1"]
+    if kind == "video":
+        command += ["-q:v", "2"]
+    command.append(str(tmp_path))
+    result = _run_binary(command, timeout=FFMPEG_TIMEOUT)
+    try:
+        if (
+            result is None
+            or result.returncode != 0
+            or not tmp_path.is_file()
+            or tmp_path.stat().st_size <= 0
+        ):
+            raise WallpaperError(
+                "No se pudo extraer el primer fotograma del wallpaper "
+                f"{source.name} con ffmpeg."
+            )
+        os.replace(tmp_path, target)
+        _atomic_write_json(
+            meta,
+            {
+                "source": str(real_source),
+                "mtime_ns": info.st_mtime_ns,
+                "size": info.st_size,
+                "frame": target.name,
+            },
+        )
+    finally:
+        try:
+            if tmp_path.exists():
+                tmp_path.unlink()
+        except OSError:
+            pass
+
+    return {
+        "ok": True,
+        "source": str(source),
+        "path": str(target),
+        "kind": "image",
+        "cached": False,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Extracción de color
 # ---------------------------------------------------------------------------
 
@@ -986,6 +1124,14 @@ def build_parser() -> JsonArgumentParser:
     extract.add_argument("--matugen", default=None)
     extract.add_argument("--ffmpeg", default=None)
 
+    frame = subparsers.add_parser(
+        "frame",
+        help="Extrae o reutiliza una imagen fija con el primer fotograma",
+    )
+    frame.add_argument("source")
+    frame.add_argument("--cache", default=None)
+    frame.add_argument("--ffmpeg", default=None)
+
     return parser
 
 
@@ -1010,6 +1156,15 @@ def run_cli(argv: list[str] | None = None) -> int:
                 cache=cache,
                 scheme=args.scheme,
                 matugen_arg=args.matugen,
+                ffmpeg_arg=args.ffmpeg,
+            )
+            _emit_stdout(payload)
+            return 0
+        if args.command == "frame":
+            cache = cache_dir_for(args.cache)
+            payload = extract_first_frame(
+                args.source,
+                cache=cache,
                 ffmpeg_arg=args.ffmpeg,
             )
             _emit_stdout(payload)

@@ -213,6 +213,21 @@ PanelWindow {
     readonly property int contentLength: dock.vertical
         ? dockColumn.implicitHeight
         : dockRow.implicitWidth
+    // Aire compacto entre el contenido y el borde visible del dock: mismo
+    // criterio que las formas Contenida/Píldora de la barra (8 px). El ancho
+    // visible es siempre contenido escalado + 2 rellenos; ni el aire de la
+    // sombra ni la forma elegida cambian el tamaño del plástico.
+    readonly property int dockPad: 8
+    // El labio clásico del dock (default sin corte) recorta los laterales
+    // del cuerpo con `Theme.radiusTop`; sólo ese modo necesita el margen
+    // extra para que el contenido no se asome. Flotante e integrado usan el
+    // relleno compacto de 8 px sin espacios sobrantes.
+    readonly property bool dockHasLip:
+        Theme.dockVariant === "default" && !Theme.cutCorners
+    readonly property int dockLipClearance:
+        dock.dockHasLip ? Theme.radiusTop : 0
+    readonly property int dockEdgePad: dock.dockPad + dock.dockLipClearance
+    readonly property int maxFloatingLift: 10
 
     // Escala elegida en Barra y dock (compacto/normal/grande) y ajuste
     // automático para que el contenido nunca se salga del monitor.
@@ -221,8 +236,10 @@ PanelWindow {
         dock.screen ? dock.screen.width : 1920,
         dock.screen ? dock.screen.height : 1080,
         dock.vertical, Theme.shadowPad)
+    readonly property real contentRoom: Math.max(1,
+        dock.availableLength - 2 * dock.dockEdgePad)
     readonly property real visualScale: DockFit.visualScale(
-        dock.contentLength, dock.availableLength, dock.userScale)
+        dock.contentLength, dock.contentRoom, dock.userScale)
 
     // En columna, el contenido sin los botones desplegados: el cristal se
     // calcula con esto para que su borde superior no se mueva al desplegar (si
@@ -230,19 +247,17 @@ PanelWindow {
     readonly property int restContent: dock.vertical
         ? dockColumn.implicitHeight - musicTile.height + musicTile.cardHeight
         : 0
-    readonly property int collapsedLength: Math.max(308,
-        Math.round(dock.restContent * dock.visualScale) + 2 * Theme.padH + 16)
+    readonly property int collapsedLength: Math.max(
+        2 * dock.dockEdgePad,
+        Math.round(dock.restContent * dock.visualScale) + 2 * dock.dockEdgePad)
 
     readonly property int targetWidth: Math.min(
         Math.round(dock.availableLength),
         Math.max(
-            dock.vertical
-                ? dock.collapsedLength + Math.round(
-                    (dock.contentLength - dock.restContent) * dock.visualScale)
-                : 308,
+            2 * dock.dockEdgePad,
             Math.round(dock.contentLength * dock.visualScale)
-                + 2 * Theme.padH + 16))
-    property int dockWidth: 308
+                + 2 * dock.dockEdgePad))
+    property int dockWidth: 2 * dockEdgePad
 
     // Al cambiar el contenido, el dock se pasa un poco del ancho objetivo
     // y vuelve a su tamaño final con un rebote corto.
@@ -293,6 +308,18 @@ PanelWindow {
     readonly property bool atRight: dock.position === "right"
     readonly property bool vertical: dock.atLeft || dock.atRight
 
+    // Lienzo de la ventana: siempre el mismo grosor para todas las formas.
+    // Incluye el aire de la sombra y el hueco máximo del dock flotante, de
+    // modo que cambiar de forma en caliente no redimensiona la superficie.
+    readonly property int monitorWidth: dock.screen ? dock.screen.width : 1920
+    readonly property int monitorHeight: dock.screen ? dock.screen.height : 1080
+    readonly property int dockWindowThickness:
+        Theme.dockHeight + Theme.shadowPad + dock.maxFloatingLift
+    readonly property int dockWindowWidth:
+        dock.vertical ? dock.dockWindowThickness : dock.monitorWidth
+    readonly property int dockWindowHeight:
+        dock.vertical ? dock.monitorHeight : dock.dockWindowThickness
+
     // ── Apariencia del perfil visual ─────────────────────────────────────
     // El cristal clásico (Shape) se conserva para el dock "default" con
     // superficie sólida (kabuto, ambxst-default, caelestiax...). Los docks
@@ -305,24 +332,60 @@ PanelWindow {
         ? String(dock.dockSurfaceStyle.kind) : "solid"
     readonly property bool classicDock:
         Theme.dockVariant === "default" && dock.dockSurfaceKind === "solid"
+        && !Theme.cutCorners
     readonly property bool floatingDock: Theme.dockVariant === "floating"
-    // El dock flotante se separa del borde como una cápsula y se desliza más
-    // lejos al ocultarse; el integrado queda pegado al filo, como una franja.
+    // Integrado: pegado al filo, sin labio, con su propia banda (borde y
+    // esquinas del lado de pantalla rectas). Es distinto del default con
+    // labio tanto en perfiles sólidos como con degradado/halftone.
+    readonly property bool integratedDock: Theme.dockVariant === "integrated"
+    // Labio para default con superficies no clásicas (degradado/halftone o
+    // corte): StyledSurface redibuja la silueta cóncava; con cutCorners el
+    // chaflán manda sobre el labio.
+    readonly property bool dockLipSurface:
+        Theme.dockVariant === "default" && !dock.classicDock
+    // El dock flotante se separa del filo lo que pide el perfil, sin encoger
+    // la superficie ni cambiar su largo total: el tamaño lo pone el contenido.
     readonly property int floatingLift: dock.floatingDock
-        ? Math.max(6, Math.min(10, Number(Theme.dockStyle.margin) + 2))
+        ? Math.max(4, Math.min(dock.maxFloatingLift,
+            Number(Theme.dockStyle.margin) || 4))
         : 0
-    // Margen interior sólo en flotante; los iconos y la tarjeta de música
-    // conservan su geometría dentro de contentClip.
-    readonly property int dockSurfaceInset: dock.floatingDock
-        ? Math.max(6, Math.min(10, Number(Theme.dockStyle.margin) + 2))
-        : 0
-    readonly property int dockSurfaceInsetY: dock.floatingDock ? 2 : 0
+    // El cuerpo visible ya ocupa todo el largo y grosor calculados; el aire
+    // de la sombra queda fuera. Se conservan estas propiedades con 0 para no
+    // recortar la superficie ni descentrar el contenido (contrato de formas).
+    readonly property int dockSurfaceInset: 0
+    readonly property int dockSurfaceInsetY: 0
     readonly property int dockSurfaceRadius: {
         if (Theme.roundness === 0)
             return 0;
         if (dock.floatingDock)
             return Math.min(Theme.dockHeight / 2, Theme.radius + 4);
+        if (dock.integratedDock)
+            return Math.min(Theme.radius, 12);
         return Theme.radius;
+    }
+    // El integrado se pega al filo: su superficie se alarga justo la esquina
+    // que queda fuera de la ventana para que las esquinas del lado de la
+    // pantalla queden rectas y las interiores conserven radio/chaflán.
+    readonly property int dockEdgeOverhang: dock.integratedDock
+        ? (Theme.cutCorners ? Theme.chamfer : dock.dockSurfaceRadius)
+        : 0
+    readonly property int dockSurfaceOverhangLeft:
+        dock.integratedDock && dock.atLeft ? dock.dockEdgeOverhang : 0
+    readonly property int dockSurfaceOverhangRight:
+        dock.integratedDock && dock.atRight ? dock.dockEdgeOverhang : 0
+    readonly property int dockSurfaceOverhangTop:
+        dock.integratedDock && dock.atTop ? dock.dockEdgeOverhang : 0
+    readonly property int dockSurfaceOverhangBottom:
+        dock.integratedDock && dock.atBottom ? dock.dockEdgeOverhang : 0
+    // El integrado lleva siempre al menos el borde fino del perfil; así se
+    // distingue también cuando el chaflán global iguala siluetas redondeadas.
+    readonly property int dockSurfaceBorderWidth: {
+        if (!dock.integratedDock)
+            return -1;
+        const border = dock.dockSurfaceStyle && dock.dockSurfaceStyle.border
+            ? dock.dockSurfaceStyle.border : null;
+        const width = border ? Number(border.width) : 0;
+        return Math.max(1, isFinite(width) ? Math.round(width) : 0);
     }
     readonly property color dockBaseColor: {
         const surface = dock.dockSurfaceStyle;
@@ -385,10 +448,12 @@ PanelWindow {
     readonly property var proximityMetrics: ({
         position: dock.position,
         screenName: dock.screen ? dock.screen.name : "",
-        screenWidth: dock.screen ? dock.screen.width : 0,
-        screenHeight: dock.screen ? dock.screen.height : 0,
+        screenWidth: dock.monitorWidth,
+        screenHeight: dock.monitorHeight,
         dockLength: dock.dockWidth,
-        dockThickness: Theme.dockHeight,
+        // El flotante vive separado del filo: cubrir grosor + hueco ajusta la
+        // zona de proximidad a su cuerpo real.
+        dockThickness: Theme.dockHeight + dock.floatingLift,
         shadowPad: Theme.shadowPad
     })
     readonly property bool windowNear:
@@ -397,19 +462,64 @@ PanelWindow {
     readonly property string smartState:
         DockSmartHide.smartStateFor(dock.dockPinned, dock.pointerOnDock, dock.windowNear)
 
-    // Medidas que usa la librería de estados.
+    // Medidas que usa la librería de estados: la ventana completa (grosor fijo
+    // con sombra y hueco) y la superficie visible real (sin shadowPad).
     readonly property var metrics: ({
-        surfaceWidth: dock.width,
-        surfaceHeight: dock.height,
+        surfaceWidth: dock.dockWindowWidth,
+        surfaceHeight: dock.dockWindowHeight,
         // Largo a lo largo del borde y grosor hacia dentro: la librería ya
         // razona en estos términos para los cuatro bordes.
         dockLength: dock.dockWidth,
         dockThickness: Theme.dockHeight,
         shadowPad: Theme.shadowPad,
         hotEdge: Theme.dockHotEdge,
-        bottomGap: dock.bottomGap,
+        // La reserva del anclado incluye el hueco del flotante.
+        bottomGap: dock.floatingLift,
         position: dock.position
     })
+    // Rectángulo de la superficie visible en coordenadas de la ventana.
+    readonly property var bodyWindowRect: ({
+        x: dock.vertical
+            ? (dock.atLeft
+                ? dock.floatingLift
+                : dock.dockWindowWidth - Theme.dockHeight - dock.floatingLift)
+            : Math.round((dock.dockWindowWidth - dock.dockWidth) / 2),
+        y: dock.vertical
+            ? Math.round((dock.dockWindowHeight - dock.collapsedLength) / 2)
+            : (dock.atTop
+                ? dock.floatingLift
+                : dock.dockWindowHeight - Theme.dockHeight - dock.floatingLift),
+        width: dock.vertical ? Theme.dockHeight : dock.dockWidth,
+        height: dock.vertical ? dock.dockWidth : Theme.dockHeight
+    })
+    readonly property var smartMaskRect:
+        DockSmartHide.maskRect(dock.smartState, dock.metrics)
+    // La librería centra el cuerpo pegado al filo y no conoce ni el hueco del
+    // flotante ni el ancla superior de la columna expandida. Se parte de
+    // maskRect y se traslada sólo lo justo para cubrir la superficie real;
+    // oculta, la franja caliente se queda siempre en el filo de la pantalla.
+    readonly property var maskRect: {
+        const base = dock.smartMaskRect;
+        if (dock.smartState === "hidden") {
+            const shiftY = dock.vertical
+                ? dock.bodyWindowRect.y
+                    - Math.round((dock.dockWindowHeight - dock.dockWidth) / 2)
+                : 0;
+            return {
+                x: base.x,
+                y: base.y + shiftY,
+                width: base.width,
+                height: base.height
+            };
+        }
+        const body = dock.bodyWindowRect;
+        return {
+            x: body.x,
+            y: body.y,
+            width: base.width,
+            height: base.height
+        };
+    }
 
     // Horizontal: la ventana cruza toda la pantalla y sólo ocupa el grosor.
     // Vertical: al revés, ocupa el grosor de ancho y cruza toda la altura.
@@ -420,15 +530,19 @@ PanelWindow {
         right: dock.atRight || !dock.vertical
     }
 
+    // La ventana llega al filo real de la pantalla: el hueco de la isla
+    // flotante lo aplica el frame por dentro (floatingLift). Así la franja
+    // sensible del dock oculto queda en el borde de la pantalla y la máscara
+    // no se desplaza ni tapa la ventana contigua.
     margins {
-        top: dock.atTop ? dock.bottomGap : 0
-        bottom: dock.atBottom ? dock.bottomGap : 0
-        left: dock.atLeft ? dock.bottomGap : 0
-        right: dock.atRight ? dock.bottomGap : 0
+        top: 0
+        bottom: 0
+        left: 0
+        right: 0
     }
 
-    implicitWidth: Theme.dockHeight + Theme.shadowPad
-    implicitHeight: Theme.dockHeight + Theme.shadowPad
+    implicitWidth: dock.dockWindowWidth
+    implicitHeight: dock.dockWindowHeight
     // Igual que la barra: espera a display.json para no reservar una franja
     // con el estado por defecto si el dock guardado está oculto/anclado.
     visible: ShellLayout.loaded
@@ -440,7 +554,7 @@ PanelWindow {
 
     Item {
         id: hitArea
-        readonly property var rect: DockSmartHide.maskRect(dock.smartState, dock.metrics)
+        readonly property var rect: dock.maskRect
         x: rect.x
         y: rect.y
         width: rect.width
@@ -555,33 +669,27 @@ PanelWindow {
 
     Item {
         id: frame
-        readonly property int thickness: Theme.dockHeight + Theme.shadowPad
         readonly property int hideOffset:
             DockSmartHide.dockOffset(dock.smartState, dock.metrics)
-                + (dock.smartState === "hidden" ? dock.floatingLift : 0)
+                + Math.round((1 - dock.reveal) * dock.dockWindowThickness)
 
-        // Horizontal: centrado a lo ancho y pegado al filo superior o inferior.
-        // Vertical: centrado a lo alto y el grosor crece desde el filo lateral.
+        // La superficie visible mide siempre el contenido escalado más el
+        // relleno compacto, igual para las tres formas. El flotante sólo se
+        // separa del filo (floatingLift) y el ocultado la desliza fuera de
+        // pantalla. En columna el alto crece con el despliegue: el borde
+        // superior se ancla al largo plegado para que la carátula no se mueva.
         x: dock.vertical
             ? (dock.atLeft
                 ? dock.floatingLift - hideOffset
                 : parent.width - width + hideOffset - dock.floatingLift)
             : Math.round((parent.width - width) / 2)
-        // En columna el alto crece con el despliegue: el borde superior se
-        // ancla al largo plegado para que la carátula no se mueva.
         y: dock.vertical
-            ? Math.round((parent.height
-                - (dock.collapsedLength + 2 * Theme.shadowPad)) / 2)
+            ? Math.round((parent.height - dock.collapsedLength) / 2)
             : (dock.atTop
                 ? dock.floatingLift - hideOffset
                 : parent.height - height + hideOffset - dock.floatingLift)
-        width: dock.vertical
-            ? dock.reveal * thickness
-            : dock.dockWidth + 2 * Theme.shadowPad
-        height: dock.vertical
-            ? dock.dockWidth + 2 * Theme.shadowPad
-            : dock.reveal * thickness
-        clip: true
+        width: dock.vertical ? Theme.dockHeight : dock.dockWidth
+        height: dock.vertical ? dock.dockWidth : Theme.dockHeight
         opacity: dock.smartState === "hidden" ? 0 : (0.25 + 0.75 * dock.reveal)
 
         Behavior on x {
@@ -740,25 +848,32 @@ PanelWindow {
 
         // Fondo temático para docks flotantes/integrados o con textura
         // (degradado/halftone). Lo dibuja el MultiEffect como fuente; su
-        // geometría es la del cristal con el margen interior del flotante.
+        // geometría es la del cuerpo visible (sin inset; el integrado alarga
+        // la esquina que cae fuera de la pantalla para rectificar ese filo).
         StyledSurface {
             id: dockSurface
             visible: false
             variant: "dock"
             radius: dock.dockSurfaceRadius
             showBorder: true
-            x: glass.x + dock.dockSurfaceInset
-            y: glass.y + dock.dockSurfaceInsetY
-            width: Math.max(0, glass.width - 2 * dock.dockSurfaceInset)
-            height: Math.max(0, glass.height - 2 * dock.dockSurfaceInsetY)
+            borderWidth: dock.dockSurfaceBorderWidth
+            lip: dock.dockLipSurface
+            lipSide: dock.position
+            x: glass.x + dock.dockSurfaceInset - dock.dockSurfaceOverhangLeft
+            y: glass.y + dock.dockSurfaceInsetY - dock.dockSurfaceOverhangTop
+            width: Math.max(0, glass.width - 2 * dock.dockSurfaceInset
+                + dock.dockSurfaceOverhangLeft + dock.dockSurfaceOverhangRight)
+            height: Math.max(0, glass.height - 2 * dock.dockSurfaceInsetY
+                + dock.dockSurfaceOverhangTop + dock.dockSurfaceOverhangBottom)
         }
 
         Item {
             id: contentClip
-            // El cuerpo se pega al filo; el recorte del revelado entra desde
-            // el lado de dentro.
-            x: dock.vertical ? (dock.atLeft ? 0 : parent.width - width) : 0
-            y: dock.vertical ? 0 : (dock.atTop ? 0 : parent.height - height)
+            // El contenido se centra en la superficie visible (no en el aire
+            // de la sombra): los iconos finales quedan a dockPad del borde y no
+            // se recortan con las esquinas.
+            x: 0
+            y: 0
             width: dock.vertical ? Theme.dockHeight : parent.width
             height: dock.vertical ? parent.height : Theme.dockHeight
             clip: true
@@ -769,9 +884,8 @@ PanelWindow {
                 scale: dock.visualScale
                 transformOrigin: Item.Center
                 anchors.verticalCenter: parent.verticalCenter
-                // Centrada en el cristal: el recorte mide dockWidth + el aire
-                // de la sombra, y centrar sobre dockWidth dejaba el margen
-                // izquierdo pegado y el derecho enorme.
+                // Centrada en la superficie visible: el dock mide el
+                // contenido escalado más el relleno compacto por ambos lados.
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: 6
 
@@ -818,12 +932,11 @@ PanelWindow {
                 scale: dock.visualScale
                 transformOrigin: Item.Center
                 anchors.horizontalCenter: parent.horizontalCenter
-                // Centrada en el cristal con el largo plegado (y su aire de
-                // sombra): al desplegar, la carátula se queda donde está y la
-                // tarjeta sólo crece hacia abajo.
+                // Centrada en la superficie visible con el largo plegado: al
+                // desplegar, la carátula se queda donde está y la tarjeta sólo
+                // crece hacia abajo.
                 y: dock.vertical
-                    ? Math.round((dock.collapsedLength + 2 * Theme.shadowPad
-                        - dock.restContent) / 2)
+                    ? Math.round((dock.collapsedLength - dock.restContent) / 2)
                     : 0
                 spacing: 6
 

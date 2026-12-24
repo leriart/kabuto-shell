@@ -1,9 +1,12 @@
-"""Perfiles visuales complementarios Lithic, Material, Adwaita y Fluent.
+"""Perfiles visuales Lithic, Material, Adwaita y Fluent (lenguajes Ryoku).
 
 Comprueba los cuatro perfiles del final del catálogo: metadatos y paletas
-propias, geometría de esquina (CutRect con chaflanes en Lithic), rasgos de
-cada lenguaje (Material tonal, Adwaita claro, Fluent Mica oscuro), resolución
-de superficies, inmutabilidad y el contrato estático de StyledSurface/Theme
+propias o dinámicas, separación entre lenguaje (geometría por parte en
+`corner`/`steps`, tipografía, sombra) y paleta, rasgos de cada lenguaje
+(Lithic papel/tinta/oro con corte y dither; Material tonal expresivo con
+píldoras y superficies planas; Adwaita claro con bordes tenues; Fluent Mica
+oscuro por capas con contorno de 1 px), resolución de superficies, contraste
+de itemColor, inmutabilidad y el contrato estático de StyledSurface/Theme
 para el corte a 45°.
 """
 
@@ -31,7 +34,7 @@ CLASSIC_IDS = [
 
 SURFACE_VARIANTS = [
     "bg", "popup", "bar", "dock", "rail", "card", "chip", "pane", "common",
-    "focus", "primary", "primaryFocus", "internalbg"
+    "focus", "primary", "primaryFocus", "internalbg",
 ]
 
 EXTRA_ROLES = [
@@ -101,6 +104,7 @@ const pCopy = S.profile("lithic");
 pCopy.name = "Otro";
 pCopy.corners = "round";
 pCopy.chamfer = 0;
+pCopy.corner.button = 99;
 pCopy.colors.primary = "#000000";
 pCopy.surfaces.popup.border.width = 99;
 pCopy.bar.shape = "lip";
@@ -109,6 +113,7 @@ pCopySurfaces.card.stops[0].color = "#000000";
 pCopySurfaces.card.border.width = 99;
 const listCopy = S.profiles();
 listCopy[10].name = "Otro";
+listCopy[10].corner.card = 77;
 listCopy[10].colors.primary = "#000000";
 listCopy.push({ id: "falso" });
 
@@ -125,6 +130,9 @@ const out = {
         roundness: p.roundness,
         corners: p.corners,
         chamfer: p.chamfer,
+        screenCorners: p.screenCorners,
+        corner: p.corner ? p.corner : null,
+        steps: p.steps ? p.steps : null,
         cornersOf: S.cornersOf(p.id),
         chamferOf: S.chamferOf(p.id),
         shadows: p.shadows,
@@ -132,9 +140,11 @@ const out = {
         bar: p.bar,
         dock: p.dock,
         rawSurfaces: p.surfaces,
-        surfaces: S.resolveSurfaces(p.id, darkPalette),
-        surfacesForDark: surfacesFor(p.id, darkPalette),
-        surfacesForLight: surfacesFor(p.id, lightPalette),
+        surfaces: surfacesFor(p.id, darkPalette),
+        surfacesDark: surfacesFor(p.id, darkPalette),
+        surfacesLight: surfacesFor(p.id, lightPalette),
+        resolvedPaletteDark: S.resolvePalette(p, darkPalette),
+        resolvedPaletteLight: S.resolvePalette(p, lightPalette),
         missingM3Tokens: p.colors
             ? S.M3_TOKENS.filter((key) => p.colors[key] === undefined)
             : []
@@ -145,6 +155,8 @@ const out = {
         ])),
     kabutoSurfacesFor: surfacesFor("kabuto", darkPalette),
     resolvedLithic: S.resolvePalette("lithic", darkPalette),
+    resolvedMaterialDark: S.resolvePalette("material", darkPalette),
+    resolvedMaterialLight: S.resolvePalette("material", lightPalette),
     resolvedAdwaita: S.resolvePalette("adwaita", darkPalette),
     resolvedFluent: S.resolvePalette("fluent", darkPalette),
     immutability: {
@@ -153,6 +165,7 @@ const out = {
             JSON.stringify(S.resolveSurfaces("lithic", darkPalette)) === sBefore,
         cornersStillCut: S.cornersOf("lithic") === "cut",
         chamferStill8: S.chamferOf("lithic") === 8,
+        cornerStillButton4: S.profile("lithic").corner.button === 4,
         nameStill: S.profile("lithic").name === "Lithic",
         listUnchanged: S.profiles().length === 12
     },
@@ -163,7 +176,12 @@ const out = {
         invalidCorners: S.cornersOf("no-existe"),
         invalidChamfer: S.chamferOf("no-existe"),
         kabutoCorners: S.cornersOf("kabuto"),
-        kabutoChamfer: S.chamferOf("kabuto")
+        kabutoChamfer: S.chamferOf("kabuto"),
+        legacyLithic: S.normalizeId("ryoku-lithic"),
+        legacyMaterial: S.normalizeId("ryoku-material"),
+        legacyAdwaita: S.normalizeId("ryoku-adwaita"),
+        legacyFluent: S.normalizeId("ryoku-fluent"),
+        legacyValid: S.isValidId("ryoku-fluent")
     }
 };
 process.stdout.write(JSON.stringify(out));
@@ -206,6 +224,10 @@ def all_surface_colors(surface: dict) -> list[str]:
     return colors
 
 
+def raw_surface(profile: dict, variant: str) -> dict:
+    return profile["rawSurfaces"][variant]
+
+
 def luminance(hex_color: str) -> float:
     value = hex_color.lstrip("#")
     channels = [int(value[index:index + 2], 16) / 255.0 for index in (0, 2, 4)]
@@ -224,6 +246,31 @@ def contrast(foreground: str, background: str) -> float:
     second = luminance(background)
     lighter, darker = max(first, second), min(first, second)
     return (lighter + 0.05) / (darker + 0.05)
+
+
+def mix_hex(first: str, second: str, amount: float) -> str:
+    a = [int(first[index:index + 2], 16) for index in (1, 3, 5)]
+    b = [int(second[index:index + 2], 16) for index in (1, 3, 5)]
+    return "#" + "".join(
+        f"{round(a[i] * (1 - amount) + b[i] * amount):02x}" for i in range(3)
+    )
+
+
+def effective_samples(surface: dict, resolved_palette: dict) -> list[str]:
+    if surface["kind"] == "halftone":
+        colors = [
+            surface["halftone"]["backgroundColor"],
+            surface["halftone"]["dotColor"],
+        ]
+    else:
+        colors = sorted({stop["color"] for stop in surface["stops"]})
+    opacity = surface["opacity"]
+    if opacity < 0.999:
+        backdrop = resolved_palette.get(
+            "background", resolved_palette["surface"]
+        )
+        colors = [mix_hex(backdrop, color, opacity) for color in colors]
+    return colors
 
 
 def test_the_four_classic_profiles_are_at_the_end_of_the_catalog(data: dict) -> None:
@@ -248,6 +295,28 @@ def test_classic_profiles_have_their_own_metadata(data: dict) -> None:
         assert profile["description"].strip()
         assert len(profile["description"]) >= 40
         assert profile["palette"] is None
+        assert profile["screenCorners"] is False
+        assert profile["bar"]["transparent"] is False
+        assert profile["corner"] is not None
+        assert profile["fonts"]["family"].strip()
+        assert profile["fonts"]["serif"].strip()
+        assert profile["fonts"]["jp"].strip()
+        assert profile["fonts"]["mono"].strip()
+        assert profile["fonts"]["size"] >= 12
+
+    # Lithic lleva su escalera propia (paleta fija); Material sigue la paleta
+    # dinámica; Adwaita y Fluent tienen paletas fijas propias distintas.
+    assert profiles["lithic"]["colors"] is not None
+    assert profiles["material"]["colors"] is None
+    assert profiles["adwaita"]["colors"] is not None
+    assert profiles["fluent"]["colors"] is not None
+    assert len({
+        json.dumps(profiles[pid]["colors"], sort_keys=True)
+        for pid in ("lithic", "adwaita", "fluent")
+    }) == 3
+    assert profiles["lithic"]["steps"] is None
+    for pid in ("material", "adwaita", "fluent"):
+        assert profiles[pid]["steps"] is not None
 
     kanji = [profile["kanji"] for profile in data["profiles"]]
     assert len(set(kanji)) == len(kanji), "los kanjis de los perfiles no se repiten"
@@ -269,18 +338,21 @@ def test_every_classic_profile_resolves_all_surfaces_with_valid_hex(data: dict) 
         assert profile["dock"]["variant"] == "floating"
         assert 0 <= profile["shadows"]["opacity"] <= 1
         assert 0 <= profile["shadows"]["blur"] <= 1
+        assert isinstance(profile["bar"]["frame"], bool)
+        assert profile["bar"]["frame"] is False
 
         for variant in SURFACE_VARIANTS:
-            surface = profile["surfaces"][variant]
-            assert surface["variant"] == variant
-            assert surface["kind"] in allowed_kinds
-            assert surface["stops"]
-            for color in all_surface_colors(surface):
-                assert HEX_COLOR.match(color), (
-                    f"{profile_id}.{variant}: color inválido {color}"
-                )
-            assert surface["border"]["width"] >= 0
-            assert 0 <= surface["opacity"] <= 1
+            for surface_key in ("surfacesDark", "surfacesLight"):
+                surface = profile[surface_key][variant]
+                assert surface["variant"] == variant
+                assert surface["kind"] in allowed_kinds
+                assert surface["stops"]
+                for color in all_surface_colors(surface):
+                    assert HEX_COLOR.match(color), (
+                        f"{profile_id}.{variant}: color inválido {color}"
+                    )
+                assert surface["border"]["width"] >= 0
+                assert 0 <= surface["opacity"] <= 1
 
         if profile["colors"] is not None:
             assert profile["colors"], f"{profile_id} sin paleta fija"
@@ -294,9 +366,93 @@ def test_every_classic_profile_resolves_all_surfaces_with_valid_hex(data: dict) 
                 assert role in profile["colors"], (
                     f"{profile_id} no define el rol extra {role}"
                 )
+            assert profile["surfacesDark"] == profile["surfacesLight"]
+
+    # Material es el único dinámico: reacciona a la paleta activa.
+    material = profiles["material"]
+    assert material["surfacesDark"] != material["surfacesLight"]
 
 
-def test_lithic_is_paper_ink_gold_with_cut_corners(data: dict) -> None:
+def test_ryoku_profiles_define_part_tables_and_steps(data: dict) -> None:
+    profiles = by_id(data)
+
+    lithic = profiles["lithic"]
+    assert lithic["corners"] == "cut"
+    assert lithic["roundness"] == 0
+    assert lithic["chamfer"] == 8
+    # En Lithic el valor de la tabla es el corte en px; nada de píldoras.
+    assert all(value < 999 for value in lithic["corner"].values())
+    for part, value in {
+        "button": 4, "iconButton": 3, "chip": 3, "field": 4,
+        "search": 8, "card": 8, "tile": 8, "pane": 14, "menu": 14,
+        "dialog": 14, "tooltip": 4, "bar": 8, "dock": 8, "panel": 14,
+    }.items():
+        assert lithic["corner"][part] == value, part
+
+    material = profiles["material"]
+    assert material["corners"] == "round"
+    assert material["roundness"] == 24
+    assert material["steps"] == [[3, 4], [5, 8], [8, 12], [12, 16], [999, 28]]
+    for part, value in {
+        "button": 999, "chip": 12, "field": 4, "card": 12, "tile": 12,
+        "pane": 16, "menu": 16, "dialog": 28, "bar": 999, "dock": 999,
+        "tooltip": 4, "tab": 0,
+    }.items():
+        assert material["corner"][part] == value, part
+
+    adwaita = profiles["adwaita"]
+    assert adwaita["corners"] == "round"
+    assert adwaita["roundness"] == 12
+    assert adwaita["steps"] == [[3, 6], [5, 9], [8, 12], [999, 18]]
+    for part, value in {
+        "button": 9, "iconButton": 9, "chip": 999, "field": 9,
+        "segment": 6, "row": 12, "rowInner": 0, "card": 12, "pane": 0,
+        "menu": 15, "dialog": 15, "bar": 15, "dock": 12, "tooltip": 9,
+    }.items():
+        assert adwaita["corner"][part] == value, part
+
+    fluent = profiles["fluent"]
+    assert fluent["corners"] == "round"
+    assert fluent["roundness"] == 8
+    assert fluent["steps"] == [[5, 4], [999, 8]]
+    for part, value in {
+        "button": 4, "iconButton": 4, "chip": 4, "field": 4,
+        "switchTrack": 999, "slider": 2, "row": 4, "card": 4, "tile": 4,
+        "pane": 8, "menu": 8, "dialog": 8, "bar": 8, "dock": 8,
+        "tooltip": 4,
+    }.items():
+        assert fluent["corner"][part] == value, part
+
+    tables = [json.dumps(profiles[pid]["corner"], sort_keys=True)
+              for pid in CLASSIC_IDS]
+    assert len(set(tables)) == 4
+
+
+def test_ryoku_item_colors_have_readable_contrast(data: dict) -> None:
+    for profile in data["profiles"]:
+        if profile["id"] not in CLASSIC_IDS:
+            continue
+        for palette_key, surface_key in (
+            ("resolvedPaletteDark", "surfacesDark"),
+            ("resolvedPaletteLight", "surfacesLight"),
+        ):
+            resolved_palette = profile[palette_key]
+            for variant in SURFACE_VARIANTS:
+                surface = profile[surface_key][variant]
+                assert HEX_COLOR.match(surface["itemColor"])
+                samples = effective_samples(surface, resolved_palette)
+                assert samples
+                minimum = min(
+                    contrast(surface["itemColor"], sample)
+                    for sample in samples
+                )
+                assert minimum >= 3.0, (
+                    f"{profile['id']}.{variant}: itemColor "
+                    f"{surface['itemColor']} sobre {samples} = {minimum:.2f}"
+                )
+
+
+def test_lithic_is_paper_ink_gold_with_cut_corners_and_dither(data: dict) -> None:
     profile = by_id(data)["lithic"]
     colors = profile["colors"]
 
@@ -306,13 +462,20 @@ def test_lithic_is_paper_ink_gold_with_cut_corners(data: dict) -> None:
     assert profile["chamferOf"] == 8
     assert profile["roundness"] == 0
     assert profile["palette"] is None
-    assert profile["shadows"]["blur"] == 0
-    assert profile["shadows"]["offsetX"] != 0 or profile["shadows"]["offsetY"] != 0
+    # Cromo plano de Ryoku: sin sombra de tabla ni blur.
+    assert profile["shadows"] == {
+        "opacity": 0, "blur": 0, "offsetX": 0, "offsetY": 0,
+        "color": "#1B1813"
+    }
     assert profile["bar"]["shape"] == "contained"
-    assert profile["bar"]["frame"] is True
+    assert profile["bar"]["frame"] is False
+    assert profile["bar"]["frameThickness"] == 0
     assert profile["bar"]["contain"] is True
+    assert profile["bar"]["showBorder"] is True
+    assert profile["bar"]["showShadow"] is False
     assert profile["bar"]["position"] == "top"
     assert profile["dock"]["variant"] == "floating"
+    assert profile["dock"]["margin"] == 8
 
     # Papel cálido claro, tinta oscura y alto contraste.
     assert luminance(colors["background"]) > 0.7
@@ -332,57 +495,90 @@ def test_lithic_is_paper_ink_gold_with_cut_corners(data: dict) -> None:
         colors["amber"].lower(), colors["jasper"].lower()
     }) == 4
 
-    # Trama fina de papel/puntos y borde de tinta de 1 px.
+    # Dither fino de papel/puntos y hairline vein de 1 px.
     kinds = {surface["kind"] for surface in profile["surfaces"].values()}
-    assert "halftone" in kinds
-    assert "linear" in kinds
-    for variant in ("bg", "rail", "card"):
+    assert {"halftone", "linear", "solid"}.issubset(kinds)
+    for variant in ("bg", "rail", "card", "internalbg"):
         surface = profile["surfaces"][variant]
         assert surface["kind"] == "halftone"
         assert surface["halftone"] is not None
         assert surface["halftone"]["dotMax"] <= 2.0
-    for variant in ("popup", "bar", "dock", "chip", "pane", "common"):
-        assert profile["surfaces"][variant]["border"]["width"] == 1
-    assert profile["surfaces"]["popup"]["border"]["color"].lower() == (
+    for variant in (
+        "popup", "bar", "dock", "rail", "card", "chip", "pane", "common",
+        "internalbg",
+    ):
+        raw = raw_surface(profile, variant)
+        assert raw["border"]["width"] == 1, variant
+        assert raw["border"]["color"] == "outlineVariant", variant
+        assert profile["surfaces"][variant]["border"]["color"].lower() == (
+            colors["outlineVariant"].lower()
+        )
+    focus_raw = raw_surface(profile, "focus")
+    assert focus_raw["border"] == {"color": "outline", "width": 1}
+    assert profile["surfaces"]["focus"]["border"]["color"].lower() == (
         colors["outline"].lower()
     )
+    assert raw_surface(profile, "primary")["border"]["color"] == "goldInk"
+    assert raw_surface(profile, "primary")["itemColor"] == "onGold"
+    assert profile["surfaces"]["primary"]["itemColor"].lower() == "#1b1405"
+    assert contrast(
+        profile["surfaces"]["primary"]["itemColor"],
+        profile["surfaces"]["primary"]["stops"][0]["color"],
+    ) >= 4.5
 
     # La paleta fija no depende de la paleta dinámica activa.
-    assert profile["surfacesForDark"] == profile["surfacesForLight"]
-
-    # El motor de color conserva los minerales como roles resueltos.
+    assert profile["surfacesDark"] == profile["surfacesLight"]
     resolved = data["resolvedLithic"]
     for mineral in ("jade", "lapis", "amber", "jasper", "gold", "paper", "ink"):
         assert resolved[mineral].lower() == colors[mineral].lower()
 
 
-def test_material_is_expressive_tonal_and_dynamic(data: dict) -> None:
+def test_material_is_expressive_tonal_dynamic_with_pills(data: dict) -> None:
     profile = by_id(data)["material"]
 
     assert profile["palette"] is None
     assert profile["colors"] is None
     assert profile["roundness"] >= 20
+    assert profile["roundness"] == 24
     assert profile["corners"] == "round"
     assert profile["chamfer"] == 0
     assert profile["bar"]["shape"] == "pill"
+    assert profile["bar"]["frame"] is False
     assert profile["bar"]["contain"] is True
+    assert profile["bar"]["showBorder"] is False
+    assert profile["bar"]["showShadow"] is False
     assert profile["dock"]["variant"] == "floating"
+    assert profile["dock"]["margin"] == 6
+    assert profile["shadows"] == {
+        "opacity": 0.30, "blur": 0.55, "offsetX": 0, "offsetY": 2,
+        "color": "#000000"
+    }
 
+    # Material de Ryoku separa por tono: superficies planas, sin contornos,
+    # sin degradados ni halftone.
     kinds = {surface["kind"] for surface in profile["surfaces"].values()}
-    assert "linear" in kinds
-    assert "radial" in kinds
-    assert "halftone" not in kinds
-    # Material separa por tono, no por líneas.
+    assert kinds == {"solid"}
     for surface in profile["surfaces"].values():
         assert surface["border"]["width"] == 0
+        assert surface["opacity"] == 1
 
     # Sigue la paleta dinámica: cambia con la paleta base (Material You).
-    assert profile["surfacesForDark"] != profile["surfacesForLight"]
-    assert profile["surfaces"]["popup"]["stops"][0]["color"].lower() == "#1d1b20"
-    assert profile["surfaces"]["popup"]["stops"][-1]["color"].lower() == "#2b2930"
+    assert profile["surfacesDark"] != profile["surfacesLight"]
+    dark = profile["surfacesDark"]
+    assert dark["popup"]["stops"][0]["color"].lower() == "#2b2930"
+    assert dark["bar"]["stops"][0]["color"].lower() == "#211f26"
+    assert dark["card"]["stops"][0]["color"].lower() == "#211f26"
+    assert dark["chip"]["stops"][0]["color"].lower() == "#2b2930"
+    assert dark["pane"]["stops"][0]["color"].lower() == "#1d1b20"
+    assert dark["focus"]["stops"][0]["color"].lower() == "#36343b"
+    assert dark["internalbg"]["stops"][0]["color"].lower() == "#1d1b20"
+    assert dark["primary"]["stops"][0]["color"].lower() == "#d0bcff"
+    assert dark["primary"]["itemColor"].lower() == "#381e72"
+    assert data["resolvedMaterialDark"]["background"].lower() == "#141218"
+    assert data["resolvedMaterialLight"]["background"].lower() == "#fdf8f3"
 
 
-def test_adwaita_is_clean_light_libadwaita(data: dict) -> None:
+def test_adwaita_is_clean_light_libadwaita_with_tenuous_borders(data: dict) -> None:
     profile = by_id(data)["adwaita"]
     colors = profile["colors"]
 
@@ -392,27 +588,52 @@ def test_adwaita_is_clean_light_libadwaita(data: dict) -> None:
     assert profile["corners"] == "round"
     assert profile["chamfer"] == 0
     assert profile["bar"]["shape"] == "contained"
+    assert profile["bar"]["frame"] is False
+    assert profile["bar"]["frameThickness"] == 0
     assert profile["bar"]["contain"] is True
+    assert profile["bar"]["showBorder"] is True
+    assert profile["bar"]["showShadow"] is True
     assert profile["dock"]["variant"] == "floating"
+    assert profile["dock"]["margin"] == 6
+    assert profile["shadows"] == {
+        "opacity": 0.20, "blur": 0.55, "offsetX": 0, "offsetY": 2,
+        "color": "#000000"
+    }
 
-    assert colors["background"].lower() == "#f6f5f4"
+    # Gris suave de libadwaita: sidebar < ventana < tarjeta, un solo azul.
+    assert colors["background"].lower() == "#fafafb"
+    assert colors["surfaceContainerHigh"].lower() == "#ebebed"
     assert colors["surfaceContainerLowest"].lower() == "#ffffff"
     assert colors["primary"].lower() == "#3584e4"
-    assert colors["fgSurface"].lower() == "#1e1e1e"
+    assert colors["fgSurface"].lower() == "#1d1d20"
+    assert colors["secondary"].lower() == "#2ec27e"
+    assert colors["error"].lower() == "#e01b24"
     assert luminance(colors["background"]) > 0.8
     assert luminance(colors["fgSurface"]) < 0.08
 
     for surface in profile["surfaces"].values():
         assert surface["kind"] == "solid"
-    for variant in ("popup", "bar", "dock", "rail", "card", "chip", "pane", "common"):
-        assert profile["surfaces"][variant]["border"]["width"] == 1
-    assert profile["surfacesForDark"] == profile["surfacesForLight"]
+        assert surface["opacity"] == 1
+    assert raw_surface(profile, "bg")["border"]["width"] == 0
+    for variant in (
+        "popup", "bar", "dock", "rail", "card", "chip", "pane", "common",
+        "focus", "primaryFocus", "internalbg",
+    ):
+        raw = raw_surface(profile, variant)
+        assert raw["border"]["width"] == 1, variant
+        assert raw["border"]["color"] == "outlineVariant", variant
+        assert profile["surfaces"][variant]["border"]["color"].lower() == (
+            colors["outlineVariant"].lower()
+        )
+    assert raw_surface(profile, "primary")["border"]["width"] == 0
+
+    assert profile["surfacesDark"] == profile["surfacesLight"]
     resolved = data["resolvedAdwaita"]
     assert resolved["primary"].lower() == "#3584e4"
-    assert resolved["background"].lower() == "#f6f5f4"
+    assert resolved["background"].lower() == "#fafafb"
 
 
-def test_fluent_is_dark_mica_with_layered_gradients(data: dict) -> None:
+def test_fluent_is_dark_mica_layered_with_one_pixel_contours(data: dict) -> None:
     profile = by_id(data)["fluent"]
     colors = profile["colors"]
 
@@ -421,27 +642,47 @@ def test_fluent_is_dark_mica_with_layered_gradients(data: dict) -> None:
     assert profile["roundness"] == 8
     assert profile["corners"] == "round"
     assert profile["chamfer"] == 0
-    assert profile["bar"]["shape"] == "pill"
+    assert profile["bar"]["shape"] == "contained"
+    assert profile["bar"]["frame"] is False
+    assert profile["bar"]["frameThickness"] == 0
+    assert profile["bar"]["contain"] is True
     assert profile["bar"]["showBorder"] is True
+    assert profile["bar"]["showShadow"] is False
     assert profile["dock"]["variant"] == "floating"
+    assert profile["dock"]["margin"] == 8
+    assert profile["shadows"] == {
+        "opacity": 0.28, "blur": 0.75, "offsetX": 0, "offsetY": 4,
+        "color": "#000000"
+    }
 
+    # Mica oscuro por capas planas (#1B1B1B/#202020/#2B2B2B/#333333).
     assert colors["background"].lower() in {"#1b1b1b", "#202020"}
     assert colors["surface"].lower() == "#202020"
     assert colors["surfaceContainer"].lower() == "#2b2b2b"
     assert colors["surfaceContainerHigh"].lower() == "#333333"
     assert colors["primary"].lower() in {"#60cdff", "#4cc2ff"}
+    assert colors["fgPrimary"].lower() == "#0a1a24"
     assert luminance(colors["background"]) < 0.05
     assert luminance(colors["fgSurface"]) > 0.85
 
+    # Capas Mica sólidas + contorno de 1 px (sin degradados ni halftone).
     kinds = {surface["kind"] for surface in profile["surfaces"].values()}
-    assert "linear" in kinds
-    assert "radial" in kinds
-    assert "halftone" not in kinds
-    for variant in ("popup", "bar", "dock", "rail", "card", "chip", "pane", "common"):
-        assert profile["surfaces"][variant]["border"]["width"] == 1
-    assert profile["shadows"]["blur"] > 0
-    assert profile["shadows"]["opacity"] > 0
-    assert profile["surfacesForDark"] == profile["surfacesForLight"]
+    assert kinds == {"solid"}
+    for surface in profile["surfaces"].values():
+        assert surface["opacity"] == 1
+    assert raw_surface(profile, "bg")["border"]["width"] == 0
+    for variant in (
+        "popup", "bar", "dock", "rail", "card", "chip", "pane", "common",
+        "focus", "primaryFocus", "internalbg",
+    ):
+        raw = raw_surface(profile, variant)
+        assert raw["border"]["width"] == 1, variant
+        assert raw["border"]["color"] == "outlineVariant", variant
+        assert profile["surfaces"][variant]["border"]["color"].lower() == (
+            colors["outlineVariant"].lower()
+        )
+    assert raw_surface(profile, "primary")["border"]["width"] == 0
+    assert profile["surfacesDark"] == profile["surfacesLight"]
     resolved = data["resolvedFluent"]
     assert resolved["primary"].lower() == "#60cdff"
     assert resolved["mica"].lower() == "#2b2b2b"
@@ -454,9 +695,15 @@ def test_classic_profiles_return_copies(data: dict) -> None:
         "surfacesUnchanged": True,
         "cornersStillCut": True,
         "chamferStill8": True,
+        "cornerStillButton4": True,
         "nameStill": True,
-        "listUnchanged": True,
+        "listUnchanged": True
     }
+    assert data["fallbacks"]["legacyLithic"] == "lithic"
+    assert data["fallbacks"]["legacyMaterial"] == "material"
+    assert data["fallbacks"]["legacyAdwaita"] == "adwaita"
+    assert data["fallbacks"]["legacyFluent"] == "fluent"
+    assert data["fallbacks"]["legacyValid"] is True
 
 
 def test_styled_surface_implements_cutrect_and_uses_it_for_cut_profiles() -> None:

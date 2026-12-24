@@ -379,6 +379,39 @@ def workspaces_state_kwin() -> dict[str, Any]:
         state["current"] = json.loads(current.stdout)["data"][0]["data"]
     except (json.JSONDecodeError, AttributeError, TypeError, IndexError, KeyError):
         pass
+    # El puente KWin (ezkudesktops) ya publica ocupación, foco y escritorio
+    # por salida en ~/.cache/ezku-desktops.json. Se fusiona aquí (no en QML)
+    # validando el bootId para no revivir datos de un arranque anterior.
+    try:
+        with open(windows_cache_path(), encoding="utf-8") as fh:
+            cache = json.load(fh)
+        if isinstance(cache, dict) and windows_cache_is_current(cache):
+            occupied = cache.get("occupied")
+            if isinstance(occupied, list):
+                state["occupied"] = [
+                    str(item) for item in occupied if isinstance(item, str)
+                ]
+            per_output = cache.get("perOutput")
+            if isinstance(per_output, dict):
+                state["perOutput"] = {
+                    str(key): str(value)
+                    for key, value in per_output.items()
+                    if isinstance(key, str) and isinstance(value, str)
+                }
+            focused = cache.get("focusedScreen")
+            if isinstance(focused, str):
+                state["focusedScreen"] = focused
+            occupied_per_output = cache.get("occupiedPerOutput")
+            if isinstance(occupied_per_output, dict):
+                state["occupiedPerOutput"] = {
+                    str(key): [
+                        str(item) for item in value if isinstance(item, str)
+                    ]
+                    for key, value in occupied_per_output.items()
+                    if isinstance(key, str) and isinstance(value, list)
+                }
+    except (OSError, ValueError, TypeError):
+        pass
     return state
 
 
@@ -2873,8 +2906,18 @@ def write_icon_theme(name: str) -> Path:
 
 
 def icon_theme_state() -> IconThemeState:
-    """Estado del tema de iconos para el JSON del subcomando."""
-    configured = read_icon_theme_file(niri_config_path())
+    """Estado del tema de iconos para el JSON del subcomando.
+
+    En KDE Plasma el tema lo gobierna kdeglobals ([Icons] Theme); en niri
+    sigue saliendo del config de niri. Si KDE no tiene clave (o no hay
+    kdeglobals), se conserva el respaldo por el config de niri para no
+    romper sesiones mínimas.
+    """
+    configured = ""
+    if detect_compositor() != "niri":
+        configured = read_kde_themes(_config_home() / "kdeglobals")[0]
+    if not configured:
+        configured = read_icon_theme_file(niri_config_path())
     themes = installed_icon_themes()
     current = configured or DEFAULT_ICON_THEME
     return IconThemeState(

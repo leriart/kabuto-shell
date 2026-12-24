@@ -32,6 +32,8 @@ UPDATE_CONF="$CONFIG_HOME/caparazon/update.conf"
 KWIN_DIR="$DATA_HOME/kwin/scripts/ezkudesktops/contents/code"
 APP_THEME_SOURCE_DIR="$REPO/integration/theme/app-theme"
 APP_THEME_CONFIG_DIR="$CONFIG_HOME/caparazon/app-theme"
+KDE_THEME_SYNC="$REPO/scripts/kde-theme-sync.py"
+KDE_THEME_SOURCE="$REPO/integration/kde"
 
 ACCENT_THEME_REPO="${ACCENT_THEME_REPO:-https://github.com/ezku100/accent-theme.git}"
 ACCENT_THEME_SOURCE="${ACCENT_THEME_SOURCE:-$DATA_HOME/accent-theme/source}"
@@ -271,6 +273,9 @@ install_shell() {
     mkdir -p "$SHELL_DIR"
     cp -r "$REPO/shell.qml" "$REPO/modules" "$REPO/theme" \
         "$REPO/components" "$REPO/assets" "$REPO/scripts" "$SHELL_DIR/"
+    mkdir -p "$SHELL_DIR/integration"
+    rm -rf "$SHELL_DIR/integration/kde"
+    cp -R "$KDE_THEME_SOURCE" "$SHELL_DIR/integration/kde"
     # Restos de versiones anteriores: los presets/escenas se retiraron y no
     # deben quedar copiados en la shell instalada.
     rm -f "$SHELL_DIR/scripts/presets.py" \
@@ -815,8 +820,48 @@ validate_palette() {
     done
 }
 
+install_kde_theme() {
+    local shell_path="${1:-$SHELL_DIR}"
+    # Copia también los recursos dentro de la shell instalada para que
+    # kabuto-kde-theme pueda resincronizar la paleta más adelante.
+    if [ -d "$KDE_THEME_SOURCE" ] && [ "$shell_path" != "$REPO" ] \
+            && [ -w "$shell_path" ] 2>/dev/null; then
+        mkdir -p "$shell_path/integration"
+        rm -rf "$shell_path/integration/kde"
+        cp -R "$KDE_THEME_SOURCE" "$shell_path/integration/kde"
+    fi
+    if [ -f "$KDE_THEME_SYNC" ] && command -v python3 >/dev/null 2>&1; then
+        if python3 "$KDE_THEME_SYNC" --install --sync --no-apply \
+                >/dev/null 2>&1; then
+            echo "Tema global Kabuto instalado para KDE Plasma"
+            echo "       Seleccionable en Configuracion del Sistema > Tema global > Kabuto"
+        else
+            echo "AVISO: no se pudo instalar el tema global Kabuto de KDE" >&2
+        fi
+    fi
+    if [ -f "$shell_path/scripts/kde-theme-sync.py" ] && [ -d "$BIN_DIR" ]; then
+        cat > "$BIN_DIR/kabuto-kde-theme" <<EOF
+#!/bin/sh
+exec python3 "$shell_path/scripts/kde-theme-sync.py" "\$@"
+EOF
+        chmod 755 "$BIN_DIR/kabuto-kde-theme"
+    fi
+}
+
+remove_kde_theme() {
+    if [ -f "$KDE_THEME_SYNC" ] && command -v python3 >/dev/null 2>&1; then
+        python3 "$KDE_THEME_SYNC" --uninstall >/dev/null 2>&1 || true
+    elif [ -f "$SHELL_DIR/scripts/kde-theme-sync.py" ] \
+            && command -v python3 >/dev/null 2>&1; then
+        python3 "$SHELL_DIR/scripts/kde-theme-sync.py" --uninstall \
+            >/dev/null 2>&1 || true
+    fi
+    rm -f "$BIN_DIR/kabuto-kde-theme"
+}
+
 install_theme() {
     install_app_theme_assets
+    install_kde_theme "${ACTIVE_SHELL_DIR:-$SHELL_DIR}"
     if ! is_kde_session; then
         echo "El motor accent-theme es exclusivo de KDE/Plasma: se omite."
         echo "       La shell usara su paleta Material por defecto (matugen no hace falta)."
@@ -860,6 +905,7 @@ remove_caparazon_theme() {
         "$CONFIG_HOME/accent-theme/templates/caparazon-kvantum-svg"
     rm -rf "$APP_THEME_CONFIG_DIR"
     rm -f "$CONFIG_HOME/caparazon/app-theme.json"
+    remove_kde_theme
     rm -f "$CONFIG_HOME/systemd/user/accent-theme.service.d/10-generate-on-start.conf"
     rmdir "$CONFIG_HOME/systemd/user/accent-theme.service.d" 2>/dev/null || true
     rm -f "${ACCENT_THEME_PALETTES[@]}"

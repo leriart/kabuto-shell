@@ -1,6 +1,6 @@
 # Referencias de estilo para Kabuto Shell
 
-Fecha de consulta: **2026-12-23**. Alcance: investigación de solo lectura sobre
+Fecha de consulta: **2026-12-23** (actualizado **2026-12-24**). Alcance: investigación de solo lectura sobre
 Kabuto/Caparazón, los checkouts locales `/tmp/opencode/ambxst`,
 `/tmp/opencode/ryoku` y `/tmp/opencode/Ax-Less`, y documentación pública en
 internet. Kabuto es **GPL-3.0**; este documento recoge ideas y patrones, no
@@ -11,6 +11,7 @@ código ni assets para copiar.
 | Fuente | URL / ejemplar local | Licencia | Qué aporta |
 |---|---|---|---|
 | Ryoku (docs de theming, UI/UX y 4 estilos) | https://github.com/Ryoku-dev/ryoku/tree/main/docs · `/tmp/opencode/ryoku/docs` | GPL-3.0 | Lenguajes Lithic, Material, Adwaita y Fluent; roles de color, paleta desde wallpaper, tipografía, corte, movimiento y Ryogami |
+| Ryoku (visualizador de audio de escritorio) | https://github.com/ryoku-dev/ryoku · `/tmp/opencode/ryoku/ryoku/ui` y `shell/quickshell/shell/modules/visualizer` | GPL-3.0 | 16 estilos (`SpectrumField`/`AuraField` y sus shaders), 67 ajustes por instancia, `VisualizerOptions` y el shader aura heredado de iNiR (GPL-3.0) |
 | Ambxst | https://github.com/Axenide/Ambxst · `/tmp/opencode/ambxst` (1.4.2) | AGPL-3.0 | 9 presets visuales, superficies con degradado/halftone, motor de wallpapers, miniaturas y Matugen |
 | Ax-Less / NothingLess | https://github.com/leriart/Ax-Less · `/tmp/opencode/Ax-Less` | AGPL-3.0 | Crossfade de dos capas, seguridad de `ready`/timeout, interpolación de vídeo y `axvideo` |
 | Matugen | https://github.com/InioX/matugen · https://iniox.github.io/docs/matugen | GPL-2.0 | Paletas Material You desde imagen/color, esquemas, contraste y plantillas |
@@ -107,51 +108,77 @@ Los presets de Ambxst revisados están en `/tmp/opencode/ambxst/assets/presets`
 | **Adwaita** | Gris suave; en claro sidebar `#EBEBED` < ventana `#FAFAFB` < tarjeta `#FFFFFF`; en oscuro vista `#1D1D20`, ventana `#222226`, sidebar `#2E2E32`, tarjeta `#343437`; acento azul `#3584E4` | Redondeada: ventana/diálogo 15, tarjeta 12, control 9, interior 6; filas internas rectas | Adwaita Sans (Ryoku usa Geologica); títulos en negrita; crossfades cortos; menús/popovers instantáneos; diálogo con ligero overshoot | Listas boxed, barra superior sobria, dock flotante, un solo botón sugerido |
 | **Fluent** | Capas claras: base `#F3F3F3`, contenido `#F9F9F9`, tarjeta `#FDFDFD`; oscuro `#202020`/`#282828`/`#333333`; contorno de 1 px; acento escaso; en Windows Mica/Acrylic | Redondeada: controles 4, superficies flotantes 8; bordes que se tocan rectos | Geologica en Ryoku (Segoe UI Variable en Windows); contorno más fuerte arriba en oscuro/abajo en claro; foco de dos anillos; movimiento 83/167/250 ms `(0,0,0,1)` | Capas y contorno definen jerarquía; sombra solo bajo menús/flyouts/diálogos; selección con marca de 3 px |
 
-**Relación con los 7 estilos de Ambxst portados**: no sustituyen a
-`dotsquared`, `frutiger-aero`, `frutiger-aqua`, `gnome`, `liquid-glass`,
-`manga` ni `retro` (Ambxst Default y Caelestiax se retiraron por ser
-equivalentes a `kabuto`); cubren huecos distintos:
+**Relación con los 7 estilos de Ambxst portados**: los cuatro perfiles de
+lenguaje no sustituyen a los 7 estilos de inspiración Ambxst (`dotsquared`,
+`frutiger-aero`, `frutiger-aqua`, `gnome`, `liquid-glass`, `manga` y `retro`);
+Ambxst Default y Caelestiax se retiraron por ser equivalentes a `kabuto`. En
+total `StyleProfiles.js` mantiene **12 perfiles** con nombres visibles
+`kabuto`, `dotsquared`, `frutiger-aero`, `frutiger-aqua`, `gnome`,
+`liquid-glass`, `manga`, `retro`, `lithic`, `material`, `adwaita` y `fluent`
+(sin prefijo «Ryoku»; `ryoku-*` solo son alias legacy de lectura). Cubren
+huecos distintos:
 
-- `lithic` aporta papel, corte, dither, kanji gated y disciplina de
-  acción única; no se parece a los halftone de Dotsquared/Manga/Retro.
-- `material` aporta Material 3 Expressive con píldoras y muelles, frente
-  al Material oscuro y sólido de `kabuto`.
-- `adwaita` aporta GNOME **claro y gris suave** con boxed lists, frente a
+- `lithic` aporta papel claro cálido, corte a 45°, trama fina, kanji gated y
+  disciplina de acción única; no se parece a los halftone de
+  Dotsquared/Manga/Retro.
+- `material` aporta Material 3 Expressive con píldoras y radios amplios,
+  frente al Material oscuro y sólido de `kabuto`.
+- `adwaita` aporta GNOME **claro y gris suave** con listas limpias, frente a
   `gnome`, que es OLED negro puro.
-- `fluent` aporta Windows 11 claro con capas y contorno de 1 px, frente a
-  `liquid-glass`, que es cristal oscuro translúcido.
+- `fluent` aporta capas Mica **oscuras** con contorno de 1 px y acento cielo,
+  frente a `liquid-glass`, que es cristal oscuro translúcido.
 
-## 4. Perfiles adicionales propuestos para Kabuto
+## 4. Perfiles visuales de Kabuto Shell
 
-Implementados en `theme/StyleProfiles.js` como `lithic`,
-`material`, `adwaita` y `fluent` (con chaflanes a 45° en
-`components/StyledSurface.qml`); estos son los valores de partida compatibles
-con el esquema del perfil (paleta M3 resuelta, `roundness`,
-`surfaces`, `shadows`, `fonts`, `bar`, `dock`). Evitar copiar archivos de Ryoku
-o instalar fuentes nuevas sin licencia verificada: usar `Noto Sans Display` /
-`Roboto Condensed` y `Roboto Mono` como respaldo si Geologica/Martian Mono no
-están disponibles, o empaquetarlas solo si se confirma su licencia OFL.
+El catálogo vigente vive en `theme/StyleProfiles.js` (12 perfiles) y se apoya
+en los levantamientos [`analysis-ambxst-shapes.md`](analysis-ambxst-shapes.md)
+y [`analysis-ryoku-shapes.md`](analysis-ryoku-shapes.md). Los siete perfiles
+inspirados en Ambxst (`dotsquared`, `frutiger-aero`, `frutiger-aqua`, `gnome`,
+`liquid-glass`, `manga`, `retro`) trasladan las recetas reales de sus presets
+(`theme.json`/`bar.json`/`dock.json`): tipos de gradiente, paradas, centros,
+ángulos, halftone, opacidad, borde, `roundness`, `frameEnabled`/`frameThickness`,
+`containBar`, `pillStyle` y tema de dock (`default`/`floating`/`integrated`).
+`kabuto` sigue siendo la base Material 3 opaca canónica. Los cuatro lenguajes
+de Ryoku (`lithic`, `material`, `adwaita`, `fluent`) separan el **lenguaje**
+(geometría por parte, tipografía, sombras y recetas) de la **paleta** (fija
+propia o dinámica).
 
-| Perfil | Paleta | Forma | Textura y sombra | Fuentes | Barra / dock |
+Metadatos opcionales añadidos al perfil (documentados en el encabezado de
+`StyleProfiles.js`; QML puede ignorarlos hasta que los consuma):
+`screenCorners` (enableCorners de Ambxst), `bar.transparent` (barra de
+módulos cuando `srBarBg` es transparente), `corner` (tabla de cortes/radios
+por parte, 999 = píldora) y `steps` (conversión corte→radio de Ryoku).
+Además, `resolveSurfaces` garantiza `itemColor` con contraste legible (≥ 3:1)
+sobre las paradas efectivas de cada superficie usando sólo roles de la paleta.
+
+| Perfil | Paleta | Forma / geometría | Superficies, textura y sombra | Tipografía | Barra / dock |
 |---|---|---|---|---|---|
-| `lithic` | Fija oscura (firma): `ground #0E0A07`, `stone1 #17130E`, `stone2 #211C16`, `slab #2E2820`, `stone4 #352E26`, `field #3D352C`, `outline #6D6357`, `outlineVariant #4A4138`, `fg #ECE2D7`, `fg2 #CAC1B6`, `gold/sel #CE5E32`, `onGold/onSel #000000`, `jasper #F16B7D`; minerales `#7AB8A0/#8AA2D6/#D8AD52` | `roundness: 0` como aproximación; ideal: añadir `shape: "cut"` con corte 14/8/4/3 al motor | Todo `solid`, sin degradados ni halftone; borde `outlineVariant` de 1 px en barra/cards; `shadows: {opacity:0, blur:0, offsetX:0, offsetY:0}`; opcional trama de puntos muy sutil para fondo si se implementa | Geologica + Martian Mono; respaldo Noto Sans Display + Roboto Mono; tamaño 13–15 | `bar`: arriba, `shape: "contained"`, `frame: false`, `showBorder: true`, `showShadow: false`; `dock`: `floating`, abajo, margen 6, spacing 4 |
-| `material` | `palette: "material"`, `colors: null` para seguir la paleta extraída del wallpaper; roles M3 sin sobrescribir | `roundness: 16`; expresivo y redondeado (píldoras en chips/botones) | `solid` sobre `surfaceContainer*`; sin halftone; sombra suave solo en flotantes (`opacity .3`, `blur .55`, `offsetY 2`) | Noto Sans Display o Geologica; mono Roboto Mono; tamaño 14 | `bar`: `shape: "pill"`, arriba, `frame: false`, `showBorder: false`; `dock`: `floating`, abajo, margen 6 |
-| `adwaita` | Fija clara: `background/surface #FAFAFB`, `surfaceContainer #F3F3F5`, `surfaceContainerHigh #EBEBED`, tarjetas `#FFFFFF`, `fg #1D1D20`, `fgVariant #5E5E62`, `outline #8B8B90`, `outlineVariant #C8C8CC`, `primary #3584E4`, `fgPrimary #FFFFFF`, `secondary #2EC27E`, `tertiary #9141AC`, `error #E01B24`, `errorContainer #FDE7E9` | `roundness: 12` (tarjeta/lista; `radiusSmall`≈8, `radiusLarge`≈16); ideal: radios por parte 15/12/9/6 | `solid`; controles rellenos con tinta al 10–15 % (por rol), borde fino `outlineVariant` solo donde haga falta; sombra casi imperceptible `opacity .16, blur .35, offsetY 1` | Noto Sans Display (o Adwaita Sans si existe); títulos negrita; tamaño 14–15 | `bar`: `contained` arriba, `frame: false`, `showBorder: false`, `showShadow: false`; `dock`: `floating`, abajo, margen 6 |
-| `fluent` | Fija clara WinUI: base `#F3F3F3`, contenido `#F9F9F9`, tarjeta `#FDFDFD`, `fg #1A1A1A`, `fgVariant #5C5C5C`, `outline #8A8A8A`, `outlineVariant #D6D6D6`, acento `#0067C0`, `fgPrimary #FFFFFF`, `secondary #0F7B0F`, `tertiary #8764B8`, `error #C42B1C`, `errorContainer #FDE7E9` | `roundness: 8` (controles 4 y flotantes 8 aproximados con `radiusSmall`/`radiusLarge`) | `solid`; contorno de 1 px `outlineVariant` en barra/cards/dock; sin degradados; sombra solo en menús/diálogos (`opacity .2`, `blur .5`, `offsetY 2`) | Noto Sans Display (respaldo de Segoe UI Variable); tamaño 13–14; etiquetas medium | `bar`: `contained` arriba, `frame: false`, `showBorder: true`, `showShadow: false`; `dock`: `floating`, abajo, margen 6, borde 1 px |
+| `kabuto` | Dinámica M3 | `round` 16; labio clásico | Sólido opaco; `focus`/`internalbg` = `surfaceContainerHighest`; sombra `.30/.45/0/2` | Noto Sans Display 13 | `lip`, `default`, arriba / dock clásico |
+| `dotsquared` | Dinámica (`material`) | `round` 0; cuñas off | Halftone real de Dotsquared (`dotMin 2,04`, `srBg/srPopup/srInternalBg/srCommon/srFocus`), `rail/pane` lineales; sombra dura `.5/0/1/1` | Terminus 11 | `pill` squished de módulos, sin frame / `floating` izquierda margen 4 |
+| `frutiger-aero` | Fija propia (`AERO_COLORS`) | `round` 16; cuñas on | Radial azul-verde `srBg/srPopup/srInternalBg` al 80 % desde `(0.5,0)`, `srPane` 70 %, `srCommon` lineal, `srPrimary` radial; sombra `.25/1/0/0` | Roboto Condensed 14 | `pill` de módulos (sin frame) / `floating` abajo margen 4 |
+| `frutiger-aqua` | Fija propia (`AQUA_COLORS`) | `round` 16; cuñas on | Franja radial `srBarBg` al 81 % centro `(0.524,0)`, lineales/radiales de Aqua con borde `#4DA1DA` 2 px en widgets, `srPrimary` radial; sombra off | Roboto Condensed 14 | `pill` abajo, franja visible / `integrated` |
+| `gnome` | Fija OLED (`GNOME_COLORS`) | `round` 16; cuñas on | Sólidos de una parada del preset; `srPopup` borde `surfaceBright` 2 px; sombra `.5/1/0/0` | Roboto Condensed 14 | `contained`, `frame` T=0 (ancho completo), `contain` / `floating` abajo margen 4 |
+| `liquid-glass` | Dinámica (`oled`) | `round` 14; cuñas on | Radiales/lineales reales con opacidad y centros desplazados (`srBg` al 30 % en `(0.401,0.399)`, `srPrimary` al 50 % en `(0.601,0.603)`, `srPrimaryFocus` al 70 %); sombra `.5/1/0/0` | Roboto Condensed 14 | `pill` de módulos (containBar sin frame) / `floating` abajo margen 4 |
+| `manga` | Fija cómic (`MANGA_COLORS`) | `round` 16; cuñas on | Todo halftone según preset (fondo, popup, foco, primarios); sin borde de superficie; marco de 8 px | Roboto Condensed 14 | `contained` con `frame` T=8 sin contener / `default` abajo |
+| `retro` | Fija papel (`RETRO_COLORS`) | `round` 0; cuñas off | Halftone en `srBg/srPopup/srBarBg/srCommon/srFocus`, lineales en `srPane/srPrimary`; borde 1 px; sombra dura `.5/0/1/1` | Terminus 12 | `contained` abajo, `frame` T=4, borde `surfaceTint` / `integrated` inicio |
+| `lithic` | Fija propia papel/tinta/oro | `cut`, `roundness` 0, `chamfer` 8; `corner` 3/4/8/14 por parte | Dither halftone fino (≤1.3 px), sólidos y un pane lineal; hairline `vein` 1 px; `shadows` cero (papel plano) | Noto Sans Display 14 (respaldo de Geologica + Martian Mono) | `contained` sin marco, borde 1 / `floating` abajo margen 8 |
+| `material` | Dinámica M3 Expressive | `round` 24 (respaldo); `corner` 4/8/12/16/28/999 y `steps` M3 | Todo sólido tonal sobre `surfaceContainer*`, sin bordes ni gradientes; sombra suave `.30/.55/0/2` sólo en flotantes | Noto Sans Display 14 + Roboto Mono | `pill` sin borde ni sombra / `floating` abajo margen 6 |
+| `adwaita` | Fija clara libadwaita | `round` 12; `corner` controles 9, tarjetas 12, menús 15, `pane` 0, chips/slider píldora; `steps` 6/9/12/18 | Sólidos grises/blancos (`#FAFAFB`/`#EBEBED`/`#FFFFFF`), borde tenue `outlineVariant` 1 px, sombra `.20/.55/0/2` | Noto Sans Display 15 | `contained` sin marco, borde 1 / `floating` abajo margen 6 |
+| `fluent` | Fija Mica oscura WinUI | `round` 8; `corner` controles/tarjetas 4, menús/paneles 8, píldora sólo switch/slider; `steps` 4/8 | Capas Mica sólidas (`#1B1B1B`/`#202020`/`#2B2B2B`/`#333333`), contorno `outlineVariant` 1 px, sombra `.28/.75/0/4` en flotantes | Noto Sans Display 14 | `contained` sin marco, borde 1 / `floating` abajo margen 8 |
 
 Notas de implementación:
 
-- Si se busca variante **Mica** para `fluent`, usar `palette: "material"`
-  y derivar los grises del wallpaper, pero mantener el fallback sólido y no
-  introducir blur obligatorio; Mica es opaco y se calcula una vez, no por
-  fotograma.
-- El motor actual de `StyleProfiles.js` solo tiene un `roundness` global y
-  `kind` `solid|linear|radial|halftone`. Para acercarse de verdad a Lithic y a
-  la jerarquía de esquinas, ampliar el esquema con `cornerStyle`/radios por
-  variante y, si se desea, textura de papel/dither; hacerlo con datos y sin
-  romper los perfiles existentes.
-- No añadir perfiles extra de Neo-brutalismo o Nothing: `dotsquared`, `manga`
-  y `retro` ya ocupan ese territorio; es preferible pulir estos cuatro.
+- Evitar copiar archivos de Ryoku o instalar fuentes nuevas sin licencia
+  verificada: se usan `Noto Sans Display`, `Roboto Condensed` y `Noto Sans
+  Mono`/`Roboto Mono` como respaldo de Geologica/Martian Mono/Segoe UI.
+- `Theme.radius*` sigue siendo un único `roundness`; `corner` y `steps` ya
+  describen la jerarquía por parte de Ryoku y quedan a la espera de que
+  `StyledSurface`/`Theme` añadan `part`/`radiusFor(part)` para consumirlas.
+- Queda pendiente integrar en QML los nuevos metadatos opcionales
+  (`screenCorners`, `bar.transparent`, `corner`, `steps`), el dock `integrated`
+  dentro de la barra y el contorno doble de Fluent; los perfiles ya los
+  declaran para esa integración. No añadir perfiles extra de Neo-brutalismo o
+  Nothing: `dotsquared`, `manga` y `retro` ya ocupan ese territorio.
 
 ## 5. Motor de wallpapers animados y extracción de color
 
@@ -166,9 +193,10 @@ Notas de implementación:
 - **Ax-Less/NothingLess**: dos capas alternas, cada una con **su propia
   fuente**; la nueva se carga en la capa inactiva mientras la actual sigue
   visible; el intercambio espera `ready` + 120 ms de asentamiento y tiene
-  timeout de 3 s; fundido de salida `InOutCubic` y entrada `OutCubic` con zoom
-  0.97→1.0 `OutBack` (duración ≈ `animDuration * 4/3`); al terminar se vacía
-  la fuente de la capa saliente. La interpolación (x2–x5) usa vectores de
+  timeout de 3 s; la entrada solapada usa `OutCubic` con zoom 0.97→1.0
+  `OutBack` sobre la capa vieja, que permanece opaca debajo para no mostrar
+  hueco oscuro (duración ≈ `animDuration * 4/3`); al terminar se vacía la
+  fuente de la capa saliente. La interpolación (x2–x5) usa vectores de
   movimiento del decodificador y un helper Go/FFmpeg; es un extra pesado, no
   un requisito.
 - **Ryoku/Ryogami**: prioridad workspace > pantalla > todas > defecto; la
@@ -182,6 +210,32 @@ Notas de implementación:
 - **Matugen**: una paleta desde imagen o color, esquema configurable y
   plantillas; Kabuto ya lo usa vía `accent-theme` y `MatugenPalette.qml`, con
   archivos `~/.cache/caparazon/colors*.json` observados con `FileView`.
+
+### Implementación actual en Kabuto
+
+Kabuto reimplementa de forma original el patrón de dos capas de Ax-Less (sin
+copiar su QML) en dos motores QML que nunca conviven en la misma sesión: la
+capa de Quickshell (`WallpaperLayer.qml`, usada en niri) y el plugin de Plasma 6
+`integration/kde/plasma/wallpapers/org.kabuto.shell.wallpaper/` (usado en
+Plasma, donde la capa de Quickshell no se monta). En ambos cada capa tiene su
+propia fuente y su renderer: `Image` para imagen fija y `MediaPlayer` +
+`VideoOutput` silenciado en bucle para GIF y vídeo (como Ax-Less; no se usa
+`AnimatedImage`). La nueva carga oculta mientras la actual sigue a opacidad 1,
+se espera `Ready` (o el timeout de seguridad de 3 s) más 120 ms de asentamiento,
+y la transición es solapada: la capa nueva entra encima con opacidad `OutCubic`
+y zoom 0.97→1.0 `OutBack` mientras la vieja sigue opaca debajo (sin hueco
+negro), con duración de fase `transitionMs × 4/3` y 300 ms por defecto
+(`animDuration` de Ax-Less).
+Al terminar se vacía la fuente de la capa saliente; los cambios rápidos
+encolan el último destino y un archivo fallido no bloquea. `WallpaperLogic.js`
+y `WallpaperCore.js` concentran las reglas puras y los tests con node.
+
+La selección de la shell se sincroniza con Plasma mediante
+`scripts/kde-wallpaper-sync.py`, que llama a
+`org.kde.PlasmaShell.evaluateScript` para aplicar el plugin Kabuto (o
+`org.kde.image` como respaldo) en todos los escritorios. No se porta la
+interpolación de fotogramas ni `axvideo`: sigue siendo un extra pesado y no
+un requisito de las transiciones.
 
 ### Recomendaciones para Kabuto (Plasma/KWin/SteamOS, sin dependencias pesadas)
 
@@ -227,7 +281,11 @@ Notas de implementación:
    `~/.cache/caparazon/wallpapers/thumbs/`; generarlos una vez (FFmpeg si está
    disponible o póster de QtMultimedia) y cargarlos de forma perezosa. Limpiar
    huérfanos. Guardar selección/estado en
-   `~/.config/caparazon/wallpapers.json` mediante el CLI.
+   `~/.config/caparazon/wallpaper.json` (ruta real de
+   `theme/WallpaperSettings.qml`) mediante el CLI. Las **carpetas de fondos no
+   tienen rutas por defecto**: el usuario las añade/quita desde `WallpaperPanel`
+   (selector nativo `kdialog`/`zenity`) y se persisten en `folders` dentro de
+   `wallpaper.json`; no reintroducir `~/Pictures/Wallpapers` ni similares.
 8. **Legibilidad sobre fondo animado**: las superficies de Kabuto son opacas,
    así que barra/dock/menús no deben depender de blur para leerse; si algún
    texto flota directamente sobre el wallpaper, aplicar contraste/velo según
@@ -242,13 +300,24 @@ Notas de implementación:
 ## 6. Licencias y límites
 
 - Kabuto Shell es **GPL-3.0**; Ambxst y Ax-Less/NothingLess son
-  **AGPL-3.0**; Ryoku es **GPL-3.0**; Matugen es **GPL-2.0**. Este documento
+  **AGPL-3.0**; Ryoku es **GPL-3.0**; Matugen es **GPL-2.0**. Con la excepción
+  del port del visualizador explicado en el punto siguiente, este documento
   solo recoge ideas y cifras de diseño; **no se copia código, shaders, QML,
   presets, fuentes, iconos ni wallpapers literales** de esos proyectos.
-- Cualquier implementación nueva debe ser original, con assets propios o de
-  licencia compatible, y mantener los créditos/`NOTICE` cuando corresponda.
-  Las marcas y logos ajenos (Ambxst, Ryoku, Nothing) no se usan como marca de
-  Kabuto.
+- **Excepción GPL-compatible: visualizador de audio de Ryoku.** Por encargo
+  expreso se portó a Kabuto el visualizador de escritorio de Ryoku (GPL-3.0),
+  incluidos sus shaders `spectrum.frag`/`aura.frag` con sus `.qsb`; el shader
+  `aura` procede a su vez del visualizador orgánico de bordes de iNiR
+  (GPL-3.0). La procedencia archivo a archivo, los cambios (paleta desde
+  `Theme`, `VisualizerFeed` con el sampler de cava de Kabuto, UI en español y
+  ajustes `viz*` en `MusicSettings`) y los límites están en
+  [`visualizer-ryoku.md`](visualizer-ryoku.md). Kabuto sigue siendo GPL-3.0,
+  conserva los avisos de licencia/crédito y no usa iconos, fuentes ni assets
+  no relacionados de Ryoku.
+- Cualquier implementación nueva fuera de ese port debe ser original, con
+  assets propios o de licencia compatible, y mantener los créditos/`NOTICE`
+  cuando corresponda. Las marcas y logos ajenos (Ambxst, Ryoku, Nothing) no se
+  usan como marca de Kabuto.
 - Antes de añadir una fuente o asset externo, verificar su licencia y su
   inclusión en el instalador; si no, usar las fuentes ya disponibles en
   Kabuto. No se requieren paquetes nuevos del sistema ni permisos de root.

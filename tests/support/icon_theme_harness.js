@@ -30,6 +30,7 @@ try {
 const iconTheme = context.iconTheme;
 const cursorTheme = context.cursorTheme;
 const themeDecision = context.themeDecision;
+const cursorDecision = context.cursorDecision;
 const restartCommand = context.restartCommand;
 const relaunchCommand = context.relaunchCommand;
 
@@ -149,6 +150,42 @@ const cases = [
         expect: (decision) =>
             check(
                 decision.theme === "breeze" && decision.restart === true,
+                JSON.stringify(decision),
+            ),
+    },
+    {
+        id: "a_new_cursor_syncs_without_restarting",
+        name: "Un cursor nuevo sincroniza sin reiniciar la shell",
+        run: () => cursorDecision("breeze_cursors", "Adwaita", true),
+        expect: (decision) =>
+            check(
+                decision.theme === "Adwaita" &&
+                    decision.sync === true &&
+                    decision.restart === false,
+                JSON.stringify(decision),
+            ),
+    },
+    {
+        id: "the_same_cursor_stays_quiet",
+        name: "El mismo cursor no hace nada",
+        run: () => cursorDecision("Adwaita", "Adwaita", true),
+        expect: (decision) =>
+            check(
+                decision.theme === "Adwaita" &&
+                    decision.sync === false &&
+                    decision.restart === false,
+                JSON.stringify(decision),
+            ),
+    },
+    {
+        id: "first_cursor_is_only_a_baseline",
+        name: "El primer cursor solo fija la linea base",
+        run: () => cursorDecision("", "Adwaita", false),
+        expect: (decision) =>
+            check(
+                decision.theme === "Adwaita" &&
+                    decision.sync === false &&
+                    decision.restart === false,
                 JSON.stringify(decision),
             ),
     },

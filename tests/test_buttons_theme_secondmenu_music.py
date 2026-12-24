@@ -215,7 +215,7 @@ SURFACE_CONTROLS = {
     "SegmentedChoice.qml": (
         'import "../../components"',
         "StyledSurface {",
-        'variant: segment.current ? "primary" : "chip"',
+        'variant: segment.current ? "primary" : "internalbg"',
         'Theme.surfaceItemColor("primary")',
         "radius: control.compact ? 9 : 12",
         "showBorder: false",
@@ -336,10 +336,9 @@ SURFACE_CONTROLS = {
         'variant: btn.filled',
         'variant: "popup"',
         'variant: "card"',
-        'variant: insightHover.hovered',
-        'variant: phraseHover.hovered',
-        'variant: recordHover.hovered ? "focus" : "chip"',
         'Theme.surfaceItemColor("primary")',
+        'Qt.alpha(Theme.chipHover, 0.94)',
+        'Qt.alpha(Theme.chip, 0.86)',
     ),
     "WifiNetworkMenu.qml": (
         'import "../../components"',

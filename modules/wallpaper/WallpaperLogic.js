@@ -23,9 +23,15 @@ var TRANSITIONS = ["fade", "zoom", "slide"];
 
 var DEFAULT_SCHEME = "scheme-tonal-spot";
 var DEFAULT_TRANSITION = "fade";
-var DEFAULT_DURATION = 700;
+var DEFAULT_DURATION = 300;
 var MIN_DURATION = 200;
 var MAX_DURATION = 1500;
+// La nueva capa espera un instante a que el renderer pinte su primer
+// fotograma antes de arrancar la transición; si nunca avisa (formatos que no
+// emiten Ready), el temporizador de seguridad fuerza el cambio.
+var SETTLE_MS = 120;
+var READY_TIMEOUT_MS = 3000;
+var PHASE_RATIO = 4 / 3;
 
 var IMAGE_EXTENSIONS = {
     jpg: true,
@@ -204,7 +210,12 @@ function shouldCrossfade(previous, next) {
 }
 
 // Copia del spec de transición. `incoming` es la capa nueva y `outgoing` la
-// vieja; los offsets son fracciones del ancho de pantalla.
+// vieja; los offsets son fracciones del ancho de pantalla. La transición es
+// solapada: la capa nueva entra encima (OutCubic) con zoom 0.97→1.0 OutBack
+// mientras la vieja sigue opaca debajo, para no dejar ver un fondo negro.
+// `curves`
+// nombra las curvas para que cada renderer (shell o plugin de Plasma) las
+// aplique con su propio easing nativo.
 function transitionSpec(mode, fromScale, toScale) {
     var normalized = normalizeTransition(mode);
     var from = clampScale(fromScale, 0.97);
@@ -226,7 +237,12 @@ function transitionSpec(mode, fromScale, toScale) {
         offsetTo: 0
     };
 
-    if (normalized === "zoom") {
+    if (normalized === "fade") {
+        // Crossfade de Ax-Less: la capa nueva entra encima con zoom
+        // 0.97 -> 1.0 (OutBack) mientras la vieja sigue opaca debajo.
+        incoming.scaleFrom = from;
+        incoming.scaleTo = to;
+    } else if (normalized === "zoom") {
         incoming.scaleFrom = from;
         incoming.scaleTo = to;
         outgoing.scaleFrom = to;
@@ -242,7 +258,45 @@ function transitionSpec(mode, fromScale, toScale) {
         mode: normalized,
         incoming: incoming,
         outgoing: outgoing,
-        slideFraction: 0.08
+        slideFraction: 0.08,
+        settleMs: SETTLE_MS,
+        safetyTimeoutMs: READY_TIMEOUT_MS,
+        durationFactor: PHASE_RATIO,
+        curves: {
+            outgoing: {
+                opacity: "InOutCubic",
+                scale: "OutCubic",
+                offset: "OutCubic"
+            },
+            incoming: {
+                opacity: "OutCubic",
+                scale: normalized === "slide" ? "OutCubic" : "OutBack",
+                offset: "OutCubic"
+            }
+        }
+    };
+}
+
+// Duración de cada fase de la transición secuencial: en Ax-Less cada tramo
+// dura 4/3 de la duración base. Kabuto toma transitionMs como base y aplica
+// el mismo factor, siempre dentro del rango válido del panel.
+function transitionPhaseDuration(durationMs, fallback) {
+    var base = clampDuration(durationMs, fallback);
+    return Math.max(MIN_DURATION, Math.round(base * PHASE_RATIO));
+}
+
+function transitionPlan(mode, durationMs, fromScale, toScale) {
+    var spec = transitionSpec(mode, fromScale, toScale);
+    var duration = clampDuration(durationMs, DEFAULT_DURATION);
+    return {
+        mode: spec.mode,
+        durationMs: duration,
+        phaseDurationMs: transitionPhaseDuration(duration, DEFAULT_DURATION),
+        settleMs: spec.settleMs,
+        safetyTimeoutMs: spec.safetyTimeoutMs,
+        curves: spec.curves,
+        outgoing: spec.outgoing,
+        incoming: spec.incoming
     };
 }
 
@@ -431,6 +485,9 @@ if (typeof module !== "undefined" && module && module.exports) {
         DEFAULT_DURATION: DEFAULT_DURATION,
         MIN_DURATION: MIN_DURATION,
         MAX_DURATION: MAX_DURATION,
+        SETTLE_MS: SETTLE_MS,
+        READY_TIMEOUT_MS: READY_TIMEOUT_MS,
+        PHASE_RATIO: PHASE_RATIO,
         baseName: baseName,
         extensionOf: extensionOf,
         fileUrl: fileUrl,
@@ -449,6 +506,8 @@ if (typeof module !== "undefined" && module && module.exports) {
         clampDuration: clampDuration,
         shouldCrossfade: shouldCrossfade,
         transitionSpec: transitionSpec,
+        transitionPhaseDuration: transitionPhaseDuration,
+        transitionPlan: transitionPlan,
         cleanFolderList: cleanFolderList,
         normalizeFolders: normalizeFolders,
         expandFolder: expandFolder,

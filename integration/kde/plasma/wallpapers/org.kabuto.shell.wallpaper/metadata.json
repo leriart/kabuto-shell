@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/Wallpaper",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Kabuto Shell"
+      }
+    ],
+    "Description": "Fondo de Kabuto Shell para imágenes, GIF y vídeo con transiciones de dos capas",
+    "Description[es]": "Fondo de Kabuto Shell para imágenes, GIF y vídeo con transiciones de dos capas",
+    "EnabledByDefault": true,
+    "Icon": "preferences-desktop-wallpaper",
+    "Id": "org.kabuto.shell.wallpaper",
+    "License": "GPL-3.0-or-later",
+    "Name": "Kabuto Shell",
+    "Name[es]": "Kabuto Shell"
+  },
+  "X-KDE-ParentApp": "org.kde.plasmashell"
+}

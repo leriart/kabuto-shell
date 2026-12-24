@@ -131,7 +131,6 @@ KEY_BUTTON_TOKENS = {
         "showBorder: false",
     ),
     "modules/appmenu/RailButton.qml": (
-        'Theme.surfaceItemColor("primary")',
         "Theme.iconTintMuted",
         "Theme.iconTintHover",
         'variant: "primary"',
@@ -233,11 +232,8 @@ KEY_BUTTON_TOKENS = {
         '"chip"',
     ),
     "modules/bar/PowerMenu.qml": (
-        "StyledSurface {",
         "Theme.m3Primary",
         "Theme.iconTintMuted",
-        '"focus"',
-        '"chip"',
     ),
     "modules/bar/TrayMenu.qml": (
         "StyledSurface {",
@@ -316,7 +312,6 @@ STYLED_CONTROL_VARIANTS = {
     "modules/bar/Workspaces.qml": ("primary", "primaryFocus", "focus", "chip"),
     "modules/bar/VolumeChip.qml": ("focus", "chip"),
     "modules/bar/Clock.qml": ("primary", "primaryFocus", "focus", "chip"),
-    "modules/bar/PowerMenu.qml": ("focus", "chip"),
     "modules/bar/TrayMenu.qml": ("focus",),
     "modules/dock/DockMenu.qml": ("focus",),
     "modules/dock/MusicButton.qml": ("focus",),
@@ -342,7 +337,6 @@ def test_key_buttons_use_styled_control_surfaces(
 
 PRIMARY_SURFACE_CONTROLS = (
     "modules/appmenu/PillButton.qml",
-    "modules/appmenu/RailButton.qml",
     "modules/appmenu/AppMenu.qml",
     "modules/bar/Network.qml",
     "modules/bar/BluetoothIndicator.qml",

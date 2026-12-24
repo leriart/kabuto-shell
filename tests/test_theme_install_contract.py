@@ -67,6 +67,8 @@ def register(app, descriptor):
     values = tomllib.loads(path.read_text(encoding="utf-8"))
     template_name = Path(values["input_path"]).name
     source = path.parent / template_name
+    if not source.is_file():
+        source = Path(os.path.expanduser(values["input_path"]))
     installed = REGISTRY / "templates" / app / template_name
     installed.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, installed)
@@ -480,19 +482,20 @@ def test_mamba_negra_is_oled_with_perla_accent_intensity() -> None:
         ),
     )
 
-    surfaces = (
+    # Mamba Negra pinta los containers bajos en negro puro (sin los grises
+    # #080808/#0F0F0F de OLED); los altos mantienen la jerarquía.
+    for key in (
         "surface",
         "surfaceContainerLowest",
         "surfaceContainerLow",
         "surfaceContainer",
-        "surfaceContainerHigh",
-        "surfaceContainerHighest",
-        "fgSurface",
-        "fgSurfaceVariant",
-        "outline",
-        "outlineVariant",
-    )
-    assert all(mamba[key] == oled[key] for key in surfaces)
+    ):
+        assert mamba[key] == "#000000"
+    assert mamba["surfaceContainerHigh"] == "#161616"
+    assert mamba["surfaceContainerHighest"] == "#1E1E1E"
+    assert mamba["outline"] == "#6E6E6E"
+    assert mamba["outlineVariant"] == "#2A2A2A"
+    assert oled["surface"] == "#000000"
     accent_keys = (
         "primary",
         "fgPrimary",

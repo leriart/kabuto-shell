@@ -93,7 +93,7 @@ PanelWindow {
           theme: ({ icon: "preferences-desktop-wallpaper" }), label: "Fondos" },
         { key: "sistema", icon: "monitor",
           theme: ({ icon: "utilities-system-monitor" }), label: "Monitor del sistema" },
-        { key: "configs", glyph: "猫", label: "Configs de Kabuto Shell" }
+        { key: "configs", glyph: "兜", label: "Configs de Kabuto Shell" }
     ]
 
     // Los ajustes de niri sólo existen en niri: en Plasma los controla KDE

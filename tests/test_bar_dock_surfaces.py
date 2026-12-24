@@ -44,7 +44,8 @@ def test_bar_uses_themed_surfaces_and_keeps_the_classic_path() -> None:
     assert "function inverse(value)" in bar
     assert "GlassPath {" in bar
     # Geometría y sombra compartidas con la superficie temática.
-    assert "Theme.shadowPad + bar.shapeSideInset" in bar
+    assert "bar.marea ? 0 : bar.sideMargin" in bar
+    assert "parent.width - 2 * bar.sideMargin" in bar
     assert "bar.shapeEdgeInset" in bar
     assert "lip: bar.lipSurface" in bar
     assert "lipSide: bar.position" in bar
@@ -73,7 +74,9 @@ def test_bar_decides_between_lip_and_styled_surface() -> None:
     assert "Theme.roundness === 0 ? 0 : Math.min(Theme.radius, 12)" in bar
     assert "Theme.barShape === \"pill\"" in bar
     assert "Theme.barShape === \"contained\"" in bar
-    assert "* 0.06" in bar
+    assert "Theme.barShape === \"pill\" ? 4" in bar
+    assert "Math.max(48" not in bar
+    assert "parent.width - 2 * bar.sideMargin" in bar
     assert "radius: bar.barRadius" in bar
     # Borde/marco y sombra salen del perfil.
     assert "Theme.barStyle.showBorder" in bar
@@ -259,10 +262,10 @@ def test_profiles_map_to_the_expected_bar_and_dock_paths() -> None:
     assert modes["kabuto"]["classicDock"] is True
     assert modes["kabuto"]["showShadow"] is True
 
-    # Frutiger Aero/Aqua mantienen shape "lip" pero su superficie no es sólida:
-    # deben usar StyledSurface para que se vea el degradado/halftone.
+    # Frutiger Aero/Aqua son píldoras (los presets Ambxst no usan labio) y
+    # su superficie no es sólida: usan StyledSurface para sus degradados.
     for profile_id in ("frutiger-aero", "frutiger-aqua"):
-        assert modes[profile_id]["barShape"] == "lip"
+        assert modes[profile_id]["barShape"] == "pill"
         assert modes[profile_id]["barKind"] != "solid"
         assert modes[profile_id]["classicBar"] is False
         assert modes[profile_id]["classicDock"] is False
@@ -270,11 +273,11 @@ def test_profiles_map_to_the_expected_bar_and_dock_paths() -> None:
     # Contenidas/píldora y docks flotantes/integrados.
     for profile_id in ("dotsquared", "gnome", "liquid-glass", "manga", "retro"):
         assert modes[profile_id]["classicBar"] is False
-    for profile_id in ("dotsquared", "frutiger-aero", "frutiger-aqua", "gnome", "liquid-glass", "retro"):
+    for profile_id in ("dotsquared", "frutiger-aero", "frutiger-aqua", "gnome", "liquid-glass", "manga", "retro"):
         assert modes[profile_id]["classicDock"] is False
-    # Manga tiene dock "default" pero superficie degradada: también es moderno.
+    # Manga tiene dock "default" pero superficie halftone: también es moderno.
     assert modes["manga"]["dockVariant"] == "default"
-    assert modes["manga"]["dockKind"] == "linear"
+    assert modes["manga"]["dockKind"] == "halftone"
     assert modes["manga"]["classicDock"] is False
     # Los perfiles con paleta propia no dependen de la paleta activa.
     assert modes["frutiger-aero"]["barBase"].lower() == "#b9e4ff"
@@ -298,12 +301,21 @@ def test_bar_shape_edges_and_lip_silhouette_are_explicit() -> None:
     bar = contents(BAR)
     styled = contents(STYLED_SURFACE)
 
-    # Contenida y Píldora se separan del filo y de los laterales.
+    # Las tres formas comparten ancho; sólo cambia el inset respecto al filo.
     assert "readonly property int shapeEdgeInset" in bar
-    assert "readonly property int shapeSideInset" in bar
+    assert "readonly property int shapeSideInset: 0" in bar
     assert "bar.shapeEdgeInset" in bar
-    assert "bar.shapeSideInset" in bar
     assert "bar.lipSurface" in bar
+    # Sin espacios laterales sobrantes: sólo el labio conserva el margen
+    # fraccional; contenida y píldora usan el ancho completo con su inset.
+    # Los botones finales quedan a 8 px del borde visible en Contenida/Píldora.
+    assert "readonly property int compactEdgePadding: 8" in bar
+    assert ": bar.sideMargin + bar.compactEdgePadding" in bar
+    assert "bar.marea ? 0 : bar.sideMargin" in bar
+    assert "parent.width - 2 * bar.sideMargin" in bar
+    assert "readonly property int shapeSideInset: 0" in bar
+    assert "readonly property bool lipShape" in bar
+    assert "bar.containedEdgeInset" in bar
     # El centro de los módulos sigue al de la barra desplazada.
     assert "bar.shapeEdgeInset + Theme.barHeight / 2" in bar
     assert "parent.height - bar.shapeEdgeInset - Theme.barHeight / 2" in bar
@@ -313,3 +325,8 @@ def test_bar_shape_edges_and_lip_silhouette_are_explicit() -> None:
     assert "function lipPath(" in styled
     assert "onLipChanged: canvas.requestPaint()" in styled
     assert "onLipSideChanged: canvas.requestPaint()" in styled
+    # El borde del labio sigue la silueta recortada (sin encoger el radio
+    # de las cuñas cóncavas) y la barra le pasa el grosor de su marco.
+    assert "root.lipPath(ctx, 0, 0, w, h, root.resolvedRadius)" in styled
+    assert "borderWidth: bar.lipSurface" in bar
+    assert "borderColor: bar.lipSurface ? bar.barBorderColor" in bar

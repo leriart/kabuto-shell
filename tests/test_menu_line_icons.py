@@ -122,7 +122,7 @@ def test_second_menu_categories_use_canonical_line_icons() -> None:
     assert 'icon: "layout"' in niri
     assert "delegate: RailButton {" in source
     assert "fallbackIcon: modelData.theme" in source
-    assert 'glyph: "猫"' in source
+    assert 'glyph: "兜"' in source
     assert 'key: "configs"' in base
 
 

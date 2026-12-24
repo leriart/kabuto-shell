@@ -62,24 +62,23 @@ def test_the_category_rail_has_no_border(menu: Path) -> None:
     assert "border.color" not in properties
 
 
-def test_the_selected_category_icon_uses_the_surface_item_ink() -> None:
-    """La selección usa la tinta que corresponde a la superficie primary."""
+def test_the_selected_category_icon_keeps_the_default_tint() -> None:
+    """La píldora marca la selección; el icono mantiene la tinta de reposo."""
     contents = RAIL_BUTTON.read_text(encoding="utf-8")
 
-    assert 'Theme.surfaceItemColor("primary")' in contents
-    assert "readonly property color iconColor: root.selected" in contents
+    assert "hover.hovered ? Theme.iconTintHover : Theme.iconTintMuted" in contents
+    assert "root.selected" not in contents[contents.index("readonly property color iconColor"):contents.index("readonly property color iconColor")+160]
     assert "colorizationColor: root.iconColor" in contents
     assert "color: root.iconColor" in contents
 
 
-def test_the_rail_glyph_uses_the_icon_tint_and_turns_ink_when_selected() -> None:
+def test_the_rail_glyph_uses_the_icon_tint() -> None:
     """El kanji del raíl sigue el mismo color que el icono."""
     contents = RAIL_BUTTON.read_text(encoding="utf-8")
     glyph = re.search(r"text:\s*root\.glyph(.*?)\n\s*\}", contents, re.DOTALL)
 
     assert glyph is not None
     assert "color: root.iconColor" in glyph.group(1)
-    assert "Theme.surfaceItemColor(\"primary\")" in contents
     assert "Theme.iconTintMuted" in contents
 
 

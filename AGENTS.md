@@ -9,6 +9,18 @@ compatibilidad; la marca visible es Kabuto Shell.
 Esta guía reúne las reglas de convivencia del repositorio y, sobre todo, el
 sistema de iconos. Léela antes de tocar QML, assets o tests.
 
+## Filosofía de estilo y menús (Caparazón original)
+
+Kabuto hereda de **Caparazón Shell** una filosofía visual concreta: Material 3
+opaco y tonal, menús sin blur ni degradados, jerarquía por superficies,
+tipografía y espaciados consistentes, un solo `Flickable` por panel, hover por
+opacidad en dos capas y sombras sólo en las recetas permitidas. El perfil
+`kabuto` es el contrato canónico de esa base; los demás estilos visuales son
+opciones que no deben degradarla. Antes de tocar `modules/appmenu`,
+`modules/secondmenu`, `components/StyledSurface.qml`, `theme/Theme.qml` o
+cualquier tarjeta/control de menú, consulta la guía operativa
+[`docs/AGENTS-estilo-caparazon.md`](docs/AGENTS-estilo-caparazon.md).
+
 ## Reglas del proyecto
 
 ### Entorno y host

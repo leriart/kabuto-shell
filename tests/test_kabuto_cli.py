@@ -380,6 +380,12 @@ def test_wallpaper_status_list_set_and_validation(tmp_path: Path) -> None:
     assert status_missing.returncode == 0
     assert "no existe" in status_missing.stdout.lower()
 
+    # Sin carpetas configuradas no se escanean rutas fijas.
+    empty_scan = run_cli(env, "wallpaper", "list", "--json")
+    assert empty_scan.returncode == 0, empty_scan.stderr
+    assert json.loads(empty_scan.stdout)["wallpapers"] == []
+
+    write_json(config / "wallpaper.json", {"folders": [str(pictures)]})
     scan = run_cli(env, "wallpaper", "list", "--json")
     assert scan.returncode == 0, scan.stderr
     payload = json.loads(scan.stdout)

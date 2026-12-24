@@ -80,31 +80,22 @@ Item {
     height: Theme.barHeight
     visible: active || width > 0.5
 
-    // Animación inspirada en Ambxst: entrada con pop y rebote (OutBack),
-    // salida deslizando a la izquierda con escala 0.8 y fundido, y apertura
-    // del hueco en la fila con curva suave.
+    // Animación del Caparazón original: entrada con pop y rebote (OutBack),
+    // salida deslizando con InCubic, escala 0.84→1 y desplazamiento de 6 px.
     property real presence: active ? 1 : 0
     Behavior on presence {
         NumberAnimation {
-            duration: root.active ? 300 : 260
-            easing.type: root.active ? Easing.OutBack : Easing.OutQuad
-            easing.overshoot: 1.1
+            duration: root.active ? 280 : 150
+            easing.type: root.active ? Easing.OutBack : Easing.InCubic
+            easing.overshoot: 1.12
         }
     }
     opacity: presence
-    scale: root.active ? (0.84 + 0.16 * presence) : (0.8 + 0.2 * presence)
+    scale: 0.84 + 0.16 * presence
     transformOrigin: Item.Center
     transform: Translate {
-        x: root.vertical
-            ? 0
-            : (root.active
-                ? (1 - root.presence) * 10
-                : -(1 - root.presence) * 20)
-        y: root.vertical
-            ? (root.active
-                ? (1 - root.presence) * 10
-                : -(1 - root.presence) * 20)
-            : 0
+        x: root.vertical ? 0 : (root.active ? 1 : -1) * (1 - root.presence) * 6
+        y: root.vertical ? (root.active ? 1 : -1) * (1 - root.presence) * 6 : 0
     }
 
     // Hueco que ocupa en la columna vertical. Se anima para que al entrar o
@@ -185,8 +176,9 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.vertical ? 26 : root.width
         height: root.vertical ? 26 : 28
-        // Píldora completamente redondeada, como el resto del shell.
-        radius: root.vertical ? width / 2 : height / 2
+        // Chip horizontal con radio 9 (filosofía del Caparazón original);
+        // en vertical es un círculo centrado.
+        radius: root.vertical ? width / 2 : 9
         variant: "chip"
         showBorder: false
         clip: true

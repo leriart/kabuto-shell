@@ -603,6 +603,111 @@ def test_workspaces_kwin_wraps_virtual_desktop_manager() -> None:
     ]
 
 
+def test_workspaces_kwin_merges_the_bridge_occupancy_cache(tmp_path: Path) -> None:
+    """La ocupación/foco por pantalla del puente KWin llega al JSON del CLI."""
+    home = tmp_path / "home"
+    cache_dir = home / ".cache"
+    cache_dir.mkdir(parents=True)
+    cache = {
+        "bootId": _boot_id(),
+        "occupied": ["uuid-a", "uuid-b"],
+        "perOutput": {"DP-1": "uuid-a", "HDMI-A-1": "uuid-b"},
+        "focusedScreen": "DP-1",
+        "occupiedPerOutput": {
+            "DP-1": ["uuid-a"],
+            "HDMI-A-1": ["uuid-b"],
+        },
+    }
+    (cache_dir / "ezku-desktops.json").write_text(
+        json.dumps(cache), encoding="utf-8"
+    )
+    result = _run_cli(
+        ["workspaces"],
+        env_extra={"HOME": str(home)},
+        fake_bin={
+            "busctl": FAKE_BUSCTL_WS,
+            "niri": FAKE_NIRI_FAIL,
+            "kscreen-doctor": FAKE_KSCREEN,
+        },
+    )
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert data["current"] == "uuid-a"
+    assert data["occupied"] == ["uuid-a", "uuid-b"]
+    assert data["perOutput"] == {"DP-1": "uuid-a", "HDMI-A-1": "uuid-b"}
+    assert data["focusedScreen"] == "DP-1"
+    assert data["occupiedPerOutput"] == {
+        "DP-1": ["uuid-a"],
+        "HDMI-A-1": ["uuid-b"],
+    }
+
+
+def test_workspaces_kwin_discards_a_stale_bridge_cache(tmp_path: Path) -> None:
+    home = tmp_path / "home"
+    cache_dir = home / ".cache"
+    cache_dir.mkdir(parents=True)
+    (cache_dir / "ezku-desktops.json").write_text(
+        json.dumps(
+            {
+                "bootId": "arranque-anterior",
+                "occupied": ["uuid-a"],
+                "focusedScreen": "DP-1",
+            }
+        ),
+        encoding="utf-8",
+    )
+    result = _run_cli(
+        ["workspaces"],
+        env_extra={"HOME": str(home)},
+        fake_bin={
+            "busctl": FAKE_BUSCTL_WS,
+            "niri": FAKE_NIRI_FAIL,
+            "kscreen-doctor": FAKE_KSCREEN,
+        },
+    )
+    assert result.returncode == 0, result.stderr
+    data = json.loads(result.stdout)
+    assert data["current"] == "uuid-a"
+    assert data["occupied"] == []
+    assert data["focusedScreen"] == ""
+
+
+def test_icon_theme_reads_kdeglobals_in_kwin(tmp_path: Path) -> None:
+    """En KDE el tema de iconos es el de kdeglobals, no el de niri."""
+    environ = _icon_theme_env(tmp_path)
+    config = tmp_path / "home" / ".config" / "kdeglobals"
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text("[Icons]\nTheme=breeze\n", encoding="utf-8")
+    _write_icon_theme(tmp_path / "share" / "icons", "breeze")
+    environ["XDG_CONFIG_HOME"] = str(tmp_path / "home" / ".config")
+    result = _run_cli(
+        ["icon-theme"],
+        env_extra=environ,
+        fake_bin={"busctl": FAKE_BUSCTL_KWIN_OK, "niri": FAKE_NIRI_FAIL},
+    )
+    assert result.returncode == 0, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["current"] == "breeze"
+    assert payload["configured"] is True
+    assert payload["search"][0] == "breeze"
+
+
+def test_icon_theme_falls_back_to_kwin_default_without_kdeglobals(
+    tmp_path: Path,
+) -> None:
+    environ = _icon_theme_env(tmp_path)
+    environ["XDG_CONFIG_HOME"] = str(tmp_path / "home" / ".config")
+    result = _run_cli(
+        ["icon-theme"],
+        env_extra=environ,
+        fake_bin={"busctl": FAKE_BUSCTL_KWIN_OK, "niri": FAKE_NIRI_FAIL},
+    )
+    assert result.returncode == 0, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["current"] == "Papirus-Dark"
+    assert payload["configured"] is False
+
+
 def test_watch_workspaces_emits_line_per_event() -> None:
     """watch-workspaces emite una línea JSON por evento de dbus-monitor."""
     # dbus-monitor fake: 2 líneas de evento → el CLI debe emitir 2 JSON.
