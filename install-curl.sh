@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Kabuto Shell — instalador de un solo comando (curl | bash).
 # Licencia GPL-3.0.
 #
@@ -25,7 +25,7 @@
 #
 # Uso avanzado: pasa los mismos argumentos que install.sh, p.ej.
 #   curl -fsSL .../install-curl.sh | bash -s -- -y
-set -euo pipefail
+set -eu
 
 # Fork actual por defecto; se puede sobrescribir por entorno.
 REPO_URL="${KABUTO_REPO_URL:-https://github.com/leriart/kabuto-shell.git}"
@@ -36,17 +36,16 @@ log() { printf '\033[1m[kabuto]\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[aviso]\033[0m %s\n' "$*" >&2; }
 die() { printf '\033[1;31m[error]\033[0m %s\n' "$*" >&2; exit 1; }
 
-command -v bash >/dev/null 2>&1 || die "necesito bash."
 export GIT_TERMINAL_PROMPT="${GIT_TERMINAL_PROMPT:-0}"
 
 # Los prompts (sudo, confirm del instalador) necesitan la terminal real:
 # bajo `curl | bash` stdin es el propio script. Si podemos, lo redirigimos.
-if [ -r /dev/tty ] && [ -w /dev/tty ] 2>/dev/null; then
-    { exec 0</dev/tty; } 2>/dev/null || true
+if ( : </dev/tty ) 2>/dev/null; then
+    exec 0</dev/tty
 fi
 
 # --- Detectar la familia (misma lógica que distro-detect.sh) ---------------
-os_release="/etc/os-release"
+os_release="${KABUTO_OS_RELEASE:-/etc/os-release}"
 [ -r "$os_release" ] || os_release="/usr/lib/os-release"
 distro_id=""; family="unknown"
 if [ -r "$os_release" ]; then
@@ -59,16 +58,20 @@ if [ -r "$os_release" ]; then
         *)
             for candidate in "$distro_id" $id_like; do
                 case "$candidate" in
-                    debian|ubuntu|linuxmint|pop|zorin) family="debian"; break ;;
-                    arch|manjaro|endeavouros|garuda|cachyos) family="arch"; break ;;
-                    fedora|rhel|centos|nobara) family="fedora"; break ;;
-                    opensuse*|sles|sled) family="opensuse"; break ;;
+                    debian|ubuntu|linuxmint|pop|elementary|zorin|kali|raspbian|deepin|mx|parrot) family="debian"; break ;;
+                    arch|manjaro|endeavouros|garuda|cachyos|artix|archlinux|rebornos) family="arch"; break ;;
+                    fedora|rhel|centos|rocky|almalinux|nobara|ultramarine) family="fedora"; break ;;
+                    opensuse*|sles|sled|opensuse) family="opensuse"; break ;;
                     gentoo) family="gentoo"; break ;;
                     void) family="void"; break ;;
                     alpine) family="alpine"; break ;;
                 esac
             done ;;
     esac
+fi
+if [ "${KABUTO_DETECT_ONLY:-0}" = "1" ]; then
+    printf '%s\n' "$family"
+    exit 0
 fi
 log "Distro detectada: ${distro_id:-desconocida} (familia: $family)"
 
@@ -111,7 +114,7 @@ if command -v git >/dev/null 2>&1; then
         mkdir -p "$(dirname "$DEST")"
         rm -rf "$DEST"
         git clone --depth 1 "$REPO_URL" "$DEST" \
-            || die "no pude clonar $REPO_URL (¿sin red o repo privado? hazlo público o usa un token)."
+            || die "no pude clonar $REPO_URL (revisa la conexión o KABUTO_REPO_URL)."
     fi
 else
     warn "sin git en el PATH: descargo el tarball en lugar de clonar."
@@ -152,9 +155,28 @@ else
     fi
 fi
 
+# Alpine y otras imágenes mínimas pueden no traer bash; install.sh sí lo usa.
+ensure_bash() {
+    if command -v bash >/dev/null 2>&1; then
+        return 0
+    fi
+    if command -v apk >/dev/null 2>&1; then
+        if [ "$(id -u)" = "0" ]; then
+            apk add --no-cache bash >/dev/null 2>&1 || true
+        elif command -v sudo >/dev/null 2>&1; then
+            sudo apk add --no-cache bash >/dev/null 2>&1 || true
+        elif command -v doas >/dev/null 2>&1; then
+            doas apk add --no-cache bash >/dev/null 2>&1 || true
+        fi
+    fi
+    command -v bash >/dev/null 2>&1 \
+        || die "falta bash; instálalo con tu gestor (Alpine: apk add bash; Void: xbps-install -S bash) y vuelve a ejecutar el instalador."
+}
+
 # --- Delegar en el instalador normal ----------------------------------------
 # install.sh detecta la familia, instala dependencias (packaging/) y copia la
 # shell + servicio de usuario. En sistemas inmutables no toca el sistema.
 cd "$DEST"
+ensure_bash
 log "Ejecutando el instalador de Kabuto Shell…"
 exec bash ./install.sh "$@"

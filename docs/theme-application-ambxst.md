@@ -1,7 +1,7 @@
 # Cómo aplica Ambxst su tema (y qué falta en Kabuto para llevar cada color a todo el shell)
 
 Fecha de análisis: **2026-12-23**.
-Repositorio de referencia: `/tmp/opencode/ambxst` (Ambxst 1.4.2, rama `main`).
+Repositorio de referencia: `/tmp/kabuto-tmp/ambxst` (Ambxst 1.4.2, rama `main`).
 Repositorio analizado: `/home/deck/Documents/GitHub/kabuto-shell` (árbol de trabajo abierto; los números de línea corresponden a la fecha indicada).
 
 > **Licencia.** Ambxst es **AGPL-3.0** y Kabuto Shell es **GPL-3.0**. Este

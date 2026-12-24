@@ -1,7 +1,7 @@
 # Forma, geometría y estilo en Ryoku: lectura para Kabuto Shell
 
 Fecha: **2026-12-24**. Alcance: análisis de solo lectura de
-`/tmp/opencode/ryoku` (documentación y shell real), contrastado con el árbol
+`/tmp/kabuto-tmp/ryoku` (documentación y shell real), contrastado con el árbol
 actual de `/home/deck/Documents/GitHub/kabuto-shell` y con los informes
 `docs/ryoku-survey.md`, `docs/style-references.md` y
 `docs/theme-application-ryoku.md`.
@@ -557,7 +557,7 @@ lenguaje sí controla toda la forma y el espaciado:
 
 ### 3.4 El dock propio de Ryoku: caso real y cómo traducirlo
 
-En `/tmp/opencode/ryoku/ryoku/shell/quickshell/shell/modules/dock/` el dock
+En `/tmp/kabuto-tmp/ryoku/ryoku/shell/quickshell/shell/modules/dock/` el dock
 `ryoku` es una superficie de primera clase, independiente de la barra, con
 **cinco formas de usuario** (`islands`, `rail`, `ledger`, `tanzaku`, `seal`),
 no ligadas a los cuatro lenguajes. Sus números por defecto:
@@ -1095,13 +1095,13 @@ forma de encajarlo con Lithic/Material/Adwaita/Fluent es:
 
 ## 7. Anexo: mapa rápido de referencias
 
-- Lenguajes y tablas: `/tmp/opencode/ryoku/docs/{lithic,material,adwaita,fluent}/style.json`,
+- Lenguajes y tablas: `/tmp/kabuto-tmp/ryoku/docs/{lithic,material,adwaita,fluent}/style.json`,
   `design.md`, `components.md`, `layout.md`, `palette.md`;
   `docs/lithic/styles.md`, `ui-ux.md`.
-- Motor QML: `/tmp/opencode/ryoku/docs/lithic/library/qml/Lithic/Lithic.qml`,
+- Motor QML: `/tmp/kabuto-tmp/ryoku/docs/lithic/library/qml/Lithic/Lithic.qml`,
   `LithicStyles.qml`, `LithicTokens.qml`, `CutRect.qml`, `CutPlane.qml`,
   `CutClip.qml`.
-- Barra real: `/tmp/opencode/ryoku/ryoku/shell/quickshell/shell/subshells/orpheus/qml/`
+- Barra real: `/tmp/kabuto-tmp/ryoku/ryoku/shell/quickshell/shell/subshells/orpheus/qml/`
   (`kit/Look.qml` 32–121, `kit/Style.qml` 58–80, `components/Body.qml` 43–399,
   `Scene.qml` 851–945, `Metrics.js`).
 - Sidebar/paneles: `.../shell/modules/sidebar/` (`QsLook.qml`,

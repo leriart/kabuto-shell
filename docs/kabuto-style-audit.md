@@ -2,9 +2,9 @@
 
 Fecha: **2026-12-24**. Alcance: revisión de solo lectura de los documentos de
 estilo/formas/KDE y contraste con el árbol actual de Kabuto, la copia upstream
-`/tmp/opencode/kabuto-upstream` (commit `e7d6020`), Ambxst 1.4.2
-(`/tmp/opencode/ambxst`) y la documentación/código de Ryoku
-(`/tmp/opencode/ryoku`). No se modificó código QML, temas, tests ni
+`/tmp/kabuto-tmp/kabuto-upstream` (commit `e7d6020`), Ambxst 1.4.2
+(`/tmp/kabuto-tmp/ambxst`) y la documentación/código de Ryoku
+(`/tmp/kabuto-tmp/ryoku`). No se modificó código QML, temas, tests ni
 configuración; solo se actualizaron los documentos permitidos.
 
 ## 1. Veredicto de los documentos analizados

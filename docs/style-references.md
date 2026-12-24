@@ -1,8 +1,8 @@
 # Referencias de estilo para Kabuto Shell
 
 Fecha de consulta: **2026-12-23** (actualizado **2026-12-24**). Alcance: investigación de solo lectura sobre
-Kabuto/Kabuto, los checkouts locales `/tmp/opencode/ambxst`,
-`/tmp/opencode/ryoku` y `/tmp/opencode/Ax-Less`, y documentación pública en
+Kabuto/Kabuto, los checkouts locales `/tmp/kabuto-tmp/ambxst`,
+`/tmp/kabuto-tmp/ryoku` y `/tmp/kabuto-tmp/Ax-Less`, y documentación pública en
 internet. Kabuto es **GPL-3.0**; este documento recoge ideas y patrones, no
 código ni assets para copiar.
 
@@ -10,10 +10,10 @@ código ni assets para copiar.
 
 | Fuente | URL / ejemplar local | Licencia | Qué aporta |
 |---|---|---|---|
-| Ryoku (docs de theming, UI/UX y 4 estilos) | https://github.com/Ryoku-dev/ryoku/tree/main/docs · `/tmp/opencode/ryoku/docs` | GPL-3.0 | Lenguajes Lithic, Material, Adwaita y Fluent; roles de color, paleta desde wallpaper, tipografía, corte, movimiento y Ryogami |
-| Ryoku (visualizador de audio de escritorio) | https://github.com/ryoku-dev/ryoku · `/tmp/opencode/ryoku/ryoku/ui` y `shell/quickshell/shell/modules/visualizer` | GPL-3.0 | 16 estilos (`SpectrumField`/`AuraField` y sus shaders), 67 ajustes por instancia, `VisualizerOptions` y el shader aura heredado de iNiR (GPL-3.0) |
-| Ambxst | https://github.com/Axenide/Ambxst · `/tmp/opencode/ambxst` (1.4.2) | AGPL-3.0 | 9 presets visuales, superficies con degradado/halftone, motor de wallpapers, miniaturas y Matugen |
-| Ax-Less / NothingLess | https://github.com/leriart/Ax-Less · `/tmp/opencode/Ax-Less` | AGPL-3.0 | Crossfade de dos capas, seguridad de `ready`/timeout, interpolación de vídeo y `axvideo` |
+| Ryoku (docs de theming, UI/UX y 4 estilos) | https://github.com/Ryoku-dev/ryoku/tree/main/docs · `/tmp/kabuto-tmp/ryoku/docs` | GPL-3.0 | Lenguajes Lithic, Material, Adwaita y Fluent; roles de color, paleta desde wallpaper, tipografía, corte, movimiento y Ryogami |
+| Ryoku (visualizador de audio de escritorio) | https://github.com/ryoku-dev/ryoku · `/tmp/kabuto-tmp/ryoku/ryoku/ui` y `shell/quickshell/shell/modules/visualizer` | GPL-3.0 | 16 estilos (`SpectrumField`/`AuraField` y sus shaders), 67 ajustes por instancia, `VisualizerOptions` y el shader aura heredado de iNiR (GPL-3.0) |
+| Ambxst | https://github.com/Axenide/Ambxst · `/tmp/kabuto-tmp/ambxst` (1.4.2) | AGPL-3.0 | 9 presets visuales, superficies con degradado/halftone, motor de wallpapers, miniaturas y Matugen |
+| Ax-Less / NothingLess | https://github.com/leriart/Ax-Less · `/tmp/kabuto-tmp/Ax-Less` | AGPL-3.0 | Crossfade de dos capas, seguridad de `ready`/timeout, interpolación de vídeo y `axvideo` |
 | Matugen | https://github.com/InioX/matugen · https://iniox.github.io/docs/matugen | GPL-2.0 | Paletas Material You desde imagen/color, esquemas, contraste y plantillas |
 | Material 3 Expressive | https://m3.material.io/styles/shape/overview · https://m3.material.io/styles/motion/overview/how-it-works · https://developer.android.com/design | Apache-2.0 (docs/código de referencia) | Formas redondeadas y morphing, muelles espaciales/efectos, color dinámico |
 | libadwaita / GNOME HIG | https://github.com/GNOME/libadwaita/blob/main/doc/styles-and-appearance.md · https://gnome.pages.gitlab.gnome.org/libadwaita/doc/1-latest/boxed-lists.html | LGPL-2.1+ / docs | Planos grises, boxed lists, relleno con tinta, un solo botón sugerido |
@@ -23,7 +23,7 @@ código ni assets para copiar.
 | Caelestia / end-4 | https://github.com/caelestia-dots/shell · https://github.com/end-4/dots-hyprland | GPL-3.0 | Shells Quickshell Material 3, color desde wallpaper, tokens de forma/movimiento, widgets |
 | Frutiger Aero / Neo-brutalismo / Nothing OS | https://www.adobe.com/uk/express/learn/blog/what-is-frutiger-aero · https://www.nngroup.com/articles/neobrutalism · https://madegooddesigns.com/nothing-brand-guidelines | Fuentes editoriales | Gloss azul-verde y nostalgia; bordes gruesos y sombra dura; monocromo + rojo y trama de puntos |
 
-Los presets de Ambxst revisados están en `/tmp/opencode/ambxst/assets/presets`
+Los presets de Ambxst revisados están en `/tmp/kabuto-tmp/ambxst/assets/presets`
 (Dotsquared, Frutiger Aero/Aqua, GNOME, Liquid Glass, Manga, Retro), con
 `theme.json` por preset, gradientes/halftone y
 `info.json` de autor. El motor observado está en

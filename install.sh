@@ -302,10 +302,6 @@ backend_go_bin() {
         printf '%s\n' "${GO}"
         return 0
     fi
-    if [ -x /tmp/opencode/go/bin/go ]; then
-        printf '%s\n' /tmp/opencode/go/bin/go
-        return 0
-    fi
     if command -v go >/dev/null 2>&1; then
         command -v go
         return 0

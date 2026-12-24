@@ -38,7 +38,7 @@ def node_binary() -> str:
     candidate = shutil.which("node")
     if candidate:
         return candidate
-    fallback = Path("/tmp/opencode/node/bin/node")
+    fallback = Path("/tmp/kabuto-tmp/node/bin/node")
     if fallback.exists():
         return str(fallback)
     pytest.skip("node no está disponible para evaluar la lógica QML")

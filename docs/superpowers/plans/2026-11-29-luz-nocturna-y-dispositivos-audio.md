@@ -222,5 +222,5 @@ class NightLightState:
 - [x] Sin `wlsunset`: el tile muestra "No disponible" y no rompe.
 - [x] La lista de audio muestra la salida y la entrada reales (sin `.monitor`).
 - [x] Actualizar el spec con cualquier desviación.
-- [x] Limpiar temporales (`/tmp/opencode/wlsunset-x`, `.deb`).
+- [x] Limpiar temporales (`/tmp/kabuto-tmp/wlsunset-x`, `.deb`).
 - [x] Reportar; **sin commit** hasta que el usuario lo pida.

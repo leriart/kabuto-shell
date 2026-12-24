@@ -94,11 +94,13 @@ def test_readme_is_kde_only_and_keeps_project_credits_at_the_bottom() -> None:
     credits = text[credits_at:]
     # Las referencias a otros proyectos viven únicamente en créditos.
     for project in (
-        "Ambxst", "Ryoku", "Ax-Less", "NothingLess", "Matugen",
-        "Quickshell", "Colloid", "Caparazón Shell", "accent-theme",
+        "Ambxst", "Ryoku", "Quickshell", "Colloid", "Caparazón Shell",
+        "accent-theme",
     ):
         assert project not in body, f"{project} no debe aparecer fuera de créditos"
         assert project in credits, f"falta {project} en créditos"
+    for removed in ("Ax-Less", "NothingLess", "Matugen"):
+        assert removed not in credits
     # Inglés coherente con la misma separación.
     english = (REPOSITORY_ROOT / "README.en.md").read_text(encoding="utf-8")
     assert "niri" not in english.lower()
@@ -120,3 +122,15 @@ def test_readme_documents_the_kde_theme_sync() -> None:
     assert "tema global de KDE" in text
     assert "paleta" in text
     assert "splash" in text
+
+
+def test_readme_documents_the_curl_installer() -> None:
+    for name in ("README.md", "README.en.md"):
+        text = (REPOSITORY_ROOT / name).read_text(encoding="utf-8")
+        assert "raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh" in text
+        assert "curl -fsSL" in text
+        for family in (
+            "Debian", "Ubuntu", "Arch", "Fedora", "openSUSE", "Gentoo",
+            "Void", "Alpine", "SteamOS", "Bazzite", "NixOS",
+        ):
+            assert family in text, (name, family)

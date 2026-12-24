@@ -37,7 +37,7 @@ cualquier tarjeta/control de menú, consulta la guía operativa
   altera la sesión del usuario. Para validar se usan los tests.
 - **No se toca el host ni la configuración del usuario** desde pruebas o
   scripts de desarrollo. Si un test necesita archivos, usa `tmp_path` o
-  `/tmp/opencode`.
+  `/tmp/kabuto-tmp`.
 - **No hacer commits, push, rebase ni cambios de configuración de git.** Los
   agentes dejan los cambios en el working tree para que los revise el
   responsable. No se reescribe historial ni se borran cambios ajenos.
@@ -91,8 +91,8 @@ locales):
 cd /home/deck/Documents/GitHub/kabuto-shell && \
 env -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME -u XDG_DATA_DIRS \
     -u XDG_STATE_HOME -u XDG_CURRENT_DESKTOP \
-    PATH="/tmp/opencode/node/bin:/tmp/opencode/go/bin:$PATH" \
-    PYTHONPATH=/tmp/opencode/pydeps \
+    PATH="/tmp/kabuto-tmp/node/bin:/tmp/kabuto-tmp/go/bin:$PATH" \
+    PYTHONPATH=/tmp/kabuto-tmp/pydeps \
     python3 -m pytest -q \
     tests/test_line_icons.py tests/test_bar_icon_wiring.py \
     tests/test_bar_icons.py tests/test_battery_indicator.py \

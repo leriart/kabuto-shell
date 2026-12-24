@@ -26,7 +26,7 @@ def _go_executable() -> str:
     override = os.environ.get("GO", "").strip()
     if override:
         return override
-    candidate = Path("/tmp/opencode/go/bin/go")
+    candidate = Path("/tmp/kabuto-tmp/go/bin/go")
     if candidate.is_file() and os.access(candidate, os.X_OK):
         return str(candidate)
     found = shutil.which("go")

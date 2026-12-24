@@ -13,8 +13,8 @@ BACKEND_ROOT = REPOSITORY_ROOT / "backend"
 
 
 def go_binary() -> str:
-    """Devuelve el go disponible (preferencia local /tmp/opencode)."""
-    candidate = Path("/tmp/opencode/go/bin/go")
+    """Devuelve el go disponible (preferencia local /tmp/kabuto-tmp)."""
+    candidate = Path("/tmp/kabuto-tmp/go/bin/go")
     if candidate.is_file() and os.access(candidate, os.X_OK):
         return str(candidate)
     found = shutil.which("go")
@@ -28,7 +28,7 @@ def build_backend(name: str, outdir: Path) -> Path:
     outdir.mkdir(parents=True, exist_ok=True)
     target = outdir / name
     env = dict(os.environ)
-    cache = Path("/tmp/opencode/go-build")
+    cache = Path("/tmp/kabuto-tmp/go-build")
     try:
         cache.mkdir(parents=True, exist_ok=True)
     except OSError:
@@ -64,11 +64,11 @@ def shared_backend_dir() -> Path:
     global _SHARED_BACKEND_DIR
     if _SHARED_BACKEND_DIR is not None and _SHARED_BACKEND_DIR.is_dir():
         return _SHARED_BACKEND_DIR
-    base = Path("/tmp/opencode")
-    parent = str(base if base.is_dir() else None)
-    outdir = Path(tempfile.mkdtemp(prefix="kabuto-backend-shared-", dir=parent))
+    base = Path("/tmp/kabuto-tmp")
+    base.mkdir(parents=True, exist_ok=True)
+    outdir = Path(tempfile.mkdtemp(prefix="kabuto-backend-shared-", dir=str(base)))
     env = dict(os.environ)
-    cache = Path("/tmp/opencode/go-build")
+    cache = Path("/tmp/kabuto-tmp/go-build")
     try:
         cache.mkdir(parents=True, exist_ok=True)
     except OSError:

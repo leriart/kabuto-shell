@@ -400,17 +400,17 @@ git commit -m "Barra: fuera la propiedad networkIcon sin uso"
 
 - [ ] **Paso 1: Preparar la comprobación en vivo del camino de systemd**
 
-Copia de seguridad: `cp ~/.config/kdeglobals /tmp/opencode/kdeglobals.bak`
+Copia de seguridad: `cp ~/.config/kdeglobals /tmp/kabuto-tmp/kdeglobals.bak`
 
 Anota el estado actual de la unidad: `systemctl --user show app-kabuto@autostart.service -p ActiveEnterTimestamp -p MainPID`
 
-Captura de referencia: `spectacle -b -n -o /tmp/opencode/antes.png`
+Captura de referencia: `spectacle -b -n -o /tmp/kabuto-tmp/antes.png`
 
 - [ ] **Paso 2: Cambiar el tema de iconos como lo hace KConfig**
 
 ```bash
-sed 's/^Theme=.*/Theme=breeze/' ~/.config/kdeglobals > /tmp/opencode/kdeglobals.nuevo
-mv /tmp/opencode/kdeglobals.nuevo ~/.config/kdeglobals
+sed 's/^Theme=.*/Theme=breeze/' ~/.config/kdeglobals > /tmp/kabuto-tmp/kdeglobals.nuevo
+mv /tmp/kabuto-tmp/kdeglobals.nuevo ~/.config/kdeglobals
 ```
 
 El `mv` es la sustitución atómica que hace KConfig: con ella se comprueba también que el `FileSystemWatcher` sobre el directorio sigue detectando los cambios.
@@ -423,14 +423,14 @@ Esperado: `ActiveEnterTimestamp` es posterior al momento del cambio y el `MainPI
 
 - [ ] **Paso 4: Comprobar que los iconos son los del tema nuevo**
 
-Correr: `spectacle -b -n -o /tmp/opencode/despues.png`
+Correr: `spectacle -b -n -o /tmp/kabuto-tmp/despues.png`
 
 Esperado: los iconos de la barra y del dock son los del tema `breeze`, distintos de los de la captura de referencia.
 
 - [ ] **Paso 5: Restaurar el tema original**
 
 ```bash
-cp /tmp/opencode/kdeglobals.bak ~/.config/kdeglobals
+cp /tmp/kabuto-tmp/kdeglobals.bak ~/.config/kdeglobals
 ```
 
 Esperado: la shell vuelve a reiniciarse sola y recupera los iconos de `Tela-dark`. Confirma que el ciclo no se queda en un único reinicio.
@@ -440,27 +440,27 @@ Esperado: la shell vuelve a reiniciarse sola y recupera los iconos de `Tela-dark
 La sonda usa el vigilante real, pero con un `HOME` falso y fuera de systemd, así no toca la sesión:
 
 ```bash
-mkdir -p /tmp/opencode/sonda/modules /tmp/opencode/sonda/home/.config
-cp -r modules/icons /tmp/opencode/sonda/modules/
-printf '[Icons]\nTheme=Tela-dark\n' > /tmp/opencode/sonda/home/.config/kdeglobals
+mkdir -p /tmp/kabuto-tmp/sonda/modules /tmp/kabuto-tmp/sonda/home/.config
+cp -r modules/icons /tmp/kabuto-tmp/sonda/modules/
+printf '[Icons]\nTheme=Tela-dark\n' > /tmp/kabuto-tmp/sonda/home/.config/kdeglobals
 ```
 
-La sonda (`/tmp/opencode/sonda/shell.qml`) es un `ShellRoot` que importa `"./modules/icons"`, instancia un `IconThemeWatcher` y, en `Component.onCompleted`, escribe una línea con la hora en `/tmp/opencode/sonda/inicios.log`.
+La sonda (`/tmp/kabuto-tmp/sonda/shell.qml`) es un `ShellRoot` que importa `"./modules/icons"`, instancia un `IconThemeWatcher` y, en `Component.onCompleted`, escribe una línea con la hora en `/tmp/kabuto-tmp/sonda/inicios.log`.
 
 Correr la sonda en primer plano, sin systemd, y cambiar el tema del `HOME` falso:
 
 ```bash
-HOME=/tmp/opencode/sonda/home XDG_CONFIG_HOME=/tmp/opencode/sonda/home/.config \
+HOME=/tmp/kabuto-tmp/sonda/home XDG_CONFIG_HOME=/tmp/kabuto-tmp/sonda/home/.config \
     XDG_DATA_DIRS=/home/ezku/.local/share:/usr/local/share:/usr/share \
-    quickshell -p /tmp/opencode/sonda > /tmp/opencode/sonda/sonda.log 2>&1 &
+    quickshell -p /tmp/kabuto-tmp/sonda > /tmp/kabuto-tmp/sonda/sonda.log 2>&1 &
 sleep 3
-printf '[Icons]\nTheme=breeze\n' > /tmp/opencode/sonda/home/.config/kdeglobals
+printf '[Icons]\nTheme=breeze\n' > /tmp/kabuto-tmp/sonda/home/.config/kdeglobals
 sleep 3
 ```
 
-Esperado: `/tmp/opencode/sonda/inicios.log` tiene **dos** líneas: la sonda arrancó, detectó el cambio y se relanzó sola con su mismo `argv`. La segunda línea debe llegar unos segundos después de la primera.
+Esperado: `/tmp/kabuto-tmp/sonda/inicios.log` tiene **dos** líneas: la sonda arrancó, detectó el cambio y se relanzó sola con su mismo `argv`. La segunda línea debe llegar unos segundos después de la primera.
 
-Limpiar al terminar: `pkill -f "quickshell -p /tmp/opencode/sonda"`.
+Limpiar al terminar: `pkill -f "quickshell -p /tmp/kabuto-tmp/sonda"`.
 
 - [ ] **Paso 7: Documentar en el README**
 

@@ -59,15 +59,31 @@ Kabuto Shell es una capa de interfaz QML para **KDE Plasma 6 sobre Wayland**. No
 
 ## Instalación
 
+### Instalación rápida con curl
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash
+```
+
+El script descarga o actualiza Kabuto Shell en `~/.local/share/kabuto-shell` y ejecuta el instalador. Detecta la distribución y usa su gestor de paquetes: Debian/Ubuntu y derivadas, Arch y derivadas, Fedora y derivadas, openSUSE, Gentoo, Void, Alpine, SteamOS, Bazzite y NixOS. Si no hay `git`, descarga el tarball del repositorio; si la sesión no tiene `bash` (por ejemplo Alpine), se puede ejecutar con `sh`. En sistemas inmutables (SteamOS, Bazzite, NixOS) no toca la raíz del sistema y deja el runtime en el espacio de usuario.
+
+Instalación no interactiva:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash -s -- -y
+```
+
+Se puede cambiar el destino o el repositorio con `KABUTO_HOME`, `KABUTO_REPO_URL` y `KABUTO_TARBALL_URL`. En SteamOS, `KABUTO_STEAMOS_SYSTEM=1` autoriza el uso de `pacman` del sistema (no recomendado, se pierde al actualizar).
+
+### Instalación desde el código fuente
+
 ```sh
 git clone https://github.com/leriart/kabuto-shell.git
 cd kabuto-shell
 ./install.sh
 ```
 
-El instalador detecta la distribución y prepara todo en el espacio de usuario (`~/.local`, `~/.config/kabuto`, `~/.cache/kabuto`). En sistemas inmutables como SteamOS o Bazzite no modifica el sistema ni necesita `sudo`.
-
-Para reinstalar sin preguntas:
+El instalador detecta la distribución y prepara el runtime en el espacio de usuario (`~/.local`, `~/.config/kabuto`, `~/.cache/kabuto`). Para reinstalar sin preguntas:
 
 ```sh
 ./install.sh -y
@@ -156,11 +172,7 @@ La shell no habla directamente con D-Bus ni con KWin: el backend Go delega en KW
 ## Desarrollo y pruebas
 
 ```sh
-env -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME \
-    -u XDG_DATA_DIRS -u XDG_STATE_HOME -u XDG_CURRENT_DESKTOP \
-    PATH="/tmp/opencode/node/bin:$PATH" \
-    PYTHONPATH="/tmp/opencode/pydeps" \
-    python3 -m pytest -q
+python3 -m pytest -q
 ```
 
 La suite no levanta la shell real ni toca la configuración del usuario: los módulos QML/JS se validan con pytest y harnesss de node.
@@ -169,4 +181,4 @@ La suite no levanta la shell real ni toca la configuración del usuario: los mó
 
 **GPL-3.0**. Ver [`LICENSE`](LICENSE) y [`NOTICE`](NOTICE). Kabuto Shell es un fork de [Caparazón Shell](https://github.com/ezku100/caparazon-shell) (GPL-3.0) y se distribuye sin garantías. Los temas globales de KDE se construyen a partir de recursos de **Colloid KDE** (GPL-3.0, incluidos en `integration/kde/upstream/colloid/`). La fuente Great Vibes es SIL OFL 1.1 (`assets/fonts/OFL.txt`).
 
-Agradecimientos e inspiraciones: **Ambxst** (Axenide, AGPL-3.0), **Ryoku** (Ryoku-dev, GPL-3.0), **Ax-Less** (leriart), **NothingLess**, **Matugen** (InioX, GPL-2.0), **Quickshell** (LGPL-3.0), **accent-theme**, **Tela Circle**, **Papirus** y **KDE Plasma/KWin**. Las marcas citadas pertenecen a sus autores y este fork no está afiliado a ellos.
+Agradecimientos e inspiraciones: **Ambxst** (Axenide, AGPL-3.0), **Ryoku** (Ryoku-dev, GPL-3.0), **Quickshell** (LGPL-3.0), **accent-theme**, **Tela Circle**, **Papirus** y **KDE Plasma/KWin**. Las marcas citadas pertenecen a sus autores y este fork no está afiliado a ellos.

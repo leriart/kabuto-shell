@@ -19,6 +19,7 @@ from tests.support.backend import backend_binary
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DETECT = REPOSITORY_ROOT / "distro-detect.sh"
+CURL_INSTALLER = REPOSITORY_ROOT / "install-curl.sh"
 DEPS_BIN = backend_binary("kabuto-deps")
 
 
@@ -296,3 +297,30 @@ def test_installed_copy_includes_every_script() -> None:
     contents = (REPOSITORY_ROOT / "install.sh").read_text(encoding="utf-8")
     assert '"$REPO/scripts"' in contents
     assert "playsound.sh" in contents
+
+@pytest.mark.parametrize(
+    ("name", "os_release", "family"),
+    [
+        (case[0], case[1], case[2])
+        for case in CASES
+    ],
+    ids=[case[0] for case in CASES],
+)
+def test_curl_installer_detects_each_distro(
+    tmp_path: Path, name: str, os_release: str, family: str
+) -> None:
+    fixture = tmp_path / "os-release"
+    fixture.write_text(os_release, encoding="utf-8")
+    env = dict(os.environ)
+    env["KABUTO_OS_RELEASE"] = str(fixture)
+    env["KABUTO_DETECT_ONLY"] = "1"
+    result = subprocess.run(
+        ["sh", str(CURL_INSTALLER)],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == family, name

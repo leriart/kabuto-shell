@@ -3,7 +3,7 @@
 Fecha: 2026-12-23
 Repo analizado: `https://github.com/Ryoku-dev/ryoku` (`main`), commit
 `e5fd360bd2a23f55ff7eadf6dfb46878d590ffec`, versión `2.0.8` («Hyperion»),
-clonado en `/tmp/opencode/ryoku` con checkout disperso (los archivos de
+clonado en `/tmp/kabuto-tmp/ryoku` con checkout disperso (los archivos de
 `ryoku/assets/wallpapers`, `ryoku/shell/ipc` y otros blobs grandes no están
 descargados; el código QML, docs, hub, stage, scripts y servicios sí).
 Licencia de Ryoku: **GPL-3.0** (`LICENSE`).
@@ -1089,7 +1089,7 @@ Notas de viabilidad:
 
 ## 7. Mapa rápido de referencias
 
-### Ryoku (`/tmp/opencode/ryoku`)
+### Ryoku (`/tmp/kabuto-tmp/ryoku`)
 
 - **Documentación:** `docs/ryoku.md`, `docs/launcher.md`, `docs/bar.md`,
   `docs/sidebars.md`, `docs/subshells.md`, `docs/hub.md`, `docs/stage.md`,

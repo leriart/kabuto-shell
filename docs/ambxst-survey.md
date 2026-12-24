@@ -2,7 +2,7 @@
 
 Fecha: 2026-12-23
 Repo analizado: `https://github.com/Axenide/Ambxst` (rama `main`), clonado en
-`/tmp/opencode/ambxst`, commit `bbef2ed` (`version 1.4.2`).
+`/tmp/kabuto-tmp/ambxst`, commit `bbef2ed` (`version 1.4.2`).
 Licencia de Ambxst: **AGPL-3.0** (Kabuto es GPL-3.0). Este informe es un
 levantamiento de ideas y patrones de UX; **no copiar código literal de Ambxst**
 en Kabuto: cualquier adopción debe reimplementarse con el estilo, los
@@ -729,7 +729,7 @@ Notas de viabilidad:
 
 ## 8. Mapa rápido de referencias
 
-### Ambxst (`/tmp/opencode/ambxst`)
+### Ambxst (`/tmp/kabuto-tmp/ambxst`)
 
 - Notificaciones: `modules/services/Notifications.qml`,
   `modules/notifications/*`, `modules/widgets/dashboard/widgets/NotificationHistory.qml`,

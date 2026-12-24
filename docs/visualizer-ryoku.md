@@ -13,7 +13,7 @@ Ryoku. El contexto de referencias de estilo está en
 
 ## Procedencia archivo a archivo
 
-| Ryoku (`/tmp/opencode/ryoku/ryoku/`) | Kabuto (`modules/music/visualizer/`) | Cambios |
+| Ryoku (`/tmp/kabuto-tmp/ryoku/ryoku/`) | Kabuto (`modules/music/visualizer/`) | Cambios |
 |---|---|---|
 | `ui/SpectrumField.qml` | `SpectrumField.qml` | Comentarios en español; mismos 15 estilos SDF y caja/margen de bloom/giro/inclinación. |
 | `ui/shaders/spectrum.frag` y `.qsb` | `shaders/spectrum.frag` y `.qsb` | Copiados tal cual (shader autocontenido). |

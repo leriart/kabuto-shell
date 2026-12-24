@@ -9,7 +9,7 @@ la filosofía original, qué añadió Kabuto y cómo convivir con los ejes actua
 sin degradar el aspecto base.
 
 Fuentes analizadas: copia upstream de `ezku100/kabuto-shell` en
-`/tmp/opencode/kabuto-upstream` (commit `e7d6020`, 2026-12-24) y el árbol
+`/tmp/kabuto-tmp/kabuto-upstream` (commit `e7d6020`, 2026-12-24) y el árbol
 actual de este repositorio. Los valores citados como «upstream» salen de sus
 QML y de sus tests de contrato (`test_menus_no_blur.py`,
 `test_menus_animacion.py`, `test_config_panel_design.py`,
@@ -861,12 +861,12 @@ se conserva aquí el registro para que no vuelvan a introducirse:
   la base `kabuto` (tonos, bordes, radios, tiempos). No edites tests de otro
   ámbito para hacer pasar el tuyo.
 - **Entorno**: nada de tocar host, `sudo`, instalar ni ejecutar la shell real;
-  nada de commit/push/rebase; usar `tmp_path`/`/tmp/opencode` en tests.
+  nada de commit/push/rebase; usar `tmp_path`/`/tmp/kabuto-tmp` en tests.
   Comando de referencia de tests (ajusta dependencias locales):
   ```sh
   env -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME -u XDG_DATA_DIRS \
       -u XDG_STATE_HOME -u XDG_CURRENT_DESKTOP \
-      PATH="/tmp/opencode/node/bin:$PATH" PYTHONPATH=/tmp/opencode/pydeps \
+      PATH="/tmp/kabuto-tmp/node/bin:$PATH" PYTHONPATH=/tmp/kabuto-tmp/pydeps \
       python3 -m pytest -q tests/test_menus_no_blur.py \
       tests/test_menus_animacion.py tests/test_config_panel_design.py \
       tests/test_quick_settings_qml.py tests/test_category_rail_contrast.py \

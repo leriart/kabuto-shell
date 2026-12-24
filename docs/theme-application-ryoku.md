@@ -1,7 +1,7 @@
 # Aplicación del tema y del color en Ryoku y su traslado a Kabuto Shell
 
 Fecha: 2026-12-23 (estado del árbol de trabajo observado a las 23:24, hora
-local). Fuentes: `/tmp/opencode/ryoku` (documentación y código QML de Ryoku) y
+local). Fuentes: `/tmp/kabuto-tmp/ryoku` (documentación y código QML de Ryoku) y
 `/home/deck/Documents/GitHub/kabuto-shell` (fork Kabuto de Kabuto Shell).
 
 > **Licencia y alcance.** Ryoku y Kabuto son GPL-3.0. Este documento es un

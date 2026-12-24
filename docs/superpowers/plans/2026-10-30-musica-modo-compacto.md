@@ -632,8 +632,8 @@ Expected: PASS.
 Run:
 ```bash
 pkill -f 'quickshell -p'; sleep 1
-setsid --fork quickshell -p ~/Projects/kabuto-shell -d > /tmp/opencode/qs.log 2>&1
-sleep 5; grep -iE "error|not a type|is not defined|Failed to load" /tmp/opencode/qs.log || echo "sin errores"
+setsid --fork quickshell -p ~/Projects/kabuto-shell -d > /tmp/kabuto-tmp/qs.log 2>&1
+sleep 5; grep -iE "error|not a type|is not defined|Failed to load" /tmp/kabuto-tmp/qs.log || echo "sin errores"
 ```
 Expected: `sin errores` y `Configuration Loaded` en el log.
 
@@ -717,8 +717,8 @@ uv run pytest -q
 uv run ruff check tests
 uv run ruff format --check tests/test_music_compact.py tests/test_music_spectrum_math.py tests/test_spectrumfeed.py
 pkill -f 'quickshell -p'; sleep 1
-setsid --fork quickshell -p ~/Projects/kabuto-shell -d > /tmp/opencode/qs.log 2>&1
-sleep 5; grep -iE "error|not a type|is not defined|Failed to load" /tmp/opencode/qs.log || echo "sin errores"
+setsid --fork quickshell -p ~/Projects/kabuto-shell -d > /tmp/kabuto-tmp/qs.log 2>&1
+sleep 5; grep -iE "error|not a type|is not defined|Failed to load" /tmp/kabuto-tmp/qs.log || echo "sin errores"
 ```
 Expected: toda la suite pasa (190 + los nuevos), ruff limpio, sin errores en el log.
 

@@ -1,7 +1,7 @@
 """Compila y localiza los binarios Go de wallpapers para los tests.
 
 Los tests nunca tocan el host: la compilación usa una caché temporal en
-/tmp/opencode y directorios de salida aislados por proceso de pytest.
+/tmp/kabuto-tmp y directorios de salida aislados por proceso de pytest.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ def _go_binary() -> str:
     explicit = os.environ.get("GO", "")
     if explicit:
         return explicit
-    local = Path("/tmp/opencode/go/bin/go")
+    local = Path("/tmp/kabuto-tmp/go/bin/go")
     if local.is_file() and os.access(local, os.X_OK):
         return str(local)
     found = shutil.which("go")
@@ -36,12 +36,12 @@ def _build_dir() -> Path:
     global _BIN_DIR
     if _BIN_DIR is not None:
         return _BIN_DIR
-    base = Path("/tmp/opencode")
-    parent = str(base if base.is_dir() else None)
-    out = Path(tempfile.mkdtemp(prefix="kabuto-wallpaper-go-", dir=parent))
+    base = Path("/tmp/kabuto-tmp")
+    base.mkdir(parents=True, exist_ok=True)
+    out = Path(tempfile.mkdtemp(prefix="kabuto-wallpaper-go-", dir=str(base)))
     env = os.environ.copy()
-    env["GOCACHE"] = "/tmp/opencode/go-build-cache"
-    env["GOMODCACHE"] = "/tmp/opencode/go-modcache"
+    env["GOCACHE"] = "/tmp/kabuto-tmp/go-build-cache"
+    env["GOMODCACHE"] = "/tmp/kabuto-tmp/go-modcache"
     go = _go_binary()
     for name in BINARIES:
         target = out / name

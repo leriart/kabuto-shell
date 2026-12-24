@@ -38,7 +38,7 @@
 ### Task 1: Sonda de la API de KWin (spike desechable)
 
 **Files:**
-- Create (temporal, fuera del repo): `/tmp/opencode/kwin-cover-probe.js`
+- Create (temporal, fuera del repo): `/tmp/kabuto-tmp/kwin-cover-probe.js`
 - Modify: ninguno
 
 **Interfaces:**
@@ -48,7 +48,7 @@
 - [ ] **Step 1: Escribir la sonda**
 
 ```js
-// /tmp/opencode/kwin-cover-probe.js
+// /tmp/kabuto-tmp/kwin-cover-probe.js
 function log(tag, value) { console.info("KABUTO_PROBE:" + tag + "=" + value); }
 log("enum-workspace", typeof workspace.MaximizeArea);
 log("enum-window", typeof Window);
@@ -75,7 +75,7 @@ for (var i = 0; i < list.length; i++) {
 gdbus call --session --dest org.kde.KWin --object-path /Scripting \
   --method org.kde.kwin.Scripting.unloadScript kabuto-probe >/dev/null 2>&1
 gdbus call --session --dest org.kde.KWin --object-path /Scripting \
-  --method org.kde.kwin.Scripting.loadScript /tmp/opencode/kwin-cover-probe.js kabuto-probe
+  --method org.kde.kwin.Scripting.loadScript /tmp/kabuto-tmp/kwin-cover-probe.js kabuto-probe
 gdbus call --session --dest org.kde.KWin --object-path /Scripting \
   --method org.kde.kwin.Scripting.start
 journalctl --user -b -n 200 -o cat _COMM=kwin_wayland | grep KABUTO_PROBE | tail -20
@@ -88,7 +88,7 @@ Expected: al menos una línea `win=...` con `area-enum` distinto de `throw`; con
 ```bash
 gdbus call --session --dest org.kde.KWin --object-path /Scripting \
   --method org.kde.kwin.Scripting.unloadScript kabuto-probe >/dev/null 2>&1
-rm -f /tmp/opencode/kwin-cover-probe.js
+rm -f /tmp/kabuto-tmp/kwin-cover-probe.js
 ```
 
 ---

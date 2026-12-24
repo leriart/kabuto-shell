@@ -1,7 +1,7 @@
 # Análisis de formas de Ambxst y réplica en Kabuto Shell
 
 Fecha: **2026-12-24**. Alcance: lectura de solo lectura de
-`/tmp/opencode/ambxst` (Ambxst 1.4.2, AGPL-3.0) y del árbol actual de
+`/tmp/kabuto-tmp/ambxst` (Ambxst 1.4.2, AGPL-3.0) y del árbol actual de
 Kabuto Shell (GPL-3.0). Este documento es un levantamiento de geometría,
 valores efectivos y recomendaciones; **no copia código AGPL** a Kabuto. Las
 citas de Ambxst son fragmentos breves para explicar su comportamiento.

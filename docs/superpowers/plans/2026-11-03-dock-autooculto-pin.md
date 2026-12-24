@@ -331,7 +331,7 @@ bash ~/.local/bin/ezku-desktops-bootstrap.sh
 
 ```bash
 pkill -f "quickshell -p /home/ezku/Projects/kabuto-shell"
-setsid nohup quickshell -p /home/ezku/Projects/kabuto-shell -d >/tmp/opencode/quickshell.log 2>&1 </dev/null &
+setsid nohup quickshell -p /home/ezku/Projects/kabuto-shell -d >/tmp/kabuto-tmp/quickshell.log 2>&1 </dev/null &
 ```
 
 - [ ] **Step 3: Comprobar**
@@ -344,7 +344,7 @@ setsid nohup quickshell -p /home/ezku/Projects/kabuto-shell -d >/tmp/opencode/qu
    franja; suelto = vuelve a ocultarse.
 6. Al reiniciar la shell, el pin conserva su valor (`dock.json`).
 
-Capturas con `spectacle -b -n -o /tmp/opencode/estado.png -f` y recortes con `magick`.
+Capturas con `spectacle -b -n -o /tmp/kabuto-tmp/estado.png -f` y recortes con `magick`.
 
 ---
 
