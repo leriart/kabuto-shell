@@ -11,10 +11,11 @@ import json
 import re
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
+
+from tests.support.backend_helpers import build_backend
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = REPOSITORY_ROOT / "theme" / "BatterySettings.qml"
@@ -53,25 +54,6 @@ def run_node(tmp_path: Path, source: str) -> object:
         text=True,
     )
     return json.loads(result.stdout)
-
-
-def extract_battery_patch(contents: str) -> str:
-    match = re.search(
-        r"readonly property string batteryPatch: \[(.*?)\]\.join\(\"\\n\"\)",
-        contents,
-        re.DOTALL,
-    )
-    assert match is not None, "falta el parche Python de battery.json"
-    lines = []
-    for raw in match.group(1).splitlines():
-        line = raw.strip()
-        if not line:
-            continue
-        if line.endswith(","):
-            line = line[:-1]
-        assert line.startswith('"') and line.endswith('"'), raw
-        lines.append(json.loads(line))
-    return "\n".join(lines)
 
 
 def test_battery_settings_is_registered_with_expected_defaults() -> None:
@@ -214,27 +196,36 @@ console.log(JSON.stringify(out));
     }
 
 
-def test_battery_json_patch_is_atomic_and_preserves_future_keys(
-    tmp_path: Path,
+@pytest.fixture(scope="module")
+def state_binary(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return build_backend("kabuto-state", tmp_path_factory.mktemp("state-bin"))
+
+
+def test_battery_json_merge_is_atomic_and_preserves_future_keys(
+    state_binary: Path, tmp_path: Path
 ) -> None:
     contents = SETTINGS.read_text(encoding="utf-8")
-    patch = extract_battery_patch(contents)
-
-    assert "os.replace(tmp, path)" in patch
-    assert "path + '.tmp'" in patch
-    assert "os.fsync" in patch
-    assert "data.update(patch)" in patch
+    assert '"kabuto-state", "merge", root.configPath' in contents
+    assert "python3" not in contents
+    assert "batteryPatch" not in contents
 
     target = tmp_path / "caparazon" / "battery.json"
     payload = json.dumps(
         {"warningThreshold": 25, "criticalThreshold": 15, "enabled": False}
     )
 
+    def run_merge() -> None:
+        result = subprocess.run(  # noqa: S603
+            [str(state_binary), "merge", str(target), payload],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+
     # Archivo inexistente: crea el directorio y escribe el JSON completo.
-    subprocess.run(
-        [sys.executable, "-c", patch, str(target), payload],
-        check=True,
-    )
+    run_merge()
     assert json.loads(target.read_text(encoding="utf-8")) == {
         "warningThreshold": 25,
         "criticalThreshold": 15,
@@ -253,10 +244,7 @@ def test_battery_json_patch_is_atomic_and_preserves_future_keys(
         ),
         encoding="utf-8",
     )
-    subprocess.run(
-        [sys.executable, "-c", patch, str(target), payload],
-        check=True,
-    )
+    run_merge()
     assert json.loads(target.read_text(encoding="utf-8")) == {
         "warningThreshold": 25,
         "criticalThreshold": 15,
@@ -267,10 +255,7 @@ def test_battery_json_patch_is_atomic_and_preserves_future_keys(
 
     # Un archivo corrupto no impide reescribirlo con valores válidos.
     target.write_text("{corrupto", encoding="utf-8")
-    subprocess.run(
-        [sys.executable, "-c", patch, str(target), payload],
-        check=True,
-    )
+    run_merge()
     assert json.loads(target.read_text(encoding="utf-8")) == {
         "warningThreshold": 25,
         "criticalThreshold": 15,
@@ -278,6 +263,12 @@ def test_battery_json_patch_is_atomic_and_preserves_future_keys(
     }
     assert not list(target.parent.glob("*.tmp"))
 
+    # El binario escribe con fsync y rename atómico.
+    state_source = (
+        REPOSITORY_ROOT / "backend" / "cmd" / "kabuto-state" / "main.go"
+    ).read_text(encoding="utf-8")
+    assert "tmp.Sync()" in state_source
+    assert "os.Rename(tmpName, path)" in state_source
 
 def test_settings_apply_live_and_tolerate_bad_files() -> None:
     contents = SETTINGS.read_text(encoding="utf-8")

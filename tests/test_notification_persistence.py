@@ -1,24 +1,24 @@
 """Persistencia del historial de notificaciones y del estado rápido.
 
 El historial y "No molestar"/"Mantener despierto" viven en JSON bajo
-``$XDG_CONFIG_HOME/caparazon`` (o ``~/.config/caparazon``). El helper Python
-escribe de forma atómica y con bloqueo; la shell lo invoca con Process para
-no escribir archivos desde QML.
+``$XDG_CONFIG_HOME/caparazon`` (o ``~/.config/caparazon``). El binario Go
+``kabuto-state`` escribe de forma atómica y con bloqueo; la shell lo invoca
+con Process para no escribir archivos desde QML.
 """
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import subprocess
-import sys
 from pathlib import Path
 
+import pytest
+
+from tests.support.backend_helpers import build_backend
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-STORE_PATH = (
-    REPOSITORY_ROOT / "modules" / "notifications" / "state_store.py"
-)
+STORE_PATH = REPOSITORY_ROOT / "backend" / "cmd" / "kabuto-state" / "main.go"
 SHELL = REPOSITORY_ROOT / "shell.qml"
 HISTORY = (
     REPOSITORY_ROOT / "modules" / "secondmenu" / "NotificationHistory.qml"
@@ -26,21 +26,72 @@ HISTORY = (
 BAR = REPOSITORY_ROOT / "modules" / "bar" / "Bar.qml"
 
 
-def _load_store():
-    spec = importlib.util.spec_from_file_location(
-        "caparazon_state_store", STORE_PATH
+@pytest.fixture(scope="module")
+def state(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return build_backend(
+        "kabuto-state", tmp_path_factory.mktemp("state-bin")
     )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
-store = _load_store()
+def _run(
+    state: Path,
+    *args: str,
+    env: dict[str, str] | None = None,
+    input_text: str | None = None,
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603
+        [str(state), *args],
+        input=input_text,
+        capture_output=True,
+        text=True,
+        check=False,
+        env=env,
+        timeout=10,
+    )
 
 
-def _entry(**overrides):
-    base = {
+def _add(state: Path, target: Path, entry: dict[str, object]) -> None:
+    result = _run(
+        state,
+        "add-history",
+        "--path",
+        str(target),
+        "--entry",
+        json.dumps(entry),
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def _load(state: Path, target: Path) -> list[dict[str, object]]:
+    result = _run(state, "load-history", "--path", str(target))
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)["notifications"]
+
+
+def _quick_load(state: Path, target: Path) -> dict[str, bool]:
+    result = _run(state, "load-quick", "--path", str(target))
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+def _quick_save(
+    state: Path, target: Path, dnd: bool, awake: bool
+) -> None:
+    result = _run(
+        state,
+        "save-quick",
+        "--path",
+        str(target),
+        "--do-not-disturb",
+        "true" if dnd else "false",
+        "--keep-awake",
+        "true" if awake else "false",
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def _entry(**overrides: object) -> dict[str, object]:
+    base: dict[str, object] = {
         "appName": "Telegram",
         "summary": "Mensaje nuevo",
         "body": "<b>Hola</b>   mundo",
@@ -55,14 +106,17 @@ def _entry(**overrides):
     return base
 
 
-def test_store_roundtrip_preserves_fields_and_cleans_body(tmp_path: Path) -> None:
+def test_store_roundtrip_preserves_fields_and_cleans_body(
+    state: Path, tmp_path: Path
+) -> None:
     target = tmp_path / "notifications.json"
     entry = _entry(
         body="<style>.x{color:red}</style><b>Hola</b> &amp; adiós",
         urgency=2,
     )
 
-    saved = store.add_notification(entry, target)
+    _add(state, target, entry)
+    saved = _load(state, target)
     assert len(saved) == 1
     item = saved[0]
     assert item["appName"] == "Telegram"
@@ -80,73 +134,88 @@ def test_store_roundtrip_preserves_fields_and_cleans_body(tmp_path: Path) -> Non
     assert raw["notifications"] == saved
     # La escritura atómica no deja temporales junto al archivo final.
     assert not list(tmp_path.glob(".*.tmp"))
-    assert store.load_notifications(target) == saved
+    loaded = _run(state, "load-history", "--path", str(target))
+    assert json.loads(loaded.stdout)["notifications"] == saved
 
 
 def test_store_limits_to_fifty_and_dedupes_repeated_notifications(
-    tmp_path: Path,
+    state: Path, tmp_path: Path
 ) -> None:
     target = tmp_path / "notifications.json"
     base_time = 1_700_000_000_000
     for index in range(55):
-        store.add_notification(
+        _add(
+            state,
+            target,
             _entry(
                 summary=f"Aviso {index}",
                 body=f"cuerpo {index}",
                 timestamp=base_time + index * 1_000,
             ),
-            target,
         )
 
-    items = store.load_notifications(target)
+    items = _load(state, target)
     assert len(items) == 50
     # Las más nuevas primero y las más viejas se descartan.
     assert items[0]["summary"] == "Aviso 54"
     assert items[-1]["summary"] == "Aviso 5"
 
-    assert len(store.add_notification(
-        _entry(summary="Aviso 54", body="cuerpo 54",
-               timestamp=base_time + 55_000),
+    _add(
+        state,
         target,
-    )) == 50
+        _entry(
+            summary="Aviso 54",
+            body="cuerpo 54",
+            timestamp=base_time + 55_000,
+        ),
+    )
     # Misma huella dentro de la ventana de deduplicación: no se duplica.
-    loaded = store.load_notifications(target)
+    loaded = _load(state, target)
+    assert len(loaded) == 50
     assert sum(1 for item in loaded if item["summary"] == "Aviso 54") == 1
 
     # Pasada la ventana, el mismo contenido sí es otro aviso legítimo.
-    store.add_notification(
-        _entry(summary="Aviso 54", body="cuerpo 54",
-               timestamp=base_time + 200_000),
+    _add(
+        state,
         target,
+        _entry(
+            summary="Aviso 54",
+            body="cuerpo 54",
+            timestamp=base_time + 200_000,
+        ),
     )
-    loaded = store.load_notifications(target)
+    loaded = _load(state, target)
     assert sum(1 for item in loaded if item["summary"] == "Aviso 54") == 2
 
 
-def test_store_handles_missing_corrupt_and_clear(tmp_path: Path) -> None:
+def test_store_handles_missing_corrupt_and_clear(
+    state: Path, tmp_path: Path
+) -> None:
     missing = tmp_path / "missing" / "notifications.json"
-    assert store.load_notifications(missing) == []
+    assert _load(state, missing) == []
 
     corrupt = tmp_path / "notifications.json"
     corrupt.write_text("{no es json", encoding="utf-8")
-    assert store.load_notifications(corrupt) == []
+    assert _load(state, corrupt) == []
 
     # Añadir tras un archivo corrupto lo sustituye por JSON válido.
-    saved = store.add_notification(_entry(), corrupt)
+    _add(state, corrupt, _entry())
+    saved = _load(state, corrupt)
     assert len(saved) == 1
     assert json.loads(corrupt.read_text(encoding="utf-8"))["notifications"]
 
-    store.clear_notifications(corrupt)
-    assert store.load_notifications(corrupt) == []
+    cleared = _run(state, "clear-history", "--path", str(corrupt))
+    assert cleared.returncode == 0
+    assert _load(state, corrupt) == []
     raw = json.loads(corrupt.read_text(encoding="utf-8"))
     assert raw == {"version": 1, "notifications": []}
 
 
 def test_quick_state_roundtrip_preserves_future_keys_and_corruption(
-    tmp_path: Path,
+    state: Path, tmp_path: Path
 ) -> None:
     target = tmp_path / "quick.json"
-    assert store.load_quick_state(target) == {
+    assert _quick_load(state, target) == {
         "doNotDisturb": False,
         "keepAwake": False,
     }
@@ -156,46 +225,48 @@ def test_quick_state_roundtrip_preserves_future_keys_and_corruption(
         "keepAwake": False,
         "futureKey": "conservar",
     }), encoding="utf-8")
-    assert store.load_quick_state(target) == {
+    assert _quick_load(state, target) == {
         "doNotDisturb": True,
         "keepAwake": False,
     }
 
-    saved = store.save_quick_state(False, True, target)
-    assert saved == {"doNotDisturb": False, "keepAwake": True}
+    _quick_save(state, target, False, True)
+    assert _quick_load(state, target) == {
+        "doNotDisturb": False,
+        "keepAwake": True,
+    }
     raw = json.loads(target.read_text(encoding="utf-8"))
     assert raw["doNotDisturb"] is False
     assert raw["keepAwake"] is True
     assert raw["futureKey"] == "conservar"
 
     target.write_text("roto", encoding="utf-8")
-    assert store.load_quick_state(target) == {
+    assert _quick_load(state, target) == {
         "doNotDisturb": False,
         "keepAwake": False,
     }
-    assert store.save_quick_state(True, False, target) == {
+    _quick_save(state, target, True, False)
+    assert _quick_load(state, target) == {
         "doNotDisturb": True,
         "keepAwake": False,
     }
     assert json.loads(target.read_text(encoding="utf-8"))
 
 
-def test_cli_uses_xdg_config_home_and_clears_history(tmp_path: Path) -> None:
+def test_cli_uses_xdg_config_home_and_clears_history(
+    state: Path, tmp_path: Path
+) -> None:
     env = dict(os.environ)
     env["XDG_CONFIG_HOME"] = str(tmp_path / "xdg")
     env["HOME"] = str(tmp_path / "home")
     entry = json.dumps(_entry(urgency="critical"))
 
-    added = subprocess.run(  # noqa: S603
-        [
-            sys.executable, str(STORE_PATH), "add-history",
-            "--entry", entry,
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
+    added = _run(
+        state,
+        "add-history",
+        "--entry",
+        entry,
         env=env,
-        timeout=10,
     )
     assert added.returncode == 0, added.stderr
     target = tmp_path / "xdg" / "caparazon" / "notifications.json"
@@ -204,38 +275,22 @@ def test_cli_uses_xdg_config_home_and_clears_history(tmp_path: Path) -> None:
         "notifications"
     ][0]["urgency"] == "critical"
 
-    loaded = subprocess.run(  # noqa: S603
-        [sys.executable, str(STORE_PATH), "load-history"],
-        capture_output=True,
-        text=True,
-        check=True,
-        env=env,
-        timeout=10,
-    )
+    loaded = _run(state, "load-history", env=env)
+    assert loaded.returncode == 0, loaded.stderr
     assert len(json.loads(loaded.stdout)["notifications"]) == 1
 
-    cleared = subprocess.run(  # noqa: S603
-        [sys.executable, str(STORE_PATH), "clear-history"],
-        capture_output=True,
-        text=True,
-        check=False,
-        env=env,
-        timeout=10,
-    )
+    cleared = _run(state, "clear-history", env=env)
     assert cleared.returncode == 0
     assert json.loads(target.read_text(encoding="utf-8"))["notifications"] == []
 
-    saved = subprocess.run(  # noqa: S603
-        [
-            sys.executable, str(STORE_PATH), "save-quick",
-            "--do-not-disturb", "true",
-            "--keep-awake", "true",
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
+    saved = _run(
+        state,
+        "save-quick",
+        "--do-not-disturb",
+        "true",
+        "--keep-awake",
+        "true",
         env=env,
-        timeout=10,
     )
     assert saved.returncode == 0, saved.stderr
     quick_target = tmp_path / "xdg" / "caparazon" / "quick.json"
@@ -260,17 +315,21 @@ def test_shell_wires_persistent_history_and_quick_state() -> None:
     assert '"add-history"' in contents
     assert '"load-quick"' in contents
     assert '"save-quick"' in contents
+    assert "kabuto-state" in contents
+    assert "python3" not in contents
+    assert "state_store.py" not in contents
     assert "XDG_CONFIG_HOME" in contents
     assert "onDoNotDisturbChanged" in contents
     assert "onKeepAwakeChanged" in contents
     assert "function saveQuickState()" in contents
     assert "function applyLoadedHistory(raw)" in contents
     assert "function applyQuickState(raw)" in contents
-    # El helper escribe atómicamente y serializa con flock.
+    # El helper Go escribe atómicamente y serializa con flock.
     store_source = STORE_PATH.read_text(encoding="utf-8")
-    assert "os.replace(tmp, target)" in store_source
-    assert "fcntl.flock" in store_source
-    assert "MAX_HISTORY = 50" in store_source
+    assert "os.Rename" in store_source
+    assert "syscall.Flock" in store_source
+    assert "maxHistory" in store_source
+    assert "= 50" in store_source
 
 
 def test_history_clear_button_also_clears_the_json_file() -> None:
@@ -278,8 +337,10 @@ def test_history_clear_button_also_clears_the_json_file() -> None:
 
     assert "root.model.clear()" in contents
     assert "clearHistoryFile()" in contents
+    assert "kabuto-state" in contents
     assert '"clear-history"' in contents
     assert "Process {" in contents
+    assert "state_store.py" not in contents
     # Sigue consumiendo los campos del ListModel de la shell.
     for field in ("appName", "summary", "body", "stamp",
                   "desktopEntry", "image"):

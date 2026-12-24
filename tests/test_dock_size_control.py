@@ -125,9 +125,8 @@ def test_the_dock_size_still_persists_in_dock_json() -> None:
 
     assert 'readonly property string dockPath: ThemeStyle.configDir + "/dock.json"' in contents
     assert "function setDockScale(value)" in contents
-    assert "data['dockScale'] = float(extra)" in contents
-    assert 'root.dockPath, "scale", "0", String(wanted)' in contents
-    assert "os.replace(tmp, path)" in contents
+    assert '"kabuto-state", "set", root.dockPath, "dockScale", String(wanted)' in contents
+    assert "python3" not in contents
 
 
 def test_the_dock_width_is_content_plus_compact_padding_not_form_dependent() -> None:

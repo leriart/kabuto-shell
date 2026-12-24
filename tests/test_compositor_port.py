@@ -8,8 +8,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from tests.support.backend import backend_binary
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-CLI = REPOSITORY_ROOT / "integration" / "bin" / "caparazon-wm.py"
+CLI = backend_binary("caparazon-wm")
 POWER = REPOSITORY_ROOT / "modules" / "bar" / "PowerMenu.qml"
 LAYOUT = REPOSITORY_ROOT / "theme" / "ShellLayout.qml"
 BOOTSTRAP = REPOSITORY_ROOT / "integration" / "bin" / "ezku-desktops-bootstrap.sh"
@@ -37,7 +39,7 @@ def _run_cli(
         path_prepend = str(binpath) + os.pathsep
     env["PATH"] = path_prepend + env.get("PATH", "")
     return subprocess.run(  # noqa: S603
-        ["python3", str(CLI), *args],  # noqa: S607
+        [str(CLI), *args],
         capture_output=True,
         text=True,
         env=env,
@@ -96,8 +98,8 @@ def test_bootstrap_loads_kwin_script_only_on_kwin() -> None:
 
 def test_installer_ships_caparazon_wm() -> None:
     contents = INSTALL.read_text(encoding="utf-8")
-    assert "caparazon-wm.py" in contents
     assert '"$BIN_DIR/caparazon-wm"' in contents
+    assert CLI.is_file()
 
 
 def test_cli_logout_kwin_uses_qdbus() -> None:
@@ -111,23 +113,3 @@ def test_cli_logout_kwin_uses_qdbus() -> None:
     )
     # con qdbus6 fake en PATH el camino kwin termina en 0
     assert result.returncode == 0, result.stderr
-
-
-def test_cli_logout_niri_quits() -> None:
-    log_dir = tempfile.mkdtemp(prefix="cwm-log-")
-    niri_log = Path(log_dir) / "niri.log"
-    # reinyectar FAKE_NIRI_LOG vía fake script que escribe en ruta fija
-    fake_niri = f"""#!/bin/sh
-case "$*" in
-  *version*) echo 26.04; exit 0 ;;
-  *quit*) echo "$*" >> "{niri_log}"; exit 0 ;;
-  *) exit 1 ;;
-esac
-"""
-    result = _run_cli(
-        ["logout"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": fake_niri},
-    )
-    assert result.returncode == 0, result.stderr
-    assert niri_log.exists()
-    assert "quit" in niri_log.read_text(encoding="utf-8")

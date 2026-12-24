@@ -6,7 +6,6 @@ todo pasa por este CLI con backends kwin y niri.
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import os
 import re
@@ -17,13 +16,11 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from types import ModuleType
+from tests.support.backend import backend_binary
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-CLI = REPOSITORY_ROOT / "integration" / "bin" / "caparazon-wm.py"
+CLI = backend_binary("caparazon-wm")
 
 
 def _boot_id() -> str:
@@ -38,16 +35,6 @@ def _boot_id() -> str:
 def _write_exec(path: Path, body: str) -> None:
     path.write_text(body, encoding="utf-8")
     path.chmod(path.stat().st_mode | stat.S_IXUSR)
-
-
-def _load_cli_module() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("caparazon_wm", CLI)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
 
 
 def _run_cli(
@@ -73,7 +60,7 @@ def _run_cli(
         path_prepend = str(binpath) + os.pathsep
     env["PATH"] = path if path is not None else path_prepend + env.get("PATH", "")
     return subprocess.run(  # noqa: S603
-        ["python3", str(CLI), *args],  # noqa: S607
+        [str(CLI), *args],
         capture_output=True,
         text=True,
         env=env,
@@ -297,53 +284,12 @@ def _runtime_with_niri_socket(tmp_path: Path) -> str:
     return str(runtime)
 
 
-def test_detect_finds_the_niri_socket_in_the_runtime_dir(tmp_path: Path) -> None:
-    """El servicio puede arrancar sin NIRI_SOCKET: niri se localiza igual."""
-    result = _run_cli(
-        ["detect"],
-        env_extra={"XDG_RUNTIME_DIR": _runtime_with_niri_socket(tmp_path)},
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_NEEDS_SOCKET},
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "niri"
 
 
-def test_workspaces_read_niri_without_the_socket_in_the_environment(
-    tmp_path: Path,
-) -> None:
-    """Sin NIRI_SOCKET los workspaces salían vacíos y la shell se rompía."""
-    result = _run_cli(
-        ["workspaces"],
-        env_extra={"XDG_RUNTIME_DIR": _runtime_with_niri_socket(tmp_path)},
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_NEEDS_SOCKET},
-    )
-    assert result.returncode == 0, result.stderr
-    doc = json.loads(result.stdout)
-    assert doc["desktops"] == [{"pos": 0, "id": "1", "name": "1"}]
-    assert doc["focusedScreen"] == "DP-1"
 
 
-def test_primary_output_reads_niri_without_the_socket_in_the_environment(
-    tmp_path: Path,
-) -> None:
-    """El monitor principal también salía vacío: la barra iba a la pantalla."""
-    result = _run_cli(
-        ["primary-output"],
-        env_extra={"XDG_RUNTIME_DIR": _runtime_with_niri_socket(tmp_path)},
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_NEEDS_SOCKET},
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "DP-1"
 
 
-def test_detect_prefers_niri_socket() -> None:
-    result = _run_cli(
-        ["detect"],
-        env_extra={"NIRI_SOCKET": "/run/user/1000/niri.sock"},
-        fake_bin={"busctl": FAKE_BUSCTL_KWIN_OK, "niri": FAKE_NIRI_FAIL},
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "niri"
 
 
 def test_detect_uses_kwin_when_bus_responde() -> None:
@@ -355,13 +301,6 @@ def test_detect_uses_kwin_when_bus_responde() -> None:
     assert result.stdout.strip() == "kwin"
 
 
-def test_detect_falls_back_to_niri() -> None:
-    result = _run_cli(
-        ["detect"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_OK},
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "niri"
 
 
 def test_detect_defaults_to_kwin() -> None:
@@ -382,13 +321,6 @@ def test_active_output_kwin() -> None:
     assert result.stdout.strip() == "DP-1"
 
 
-def test_active_output_niri() -> None:
-    result = _run_cli(
-        ["active-output"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_OK},
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "HDMI-A-1"
 
 
 def test_primary_output_kwin() -> None:
@@ -405,34 +337,8 @@ def test_primary_output_kwin() -> None:
     assert result.stdout.strip() == "DP-1"
 
 
-def test_primary_output_niri() -> None:
-    result = _run_cli(
-        ["primary-output"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_OK},
-    )
-    assert result.returncode == 0, result.stderr
-    # HashMap: HDMI habilitada (current_mode 0), eDP deshabilitada (null).
-    assert result.stdout.strip() == "HDMI-A-1"
 
 
-def test_primary_output_niri_skips_disabled() -> None:
-    niri = """#!/bin/sh
-case "$*" in
-  *outputs*)
-    printf '%s\\n' \\
-      '{"eDP-1":{"name":"eDP-1","current_mode":null,"x":0,"y":0},'\\
-      '"DP-1":{"name":"DP-1","current_mode":1,"x":0,"y":0}}'
-    exit 0 ;;
-  *version*) echo 26.04; exit 0 ;;
-  *) exit 1 ;;
-esac
-"""
-    result = _run_cli(
-        ["primary-output"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": niri},
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "DP-1"
 
 
 def test_active_output_parses_busctl_string() -> None:
@@ -508,81 +414,10 @@ def test_workspaces_shape_matches_cache() -> None:
         assert set(d.keys()) >= {"pos", "id", "name"}
 
 
-def test_workspaces_niri_parses_fixture() -> None:
-    result = _run_cli(
-        ["workspaces"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_WORKSPACES},
-    )
-    assert result.returncode == 0, result.stderr
-    data = json.loads(result.stdout)
-    assert REQUIRED_WS_KEYS.issubset(data.keys())
-    assert data["current"] == "10"
-    assert data["occupied"] == ["10"]
-    assert [d["name"] for d in data["desktops"]] == ["1", "code"]
-    assert data["perOutput"] == {"DP-1": "10"}
-    assert data["focusedScreen"] == "DP-1"
-    assert data["occupiedPerOutput"] == {"DP-1": ["10"]}
 
 
-def test_workspaces_niri_per_output_active_not_last() -> None:
-    """Con dos outputs, cada perOutput es el is_active de SU output.
-
-    La lista termina con ws no activo de DP-2: no debe vencer por orden.
-    """
-    fixture = """#!/bin/sh
-case "$*" in
-  *version*) echo 26.04; exit 0 ;;
-  *workspaces*)
-    printf '%s\\n' \\
-      '[{"id":10,"idx":1,"name":null,"output":"DP-1","is_active":true,'\\
-      '"is_focused":true,"active_window_id":42},'\\
-      '{"id":11,"idx":2,"name":null,"output":"DP-1","is_active":false,'\\
-      '"is_focused":false,"active_window_id":null},'\\
-      '{"id":20,"idx":1,"name":null,"output":"HDMI-1","is_active":true,'\\
-      '"is_focused":false,"active_window_id":null},'\\
-      '{"id":21,"idx":2,"name":"chat","output":"HDMI-1","is_active":false,'\\
-      '"is_focused":false,"active_window_id":null}]'
-    exit 0 ;;
-  *windows*)
-    printf '%s\\n' \\
-      '[{"id":42,"title":"Term","app_id":"kitty","workspace_id":10,'\\
-      '"is_focused":true,"is_floating":false,"is_urgent":false}]'
-    exit 0 ;;
-  *) exit 1 ;;
-esac
-"""
-    result = _run_cli(
-        ["workspaces"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": fixture},
-    )
-    assert result.returncode == 0, result.stderr
-    data = json.loads(result.stdout)
-    assert data["perOutput"] == {"DP-1": "10", "HDMI-1": "20"}
-    assert data["focusedScreen"] == "DP-1"
-    assert data["occupiedPerOutput"] == {"DP-1": ["10"]}
-    assert data["current"] == "10"
 
 
-def test_workspaces_niri_desktops_are_per_output() -> None:
-    """niri numera el workspace por output; el pager no debe mezclarlos."""
-    result = _run_cli(
-        ["workspaces"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_WORKSPACES},
-    )
-    assert result.returncode == 0, result.stderr
-    data = json.loads(result.stdout)
-    assert data["perOutputDesktops"] == {
-        "DP-1": [
-            {
-                "pos": 0, "id": "10", "name": "1",
-                "idx": 1, "active": True, "occupied": True,
-            },
-            {
-                "pos": 1, "id": "11", "name": "code",
-                "idx": 2, "active": False, "occupied": False,
-            },
-        ]
-    }
 
 
 def test_workspaces_kwin_wraps_virtual_desktop_manager() -> None:
@@ -735,76 +570,12 @@ echo 'signal'
         assert REQUIRED_WS_KEYS.issubset(data.keys())
 
 
-def test_niri_workspace_events_include_activation() -> None:
-    """niri 26.04: WorkspaceActivated y WindowFocusChanged cambian el pager."""
-    cwm = _load_cli_module()
-    events = [
-        '{"WorkspacesChanged":[]}',
-        '{"WorkspaceActivated":{"id":2}}',
-        '{"WindowsChanged":[]}',
-    ]
-    for event in events:
-        assert cwm.niri_event_affects_workspaces(event), event
-    assert not cwm.niri_event_affects_workspaces('{"CastsChanged":[]}')
 
 
-def test_niri_window_events_include_focus() -> None:
-    """El indicador de la app debe reaccionar al foco y al cambio de escritorio."""
-    cwm = _load_cli_module()
-    events = [
-        '{"WindowsChanged":[]}',
-        '{"WindowFocusChanged":{"id":7}}',
-        '{"WorkspaceActivated":{"id":2}}',
-    ]
-    for event in events:
-        assert cwm.niri_event_affects_windows(event), event
-    assert not cwm.niri_event_affects_windows('{"CastsChanged":[]}')
 
 
-def test_watch_windows_emits_on_window_opened_event() -> None:
-    """niri 26.04 publica aperturas como WindowOpenedOrChanged, no WindowsChanged."""
-    fixture = """#!/bin/sh
-case "$*" in
-  *version*) echo 26.04; exit 0 ;;
-  *focused-window*) printf '%s\\n' '{"app_id":"org.kde.dolphin","title":"Videos"}'; exit 0 ;;
-  *windows*)
-    printf '%s\\n' '[{"id":15,"app_id":"org.kde.dolphin","title":"Videos","is_focused":true}]'
-    exit 0 ;;
-  *event-stream*)
-    printf '%s\\n' '{"WindowOpenedOrChanged":{"window":{"id":15,"app_id":"org.kde.dolphin"}}}'
-    exit 0 ;;
-  *) exit 1 ;;
-esac
-"""
-    result = _run_cli(
-        ["watch-windows"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": fixture},
-    )
-    assert result.returncode == 0, result.stderr
-    lines = [ln for ln in result.stdout.splitlines() if ln.strip()]
-    assert len(lines) == 1, result.stdout
-    assert json.loads(lines[0])["appIds"] == ["org.kde.dolphin"]
 
 
-def test_watch_windows_emits_on_window_closed_event() -> None:
-    """niri 26.04 publica cierres como WindowClosed: el dock debe quitar la app."""
-    fixture = """#!/bin/sh
-case "$*" in
-  *version*) echo 26.04; exit 0 ;;
-  *focused-window*) printf '%s\\n' '{"app_id":"","title":""}'; exit 0 ;;
-  *windows*) printf '%s\\n' '[]'; exit 0 ;;
-  *event-stream*) printf '%s\\n' '{"WindowClosed":{"id":15}}'; exit 0 ;;
-  *) exit 1 ;;
-esac
-"""
-    result = _run_cli(
-        ["watch-windows"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": fixture},
-    )
-    assert result.returncode == 0, result.stderr
-    lines = [ln for ln in result.stdout.splitlines() if ln.strip()]
-    assert len(lines) == 1, result.stdout
-    assert json.loads(lines[0])["appIds"] == []
 
 
 def test_windows_state_kwin_keeps_one_entry_per_window(tmp_path: Path) -> None:
@@ -902,56 +673,12 @@ def test_window_action_kwin_uses_scripting_and_template(tmp_path: Path) -> None:
     assert "caparazon-window-action" in calls
 
 
-def test_window_action_niri_focuses_unfocused_candidate(tmp_path: Path) -> None:
-    log = tmp_path / "niri.log"
-    result = _run_cli(
-        ["window-action", "", "kitty"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_ACTION},
-        env_extra={"FAKE_NIRI_LOG": str(log)},
-    )
-    assert result.returncode == 0, result.stderr
-    out = log.read_text(encoding="utf-8")
-    assert "focus-window" in out
-    assert "--id 7" in out
 
 
-def test_window_action_niri_noop_when_already_focused(tmp_path: Path) -> None:
-    log = tmp_path / "niri.log"
-    result = _run_cli(
-        ["window-action", "code", "code"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_ACTION},
-        env_extra={"FAKE_NIRI_LOG": str(log)},
-    )
-    assert result.returncode == 0, result.stderr
-    assert not log.exists() or "focus-window" not in log.read_text(encoding="utf-8")
 
 
-def test_window_action_niri_cycles_to_next_window_of_same_app(
-    tmp_path: Path,
-) -> None:
-    log = tmp_path / "niri.log"
-    result = _run_cli(
-        ["window-action", "kitty", "kitty"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_ACTION_MULTI},
-        env_extra={"FAKE_NIRI_LOG": str(log)},
-    )
-    assert result.returncode == 0, result.stderr
-    out = log.read_text(encoding="utf-8")
-    assert "focus-window" in out
-    assert "--id 9" in out
 
 
-def test_window_action_niri_cycles_back_to_first_window(tmp_path: Path) -> None:
-    log = tmp_path / "niri.log"
-    result = _run_cli(
-        ["window-action", "kitty", "kitty"],
-        fake_bin={"busctl": FAKE_BUSCTL_FAIL, "niri": FAKE_NIRI_ACTION_MULTI_WRAP},
-        env_extra={"FAKE_NIRI_LOG": str(log)},
-    )
-    assert result.returncode == 0, result.stderr
-    out = log.read_text(encoding="utf-8")
-    assert "focus-window" in out
-    assert "--id 7" in out
 
 
 # --- power-profile -----------------------------------------------------------
@@ -1142,19 +869,6 @@ def test_power_profile_prefers_solid_on_kwin() -> None:
     assert json.loads(result.stdout)["backend"] == "solid"
 
 
-def test_power_profile_prefers_ppd_on_niri() -> None:
-    result = _run_cli(
-        ["power-profile"],
-        env_extra=NIRI_SESSION,
-        fake_bin={
-            "busctl": FAKE_BUSCTL_KWIN_OK,
-            "niri": FAKE_NIRI_FAIL,
-            "qdbus6": FAKE_QDBUS_SOLID,
-            "powerprofilesctl": FAKE_PPD,
-        },
-    )
-    assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)["backend"] == "ppd"
 
 
 FAKE_STEAMOSCTL = """#!/bin/sh
@@ -1253,12 +967,10 @@ def test_icon_theme_reports_the_search_order_with_inheritance(tmp_path: Path) ->
     )
     _write_icon_theme(root, "Abuelo")
     environ = _icon_theme_env(tmp_path)
-    config = tmp_path / "home" / ".config" / "niri" / "config.kdl"
+    config = tmp_path / "home" / ".config" / "kdeglobals"
     config.parent.mkdir(parents=True, exist_ok=True)
-    config.write_text(
-        'environment {\n    CAPARAZON_ICON_THEME "Hijo"\n}\n',
-        encoding="utf-8",
-    )
+    config.write_text("[Icons]\nTheme=Hijo\n", encoding="utf-8")
+    environ["XDG_CONFIG_HOME"] = str(tmp_path / "home" / ".config")
 
     result = _run_cli(["icon-theme"], env_extra=environ)
 
@@ -1280,152 +992,32 @@ def test_icon_theme_reports_the_default_without_a_config(tmp_path: Path) -> None
     assert payload["configured"] is False
 
 
-def test_icon_theme_reads_the_theme_set_in_the_niri_config(tmp_path: Path) -> None:
-    environ = _icon_theme_env(tmp_path)
-    config = tmp_path / "home" / ".config" / "niri" / "config.kdl"
-    config.parent.mkdir(parents=True, exist_ok=True)
-    config.write_text(
-        'environment {\n    CAPARAZON_ICON_THEME "Adwaita"\n}\n',
-        encoding="utf-8",
-    )
-
-    result = _run_cli(["icon-theme"], env_extra=environ)
-
-    assert result.returncode == 0, result.stderr
-    payload = json.loads(result.stdout)
-    assert payload["current"] == "Adwaita"
-    assert payload["configured"] is True
 
 
-def test_icon_theme_set_writes_the_niri_config(tmp_path: Path) -> None:
+
+
+
+
+
+
+
+
+
+
+
+
+def test_icon_theme_set_writes_kdeglobals(tmp_path: Path) -> None:
     _write_icon_theme(tmp_path / "share" / "icons", "Papirus-Dark")
     environ = _icon_theme_env(tmp_path)
+    environ["XDG_CONFIG_HOME"] = str(tmp_path / "home" / ".config")
 
     result = _run_cli(["icon-theme", "--set", "Papirus-Dark"], env_extra=environ)
 
     assert result.returncode == 0, result.stderr
-    written = (
-        tmp_path / "home" / ".config" / "niri" / "config.kdl"
-    ).read_text(encoding="utf-8")
-    assert "CAPARAZON_ICON_THEME" in written
-    assert "Papirus-Dark" in written
-
-
-def test_icon_theme_set_keeps_the_rest_of_the_niri_config(tmp_path: Path) -> None:
-    _write_icon_theme(tmp_path / "share" / "icons", "Papirus-Dark")
-    environ = _icon_theme_env(tmp_path)
-    config = tmp_path / "home" / ".config" / "niri" / "config.kdl"
-    config.parent.mkdir(parents=True, exist_ok=True)
-    config.write_text(
-        "binds {\n    Mod+Q { quit; }\n}\n",
-        encoding="utf-8",
+    written = (tmp_path / "home" / ".config" / "kdeglobals").read_text(
+        encoding="utf-8"
     )
-
-    result = _run_cli(["icon-theme", "--set", "Papirus-Dark"], env_extra=environ)
-
-    assert result.returncode == 0, result.stderr
-    written = config.read_text(encoding="utf-8")
-    assert "Mod+Q { quit; }" in written
-    assert "CAPARAZON_ICON_THEME" in written
-
-
-def test_icon_theme_reads_the_theme_from_an_included_config(tmp_path: Path) -> None:
-    environ = _icon_theme_env(tmp_path)
-    config_dir = tmp_path / "home" / ".config" / "niri"
-    config_dir.mkdir(parents=True, exist_ok=True)
-    (config_dir / "config.kdl").write_text(
-        'include "config.d/40-environment.kdl"\n',
-        encoding="utf-8",
-    )
-    (config_dir / "config.d").mkdir()
-    (config_dir / "config.d" / "40-environment.kdl").write_text(
-        'environment {\n    CAPARAZON_ICON_THEME "Tela-dark"\n}\n',
-        encoding="utf-8",
-    )
-
-    result = _run_cli(["icon-theme"], env_extra=environ)
-
-    assert result.returncode == 0, result.stderr
-    payload = json.loads(result.stdout)
-    assert payload["current"] == "Tela-dark"
-    assert payload["configured"] is True
-
-
-def test_icon_theme_set_updates_the_included_config(tmp_path: Path) -> None:
-    _write_icon_theme(tmp_path / "share" / "icons", "Tela-dark")
-    _write_icon_theme(tmp_path / "share" / "icons", "Papirus-Dark")
-    environ = _icon_theme_env(tmp_path)
-    config_dir = tmp_path / "home" / ".config" / "niri"
-    config_dir.mkdir(parents=True, exist_ok=True)
-    (config_dir / "config.kdl").write_text(
-        'include "config.d/40-environment.kdl"\n',
-        encoding="utf-8",
-    )
-    (config_dir / "config.d").mkdir()
-    included = config_dir / "config.d" / "40-environment.kdl"
-    included.write_text(
-        'environment {\n    CAPARAZON_ICON_THEME "Papirus-Dark"\n}\n',
-        encoding="utf-8",
-    )
-
-    result = _run_cli(["icon-theme", "--set", "Tela-dark"], env_extra=environ)
-
-    assert result.returncode == 0, result.stderr
-    written = included.read_text(encoding="utf-8")
-    assert 'CAPARAZON_ICON_THEME "Tela-dark"' in written
-    main = (config_dir / "config.kdl").read_text(encoding="utf-8")
-    assert "CAPARAZON_ICON_THEME" not in main
-    check = _run_cli(["icon-theme"], env_extra=environ)
-    assert json.loads(check.stdout)["current"] == "Tela-dark"
-
-
-def test_icon_theme_set_keeps_qs_icon_theme_in_sync(tmp_path: Path) -> None:
-    _write_icon_theme(tmp_path / "share" / "icons", "Tela-dark")
-    _write_icon_theme(tmp_path / "share" / "icons", "Papirus-Dark")
-    environ = _icon_theme_env(tmp_path)
-    config_dir = tmp_path / "home" / ".config" / "niri"
-    config_dir.mkdir(parents=True, exist_ok=True)
-    (config_dir / "config.kdl").write_text(
-        'include "config.d/40-environment.kdl"\n',
-        encoding="utf-8",
-    )
-    (config_dir / "config.d").mkdir()
-    included = config_dir / "config.d" / "40-environment.kdl"
-    included.write_text(
-        'environment {\n'
-        '    CAPARAZON_ICON_THEME "Papirus-Dark"\n'
-        '    QS_ICON_THEME "Papirus-Dark"\n'
-        '}\n',
-        encoding="utf-8",
-    )
-
-    result = _run_cli(["icon-theme", "--set", "Tela-dark"], env_extra=environ)
-
-    assert result.returncode == 0, result.stderr
-    written = included.read_text(encoding="utf-8")
-    assert 'CAPARAZON_ICON_THEME "Tela-dark"' in written
-    assert 'QS_ICON_THEME "Tela-dark"' in written
-
-
-def test_icon_theme_last_value_in_load_order_wins(tmp_path: Path) -> None:
-    environ = _icon_theme_env(tmp_path)
-    config_dir = tmp_path / "home" / ".config" / "niri"
-    config_dir.mkdir(parents=True, exist_ok=True)
-    (config_dir / "config.kdl").write_text(
-        'include "config.d/40-environment.kdl"\n'
-        'environment {\n    CAPARAZON_ICON_THEME "Papirus-Dark"\n}\n',
-        encoding="utf-8",
-    )
-    (config_dir / "config.d").mkdir()
-    (config_dir / "config.d" / "40-environment.kdl").write_text(
-        'environment {\n    CAPARAZON_ICON_THEME "Tela-dark"\n}\n',
-        encoding="utf-8",
-    )
-
-    result = _run_cli(["icon-theme"], env_extra=environ)
-
-    assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)["current"] == "Papirus-Dark"
+    assert "Theme=Papirus-Dark" in written
 
 
 def test_icon_theme_set_rejects_an_unknown_theme(tmp_path: Path) -> None:
@@ -1436,7 +1028,7 @@ def test_icon_theme_set_rejects_an_unknown_theme(tmp_path: Path) -> None:
     assert result.returncode == 1
     assert "NoExiste" in result.stderr
     assert not (
-        tmp_path / "home" / ".config" / "niri" / "config.kdl"
+        tmp_path / "home" / ".config" / "kdeglobals"
     ).exists()
 
 
@@ -1487,53 +1079,8 @@ def test_cursor_theme_reports_the_default_without_a_config(tmp_path: Path) -> No
     assert payload["configured"] is False
 
 
-def test_cursor_theme_reads_the_theme_from_an_included_config(tmp_path: Path) -> None:
-    environ = _cursor_theme_env(tmp_path)
-    config_dir = tmp_path / "home" / ".config" / "niri"
-    config_dir.mkdir(parents=True, exist_ok=True)
-    (config_dir / "config.kdl").write_text(
-        'include "config.d/10-input-and-cursor.kdl"\n',
-        encoding="utf-8",
-    )
-    (config_dir / "config.d").mkdir()
-    (config_dir / "config.d" / "10-input-and-cursor.kdl").write_text(
-        "cursor {\n"
-        '    xcursor-theme "Oxygen_Black"\n'
-        "    xcursor-size 24\n"
-        "    hide-when-typing\n"
-        "}\n",
-        encoding="utf-8",
-    )
-
-    result = _run_cli(["cursor-theme"], env_extra=environ)
-
-    assert result.returncode == 0, result.stderr
-    payload = json.loads(result.stdout)
-    assert payload["current"] == "Oxygen_Black"
-    assert payload["configured"] is True
 
 
-def test_cursor_theme_last_value_in_load_order_wins(tmp_path: Path) -> None:
-    environ = _cursor_theme_env(tmp_path)
-    config_dir = tmp_path / "home" / ".config" / "niri"
-    config_dir.mkdir(parents=True, exist_ok=True)
-    (config_dir / "config.kdl").write_text(
-        'include "config.d/10-input-and-cursor.kdl"\n'
-        "cursor {\n"
-        '    xcursor-theme "Adwaita"\n'
-        "}\n",
-        encoding="utf-8",
-    )
-    (config_dir / "config.d").mkdir()
-    (config_dir / "config.d" / "10-input-and-cursor.kdl").write_text(
-        'cursor {\n    xcursor-theme "breeze_cursors"\n}\n',
-        encoding="utf-8",
-    )
-
-    result = _run_cli(["cursor-theme"], env_extra=environ)
-
-    assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)["current"] == "Adwaita"
 
 
 def test_usage_lists_cursor_theme() -> None:
@@ -1559,95 +1106,25 @@ esac
 """
 
 
-def test_cursor_theme_set_writes_the_included_config_and_keeps_neighbors(
-    tmp_path: Path,
-) -> None:
+
+
+
+
+
+
+def test_cursor_theme_set_writes_kdeglobals(tmp_path: Path) -> None:
     _write_cursor_theme(tmp_path / "share" / "icons", "Oxygen_Black")
     environ = _cursor_theme_env(tmp_path)
-    reload_log = tmp_path / "niri-reload.log"
-    environ["NIRI_RELOAD_LOG"] = str(reload_log)
-    config_dir = tmp_path / "home" / ".config" / "niri"
-    config_dir.mkdir(parents=True, exist_ok=True)
-    config = config_dir / "config.kdl"
-    config.write_text(
-        'include "config.d/10-input-and-cursor.kdl"\n',
-        encoding="utf-8",
-    )
-    (config_dir / "config.d").mkdir()
-    included = config_dir / "config.d" / "10-input-and-cursor.kdl"
-    included.write_text(
-        "cursor {\n"
-        '    xcursor-theme "breeze_cursors"\n'
-        "    xcursor-size 24\n"
-        "    hide-when-typing\n"
-        "}\n",
-        encoding="utf-8",
-    )
 
     result = _run_cli(
-        ["cursor-theme", "--set", "Oxygen_Black"],
-        env_extra=environ,
-        fake_bin={"niri": FAKE_NIRI_RELOAD},
+        ["cursor-theme", "--set", "Oxygen_Black"], env_extra=environ
     )
 
     assert result.returncode == 0, result.stderr
-    written = included.read_text(encoding="utf-8")
-    assert 'xcursor-theme "Oxygen_Black"' in written
-    assert "xcursor-size 24" in written
-    assert "hide-when-typing" in written
-    assert "xcursor-theme" not in config.read_text(encoding="utf-8")
-    assert "msg action load-config-file" in reload_log.read_text(encoding="utf-8")
-    check = _run_cli(["cursor-theme"], env_extra=environ)
-    assert json.loads(check.stdout)["current"] == "Oxygen_Black"
-
-
-def test_cursor_theme_set_creates_the_cursor_block_when_missing(tmp_path: Path) -> None:
-    _write_cursor_theme(tmp_path / "share" / "icons", "Oxygen_Black")
-    environ = _cursor_theme_env(tmp_path)
-    environ["NIRI_RELOAD_LOG"] = str(tmp_path / "niri-reload.log")
-    config_dir = tmp_path / "home" / ".config" / "niri"
-    config_dir.mkdir(parents=True, exist_ok=True)
-    config = config_dir / "config.kdl"
-    config.write_text(
-        "input {\n    warp-pointer-to-focused-window\n}\n", encoding="utf-8"
+    written = (tmp_path / "home" / ".config" / "kdeglobals").read_text(
+        encoding="utf-8"
     )
-
-    result = _run_cli(
-        ["cursor-theme", "--set", "Oxygen_Black"],
-        env_extra=environ,
-        fake_bin={"niri": FAKE_NIRI_RELOAD},
-    )
-
-    assert result.returncode == 0, result.stderr
-    written = config.read_text(encoding="utf-8")
-    assert "cursor {" in written
-    assert 'xcursor-theme "Oxygen_Black"' in written
-    assert "warp-pointer-to-focused-window" in written
-
-
-def test_cursor_theme_set_reports_reload_failure(tmp_path: Path) -> None:
-    _write_cursor_theme(tmp_path / "share" / "icons", "Oxygen_Black")
-    environ = _cursor_theme_env(tmp_path)
-    reload_log = tmp_path / "niri-reload.log"
-    environ["NIRI_RELOAD_LOG"] = str(reload_log)
-    config_dir = tmp_path / "home" / ".config" / "niri"
-    config_dir.mkdir(parents=True, exist_ok=True)
-    config = config_dir / "config.kdl"
-    config.write_text(
-        'cursor {\n    xcursor-theme "breeze_cursors"\n}\n',
-        encoding="utf-8",
-    )
-
-    result = _run_cli(
-        ["cursor-theme", "--set", "Oxygen_Black"],
-        env_extra=environ,
-        fake_bin={"niri": FAKE_NIRI_RELOAD_FAIL},
-    )
-
-    assert result.returncode == 1
-    assert "no se pudo recargar niri" in result.stderr
-    assert 'xcursor-theme "Oxygen_Black"' in config.read_text(encoding="utf-8")
-    assert "msg action load-config-file" in reload_log.read_text(encoding="utf-8")
+    assert "theme=Oxygen_Black" in written
 
 
 def test_cursor_theme_set_rejects_unknown_theme(tmp_path: Path) -> None:
@@ -1657,7 +1134,7 @@ def test_cursor_theme_set_rejects_unknown_theme(tmp_path: Path) -> None:
 
     assert result.returncode == 1
     assert "NoExiste" in result.stderr
-    assert not (tmp_path / "home" / ".config" / "niri" / "config.kdl").exists()
+    assert not (tmp_path / "home" / ".config" / "kdeglobals").exists()
 
 
 def test_cursor_theme_set_needs_a_theme(tmp_path: Path) -> None:
@@ -1806,28 +1283,6 @@ def test_screenshot_kde_uses_spectacle_and_the_capturas_folder(tmp_path: Path) -
     assert str(path) in args
 
 
-def test_screenshot_niri_uses_the_native_action(tmp_path: Path) -> None:
-    pictures = tmp_path / "Pictures"
-    log = tmp_path / "niri.log"
-    result = _run_cli(
-        ["screenshot"],
-        env_extra={
-            "NIRI_SOCKET": str(tmp_path / "niri.sock"),
-            "FAKE_PICTURES": str(pictures),
-            "FAKE_NIRI_LOG": str(log),
-        },
-        fake_bin={
-            "xdg-user-dir": FAKE_XDG_USER_DIR,
-            "niri": FAKE_NIRI_SCREENSHOT,
-        },
-    )
-
-    assert result.returncode == 0, result.stderr
-    doc = json.loads(result.stdout)
-    path = Path(doc["path"])
-    assert path.parent == pictures / "Capturas"
-    assert doc["compositor"] == "niri"
-    assert "msg action screenshot-screen" in log.read_text(encoding="utf-8")
 
 
 def test_screenshot_supports_full_window_and_region_on_kde(tmp_path: Path) -> None:
@@ -1858,31 +1313,6 @@ def test_screenshot_supports_full_window_and_region_on_kde(tmp_path: Path) -> No
             assert other not in args
 
 
-def test_screenshot_supports_full_window_and_region_on_niri(tmp_path: Path) -> None:
-    pictures = tmp_path / "Pictures"
-    actions = {
-        "full": "screenshot-screen",
-        "window": "screenshot-window",
-        "region": "screenshot",
-    }
-    for mode, action in actions.items():
-        log = tmp_path / f"niri-{mode}.log"
-        result = _run_cli(
-            ["screenshot", mode],
-            env_extra={
-                "NIRI_SOCKET": str(tmp_path / "niri.sock"),
-                "FAKE_PICTURES": str(pictures),
-                "FAKE_NIRI_LOG": str(log),
-            },
-            fake_bin={
-                "xdg-user-dir": FAKE_XDG_USER_DIR,
-                "niri": FAKE_NIRI_SCREENSHOT,
-            },
-        )
-
-        assert result.returncode == 0, result.stderr
-        assert json.loads(result.stdout)["mode"] == mode
-        assert f"msg action {action}" in log.read_text(encoding="utf-8")
 
 
 def test_screenshot_rejects_an_unknown_mode(tmp_path: Path) -> None:
@@ -2346,129 +1776,14 @@ def _wait_until_dead(pid: int, *, timeout: float = 5.0) -> bool:
     return False
 
 
-def test_nightlight_status_without_state_is_off(tmp_path: Path) -> None:
-    cache = tmp_path / "cache"
-    result = _run_cli(
-        ["nightlight"],
-        env_extra=_nightlight_env(cache),
-        fake_bin={"wlsunset": "#!/bin/sh\nexit 0\n"},
-    )
-
-    assert result.returncode == 0, result.stderr
-    state = json.loads(result.stdout)
-    assert state["available"] is True
-    assert state["enabled"] is False
-    assert state["level"] == "off"
-    assert state["temperature"] == 0
-    assert state["backend"] is None
-    assert state["error"] is None
 
 
-def test_nightlight_level_starts_wlsunset_with_the_temperature(tmp_path: Path) -> None:
-    cache = tmp_path / "cache"
-    argv_log = tmp_path / "argv.txt"
-    fake = f"#!/bin/sh\nprintf '%s\\n' \"$@\" > {argv_log}\nsleep 20\n"
-    result = _run_cli(
-        ["nightlight", "--level", "medium"],
-        env_extra=_nightlight_env(cache),
-        fake_bin={
-            "wlsunset": fake,
-            "systemd-run": _fake_systemd_run(tmp_path / "systemd-run-args.txt"),
-            "systemctl": _fake_systemctl(),
-        },
-    )
-
-    assert result.returncode == 0, result.stderr
-    assert argv_log.read_text(encoding="utf-8").split() == [
-        "-T", "3501", "-t", "3500", "-S", "06:00", "-s", "18:00",
-    ]
-    state = json.loads(_nightlight_state_file(cache).read_text(encoding="utf-8"))
-    assert state["backend"] == "wlsunset"
-    assert state["level"] == "medium"
-    assert state["temperature"] == 3500
-    assert isinstance(state["pid"], int)
-    os.kill(state["pid"], 15)
 
 
-def test_nightlight_off_kills_the_process_and_clears_state(tmp_path: Path) -> None:
-    cache = tmp_path / "cache"
-    fake = "#!/bin/sh\nsleep 30\n"
-    started = _run_cli(
-        ["nightlight", "--level", "soft"],
-        env_extra=_nightlight_env(cache),
-        fake_bin={
-            "wlsunset": fake,
-            "systemd-run": _fake_systemd_run(tmp_path / "systemd-run-args.txt"),
-            "systemctl": _fake_systemctl(),
-        },
-    )
-    assert started.returncode == 0, started.stderr
-    pid = json.loads(_nightlight_state_file(cache).read_text(encoding="utf-8"))["pid"]
-    assert _pid_is_alive(pid)
-
-    stopped = _run_cli(
-        ["nightlight", "--off"],
-        env_extra=_nightlight_env(cache),
-        fake_bin={
-            "wlsunset": fake,
-            "systemd-run": _fake_systemd_run(tmp_path / "systemd-run-args.txt"),
-            "systemctl": _fake_systemctl(),
-        },
-    )
-
-    assert stopped.returncode == 0, stopped.stderr
-    assert not _nightlight_state_file(cache).exists()
-    assert _wait_until_dead(pid)
 
 
-def test_nightlight_status_reports_a_dead_pid_as_off(tmp_path: Path) -> None:
-    cache = tmp_path / "cache"
-    path = _nightlight_state_file(cache)
-    path.parent.mkdir(parents=True)
-    dead = subprocess.Popen(["/bin/true"])
-    dead.wait()
-    path.write_text(
-        json.dumps(
-            {"backend": "wlsunset", "pid": dead.pid, "level": "soft", "temperature": 4000}
-        ),
-        encoding="utf-8",
-    )
-
-    result = _run_cli(
-        ["nightlight"],
-        env_extra=_nightlight_env(cache),
-        fake_bin={"wlsunset": "#!/bin/sh\nexit 0\n"},
-    )
-
-    assert result.returncode == 0, result.stderr
-    state = json.loads(result.stdout)
-    assert state["enabled"] is False
-    assert state["level"] == "off"
-    # El archivo se conserva: borrarlo puede pisar un "apply" en curso.
-    assert path.exists()
 
 
-def test_nightlight_unavailable_without_wlsunset(tmp_path: Path) -> None:
-    cache = tmp_path / "cache"
-    bare = _bare_path(tmp_path)
-    result = _run_cli(
-        ["nightlight"],
-        env_extra=_nightlight_env(cache),
-        path=bare,
-    )
-
-    assert result.returncode == 0, result.stderr
-    state = json.loads(result.stdout)
-    assert state["available"] is False
-    assert "wlsunset" in (state["error"] or "")
-
-    apply = _run_cli(
-        ["nightlight", "--level", "soft"],
-        env_extra=_nightlight_env(cache),
-        path=bare,
-    )
-    assert apply.returncode != 0
-    assert "wlsunset" in apply.stderr
 
 
 def _logging_fake(log: Path, name: str) -> str:
@@ -2665,93 +1980,3 @@ def test_nightlight_status_on_kde_reads_kwinrc(tmp_path: Path) -> None:
     assert state["level"] == "medium"
     assert state["temperature"] == 3500
     assert state["backend"] == "kwin"
-
-
-def test_nightlight_status_keeps_the_state_file_when_the_process_died(
-    tmp_path: Path,
-) -> None:
-    """El sondeo no borra el estado: puede pisar la escritura de otro proceso."""
-    cache = tmp_path / "cache"
-    state_file = _nightlight_state_file(cache)
-    state_file.parent.mkdir(parents=True, exist_ok=True)
-    # pid por encima del máximo del kernel: nunca puede existir.
-    state_file.write_text(
-        json.dumps(
-            {
-                "backend": "wlsunset",
-                "pid": 4194303,
-                "level": "soft",
-                "temperature": 4000,
-            }
-        ),
-        encoding="utf-8",
-    )
-
-    result = _run_cli(
-        ["nightlight"],
-        env_extra=_nightlight_env(cache),
-        fake_bin={"wlsunset": "#!/bin/sh\nexit 0\n"},
-    )
-
-    assert result.returncode == 0, result.stderr
-    payload = json.loads(result.stdout)
-    assert payload["enabled"] is False
-    assert payload["level"] == "off"
-    assert state_file.is_file()
-
-
-def test_nightlight_state_is_replaced_not_rewritten(tmp_path: Path) -> None:
-    """La escritura es atómica: el archivo se sustituye, no se reescribe."""
-    cache = tmp_path / "cache"
-    env = _nightlight_env(cache)
-    fake = {
-        "wlsunset": "#!/bin/sh\nexit 0\n",
-        "systemd-run": _fake_systemd_run(tmp_path / "systemd-run-args.txt"),
-        "systemctl": _fake_systemctl(),
-    }
-
-    first = _run_cli(["nightlight", "--level", "soft"], env_extra=env, fake_bin=fake)
-    assert first.returncode == 0, first.stderr
-    state_file = _nightlight_state_file(cache)
-    first_inode = state_file.stat().st_ino
-
-    second = _run_cli(["nightlight", "--level", "medium"], env_extra=env, fake_bin=fake)
-    assert second.returncode == 0, second.stderr
-
-    assert state_file.stat().st_ino != first_inode
-
-
-def test_nightlight_runs_in_its_own_systemd_unit(tmp_path: Path) -> None:
-    """La luz nocturna debe vivir en su propia unidad.
-
-    Si compartiera cgroup con la shell, al reiniciar el servicio systemd se
-    lleva el proceso por delante y la luz se apaga sola.
-    """
-    cache = tmp_path / "cache"
-    argv_log = tmp_path / "argv.txt"
-    unit_log = tmp_path / "systemd-run-args.txt"
-    fake = f"#!/bin/sh\nprintf '%s\\n' \"$@\" > {argv_log}\nsleep 20\n"
-
-    result = _run_cli(
-        ["nightlight", "--level", "medium"],
-        env_extra=_nightlight_env(cache),
-        fake_bin={
-            "wlsunset": fake,
-            "systemd-run": _fake_systemd_run(unit_log),
-            "systemctl": _fake_systemctl(),
-        },
-    )
-
-    assert result.returncode == 0, result.stderr
-    unit_args = unit_log.read_text(encoding="utf-8").split()
-    assert "--user" in unit_args
-    assert any(arg.startswith("--unit=caparazon-nightlight") for arg in unit_args)
-    assert argv_log.read_text(encoding="utf-8").split() == [
-        "-T", "3501", "-t", "3500", "-S", "06:00", "-s", "18:00",
-    ]
-    state = json.loads(_nightlight_state_file(cache).read_text(encoding="utf-8"))
-    assert state["backend"] == "wlsunset"
-    assert state["level"] == "medium"
-    assert isinstance(state["pid"], int)
-    assert state["pid"] > 0
-    os.kill(state["pid"], 15)

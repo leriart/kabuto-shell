@@ -81,7 +81,7 @@ function scopeMap(v) {
     return Math.max(0, Math.min(1, 0.5 + 0.5 * v));
 }
 
-// Convierte los bytes 0..255 que publica spectrumfeed.py en niveles 0..1.
+// Convierte los bytes 0..255 que publica kabuto-spectrumfeed en niveles 0..1.
 // Acepta cualquier colección con length (Array o QVariantList de Quickshell).
 function levelsFromBytes(source) {
     var length = (source && typeof source.length === "number")

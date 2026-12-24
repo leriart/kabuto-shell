@@ -8,7 +8,7 @@ import "SpectrumMath.js" as SpectrumMath
 /*
   Espectro de audio del modo compacto de Música.
 
-  Dibuja las barras que publica el sampler (modules/music/spectrumfeed.py) en
+  Dibuja las barras que publica el sampler (kabuto-spectrumfeed) en
   ~/.cache/caparazon/waves.json. El suavizado y el degradado del tema están
   en SpectrumMath.js, que se puede probar con node.
 
@@ -79,7 +79,7 @@ Item {
 
     implicitHeight: 64
 
-    // El sampler (spectrumfeed.py; se detiene con spectrumfeed[.]py) vive en
+    // El sampler (kabuto-spectrumfeed) vive en
     // el singleton SpectrumFeed: varios espectros pueden estar activos a la
     // vez y sólo se para cuando se va el último cliente.
     property bool holdingFeed: false

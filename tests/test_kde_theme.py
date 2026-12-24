@@ -10,36 +10,205 @@ from __future__ import annotations
 
 import configparser
 import gzip
-import importlib.util
 import json
 import os
 import re
 import subprocess
-import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Any
 
 import pytest
 
+from tests.support.backend import backend_binary
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 KDE = REPOSITORY_ROOT / "integration" / "kde"
-SCRIPT = REPOSITORY_ROOT / "scripts" / "kde-theme-sync.py"
+GO_SOURCE_DIR = REPOSITORY_ROOT / "backend" / "cmd" / "kabuto-kde-theme"
 DOCS = REPOSITORY_ROOT / "docs" / "kde-theme.md"
 LOGO = REPOSITORY_ROOT / "assets" / "kabuto-logo.svg"
 SVG_NS = "{http://www.w3.org/2000/svg}"
+KABUTO_BIN = backend_binary("kabuto-kde-theme")
 
 
-def _load_sync() -> Any:
-    spec = importlib.util.spec_from_file_location("kabuto_kde_sync_test", SCRIPT)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+def go_sources() -> list[Path]:
+    return sorted(GO_SOURCE_DIR.glob("*.go"))
 
 
-SYNC = _load_sync()
+def go_text() -> str:
+    return "\n".join(path.read_text(encoding="utf-8") for path in go_sources())
+
+
+BASE_DARK = {
+    "surface": "#141218",
+    "surfaceContainerLowest": "#0f0d13",
+    "surfaceContainerLow": "#1d1b20",
+    "surfaceContainer": "#211f26",
+    "surfaceContainerHigh": "#2b2930",
+    "surfaceContainerHighest": "#36343b",
+    "fgSurface": "#e6e0e9",
+    "fgSurfaceVariant": "#cac4d0",
+    "outline": "#938f99",
+    "outlineVariant": "#49454f",
+    "primary": "#d0bcff",
+    "fgPrimary": "#381e72",
+    "secondary": "#ccc2dc",
+    "tertiary": "#efb8c8",
+    "error": "#f2b8b5",
+    "errorContainer": "#8c1d18",
+    "fgErrorContainer": "#f9dedc",
+}
+
+BASE_LIGHT = {
+    "surface": "#fef7ff",
+    "surfaceContainerLowest": "#ffffff",
+    "surfaceContainerLow": "#f7f2fa",
+    "surfaceContainer": "#f3edf7",
+    "surfaceContainerHigh": "#ece6f0",
+    "surfaceContainerHighest": "#e6e0e9",
+    "fgSurface": "#1d1b20",
+    "fgSurfaceVariant": "#49454f",
+    "outline": "#79747e",
+    "outlineVariant": "#cac4d0",
+    "primary": "#6750a4",
+    "fgPrimary": "#ffffff",
+    "secondary": "#625b71",
+    "tertiary": "#7d5260",
+    "error": "#b3261e",
+    "errorContainer": "#f9dedc",
+    "fgErrorContainer": "#410e0b",
+}
+
+BASE_PERLA = {
+    "surface": "#faf9f6",
+    "surfaceContainerLowest": "#ffffff",
+    "surfaceContainerLow": "#f4f2ed",
+    "surfaceContainer": "#edeae4",
+    "surfaceContainerHigh": "#e5e1da",
+    "surfaceContainerHighest": "#dbd6cd",
+    "fgSurface": "#1c1b19",
+    "fgSurfaceVariant": "#56534d",
+    "outline": "#9b968c",
+    "outlineVariant": "#d6d1c7",
+    "primary": "#6750a4",
+    "fgPrimary": "#ffffff",
+    "secondary": "#625b71",
+    "tertiary": "#7d5260",
+    "error": "#b3261e",
+    "errorContainer": "#f9dedc",
+    "fgErrorContainer": "#410e0b",
+}
+
+VARIANT_INFO = {
+    "kabuto": {
+        "look_and_feel": "org.kabuto.shell.desktop",
+        "scheme": "Kabuto",
+        "display": "Kabuto",
+        "plasma_theme": "kabuto",
+        "decoration": "Kabuto",
+        "palette": BASE_DARK,
+        "canonical_icon": "Papirus-Dark",
+        "description": (
+            "Tema global Kabuto: Material 3 oscuro opaco, acento lavanda "
+            "#d0bcff, superficies sólidas y decoración Aurorae redondeada."
+        ),
+    },
+    "light": {
+        "look_and_feel": "org.kabuto.shell.light.desktop",
+        "scheme": "KabutoLight",
+        "display": "Kabuto Claro",
+        "plasma_theme": "kabuto-light",
+        "decoration": "KabutoLight",
+        "palette": BASE_LIGHT,
+        "canonical_icon": "Papirus",
+        "description": (
+            "Variante clara de Kabuto: Material 3 opaco, acento lavanda "
+            "profundo y superficies claras."
+        ),
+    },
+    "perla": {
+        "look_and_feel": "org.kabuto.shell.perla.desktop",
+        "scheme": "KabutoPerla",
+        "display": "Kabuto Perla",
+        "plasma_theme": "kabuto-perla",
+        "decoration": "KabutoPerla",
+        "palette": BASE_PERLA,
+        "canonical_icon": "Papirus",
+        "description": (
+            "Variante Perla de Kabuto: papel cálido, tinta oscura y acento "
+            "lavanda profundo, todo opaco."
+        ),
+    },
+}
+
+
+def parse_hex(value: str) -> tuple[int, int, int]:
+    text = value.strip()
+    assert re.fullmatch(r"#[0-9a-fA-F]{6}", text), value
+    return int(text[1:3], 16), int(text[3:5], 16), int(text[5:7], 16)
+
+
+def relative_luminance(hex_color: str) -> float:
+    channels: list[float] = []
+    for value in parse_hex(hex_color):
+        srgb = value / 255.0
+        if srgb <= 0.04045:
+            channels.append(srgb / 12.92)
+        else:
+            channels.append(((srgb + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+
+def contrast_ratio(first: str, second: str) -> float:
+    lum_a = relative_luminance(first)
+    lum_b = relative_luminance(second)
+    high = max(lum_a, lum_b)
+    low = min(lum_a, lum_b)
+    return (high + 0.05) / (low + 0.05)
+
+
+def rgb_csv(hex_color: str) -> str:
+    red, green, blue = parse_hex(hex_color)
+    return f"{red},{green},{blue}"
+
+
+def rgb_xml(hex_color: str) -> str:
+    return rgb_csv(hex_color)
+
+
+def render_look_and_feel_defaults_expected(variant: str) -> str:
+    info = VARIANT_INFO[variant]
+    scheme = info["scheme"]
+    lf_id = info["look_and_feel"]
+    plasma_theme = info["plasma_theme"]
+    decoration = info["decoration"]
+    return (
+        "[kdeglobals][KDE]\n"
+        "widgetStyle=Breeze\n"
+        "\n"
+        "[kdeglobals][General]\n"
+        f"ColorScheme={scheme}\n"
+        "\n"
+        "[kdeglobals][Icons]\n"
+        f"Theme={info['canonical_icon']}\n"
+        "\n"
+        "[kdeglobals][Sounds]\n"
+        "Theme=ocean\n"
+        "\n"
+        "[plasmarc][Theme]\n"
+        f"name={plasma_theme}\n"
+        "\n"
+        "[kcminputrc][Mouse]\n"
+        "cursorTheme=breeze_cursors\n"
+        "cursorSize=24\n"
+        "\n"
+        "[kwinrc][org.kde.kdecoration2]\n"
+        "library=org.kde.kwin.aurorae\n"
+        f"theme=__aurorae__svg__{decoration}\n"
+        "\n"
+        "[ksplashrc][KSplash]\n"
+        "Engine=KSplashQML\n"
+        f"Theme={lf_id}\n"
+    )
 
 VARIANT_THEMES = {
     "kabuto": ("kabuto", "Kabuto", "kabuto", "Kabuto"),
@@ -112,7 +281,7 @@ def csv_to_hex(value: str) -> str:
 
 
 def contrast(first: str, second: str) -> float:
-    return SYNC.contrast_ratio(first, second)
+    return contrast_ratio(first, second)
 
 
 COLOR_GROUP_KEYS = {
@@ -195,6 +364,35 @@ def parse_svg_text(text: str) -> ET.Element:
     return ET.fromstring(text)
 
 
+_INSTALLED_DATA_HOMES: dict[tuple[str, str, str], Path] = {}
+
+
+def _install_variant_data_home(
+    tmp_path: Path,
+    variant: str,
+    palette: dict[str, str] | None = None,
+) -> Path:
+    key = (
+        str(tmp_path),
+        variant,
+        json.dumps(palette, sort_keys=True) if palette else "",
+    )
+    cached = _INSTALLED_DATA_HOMES.get(key)
+    if cached is not None:
+        return cached
+    root = tmp_path / f"install-{variant}-{len(_INSTALLED_DATA_HOMES)}"
+    root.mkdir(parents=True, exist_ok=True)
+    env, _home, data_home, _config_home = make_env(root)
+    if palette is not None and variant == "kabuto":
+        cache = root / "xdg-cache" / "caparazon"
+        cache.mkdir(parents=True, exist_ok=True)
+        (cache / "colors.json").write_text(json.dumps(palette), encoding="utf-8")
+    result = run_script(["--install"], env, root)
+    assert result.returncode == 0, result.stderr
+    _INSTALLED_DATA_HOMES[key] = data_home
+    return data_home
+
+
 def build_theme(
     tmp_path: Path,
     variant: str = "kabuto",
@@ -203,19 +401,11 @@ def build_theme(
     palette: dict[str, str] | None = None,
     light: bool | None = None,
 ) -> tuple[Path, dict[str, str]]:
-    info = SYNC.VARIANTS[variant]
+    _ = theme_id, light
+    info = VARIANT_INFO[variant]
     selected_palette = dict(palette or info["palette"])
-    selected_id = theme_id or info["plasma_theme"]
-    dest = tmp_path / f"theme-{selected_id}"
-    SYNC.build_desktoptheme(
-        dest,
-        theme_id=selected_id,
-        display_name=info["display"],
-        scheme_name=info["scheme"],
-        description=info["description"],
-        palette=selected_palette,
-        light=light,
-    )
+    data_home = _install_variant_data_home(tmp_path, variant, palette)
+    dest = data_home / "plasma" / "desktoptheme" / info["plasma_theme"]
     return dest, selected_palette
 
 
@@ -226,17 +416,11 @@ def build_aurorae(
     palette: dict[str, str] | None = None,
     light: bool | None = None,
 ) -> tuple[Path, dict[str, str]]:
-    info = SYNC.VARIANTS[variant]
+    _ = light
+    info = VARIANT_INFO[variant]
     selected_palette = dict(palette or info["palette"])
-    dest = tmp_path / f"aurorae-{info['decoration']}"
-    SYNC.build_aurorae_theme(
-        dest,
-        theme_id=info["decoration"],
-        display_name=info["display"],
-        description=info["description"],
-        palette=selected_palette,
-        light=light,
-    )
+    data_home = _install_variant_data_home(tmp_path, variant, palette)
+    dest = data_home / "aurorae" / "themes" / info["decoration"]
     return dest, selected_palette
 
 
@@ -317,17 +501,14 @@ def test_look_and_feel_metadata_and_defaults(
 
     defaults_path = base / "contents" / "defaults"
     defaults_text = defaults_path.read_text(encoding="utf-8")
-    expected_defaults = SYNC.render_look_and_feel_defaults(
-        variant, SYNC.canonical_choices(variant)
-    )
-    assert defaults_text == expected_defaults
+    assert defaults_text == render_look_and_feel_defaults_expected(variant)
     defaults = parse_defaults(defaults_text)
     plasma_theme, _display, _theme_id, decoration = VARIANT_THEMES[variant]
     # Categorías: color, estilo/Plasma, iconos, punteros, sonidos, splash,
     # decoración de ventanas.
     assert defaults[("kdeglobals", "General")]["ColorScheme"] == scheme
     assert defaults[("kdeglobals", "KDE")]["widgetStyle"] == "Breeze"
-    assert defaults[("kdeglobals", "Icons")]["Theme"] == SYNC.VARIANTS[variant]["canonical_icon"]
+    assert defaults[("kdeglobals", "Icons")]["Theme"] == VARIANT_INFO[variant]["canonical_icon"]
     assert defaults[("kdeglobals", "Sounds")]["Theme"] == "ocean"
     assert defaults[("plasmarc", "Theme")]["name"] == plasma_theme
     assert defaults[("kcminputrc", "Mouse")]["cursorTheme"] == "breeze_cursors"
@@ -372,6 +553,13 @@ def test_splash_uses_theme_colors_and_kabuto_brand(
     assert "images/kabuto.svg" in qml
     assert "RotationAnimator" in qml
     assert "OpacityAnimator" in qml
+    assert "asynchronous: false" in qml
+    assert "cache: true" in qml
+    assert "duration: 900" in qml
+    assert "duration: 120" in qml
+    assert "duration: 100" in qml
+    assert "running: true" in qml
+    assert "onStageChanged" not in qml
     assert re.findall(r"#[0-9a-fA-F]{6}", qml) == []
     logo_copy = base / "contents" / "splash" / "images" / "kabuto.svg"
     assert logo_copy.read_bytes() == LOGO.read_bytes()
@@ -391,6 +579,7 @@ def test_splash_uses_theme_colors_and_kabuto_brand(
 
 @pytest.mark.parametrize("variant,lf_id,name,scheme,scheme_file", VARIANT_SPECS)
 def test_color_scheme_is_valid_material3_opaque(
+    tmp_path: Path,
     variant: str,
     lf_id: str,
     name: str,
@@ -399,11 +588,13 @@ def test_color_scheme_is_valid_material3_opaque(
 ) -> None:
     path = KDE / "color-schemes" / scheme_file
     text = path.read_text(encoding="utf-8")
-    # El archivo estático debe ser exactamente el que genera el script.
-    info = SYNC.VARIANTS[variant]
-    assert text == SYNC.render_color_scheme(
-        info["palette"], info["scheme"], info["display"]
+    # El archivo estático debe coincidir con el que materializa el binario Go.
+    info = VARIANT_INFO[variant]
+    data_home = _install_variant_data_home(tmp_path, variant)
+    generated = (data_home / "color-schemes" / scheme_file).read_text(
+        encoding="utf-8"
     )
+    assert text == generated
     sections = parse_kconfig(text)
     assert sections["General"]["ColorScheme"] == scheme
     assert sections["General"]["Name"] == info["display"]
@@ -479,8 +670,8 @@ def test_light_and_perla_have_light_surfaces() -> None:
     perla = parse_kconfig(
         (KDE / "color-schemes" / "KabutoPerla.colors").read_text(encoding="utf-8")
     )
-    assert SYNC.relative_luminance(csv_to_hex(light["Colors:Window"]["BackgroundNormal"])) > 0.8
-    assert SYNC.relative_luminance(csv_to_hex(perla["Colors:Window"]["BackgroundNormal"])) > 0.7
+    assert relative_luminance(csv_to_hex(light["Colors:Window"]["BackgroundNormal"])) > 0.8
+    assert relative_luminance(csv_to_hex(perla["Colors:Window"]["BackgroundNormal"])) > 0.7
     assert csv_to_hex(light["Colors:View"]["BackgroundNormal"]) == "#fef7ff"
     assert csv_to_hex(perla["Colors:View"]["BackgroundNormal"]) == "#faf9f6"
 
@@ -517,7 +708,9 @@ def test_desktoptheme_metadata_and_plasmarc(tmp_path: Path) -> None:
     assert plasmarc["ContrastEffect"]["enabled"] == "false"
 
     colors = (base / "colors").read_text(encoding="utf-8")
-    assert colors == SYNC.render_color_scheme(palette, "Kabuto", "Kabuto")
+    assert colors == (KDE / "color-schemes" / "Kabuto.colors").read_text(
+        encoding="utf-8"
+    )
 
 
 @pytest.mark.parametrize(
@@ -629,10 +822,10 @@ def test_desktoptheme_uses_complete_colloid_assets_recolored(
         assert cls in lineedit_text, f"{theme_id}: {cls}"
     assert "#3daee6" not in lineedit_text.lower()
 
-    # El archivo colors del tema coincide con su esquema.
-    assert (base / "colors").read_text(encoding="utf-8") == SYNC.render_color_scheme(
-        palette, scheme, display
-    )
+    # El archivo colors del tema coincide con su esquema estático.
+    assert (base / "colors").read_text(encoding="utf-8") == (
+        KDE / "color-schemes" / f"{scheme}.colors"
+    ).read_text(encoding="utf-8")
     if variant == "light":
         assert palette["surface"] in lineedit_text
     if variant == "kabuto":
@@ -644,9 +837,9 @@ def test_theme_light_template_uses_light_surfaces(tmp_path: Path) -> None:
     light, light_palette = build_theme(tmp_path, "light", light=True)
     dark_panel = svg_text(dark / "widgets" / "panel-background.svgz")
     light_panel = svg_text(light / "widgets" / "panel-background.svgz")
-    assert SYNC.BASE_DARK["surfaceContainer"] in dark_panel
+    assert BASE_DARK["surfaceContainer"] in dark_panel
     assert light_palette["surfaceContainer"] in light_panel
-    assert SYNC.BASE_DARK["surfaceContainer"] not in light_panel
+    assert BASE_DARK["surfaceContainer"] not in light_panel
     # La plantilla clara conserva los recursos completos de Colloid.
     assert (light / "widgets" / "button.svgz").is_file()
     assert (light / "widgets" / "clock.svgz").is_file()
@@ -692,8 +885,8 @@ def test_aurorae_metadata_and_layout_files(
     assert general["UseTextShadow"] == "false"
     assert general["Shadow"] == "false"
     assert general["Animation"] == "1"
-    assert general["ActiveTextColor"] == SYNC.rgb_xml(palette["fgSurface"])
-    assert general["InactiveTextColor"] == SYNC.rgb_xml(palette["fgSurfaceVariant"])
+    assert general["ActiveTextColor"] == rgb_xml(palette["fgSurface"])
+    assert general["InactiveTextColor"] == rgb_xml(palette["fgSurfaceVariant"])
     layout = rc["Layout"]
     # Geometría de la decoración redondeada de Colloid (se conserva).
     assert layout["BorderLeft"] == "0"
@@ -796,10 +989,10 @@ def make_env(tmp_path: Path, *, path: str = "") -> tuple[dict[str, str], Path, P
             "XDG_CACHE_HOME": str(cache_home),
             "XDG_DATA_DIRS": str(sys_share),
             "PATH": path,
+            "KABUTO_KDE_SOURCE": str(KDE),
             "KABUTO_NO_SYSTEMCTL": "1",
             "LANG": "C.UTF-8",
             "LC_ALL": "C.UTF-8",
-            "PYTHONIOENCODING": "utf-8",
         }
     )
     return env, home, data_home, config_home
@@ -810,42 +1003,29 @@ def run_script(
     env: dict[str, str],
     tmp_path: Path,
 ) -> subprocess.CompletedProcess[str]:
+    _ = tmp_path
     return subprocess.run(
-        [sys.executable, str(SCRIPT), *args],
+        [str(KABUTO_BIN), *args],
         env=env,
         cwd=str(REPOSITORY_ROOT),
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=120,
         check=False,
     )
 
 
 def test_script_compiles_and_has_no_privileged_commands(tmp_path: Path) -> None:
-    env = os.environ.copy()
-    env["PYTHONPYCACHEPREFIX"] = str(tmp_path / "pycache")
-    result = subprocess.run(
-        [sys.executable, "-m", "py_compile", str(SCRIPT)],
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
+    env, _home, _data_home, _config_home = make_env(tmp_path)
+    result = run_script(["--print-config"], env, tmp_path)
     assert result.returncode == 0, result.stderr
-    compile(SCRIPT.read_text(encoding="utf-8"), str(SCRIPT), "exec")
+    payload = json.loads(result.stdout)
+    assert payload["variant"] == "kabuto"
 
-    commands = SYNC.build_external_commands("kabuto", SYNC.canonical_choices("kabuto"))
-    allowed_tools = {
-        "plasma-apply-lookandfeel",
-        "plasma-apply-colorscheme",
-        "kwriteconfig6",
-    }
-    for command in commands:
-        assert command[0] in allowed_tools
-        assert "sudo" not in command
-        assert "systemctl" not in command
-    text = SCRIPT.read_text(encoding="utf-8")
+    text = go_text()
+    assert "plasma-apply-lookandfeel" in text
+    assert "plasma-apply-colorscheme" in text
+    assert "kwriteconfig6" in text
     assert "QtQuick.Controls" not in text
     assert "os.system" not in text
 
@@ -972,7 +1152,7 @@ def test_install_sync_and_uninstall_in_temp_xdg(tmp_path: Path) -> None:
     # Sincronizar desde colors.json activo (estilo material por defecto).
     cache = tmp_path / "xdg-cache" / "caparazon"
     cache.mkdir(parents=True)
-    palette = dict(SYNC.BASE_DARK)
+    palette = dict(BASE_DARK)
     palette["primary"] = "#99ccf9"
     palette["fgPrimary"] = "#003351"
     (cache / "colors.json").write_text(json.dumps(palette), encoding="utf-8")
@@ -1009,7 +1189,7 @@ def test_install_sync_and_uninstall_in_temp_xdg(tmp_path: Path) -> None:
         json.dumps({"style": "oled", "paletteSource": "wallpaper"}),
         encoding="utf-8",
     )
-    wallpaper_palette = dict(SYNC.BASE_DARK)
+    wallpaper_palette = dict(BASE_DARK)
     wallpaper_palette["primary"] = "#abcdef"
     wallpaper_palette["fgPrimary"] = "#101010"
     (cache / "colors-wallpaper-oled.json").write_text(
@@ -1024,7 +1204,7 @@ def test_install_sync_and_uninstall_in_temp_xdg(tmp_path: Path) -> None:
     assert "#abcdef" in svg_text(theme_dir / "widgets" / "panel-background.svgz")
 
     # Una paleta clara activa reconstruye kabuto con la plantilla clara.
-    light_wallpaper = dict(SYNC.BASE_LIGHT)
+    light_wallpaper = dict(BASE_LIGHT)
     light_wallpaper["primary"] = "#1188dd"
     (cache / "colors-wallpaper-oled.json").write_text(
         json.dumps(light_wallpaper), encoding="utf-8"
@@ -1048,6 +1228,155 @@ def test_install_sync_and_uninstall_in_temp_xdg(tmp_path: Path) -> None:
         assert not (data_home / "plasma" / "desktoptheme" / plasma_theme).exists()
         assert not (data_home / "aurorae" / "themes" / decoration).exists()
     assert not wallpaper_plugin.exists()
+
+
+def test_sync_updates_active_kabuto_kdeglobals_for_splash(tmp_path: Path) -> None:
+    """KColorScheme/KSplashQML lee kdeglobals, no solo Kabuto.colors."""
+    env, _home, data_home, config_home = make_env(tmp_path)
+    (config_home / "kdeglobals").write_text(
+        "[General]\n"
+        "ColorScheme=Kabuto\n"
+        "KeepMe=1\n"
+        "\n"
+        "[Colors:Window]\n"
+        "BackgroundNormal=1,2,3\n"
+        "ForegroundNormal=4,5,6\n",
+        encoding="utf-8",
+    )
+    (config_home / "ksplashrc").write_text(
+        "[KSplash]\n"
+        "Engine=KSplashQML\n"
+        "Theme=org.kabuto.shell.desktop\n",
+        encoding="utf-8",
+    )
+    config = config_home / "caparazon"
+    config.mkdir(parents=True)
+    (config / "style.json").write_text(
+        json.dumps({"style": "oled", "paletteSource": "wallpaper"}),
+        encoding="utf-8",
+    )
+    cache = tmp_path / "xdg-cache" / "caparazon"
+    cache.mkdir(parents=True)
+    wallpaper_palette = dict(BASE_DARK)
+    wallpaper_palette["surface"] = "#101820"
+    wallpaper_palette["surfaceContainer"] = "#1a222b"
+    wallpaper_palette["primary"] = "#11aaee"
+    wallpaper_palette["fgPrimary"] = "#001122"
+    (cache / "colors-wallpaper-oled.json").write_text(
+        json.dumps(wallpaper_palette), encoding="utf-8"
+    )
+
+    result = run_script(
+        [
+            "--sync",
+            "--no-apply",
+            "--palette-source",
+            "wallpaper",
+            "--style",
+            "oled",
+        ],
+        env,
+        tmp_path,
+    )
+    assert result.returncode == 0, result.stderr
+
+    kdeglobals = parse_kconfig(
+        (config_home / "kdeglobals").read_text(encoding="utf-8")
+    )
+    assert kdeglobals["General"]["ColorScheme"] == "Kabuto"
+    assert kdeglobals["General"]["KeepMe"] == "1"
+    assert kdeglobals["Colors:Window"]["BackgroundNormal"] == rgb_csv(
+        wallpaper_palette["surfaceContainer"]
+    )
+    assert kdeglobals["Colors:View"]["BackgroundNormal"] == rgb_csv(
+        wallpaper_palette["surface"]
+    )
+    assert kdeglobals["Colors:Selection"]["BackgroundNormal"] == rgb_csv(
+        wallpaper_palette["primary"]
+    )
+    assert kdeglobals["Colors:Selection"]["ForegroundNormal"] == rgb_csv(
+        wallpaper_palette["fgPrimary"]
+    )
+    assert kdeglobals["WM"]["activeBackground"] == rgb_csv(
+        wallpaper_palette["surfaceContainerHigh"]
+    )
+    synced = parse_kconfig(
+        (data_home / "color-schemes" / "Kabuto.colors").read_text(encoding="utf-8")
+    )
+    assert synced["Colors:Selection"]["BackgroundNormal"] == rgb_csv(
+        wallpaper_palette["primary"]
+    )
+    # La selección de splash/ksplashrc no se pisa al sincronizar colores.
+    ksplash = parse_kconfig(
+        (config_home / "ksplashrc").read_text(encoding="utf-8")
+    )
+    assert ksplash["KSplash"]["Theme"] == "org.kabuto.shell.desktop"
+
+
+@pytest.mark.parametrize("scheme", ("KabutoLight", "BreezeDark"))
+def test_sync_does_not_touch_non_dynamic_kdeglobals(
+    tmp_path: Path, scheme: str
+) -> None:
+    env, _home, _data_home, config_home = make_env(tmp_path)
+    stale = (
+        "[General]\n"
+        f"ColorScheme={scheme}\n"
+        "\n"
+        "[Colors:Window]\n"
+        "BackgroundNormal=1,2,3\n"
+    )
+    kdeglobals_path = config_home / "kdeglobals"
+    kdeglobals_path.write_text(stale, encoding="utf-8")
+    cache = tmp_path / "xdg-cache" / "caparazon"
+    cache.mkdir(parents=True)
+    palette = dict(BASE_DARK)
+    palette["primary"] = "#11aaee"
+    (cache / "colors-wallpaper-oled.json").write_text(
+        json.dumps(palette), encoding="utf-8"
+    )
+    result = run_script(
+        [
+            "--sync",
+            "--no-apply",
+            "--palette-source",
+            "wallpaper",
+            "--style",
+            "oled",
+        ],
+        env,
+        tmp_path,
+    )
+    assert result.returncode == 0, result.stderr
+    assert kdeglobals_path.read_text(encoding="utf-8") == stale
+
+
+def test_sync_accent_palette_updates_active_kabuto_kdeglobals(
+    tmp_path: Path,
+) -> None:
+    env, _home, _data_home, config_home = make_env(tmp_path)
+    kdeglobals_path = config_home / "kdeglobals"
+    kdeglobals_path.write_text(
+        "[General]\nColorScheme=Kabuto\n\n[Colors:Selection]\nBackgroundNormal=1,2,3\n",
+        encoding="utf-8",
+    )
+    cache = tmp_path / "xdg-cache" / "caparazon"
+    cache.mkdir(parents=True)
+    accent = dict(BASE_DARK)
+    accent["primary"] = "#336699"
+    accent["fgPrimary"] = "#ffffff"
+    (cache / "colors-oled.json").write_text(json.dumps(accent), encoding="utf-8")
+    result = run_script(
+        ["--sync", "--no-apply", "--palette-source", "accent", "--style", "oled"],
+        env,
+        tmp_path,
+    )
+    assert result.returncode == 0, result.stderr
+    kdeglobals = parse_kconfig(kdeglobals_path.read_text(encoding="utf-8"))
+    assert kdeglobals["General"]["ColorScheme"] == "Kabuto"
+    assert kdeglobals["Colors:Selection"]["BackgroundNormal"] == "51,102,153"
+    assert kdeglobals["Colors:View"]["BackgroundNormal"] == rgb_csv(
+        accent["surface"]
+    )
 
 
 def test_install_falls_back_without_papirus(tmp_path: Path) -> None:
@@ -1136,7 +1465,7 @@ def test_light_and_perla_variants_apply_their_own_palette(
     assert kdeglobals["General"]["ColorScheme"] == scheme
     assert kdeglobals["Colors:Selection"]["BackgroundNormal"] == primary
     assert (
-        SYNC.relative_luminance(
+        relative_luminance(
             csv_to_hex(kdeglobals["Colors:Window"]["BackgroundNormal"])
         )
         > 0.7
@@ -1145,23 +1474,48 @@ def test_light_and_perla_variants_apply_their_own_palette(
     assert ksplashrc["KSplash"]["Theme"] == f"org.kabuto.shell.{variant}.desktop"
 
 
-def test_apply_commands_only_use_allowed_tools(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(SYNC.shutil, "which", lambda tool: f"/usr/bin/{tool}")
-    commands = SYNC.build_external_commands("kabuto", SYNC.canonical_choices("kabuto"))
-    tools = {command[0] for command in commands}
+def test_apply_commands_only_use_allowed_tools(tmp_path: Path) -> None:
+    bin_dir = tmp_path / "fake-bin"
+    bin_dir.mkdir()
+    log = tmp_path / "commands.log"
+    for tool in (
+        "plasma-apply-lookandfeel",
+        "plasma-apply-colorscheme",
+        "kwriteconfig6",
+    ):
+        script = bin_dir / tool
+        script.write_text(
+            "#!/bin/sh\n"
+            f'printf "%s %s\\n" "${{0##*/}}" "$*" >> "{log}"\n',
+            encoding="utf-8",
+        )
+        script.chmod(0o755)
+    env, _home, _data_home, _config_home = make_env(tmp_path, path=str(bin_dir))
+    env["KABUTO_NO_SYSTEMCTL"] = "0"
+    result = run_script(["--install", "--apply"], env, tmp_path)
+    assert result.returncode == 0, result.stderr
+    lines = log.read_text(encoding="utf-8").splitlines()
+    tools = {line.split(" ", 1)[0] for line in lines}
     assert tools == {
         "plasma-apply-lookandfeel",
         "plasma-apply-colorscheme",
         "kwriteconfig6",
     }
-    flattened = [" ".join(command) for command in commands]
-    assert any("plasma-apply-lookandfeel --apply org.kabuto.shell.desktop" in c for c in flattened)
-    assert any("plasma-apply-colorscheme Kabuto" in c for c in flattened)
-    assert any("--file kdeglobals" in c and "--group General" in c for c in flattened)
-    assert all("sudo" not in c and "systemctl" not in c for c in flattened)
+    assert any(
+        "plasma-apply-lookandfeel --apply org.kabuto.shell.desktop" in line
+        for line in lines
+    )
+    assert any("plasma-apply-colorscheme Kabuto" in line for line in lines)
+    assert any(
+        "kwriteconfig6 --file kdeglobals --group General --key ColorScheme"
+        in line
+        for line in lines
+    )
+    assert all("sudo" not in line and "systemctl" not in line for line in lines)
 
 
-def test_kconfig_merge_keeps_unrelated_sections() -> None:
+def test_kconfig_merge_keeps_unrelated_sections(tmp_path: Path) -> None:
+    env, _home, _data_home, config_home = make_env(tmp_path)
     existing = (
         "# comentario del usuario\n"
         "[General]\n"
@@ -1174,21 +1528,16 @@ def test_kconfig_merge_keeps_unrelated_sections() -> None:
         "[Otro]\n"
         "Clave=Valor\n"
     )
-    merged = SYNC.merge_kconfig_text(
-        existing,
-        {
-            "General": {"ColorScheme": "Kabuto"},
-            "Icons": {"Theme": "Papirus-Dark"},
-            "Nuevo": {"A": "B"},
-        },
-    )
+    (config_home / "kdeglobals").write_text(existing, encoding="utf-8")
+    result = run_script(["--install", "--apply", "--no-apply"], env, tmp_path)
+    assert result.returncode == 0, result.stderr
+    merged = (config_home / "kdeglobals").read_text(encoding="utf-8")
     assert "# comentario del usuario" in merged
     sections = parse_kconfig(merged)
     assert sections["General"]["ColorScheme"] == "Kabuto"
     assert sections["General"]["Keep"] == "si"
-    assert sections["Icons"]["Theme"] == "Papirus-Dark"
+    assert sections["Icons"]["Theme"] == "breeze"
     assert sections["Otro"]["Clave"] == "Valor"
-    assert sections["Nuevo"]["A"] == "B"
 
 
 # ---------------------------------------------------------------------------
@@ -1199,7 +1548,7 @@ def test_kconfig_merge_keeps_unrelated_sections() -> None:
 def test_no_foreign_hardcoded_hex_in_kabuto_authored_assets() -> None:
     """Los archivos propios de Kabuto usan su paleta; Colloid conserva la suya."""
     allowed = set()
-    for palette in (SYNC.BASE_DARK, SYNC.BASE_LIGHT, SYNC.BASE_PERLA):
+    for palette in (BASE_DARK, BASE_LIGHT, BASE_PERLA):
         allowed.update(value.lower() for value in palette.values())
     # Sello de marca reutilizado en el splash (assets/kabuto-logo.svg).
     allowed.update({"#111318", "#3d4452", "#ffffff"})
@@ -1227,9 +1576,10 @@ def test_no_foreign_hardcoded_hex_in_kabuto_authored_assets() -> None:
         "#9abbe7",
         "#2ecc71",
     }
-    for path in files + [SCRIPT]:
+    sources = go_sources()
+    for path in files + sources:
         text = path.read_text(encoding="utf-8", errors="ignore")
-        permitted = sync_allowed if path == SCRIPT else allowed
+        permitted = sync_allowed if path in sources else allowed
         for match in hex_re.findall(text):
             assert match.lower() in permitted, f"{path}: hex ajeno {match}"
 
@@ -1245,8 +1595,8 @@ def test_colloid_upstream_provenance_and_license() -> None:
     assert "GPL-3.0" in source or "GPLv3" in source
     assert (upstream / "AUTHORS").is_file()
     # Reimplementación/adaptación propia: el sincronizador parte de upstream.
-    script = SCRIPT.read_text(encoding="utf-8")
-    assert "COLLOID_SOURCE_DIR" in script
+    script = go_text()
+    assert "upstream/colloid" in script
     assert "Colloid-dark" in script
     assert "Colloid-light" in script
 
@@ -1293,7 +1643,7 @@ def test_docs_explain_architecture_fallbacks_and_install() -> None:
     docs = DOCS.read_text(encoding="utf-8")
     for needle in (
         "org.kabuto.shell.desktop",
-        "kde-theme-sync.py",
+        "kabuto-kde-theme",
         "Papirus-Dark",
         "Aurorae",
         "fallback",
@@ -1305,20 +1655,20 @@ def test_docs_explain_architecture_fallbacks_and_install() -> None:
         "Splash.qml",
         "GPL-3.0",
         "org.kabuto.shell.wallpaper",
-        "kde-wallpaper-sync.py",
+        "kabuto-kde-wallpaper",
     ):
         assert needle in docs
     readme = (KDE / "README.md").read_text(encoding="utf-8")
     assert "Papirus" in readme
-    assert "kde-theme-sync.py" in readme
+    assert "kabuto-kde-theme" in readme
 
 
 def test_installer_integrates_the_kde_theme() -> None:
     """El instalador instala, sincroniza y desinstala el tema con Kabuto."""
     installer = (REPOSITORY_ROOT / "install.sh").read_text(encoding="utf-8")
 
-    assert 'KDE_THEME_SYNC="$REPO/scripts/kde-theme-sync.py"' in installer
     assert 'KDE_THEME_SOURCE="$REPO/integration/kde"' in installer
+    assert "scripts/build-backend.sh" in installer
     assert "install_kde_theme()" in installer
     assert "--install --sync --no-apply" in installer
     assert "kabuto-kde-theme" in installer

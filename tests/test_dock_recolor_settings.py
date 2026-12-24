@@ -8,12 +8,14 @@ declararla para no borrarla al anclar apps o mover el dock.
 
 from __future__ import annotations
 
-import ast
 import json
 import subprocess
-import sys
 from pathlib import Path
 from typing import Any, cast
+
+import pytest
+
+from tests.support.backend_helpers import build_backend
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DOCK = REPOSITORY_ROOT / "modules" / "dock" / "Dock.qml"
@@ -79,23 +81,6 @@ def _setting_switch(contents: str) -> str:
     return contents[start:end]
 
 
-def _dock_patch_script(contents: str) -> str:
-    marker = "readonly property string dockPatchScript: ["
-    start = contents.index(marker) + len(marker)
-    end = contents.index("].join", start)
-    lines: list[str] = []
-    for raw in contents[start:end].splitlines():
-        line = raw.strip()
-        if not line:
-            continue
-        if line.endswith(","):
-            line = line[:-1]
-        assert line.startswith('"') and line.endswith('"'), line
-        lines.append(cast("str", ast.literal_eval(line)))
-    assert lines
-    return "\n".join(lines)
-
-
 def test_dock_reads_dock_recolor_and_passes_it_to_both_delegates() -> None:
     contents = _contents(DOCK)
     adapter = _json_adapter(contents, "pinsAdapter")
@@ -149,7 +134,8 @@ def test_dock_panel_exposes_set_dock_recolor_and_adapter() -> None:
     assert "const wanted = enabled === true;" in block
     assert "if (root.dockRecolor === wanted)" in block
     assert "root.dockRecolor = wanted;" in block
-    assert 'root.dockPath, "recolor", "0", wanted ? "1" : "0"' in block
+    assert '"kabuto-state", "set", root.dockPath' in block
+    assert '"dockRecolor", wanted ? "true" : "false"' in block
     assert "dockWriter.running = true;" in block
 
     assert "function setDockRecolorStrength(value)" in contents
@@ -158,17 +144,10 @@ def test_dock_panel_exposes_set_dock_recolor_and_adapter() -> None:
     strength_block = contents[start:end]
     assert "const wanted = root.normalizeRecolorStrength(value);" in strength_block
     assert "root.dockRecolorStrength = wanted;" in strength_block
-    assert 'root.dockPath, "recolor-strength", "0", String(wanted)' in strength_block
+    assert '"dockRecolorStrength", String(wanted)' in strength_block
     assert "dockWriter.running = true;" in strength_block
     assert "function normalizeRecolorStrength(value)" in contents
-
-    assert "data['dockRecolor'] = extra == '1'" in contents
-    assert "data['dockRecolorStrength'] = max(0.2, min(1.0, strength))" in contents
-    script = _dock_patch_script(contents)
-    assert "elif op == 'recolor':" in script
-    assert "data['dockRecolor'] = extra == '1'" in script
-    assert "elif op == 'recolor-strength':" in script
-    assert "data['dockRecolorStrength'] = max(0.2, min(1.0, strength))" in script
+    assert "python3" not in contents
 
 
 def test_dock_panel_has_the_recolor_switch_in_the_dock_card() -> None:
@@ -198,59 +177,90 @@ def test_dock_panel_has_the_recolor_switch_in_the_dock_card() -> None:
     assert "QtQuick.Controls" not in contents
 
 
-def test_the_dock_patch_script_writes_recolor_atomically_and_keeps_the_rest(
-    tmp_path: Path,
+@pytest.fixture(scope="module")
+def state_binary(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return build_backend("kabuto-state", tmp_path_factory.mktemp("state-bin"))
+
+
+def test_dock_updates_write_recolor_atomically_and_keep_the_rest(
+    state_binary: Path, tmp_path: Path
 ) -> None:
-    script = _dock_patch_script(_contents(PANEL))
     dock_file = tmp_path / "dock.json"
     seed: dict[str, Any] = {
         "dockPinned": True,
         "dockScale": 0.95,
-        "pinned": [{"key": "zen", "pinned": True}],
+        "pinned": [{"key": "zen"}],
         "extra": "se conserva",
     }
     dock_file.write_text(json.dumps(seed), encoding="utf-8")
 
-    def run_op(op: str, extra: str) -> dict[str, Any]:
+    def run_op(*args: str) -> dict[str, Any]:
         result = subprocess.run(  # noqa: S603
-            [sys.executable, "-c", script, str(dock_file), op, "0", extra],
+            [str(state_binary), *args],
             capture_output=True,
             text=True,
             timeout=30,
             check=False,
         )
         assert result.returncode == 0, result.stderr
-        assert not (tmp_path / "dock.json.tmp").exists()
-        return cast("dict[str, Any]", json.loads(dock_file.read_text(encoding="utf-8")))
+        assert not list(tmp_path.glob("*.tmp"))
+        return cast(
+            "dict[str, Any]",
+            json.loads(dock_file.read_text(encoding="utf-8")),
+        )
 
-    disabled = run_op("recolor", "0")
+    disabled = run_op("set", str(dock_file), "dockRecolor", "false")
     assert disabled["dockRecolor"] is False
     assert disabled["dockPinned"] is True
     assert disabled["dockScale"] == 0.95
     assert disabled["pinned"] == seed["pinned"]
     assert disabled["extra"] == seed["extra"]
 
-    # Otras ramas del mismo script no pisan la preferencia.
-    pinned_off = run_op("pin", "0")
+    pinned_off = run_op("set", str(dock_file), "dockPinned", "false")
     assert pinned_off["dockPinned"] is False
     assert pinned_off["dockRecolor"] is False
 
-    enabled = run_op("recolor", "1")
+    enabled = run_op("set", str(dock_file), "dockRecolor", "true")
     assert enabled["dockRecolor"] is True
     assert enabled["dockPinned"] is False
     assert enabled["pinned"] == seed["pinned"]
 
-    soft = run_op("recolor-strength", "0.55")
+    soft = run_op("set", str(dock_file), "dockRecolorStrength", "0.55")
     assert soft["dockRecolorStrength"] == 0.55
     assert soft["dockRecolor"] is True
-    assert soft["pinned"] == seed["pinned"]
-    # Valores fuera de rango se recortan a 0.2..1.0.
-    low = run_op("recolor-strength", "0.01")
+    low = run_op("set", str(dock_file), "dockRecolorStrength", "0.01")
     assert low["dockRecolorStrength"] == 0.2
-    high = run_op("recolor-strength", "7")
+    high = run_op("set", str(dock_file), "dockRecolorStrength", "7")
     assert high["dockRecolorStrength"] == 1.0
-    broken = run_op("recolor-strength", "no-es-numero")
+    broken = run_op("set", str(dock_file), "dockRecolorStrength", "no-es-numero")
     assert broken["dockRecolorStrength"] == 1.0
+
+    scaled = run_op("set", str(dock_file), "dockScale", "1.1")
+    assert scaled["dockScale"] == 1.1
+
+
+def test_dock_list_operations_reorder_and_remove_pinned(
+    state_binary: Path, tmp_path: Path
+) -> None:
+    dock_file = tmp_path / "dock.json"
+    dock_file.write_text(
+        json.dumps({"pinned": ["a", "b", "c"], "keep": True}),
+        encoding="utf-8",
+    )
+    for args in (
+        ("list-move", str(dock_file), "pinned", "0", "1"),
+        ("list-move", str(dock_file), "pinned", "2", "-1"),
+        ("list-remove", str(dock_file), "pinned", "1"),
+    ):
+        result = subprocess.run(  # noqa: S603
+            [str(state_binary), *args],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+    data = json.loads(dock_file.read_text(encoding="utf-8"))
+    assert data == {"pinned": ["b", "a"], "keep": True}
 
 
 def test_default_dock_config_declares_recolor_enabled() -> None:

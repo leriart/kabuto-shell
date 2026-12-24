@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../../../theme"
 import "lib/viz.js" as Viz
+import "lib/color.js" as VisualizerColor
 
 /*
   Ajustes normalizados de una instancia del visualizador de fondo.
@@ -69,12 +70,14 @@ QtObject {
     readonly property real tiltX: Viz.clampTilt(item.val("tiltX", 0))
     readonly property real tiltY: Viz.clampTilt(item.val("tiltY", 0))
 
-    // Color: un #rrggbb fijado o "" para seguir la paleta del tema. Un
-    // gradiente añade una segunda parada; ambas tienen que ser hex válidos.
-    readonly property string rawColor: "" + item.val("color", "")
-    readonly property string rawColor2: "" + item.val("color2", "")
-    readonly property bool hasCustomColor: /^#[0-9a-fA-F]{6}$/.test(item.rawColor)
-    readonly property bool hasColor2: /^#[0-9a-fA-F]{6}$/.test(item.rawColor2)
+    // Color: un #rrggbb normalizado (admite #rgb y mayúsculas) o "" para
+    // seguir la paleta del tema. Un gradiente añade una segunda parada; ambas
+    // tienen que ser hex válidos. Normalizar aquí garantiza que cualquier
+    // configuración, aunque no pase por MusicSettings, llegue igual al motor.
+    readonly property string rawColor: VisualizerColor.normalizeHex(item.val("color", ""))
+    readonly property string rawColor2: VisualizerColor.normalizeHex(item.val("color2", ""))
+    readonly property bool hasCustomColor: item.rawColor !== ""
+    readonly property bool hasColor2: item.rawColor2 !== ""
     readonly property color customColor: item.hasCustomColor
         ? item.rawColor : Theme.m3Primary
     readonly property color color2Value: item.hasColor2
@@ -155,14 +158,18 @@ QtObject {
         item.val("auraOpacity", 1.0), 0.2, 1, 1.0)
 
     // La tríada del campo: la `color` fijada es su primera parada y las dos
-    // paradas aura se suman a ella. Sin tríada completa manda el tema.
-    readonly property string rawAuraColor2: "" + item.val("auraColor2", "")
-    readonly property string rawAuraColor3: "" + item.val("auraColor3", "")
-    readonly property bool hasAuraTriad: /^#[0-9a-fA-F]{6}$/.test(item.rawColor)
-        && /^#[0-9a-fA-F]{6}$/.test(item.rawAuraColor2)
-        && /^#[0-9a-fA-F]{6}$/.test(item.rawAuraColor3)
-    readonly property color auraColor2: /^#[0-9a-fA-F]{6}$/.test(item.rawAuraColor2)
+    // paradas aura se suman a ella. Sin tríada completa manda el tema. Las
+    // cuatro cadenas pasan por normalizeHex, igual que `color`/`color2`.
+    readonly property string rawAuraColor2: VisualizerColor.normalizeHex(
+        item.val("auraColor2", ""))
+    readonly property string rawAuraColor3: VisualizerColor.normalizeHex(
+        item.val("auraColor3", ""))
+    readonly property bool hasAuraColor2: item.rawAuraColor2 !== ""
+    readonly property bool hasAuraColor3: item.rawAuraColor3 !== ""
+    readonly property bool hasAuraTriad: item.hasCustomColor
+        && item.hasAuraColor2 && item.hasAuraColor3
+    readonly property color auraColor2: item.hasAuraColor2
         ? item.rawAuraColor2 : Theme.m3Tertiary
-    readonly property color auraColor3: /^#[0-9a-fA-F]{6}$/.test(item.rawAuraColor3)
+    readonly property color auraColor3: item.hasAuraColor3
         ? item.rawAuraColor3 : Theme.m3Secondary
 }

@@ -59,10 +59,6 @@ Item {
     readonly property bool hasLiveActions: root.liveEntryVisible
         && root.liveActions.length > 0
 
-    readonly property string storeScript: decodeURIComponent(
-        String(Qt.resolvedUrl("../notifications/state_store.py"))
-            .replace(/^file:\/\//, ""))
-
     property bool expanded: false
 
     function invokeLiveAction(identifier) {
@@ -74,7 +70,7 @@ Item {
 
     function clearHistoryFile() {
         clearHistoryProc.command = [
-            "python3", root.storeScript, "clear-history"
+            "kabuto-state", "clear-history"
         ];
         clearHistoryProc.running = true;
     }

@@ -2,18 +2,28 @@
 
 from __future__ import annotations
 
-import sys
+import json
+import subprocess
 from pathlib import Path
 
+from tests.support.backend import backend_binary
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPOSITORY_ROOT / "packaging"))
-import deps  # noqa: E402
+DEPS_BIN = backend_binary("kabuto-deps")
 
 
 def test_qtmultimedia_is_a_declared_required_dependency() -> None:
-    assert "qml6-module-qtmultimedia" in deps.REQUIRED_PACKAGES
-    assert "qml6-module-qtmultimedia" in deps.PACKAGE_MAP
-    package_map = deps.PACKAGE_MAP["qml6-module-qtmultimedia"]
+    result = subprocess.run(
+        [str(DEPS_BIN), "json"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    payload = json.loads(result.stdout)
+    assert "qml6-module-qtmultimedia" in payload["required"]
+    assert "qml6-module-qtmultimedia" in payload["package_map"]
+    package_map = payload["package_map"]["qml6-module-qtmultimedia"]
     assert package_map["debian"] == "qml6-module-qtmultimedia"
     assert package_map["arch"] == "qt6-multimedia"
     assert package_map["fedora"] == "qt6-qtmultimedia"

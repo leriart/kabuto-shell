@@ -160,7 +160,7 @@ def test_bar_dock_panel_is_wired_in_second_menu() -> None:
     assert "setDockScale(" in panel
     assert "movePinned(" in panel
     assert "removePinned(" in panel
-    assert "os.replace(tmp, path)" in panel
+    assert '"kabuto-state", "set", root.dockPath' in panel
     assert "BarModuleList {" in panel
     assert "BarConfig.moduleLabel(" in module_list
     assert "root.moveRequested(" in module_list
@@ -293,8 +293,9 @@ def test_bar_dock_panel_unifies_options_with_sliders() -> None:
     assert "root.setDockScale(value / 100)" in panel
     assert "barWidthRows" not in panel
     assert "dockSizeRows" not in panel
-    assert "data['dockPinned'] = wanted" in panel
-    assert "os.replace(tmp, path)" in panel
+    assert '"kabuto-state", "set", root.dockPath' in panel
+    assert '"dockPinned"' in panel
+    assert "python3" not in panel
 
 
 def test_bar_dock_panel_passes_pointer_outside_card_for_bar_drag() -> None:

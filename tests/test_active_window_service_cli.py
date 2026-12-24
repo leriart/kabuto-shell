@@ -4,7 +4,7 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 SERVICE = REPOSITORY_ROOT / "modules" / "bar" / "ActiveWindowService.qml"
-CLI = REPOSITORY_ROOT / "integration" / "bin" / "caparazon-wm.py"
+CLI = REPOSITORY_ROOT / "backend" / "cmd" / "caparazon-wm"
 
 
 def test_active_window_service_uses_cli() -> None:
@@ -28,7 +28,10 @@ def test_active_window_service_keeps_public_api() -> None:
 
 
 def test_cli_has_windows_subcommands() -> None:
-    contents = CLI.read_text(encoding="utf-8")
-    assert 'cmd == "windows"' in contents
-    assert 'cmd == "watch-windows"' in contents
-    assert "def windows_state" in contents
+    contents = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in sorted(CLI.glob("*.go"))
+    )
+    assert 'case "windows":' in contents
+    assert 'case "watch-windows":' in contents
+    assert "func windowsState" in contents

@@ -27,7 +27,11 @@ PanelWindow {
     focusable: false
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    WlrLayershell.namespace: "kabuto:screen-corners"
+    // Scope conocido por KWin (scopeToType): "notification" mantiene la capa
+    // Overlay pero excluye la superficie del WindowHeap del efecto Overview,
+    // evitando que una miniatura a pantalla completa colapse a la esquina
+    // superior izquierda. En niri el namespace no altera la capa Overlay.
+    WlrLayershell.namespace: "notification"
     mask: Region {
         x: 0
         y: 0

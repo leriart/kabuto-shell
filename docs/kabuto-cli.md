@@ -1,11 +1,12 @@
 # `kabuto` — CLI unificado de Kabuto Shell
 
-`integration/bin/kabuto-cli.py` es un CLI en Python 3.11+ (sólo biblioteca
-estándar) para instalar, diagnosticar y manejar Kabuto Shell. Se puede ejecutar
-directamente desde el repositorio:
+`kabuto` es el CLI de gestión del backend Go (`backend/cmd/kabuto`) para
+instalar, diagnosticar y manejar Kabuto Shell. Se compila junto con el resto
+del backend:
 
 ```sh
-python3 integration/bin/kabuto-cli.py --help
+./scripts/build-backend.sh
+./backend/bin/kabuto --help
 ```
 
 Tras `./install.sh` queda instalado como `$BIN_DIR/kabuto` (normalmente
@@ -46,8 +47,9 @@ kabuto logs --lines 50
 - **Shell viva**: unit `caparazon-shell.service`, autostart antiguo, ruta XDG
   `$XDG_CONFIG_HOME/quickshell/caparazon`, `caparazon-shell-path` y
   `update.conf` (`shell`).
-- **Scripts**: `<repo>/scripts/...` o `<shell>/scripts/...` (el script
-  `wallpaper.py` se copia dentro de la shell instalada).
+- **Backend**: los binarios Go (`caparazon-wm`, `kabuto`, `kabuto-wallpaper`,
+  `kabuto-kde-theme`, …) se instalan en `$BIN_DIR`; el CLI los resuelve desde
+  `PATH` o desde `backend/bin` del repositorio.
 
 ## Notas
 

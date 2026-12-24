@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
@@ -548,6 +549,11 @@ PanelWindow {
     visible: ShellLayout.loaded
     exclusiveZone: DockSmartHide.exclusiveZone(dock.dockPinned, dock.metrics)
     color: "transparent"
+    // Scope reconocido por KWin (scopeToType): como panel Dock evita que
+    // Overview lo trate como ventana Normal y arrastre su miniatura a la
+    // esquina superior izquierda; se oculta a la par que la barra. En niri
+    // es sólo un identificador de capa.
+    WlrLayershell.namespace: "dock"
 
     mask: Region { item: hitArea }
 
@@ -1344,6 +1350,10 @@ PanelWindow {
         exclusiveZone: 0
         focusable: false
         color: "transparent"
+        // Superficie modal de la shell, no un panel: KWin la excluye del
+        // WindowHeap de Overview con el scope "notification" y no la hace
+        // pasar por ventana Normal.
+        WlrLayershell.namespace: "notification"
 
         mask: Region {
             x: 0

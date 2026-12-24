@@ -1,4 +1,4 @@
-"""Pruebas del CLI unificado `kabuto` (integration/bin/kabuto-cli.py).
+"""Pruebas del CLI unificado `kabuto` (backend/cmd/kabuto).
 
 Todas las pruebas usan HOME y directorios XDG temporales, y evitan ejecutar
 systemctl/install.sh reales (se usa un systemctl falso en el PATH o
@@ -13,13 +13,19 @@ import shutil
 import stat
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from tests.support.backend import backend_binary
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-CLI = REPOSITORY_ROOT / "integration" / "bin" / "kabuto-cli.py"
+CLI = backend_binary("kabuto")
+WALLPAPER_BIN = backend_binary("kabuto-wallpaper")
+_TOOL_DIR = Path(tempfile.mkdtemp(prefix="kabuto-cli-tools-"))
+(_TOOL_DIR / "kabuto-wallpaper").symlink_to(WALLPAPER_BIN)
 INSTALLER = REPOSITORY_ROOT / "install.sh"
 
 
@@ -79,7 +85,11 @@ def make_env(
             "GIT_TERMINAL_PROMPT": "0",
         }
     )
-    env["PATH"] = path if path is not None else os.environ.get("PATH", "/usr/bin:/bin")
+    env["PATH"] = (
+        path
+        if path is not None
+        else f"{_TOOL_DIR}{os.pathsep}{os.environ.get('PATH', '/usr/bin:/bin')}"
+    )
     if extra:
         env.update(extra)
     return env, config_home / "caparazon", cache_home / "caparazon", home
@@ -93,7 +103,7 @@ def run_cli(
     timeout: int = 20,
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603
-        [sys.executable, str(CLI), *args],
+        [str(CLI), *args],
         env=env,
         cwd=str(cwd if cwd is not None else Path(env["HOME"])),
         input=input_text,
@@ -122,10 +132,10 @@ def make_fake_install_repo(tmp_path: Path, name: str = "fake-repo") -> Path:
     return repo
 
 
-def test_cli_has_shebang_and_is_executable() -> None:
-    contents = CLI.read_text(encoding="utf-8")
-    assert contents.startswith("#!/usr/bin/env python3")
+def test_cli_is_an_executable_binary() -> None:
+    assert CLI.is_file()
     assert os.access(CLI, os.X_OK)
+    assert CLI.read_bytes()[:4] == b"\x7fELF"
 
 
 def test_help_and_version_variants(tmp_path: Path) -> None:
@@ -906,6 +916,7 @@ def test_doctor_json_failure_and_success(tmp_path: Path) -> None:
         "ffmpeg",
         "playerctl",
         "caparazon-shell-ipc",
+        "kabuto-wallpaper",
     ):
         write_exec(fake_bin / name, "#!/bin/sh\nexit 0\n")
     write_exec(
@@ -930,7 +941,6 @@ esac
         (shell / folder).mkdir(parents=True, exist_ok=True)
     (shell / "shell.qml").write_text("// shell\n", encoding="utf-8")
     write_exec(shell / "scripts" / "caparazon-shell", "#!/bin/sh\nexit 0\n")
-    (shell / "scripts" / "wallpaper.py").write_text("# falso\n", encoding="utf-8")
     unit_dir = config_ok.parent / "systemd" / "user"
     unit_dir.mkdir(parents=True, exist_ok=True)
     (unit_dir / "caparazon-shell.service").write_text(
@@ -946,9 +956,9 @@ esac
 
 def test_installer_static_contract_for_kabuto_cli() -> None:
     contents = INSTALLER.read_text(encoding="utf-8")
-    assert "integration/bin/kabuto-cli.py" in contents
     assert '"$BIN_DIR/kabuto"' in contents
     assert 'rm -f "$BIN_DIR/kabuto"' in contents
+    assert (REPOSITORY_ROOT / "backend" / "cmd" / "kabuto").is_dir()
     bash = shutil.which("bash")
     if bash is not None:
         result = subprocess.run(  # noqa: S603

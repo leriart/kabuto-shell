@@ -20,6 +20,10 @@ STEAMOS_RUNTIME_DATA="${XDG_DATA_HOME:-${HOME}/.local/share}"
 STEAMOS_RUNTIME_APPLICATIONS="${STEAMOS_RUNTIME_DATA}/applications"
 STEAMOS_RUNTIME_ICONS="${STEAMOS_RUNTIME_DATA}/icons/hicolor/scalable/apps"
 
+# Instalador de cava real en usuario (detecta shims ASCII y conserva respaldo).
+# shellcheck source=/dev/null
+source "${BASH_SOURCE[0]%/*}/user-cava.sh" 2>/dev/null || true
+
 _steamos_log() { printf '[caparazon/steamos] %s\n' "$*"; }
 _steamos_warn() { printf '[caparazon/steamos] aviso: %s\n' "$*" >&2; }
 
@@ -102,22 +106,6 @@ WRAP
     return 0
 }
 
-_steamos_install_python_site_packages() {
-    local root="$1"
-    local python_tag user_site package_dir
-    python_tag="$(python3 -c 'import sys; print("python%d.%d" % sys.version_info[:2])' 2>/dev/null || true)"
-    [ -n "$python_tag" ] || return 1
-    user_site="${HOME}/.local/lib/${python_tag}/site-packages"
-    mkdir -p "$user_site"
-    local found=0
-    for package_dir in "$root"/usr/lib/python*/site-packages; do
-        [ -d "$package_dir" ] || continue
-        cp -a "$package_dir/." "$user_site/" 2>/dev/null || true
-        found=1
-    done
-    [ "$found" = 1 ]
-}
-
 _steamos_patch_mpv() {
     local binary="$1"
     command -v python3 >/dev/null 2>&1 || return 0
@@ -174,6 +162,30 @@ _steamos_install_icon_pack() {
     }
 }
 
+_steamos_install_go() {
+    local root="$1"
+    local goroot="$STEAMOS_RUNTIME_ROOT/go"
+    if [ -d "$root/usr/lib/go" ]; then
+        rm -rf "$goroot"
+        cp -a "$root/usr/lib/go" "$goroot" || return 1
+    elif [ -f "$root/usr/bin/go" ]; then
+        mkdir -p "$goroot/bin"
+        install -m755 "$root/usr/bin/go" "$goroot/bin/go" || return 1
+    else
+        return 1
+    fi
+    [ -x "$goroot/bin/go" ] || return 1
+    cat > "$STEAMOS_RUNTIME_BIN/go" <<WRAP
+#!/bin/sh
+ROOT="\${HOME}/.local/opt/caparazon-steamos"
+export GOROOT="\$ROOT/go"
+export PATH="\$ROOT/go/bin:\$PATH"
+exec "\$ROOT/go/bin/go" "\$@"
+WRAP
+    chmod 755 "$STEAMOS_RUNTIME_BIN/go"
+    "$STEAMOS_RUNTIME_BIN/go" version >/dev/null 2>&1
+}
+
 steamos_stage_runtime() {
     case ":${PATH}:" in
         *":${STEAMOS_RUNTIME_BIN}:"*) ;;
@@ -184,20 +196,26 @@ steamos_stage_runtime() {
     esac
 
     local need_quickshell=0 need_matugen=0 need_inotify=0 need_wl=0
-    local need_dateutil=0 need_mpv=0 need_cava=0 need_icons=0
+    local need_mpv=0 need_cava=0 need_icons=0 need_go=0
     command -v quickshell >/dev/null 2>&1 || need_quickshell=1
+    command -v go >/dev/null 2>&1 || need_go=1
     command -v matugen >/dev/null 2>&1 || need_matugen=1
     command -v inotifywait >/dev/null 2>&1 || need_inotify=1
     command -v wl-paste >/dev/null 2>&1 || need_wl=1
-    python3 -c 'import dateutil' >/dev/null 2>&1 || need_dateutil=1
     command -v mpv >/dev/null 2>&1 || need_mpv=1
-    command -v cava >/dev/null 2>&1 || need_cava=1
+    # `command -v cava` tambien encuentra el shim Python de ~/.local/bin, que
+    # no sirve para las curvas reales: solo un binario/envoltorio real cuenta.
+    if declare -F user_cava_real_present >/dev/null 2>&1; then
+        user_cava_real_present || need_cava=1
+    else
+        command -v cava >/dev/null 2>&1 || need_cava=1
+    fi
     _steamos_icon_pack_present || need_icons=1
 
     if [ "$need_quickshell" = 0 ] && [ "$need_matugen" = 0 ] \
         && [ "$need_inotify" = 0 ] && [ "$need_wl" = 0 ] \
-        && [ "$need_dateutil" = 0 ] && [ "$need_mpv" = 0 ] \
-        && [ "$need_cava" = 0 ] && [ "$need_icons" = 0 ]; then
+        && [ "$need_mpv" = 0 ] && [ "$need_cava" = 0 ] \
+        && [ "$need_icons" = 0 ] && [ "$need_go" = 0 ]; then
         _steamos_log "runtime de usuario ya presente en ${STEAMOS_RUNTIME_BIN}"
         return 0
     fi
@@ -224,9 +242,6 @@ steamos_stage_runtime() {
     if [ "$need_wl" = 1 ]; then
         packages+=(wl-clipboard)
     fi
-    if [ "$need_dateutil" = 1 ]; then
-        packages+=(python-dateutil)
-    fi
     if [ "$need_mpv" = 1 ]; then
         packages+=(mpv)
     fi
@@ -235,6 +250,9 @@ steamos_stage_runtime() {
     fi
     if [ "$need_icons" = 1 ]; then
         packages+=(papirus-icon-theme tela-circle-icon-theme-black)
+    fi
+    if [ "$need_go" = 1 ]; then
+        packages+=(go)
     fi
 
     # pacman -Sp solo imprime URLs (sin descargar ni pedir root) e incluye
@@ -340,15 +358,6 @@ steamos_stage_runtime() {
         fi
     fi
 
-    if [ "$need_dateutil" = 1 ]; then
-        if _steamos_install_python_site_packages "$root" \
-            && python3 -c 'import dateutil' >/dev/null 2>&1; then
-            _steamos_log "python-dateutil instalado en el site-packages de usuario"
-        else
-            _steamos_warn "no pude instalar python-dateutil desde los paquetes de SteamOS."
-        fi
-    fi
-
     if [ "$need_mpv" = 1 ]; then
         if [ -f "$root/usr/bin/mpv" ]; then
             install -m755 "$root/usr/bin/mpv" "$STEAMOS_RUNTIME_ROOT/bin/mpv"
@@ -366,12 +375,13 @@ steamos_stage_runtime() {
 
     if [ "$need_cava" = 1 ]; then
         if [ -f "$root/usr/bin/cava" ]; then
-            install -m755 "$root/usr/bin/cava" "$STEAMOS_RUNTIME_ROOT/bin/cava"
-            _steamos_copy_matching "$root/usr/lib" "$STEAMOS_RUNTIME_LIB" \
-                'libiniparser.so*'
-            _steamos_write_wrapper "$STEAMOS_RUNTIME_BIN/cava" \
-                "$STEAMOS_RUNTIME_ROOT/bin/cava"
-            _steamos_log "cava listo en ${STEAMOS_RUNTIME_BIN}/cava"
+            if declare -F user_cava_install_from_root >/dev/null 2>&1 \
+                && user_cava_install_from_root "$root" \
+                    "$STEAMOS_RUNTIME_ROOT" "$STEAMOS_RUNTIME_BIN"; then
+                _steamos_log "cava listo en ${STEAMOS_RUNTIME_BIN}/cava"
+            else
+                _steamos_warn "no pude instalar cava real desde los paquetes de SteamOS; se conserva el cava previo."
+            fi
         else
             _steamos_warn "no encontre cava en los paquetes de SteamOS."
         fi
@@ -382,6 +392,14 @@ steamos_stage_runtime() {
             _steamos_log "Tela Circle Black Dark + Papirus listos en ${STEAMOS_RUNTIME_DATA}/icons"
         else
             _steamos_warn "no pude extraer los temas de iconos de los paquetes de SteamOS."
+        fi
+    fi
+
+    if [ "$need_go" = 1 ]; then
+        if _steamos_install_go "$root"; then
+            _steamos_log "Go listo en ${STEAMOS_RUNTIME_BIN}/go (para compilar el backend)"
+        else
+            _steamos_warn "no pude instalar Go desde los paquetes de SteamOS."
         fi
     fi
 

@@ -9,8 +9,15 @@
 
 // Una de las seis ponderaciones fijas del eje de frecuencias (0..1, graves a
 // agudos): cuánto cuenta una banda en esa posición para el campo.
+function clamp01(value, fallback) {
+    var n = Number(value);
+    if (!isFinite(n))
+        n = (fallback === undefined) ? 0 : fallback;
+    return Math.max(0, Math.min(1, n));
+}
+
 function profileWeight(name, x) {
-    var p = Math.max(0, Math.min(1, x));
+    var p = clamp01(x, 0);
     if (name === "bass")
         return 0.44 + 1.86 * Math.exp(-4.2 * p);
     if (name === "warm")
@@ -29,12 +36,34 @@ function profileWeight(name, x) {
 // Mezcla una parte (`strength`, 0..1) de la inclinación del perfil en los
 // niveles: 0 deja el espectro intacto y 1 aplica el perfil puro.
 function applyProfile(levels, name, strength) {
-    if (!levels || !levels.length || name === "flat" || !(strength > 0))
+    if (!levels || !levels.length)
         return levels;
+    var s = Number(strength);
+    var apply = name !== "flat" && s > 0;
+    if (!apply) {
+        // Sin perfil, si los niveles ya son finitos se devuelve la misma
+        // referencia (camino caliente); si no, se sanea en una copia.
+        var clean = true;
+        for (var c = 0; c < levels.length; c++) {
+            if (!isFinite(Number(levels[c]))) {
+                clean = false;
+                break;
+            }
+        }
+        if (clean)
+            return levels;
+    }
+    if (apply)
+        s = Math.max(0, Math.min(1, s));
     var out = new Array(levels.length);
     for (var i = 0; i < levels.length; i++) {
-        var w = profileWeight(name, levels.length > 1 ? i / (levels.length - 1) : 0.5);
-        out[i] = levels[i] * (1 + (w - 1) * Math.max(0, Math.min(1, strength)));
+        var w = apply
+            ? profileWeight(name, levels.length > 1 ? i / (levels.length - 1) : 0.5)
+            : 1;
+        var v = Number(levels[i]);
+        if (!isFinite(v))
+            v = 0;
+        out[i] = Math.max(0, v * (1 + (w - 1) * (apply ? s : 0)));
     }
     return out;
 }
@@ -45,23 +74,25 @@ function applyProfile(levels, name, strength) {
 function sectors(levels) {
     var n = 12;
     var out = new Array(n);
-    var m = levels ? levels.length : 0;
+    var m = (levels && typeof levels.length === "number")
+        ? Math.max(0, Math.floor(Number(levels.length) || 0)) : 0;
     if (m === 0) {
         for (var z = 0; z < n; z++)
             out[z] = 0;
         return out;
     }
     for (var i = 0; i < n; i++) {
-        var from = Math.floor(m * i / n);
-        var to = Math.max(from + 1, Math.ceil(m * (i + 1) / n));
-        var total = 0, peak = 0;
+        var from = Math.max(0, Math.min(m - 1, Math.floor(m * i / n)));
+        var to = Math.max(from + 1, Math.min(m, Math.ceil(m * (i + 1) / n)));
+        var total = 0, peak = 0, count = 0;
         for (var j = from; j < to; j++) {
-            var level = Math.max(0, Math.min(1, Number(levels[j]) || 0));
+            var level = clamp01(levels[j], 0);
             total += level;
+            count += 1;
             if (level > peak)
                 peak = level;
         }
-        var avg = total / Math.max(1, to - from);
+        var avg = count > 0 ? total / count : 0;
         out[i] = Math.pow(Math.min(1, avg * 0.66 + peak * 0.54), 0.68);
     }
     return out;
@@ -73,22 +104,27 @@ function sectors(levels) {
 // el campo se ve como una sola mancha. La energía pondera los sectores graves,
 // que el shader lee como motores del campo.
 function frame(raw) {
-    var n = raw.length;
+    var n = (raw && typeof raw.length === "number")
+        ? Math.max(0, Math.floor(Number(raw.length) || 0)) : 0;
+    var values = new Array(n);
     var min = 1, max = 0, sum = 0;
+    for (var k = 0; k < n; k++)
+        values[k] = clamp01(raw[k], 0);
     if (n === 0)
         return { levels: [], energy: 0, max: 0 };
     for (var i = 0; i < n; i++) {
-        if (raw[i] < min) min = raw[i];
-        if (raw[i] > max) max = raw[i];
-        sum += raw[i] * (1.35 - (i / (n - 1 || 1)) * 0.55);
+        if (values[i] < min) min = values[i];
+        if (values[i] > max) max = values[i];
+        sum += values[i] * (1.35 - (i / (n - 1 || 1)) * 0.55);
     }
-    var energy = Math.min(1, sum / 9.6);
+    var energy = Math.max(0, Math.min(1, sum / 9.6));
     var spread = Math.max(0.10, max - min);
-    var activity = Math.min(1, Math.pow(max, 0.72) * 1.16);
+    var activity = Math.max(0, Math.min(1, Math.pow(max, 0.72) * 1.16));
     var levels = new Array(n);
     for (var j = 0; j < n; j++) {
-        var contrast = Math.max(0, Math.min(1, (raw[j] - min) / spread));
-        levels[j] = Math.min(1, raw[j] * 0.34 + contrast * activity * 0.76);
+        var contrast = Math.max(0, Math.min(1, (values[j] - min) / spread));
+        levels[j] = Math.max(0, Math.min(1,
+            values[j] * 0.34 + contrast * activity * 0.76));
     }
     return { levels: levels, energy: energy, max: max };
 }
@@ -97,7 +133,18 @@ function frame(raw) {
 // independiente de los fps que usa el movimiento orgánico de iNiR: los
 // transitorios suben de golpe y el resto se hunde suave.
 function follow(cur, target, dt, attack, release) {
-    var rate = target > cur ? attack : release;
+    function finite(value, fallback) {
+        var n = Number(value);
+        return isFinite(n) ? n : fallback;
+    }
+    cur = finite(cur, 0);
+    target = finite(target, 0);
+    dt = Math.max(0, finite(dt, 0));
+    var up = Math.max(0, finite(attack, 0));
+    var down = Math.max(0, finite(release, 0));
+    var rate = target > cur ? up : down;
+    if (!(rate > 0))
+        return cur;
     return cur + (target - cur) * (1 - Math.exp(-dt * rate));
 }
 

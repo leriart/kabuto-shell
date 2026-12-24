@@ -37,12 +37,20 @@ function clampChannel(v) {
     return Math.max(0, Math.min(1, n));
 }
 
+function channel(c, key) {
+    var n = Number(c && c[key]);
+    return isFinite(n) ? n : 0;
+}
+
 function mix(a, b, t) {
-    var f = Math.max(0, Math.min(1, Number(t) || 0));
+    var f = Number(t);
+    if (!isFinite(f))
+        f = 0;
+    f = Math.max(0, Math.min(1, f));
     return {
-        r: clampChannel((Number(a.r) || 0) * (1 - f) + (Number(b.r) || 0) * f),
-        g: clampChannel((Number(a.g) || 0) * (1 - f) + (Number(b.g) || 0) * f),
-        b: clampChannel((Number(a.b) || 0) * (1 - f) + (Number(b.b) || 0) * f),
+        r: clampChannel(channel(a, "r") * (1 - f) + channel(b, "r") * f),
+        g: clampChannel(channel(a, "g") * (1 - f) + channel(b, "g") * f),
+        b: clampChannel(channel(a, "b") * (1 - f) + channel(b, "b") * f),
         a: 1
     };
 }
@@ -55,9 +63,9 @@ function lighter(c, factor) {
     if (!isFinite(f) || f <= 0)
         f = 1;
     return {
-        r: clampChannel((Number(c.r) || 0) * f),
-        g: clampChannel((Number(c.g) || 0) * f),
-        b: clampChannel((Number(c.b) || 0) * f),
+        r: clampChannel(channel(c, "r") * f),
+        g: clampChannel(channel(c, "g") * f),
+        b: clampChannel(channel(c, "b") * f),
         a: 1
     };
 }
@@ -69,16 +77,19 @@ function darker(c, factor) {
     if (!isFinite(f) || f <= 0)
         f = 1;
     return {
-        r: clampChannel((Number(c.r) || 0) / f),
-        g: clampChannel((Number(c.g) || 0) / f),
-        b: clampChannel((Number(c.b) || 0) / f),
+        r: clampChannel(channel(c, "r") / f),
+        g: clampChannel(channel(c, "g") / f),
+        b: clampChannel(channel(c, "b") / f),
         a: 1
     };
 }
 
 // Rampa de n paradas entre dos colores.
 function rampFromTwo(c0, c1, n) {
-    var count = Math.max(1, Math.round(Number(n) || 8));
+    var count = Number(n);
+    if (!isFinite(count))
+        count = 8;
+    count = Math.max(1, Math.min(64, Math.round(count)));
     var out = new Array(count);
     for (var i = 0; i < count; i++) {
         var t = count > 1 ? i / (count - 1) : 0;
@@ -90,12 +101,19 @@ function rampFromTwo(c0, c1, n) {
 // Un solo color fijado: camina de algo más oscuro en graves a más claro en
 // agudos sin salirse del tono, igual que la rampa de color fijo de Ryoku.
 function walk(base, n, amount) {
-    var count = Math.max(1, Math.round(Number(n) || 8));
+    var count = Number(n);
+    if (!isFinite(count))
+        count = 8;
+    count = Math.max(1, Math.min(64, Math.round(count)));
     var span = (amount === undefined) ? 0.36 : Number(amount);
+    if (!isFinite(span))
+        span = 0.36;
     var out = new Array(count);
     for (var i = 0; i < count; i++) {
         var t = count > 1 ? i / (count - 1) : 0.5;
         var f = 1 + (t - 0.5) * span;
+        if (!(f > 0))
+            f = 0.001;
         out[i] = f >= 1 ? lighter(base, f) : darker(base, 1 / f);
     }
     return out;

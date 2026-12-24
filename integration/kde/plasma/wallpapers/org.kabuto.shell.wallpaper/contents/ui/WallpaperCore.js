@@ -1,10 +1,11 @@
 // Lógica pura del plugin de fondos de Kabuto Shell para Plasma 6.
 //
-// Es una reimplementación original con el mismo diseño de dos capas que la
-// capa de Quickshell: clasifica el archivo, convierte rutas a URL y devuelve
-// el plan de transición solapada (asentamiento de 120 ms, entrada OutCubic
-// con zoom OutBack y sin hueco oscuro). No usa QML ni
-// archivos, así que puede probarse con node.
+// Clasifica archivos y convierte rutas locales a URL file:// seguras para la
+// imagen fija de respaldo. Conserva además el spec de transición solapada
+// (asentamiento de 120 ms, entrada OutCubic con zoom OutBack y sin hueco
+// oscuro) como contrato puro compartido con las pruebas de node; el plugin de
+// Plasma ya no anima ni transiciona: eso lo hace WallpaperLayer en Quickshell.
+// No usa QML ni archivos, así que puede probarse con node.
 
 "use strict";
 

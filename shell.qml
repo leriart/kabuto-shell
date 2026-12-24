@@ -74,17 +74,22 @@ ShellRoot {
         }
     }
 
-    // Visualizador de audio de fondo: la ventana sólo existe mientras está
-    // activado en Configs > Música. Se coloca sobre el wallpaper y detrás de
-    // barra, dock y ventanas, y se funde cuando no hay reproducción.
+    // Visualizador de audio de fondo: una instancia por pantalla mientras
+    // está activado en Configs > Visualizador de audio. Cada ventana usa las
+    // dimensiones reales de su monitor y normaliza la caja x/y/w/h, así que
+    // se acomoda igual en cualquier resolución. Va sobre el wallpaper y
+    // detrás de barra, dock y ventanas, y se funde cuando no hay audio.
     Component {
         id: desktopVisualizerComponent
 
-        DesktopVisualizer {
-            enabled: musicSettingsStore.desktopVisualizer
-            visualizerStyle: musicSettingsStore.desktopVisualizerStyle
-            settings: musicSettingsStore
-            screen: ShellLayout.primaryScreen
+        Variants {
+            model: Quickshell.screens
+            delegate: DesktopVisualizer {
+                enabled: musicSettingsStore.desktopVisualizer
+                visualizerStyle: musicSettingsStore.desktopVisualizerStyle
+                settings: musicSettingsStore
+                screen: modelData
+            }
         }
     }
 
@@ -92,7 +97,7 @@ ShellRoot {
         id: desktopVisualizerLoader
         active: musicSettingsStore.loaded
             && musicSettingsStore.desktopVisualizer
-            && ShellLayout.primaryScreen !== null
+            && Quickshell.screens.length > 0
         sourceComponent: desktopVisualizerComponent
     }
 
@@ -223,9 +228,6 @@ ShellRoot {
         shellRoot.stateConfigDir + "/notifications.json"
     readonly property string quickStatePath:
         shellRoot.stateConfigDir + "/quick.json"
-    readonly property string stateStoreScript: decodeURIComponent(
-        String(Qt.resolvedUrl("modules/notifications/state_store.py"))
-            .replace(/^file:\/\//, ""))
     readonly property int notificationHistoryLimit: 50
     readonly property int notificationHistoryDedupeWindow: 60000
     property bool notificationHistoryLoaded: false
@@ -528,7 +530,7 @@ ShellRoot {
             return;
         const payload = shellRoot.pendingHistoryWrites.shift();
         historyWriter.command = [
-            "python3", shellRoot.stateStoreScript,
+            "kabuto-state",
             "add-history", "--path", shellRoot.notificationsPath,
             "--entry", payload
         ];
@@ -576,7 +578,7 @@ ShellRoot {
         id: notificationHistoryLoader
         running: true
         command: [
-            "python3", shellRoot.stateStoreScript,
+            "kabuto-state",
             "load-history", "--path", shellRoot.notificationsPath
         ]
         stdout: StdioCollector {
@@ -767,7 +769,7 @@ ShellRoot {
             return;
         shellRoot.quickStateWriteQueued = false;
         quickStateWriter.command = [
-            "python3", shellRoot.stateStoreScript,
+            "kabuto-state",
             "save-quick", "--path", shellRoot.quickStatePath,
             "--do-not-disturb",
             shellRoot.quickState.doNotDisturb ? "true" : "false",
@@ -830,7 +832,7 @@ ShellRoot {
         id: quickStateLoader
         running: true
         command: [
-            "python3", shellRoot.stateStoreScript,
+            "kabuto-state",
             "load-quick", "--path", shellRoot.quickStatePath
         ]
         stdout: StdioCollector {
@@ -861,6 +863,8 @@ ShellRoot {
         anchors { top: true; left: true }
         exclusiveZone: 0
         focusable: false
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "notification"
     }
 
     IdleInhibitor {

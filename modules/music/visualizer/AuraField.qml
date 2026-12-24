@@ -93,24 +93,39 @@ Item {
 
     property bool active: true
 
-    readonly property bool drawing: root.active && root.bands.length >= 2
-        && root.width > 1 && root.height > 1
+    readonly property bool drawing: root.active && root.bands
+        && root.bands.length >= 2 && root.width > 1 && root.height > 1
 
     function hasEdge(name) {
         var e = root.edges;
-        return e && e.indexOf ? e.indexOf(name) >= 0 : false;
+        if (!e)
+            return false;
+        if (typeof e === "string")
+            return e.split(/[,\s]+/).indexOf(name) >= 0;
+        return e.indexOf ? e.indexOf(name) >= 0 : false;
     }
 
     // Alcance por borde, recortado para que un depth mayor que la pantalla
     // nunca deje que un raíl cubra el borde opuesto.
     function depthFor(axisPx) {
-        return Math.max(24, Math.min(root.depth, axisPx * 0.45));
+        var ax = Number(axisPx);
+        if (!isFinite(ax) || ax <= 0)
+            return 24;
+        var d = Number(root.depth);
+        if (!isFinite(d))
+            d = 180;
+        return Math.max(24, Math.min(d, ax * 0.45));
+    }
+
+    function level(value) {
+        var n = Number(value);
+        return isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
     }
 
     function slot(src, base) {
         var s = (src && src.length) ? src : [];
-        return Qt.vector4d(s[base] || 0, s[base + 1] || 0,
-                           s[base + 2] || 0, s[base + 3] || 0);
+        return Qt.vector4d(root.level(s[base]), root.level(s[base + 1]),
+                           root.level(s[base + 2]), root.level(s[base + 3]));
     }
 
     ShaderEffect {

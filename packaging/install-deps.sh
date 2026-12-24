@@ -24,15 +24,14 @@ source "${BASH_SOURCE[0]%/*}/user-bootstrap.sh" 2>/dev/null || true
 if declare -F steamos_bootstrap >/dev/null 2>&1; then :; fi
 
 DEPS_REQUIRED=(quickshell qml6-module-qtquick-effects qml6-module-qtquick-layouts
-    qml6-module-qtquick-shapes qml6-module-qtmultimedia python3 python3-dateutil
-    python3-gi inotifywait flock git wl-paste)
+    qml6-module-qtquick-shapes qml6-module-qtmultimedia python3 go inotifywait
+    flock git wl-paste)
 DEPS_KDE=(kreadconfig6)
 DEPS_OPTIONAL=(matugen curl mpv cava ddcutil qdbus6 gdbus dbus-monitor
-    kscreen-doctor playerctl xdg-user-dir flatpak)
+    kscreen-doctor xdg-user-dir flatpak)
 # Comandos que NO son ejecutables: su check es de importabilidad, no de PATH.
 DEPS_MODULES=(qml6-module-qtquick-effects qml6-module-qtquick-layouts
     qml6-module-qtquick-shapes qml6-module-qtmultimedia)
-DEPS_PYTHON_MODULES=(python3-dateutil python3-gi)
 
 # --- sudo/doas --------------------------------------------------------------
 _have_priv() {
@@ -57,8 +56,6 @@ dep_present() {
         qml6-module-qtquick-layouts) _qml_dir_ok Layouts ;;
         qml6-module-qtquick-shapes) _qml_dir_ok Shapes ;;
         qml6-module-qtmultimedia) _qml_top_ok Multimedia ;;
-        python3-dateutil) python3 -c "import dateutil" >/dev/null 2>&1 ;;
-        python3-gi) python3 -c "import gi" >/dev/null 2>&1 ;;
         git) command -v git >/dev/null 2>&1 ;;
         *) command -v "$cmd" >/dev/null 2>&1 ;;
     esac
@@ -86,11 +83,11 @@ _qml_top_ok() {
                 "/usr/lib/qt6/qml" "/usr/lib64/qt6/qml" \
                 "/usr/lib/x86_64-linux-gnu/qt6/qml" \
                 "${HOME}/.local/lib/qt6/qml"; do
-        [ -n "$base" ] && [ -d "$base/$mod" ] && return 0
+        [ -n "$base" ] && [ -d "$base/Qt$mod" ] && return 0
     done
     if command -v qmake6 >/dev/null 2>&1; then
         base="$(qmake6 -query QT_INSTALL_QML 2>/dev/null || true)"
-        [ -n "$base" ] && [ -d "$base/$mod" ] && return 0
+        [ -n "$base" ] && [ -d "$base/Qt$mod" ] && return 0
     fi
     return 1
 }
@@ -119,8 +116,7 @@ _pkg_for() {  # comando -> paquete en la familia actual ("" si no existe)
                 *) echo "" ;;
             esac ;;
         python3) case "$DISTRO_FAMILY" in arch|steamos) echo python;; gentoo) echo dev-lang/python;; *) echo python3;; esac ;;
-        python3-dateutil) case "$DISTRO_FAMILY" in arch|steamos) echo python-dateutil;; gentoo) echo dev-python/python-dateutil;; alpine) echo py3-dateutil;; *) echo python3-dateutil;; esac ;;
-        python3-gi) case "$DISTRO_FAMILY" in arch|steamos) echo python-gobject;; fedora|opensuse|bazzite) echo python3-gobject;; gentoo) echo dev-python/pygobject;; alpine) echo py3-gobject3;; *) echo python3-gi;; esac ;;
+        go) case "$DISTRO_FAMILY" in debian) echo golang-go;; arch|opensuse|void|alpine) echo go;; fedora) echo golang;; gentoo) echo dev-lang/go;; *) echo "";; esac ;;
         inotifywait) case "$DISTRO_FAMILY" in gentoo) echo dev-util/inotify-tools;; *) echo inotify-tools;; esac ;;
         flock) case "$DISTRO_FAMILY" in gentoo) echo sys-apps/util-linux;; *) echo util-linux;; esac ;;
         git) case "$DISTRO_FAMILY" in gentoo) echo dev-vcs/git;; *) echo git;; esac ;;
@@ -135,7 +131,6 @@ _pkg_for() {  # comando -> paquete en la familia actual ("" si no existe)
         gdbus) case "$DISTRO_FAMILY" in debian) echo libglib2.0-bin;; gentoo) echo dev-libs/glib;; void|alpine) echo glib;; *) echo glib2;; esac ;;
         dbus-monitor) case "$DISTRO_FAMILY" in debian) echo dbus-bin;; fedora|bazzite) echo dbus-tools;; opensuse) echo dbus-1;; gentoo) echo sys-apps/dbus;; void|alpine|arch|steamos) echo dbus;; *) echo "";; esac ;;
         kscreen-doctor) case "$DISTRO_FAMILY" in debian) echo libkscreen-bin;; arch|fedora|opensuse|bazzite|void|alpine) echo libkscreen;; gentoo) echo kde-plasma/libkscreen;; *) echo "";; esac ;;
-        playerctl) case "$DISTRO_FAMILY" in gentoo) echo media-sound/playerctl;; *) echo playerctl;; esac ;;
         xdg-user-dir) case "$DISTRO_FAMILY" in gentoo) echo x11-misc/xdg-user-dirs;; *) echo xdg-user-dirs;; esac ;;
         flatpak) case "$DISTRO_FAMILY" in gentoo) echo sys-apps/flatpak;; *) echo flatpak;; esac ;;
         *) echo "" ;;

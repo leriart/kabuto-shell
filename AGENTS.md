@@ -1,8 +1,11 @@
 # AGENTS.md — Guía para agentes en Kabuto Shell
 
 Kabuto Shell es un fork de **Caparazón Shell** (GPL-3.0): una shell de
-escritorio hecha con **Quickshell 0.3** y **Qt 6 / QML** para **KDE Plasma 6
-Wayland** y **niri**. Los identificadores técnicos heredados (`caparazon-wm`,
+escritorio hecha con **Quickshell 0.3** y **Qt 6 / QML** exclusiva para
+**KDE Plasma 6 Wayland**. Aprovecha al máximo KWin, KConfig, PowerDevil,
+KScreen, KGlobalAccel y el resto de servicios de KDE; la lógica de puente vive
+en un backend mínimo en **Go** (`backend/cmd/`, sin Python de backend). Los
+identificadores técnicos heredados (`caparazon-wm`,
 `caparazon-shell.service`, `~/.config/caparazon`, etc.) se conservan por
 compatibilidad; la marca visible es Kabuto Shell.
 
@@ -49,8 +52,8 @@ cualquier tarjeta/control de menú, consulta la guía operativa
 
 - Entrada: `shell.qml`. Módulos: `modules/bar`, `modules/secondmenu`,
   `modules/appmenu`, `modules/dock`, `modules/notifications`, `modules/music`,
-  `modules/icons`; tema y disposición en `theme/`; CLI y scripts de sistema en
-  `integration/`.
+  `modules/icons`; tema y disposición en `theme/`; backend Go en `backend/`;
+  recursos de KDE y scripts de apoyo en `integration/` y `scripts/`.
 - **Sin `QtQuick.Controls`.** La UI se construye con `QtQuick` básico
   (`Rectangle`, `Text`, `Item`, `MouseArea`, `Grid`, `Column`, `Repeater`,
   `Flickable`), `QtQuick.Effects`, `QtQuick.Shapes` y `QtQuick.Layouts` cuando
@@ -59,11 +62,12 @@ cualquier tarjeta/control de menú, consulta la guía operativa
 - **El tema es la fuente de verdad.** Colores, tintas, tamaños, radios,
   duraciones y tipografía salen de `theme/Theme.qml` y `theme/*.qml`. No se
   inventan colores hex, sombras o animaciones sueltas en un widget.
-- **QML no habla directamente con D-Bus ni con niri.** Las operaciones de
-  sistema pasan por el CLI `caparazon-wm` o por los servicios de Quickshell
-  (`Quickshell.Networking`, `UPower`, `Pipewire`, `Bluetooth`, etc.). Los
-  archivos de configuración existentes que escriben desde QML usan el patrón
-  atómico con `Process` y `mv`; no se añaden escrituras directas nuevas.
+- **QML no habla directamente con D-Bus ni con KWin.** Las operaciones de
+  sistema pasan por los binarios Go (`caparazon-wm`, `kabuto`, `kabuto-state`,
+  `kabuto-kde-theme`, `kabuto-wallpaper`, …) o por los servicios de Quickshell
+  (`Quickshell.Networking`, `UPower`, `Pipewire`, `Bluetooth`, etc.). El
+  backend delega en las herramientas y servicios de KDE; no se añade Python de
+  backend ni escrituras directas nuevas desde QML.
 - Los componentes de `modules/icons` se importan con `import "../icons"`. Si
   se añade un tipo QML nuevo a esa carpeta, hay que **registrarlo en
   `modules/icons/qmldir`** (los imports de directorio con `qmldir` sólo
@@ -75,9 +79,10 @@ cualquier tarjeta/control de menú, consulta la guía operativa
 
 ### Tests
 
-La suite es pytest puro y no necesita levantar la shell. Para los módulos
-JavaScript (manifiestos, iconos, lógica de barra) se ejecutan con `node` desde
-tests o harnesses en `tests/support/`.
+La suite es pytest puro y no necesita levantar la shell. Los binarios Go se
+compilan bajo demanda con `scripts/build-backend.sh` o los helpers de
+`tests/support/`; para los módulos JavaScript (manifiestos, iconos, lógica de
+barra) se ejecutan con `node` desde tests o harnesses en `tests/support/`.
 
 Comando de referencia (sin contaminar XDG del host y con las dependencias
 locales):
@@ -86,7 +91,7 @@ locales):
 cd /home/deck/Documents/GitHub/kabuto-shell && \
 env -u XDG_CONFIG_HOME -u XDG_CACHE_HOME -u XDG_DATA_HOME -u XDG_DATA_DIRS \
     -u XDG_STATE_HOME -u XDG_CURRENT_DESKTOP \
-    PATH="/tmp/opencode/node/bin:$PATH" \
+    PATH="/tmp/opencode/node/bin:/tmp/opencode/go/bin:$PATH" \
     PYTHONPATH=/tmp/opencode/pydeps \
     python3 -m pytest -q \
     tests/test_line_icons.py tests/test_bar_icon_wiring.py \

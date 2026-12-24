@@ -1,9 +1,9 @@
 #!/bin/sh
-# Caparazón — lanzador de la shell con escala y tema de iconos por sesión.
+# Kabuto Shell — lanzador de la shell con escala y entorno de sesión Plasma.
 #
-# En Plasma se deja que KDE fije el tema vía plataforma Qt.
-# En niri, systemd no hereda el entorno del compositor: se le pide el tema
-# al CLI instalado y se exporta antes de arrancar Quickshell.
+# KDE fija el tema (Kvantum/KColorScheme) vía la plataforma Qt. El lanzador
+# sólo reconstruye el entorno mínimo que systemd --user no hereda del
+# compositor (Wayland, Xwayland, XDG_SESSION_TYPE y XDG_CURRENT_DESKTOP).
 set -u
 
 shell_dir="$(cd "$(dirname "$0")/.." && pwd)"
@@ -69,21 +69,6 @@ if [ -n "${WAYLAND_DISPLAY:-}" ] || [ -z "${DISPLAY:-}" ]; then
     wait_for_wayland
 fi
 
-# niri deja su socket en el runtime dir. El servicio puede arrancar antes de
-# que la sesión lo importe en el entorno: sin él, el CLI responde como si la
-# sesión fuera de KDE y la barra se queda sin escritorios ni monitor
-# principal.
-if [ -z "${NIRI_SOCKET:-}" ]; then
-    runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-    for sock in "$runtime"/niri.*.sock; do
-        if [ -S "$sock" ]; then
-            NIRI_SOCKET="$sock"
-            export NIRI_SOCKET
-            break
-        fi
-    done
-fi
-
 # En Wayland, Xwayland corre en :0. Las apps X11 (p.ej. Steam nativo) necesitan
 # DISPLAY=:0 para conectarse; systemd no lo hereda del compositor. Xwayland
 # puede arrancar unos segundos después que la shell, así que se espera el
@@ -100,12 +85,11 @@ if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ]; then
     fi
 fi
 
-# El compositor no siempre exporta su entorno al gestor de sesión: niri, por
-# ejemplo, sólo lo deja en la sesión del terminal. Sin XDG_SESSION_TYPE las
-# apps que lanza el menú heredan un entorno sin sesión y Electron cae a la
-# plataforma X11, donde muere con "Missing X server or $DISPLAY". GTK avisa
-# "cannot open display". Por eso el lanzador reconstruye lo que hace falta,
-# igual que hace con WAYLAND_DISPLAY y NIRI_SOCKET más abajo.
+# El compositor no siempre exporta su entorno al gestor de sesión. Sin
+# XDG_SESSION_TYPE las apps que lanza el menú heredan un entorno sin sesión
+# y Electron cae a la plataforma X11, donde muere con "Missing X server or
+# $DISPLAY". GTK avisa "cannot open display". Por eso el lanzador reconstruye
+# lo que hace falta, igual que hace con WAYLAND_DISPLAY más arriba.
 if [ -z "${XDG_SESSION_TYPE:-}" ]; then
     if [ -n "${WAYLAND_DISPLAY:-}" ]; then
         XDG_SESSION_TYPE="wayland"
@@ -116,41 +100,12 @@ if [ -z "${XDG_SESSION_TYPE:-}" ]; then
 fi
 
 if [ -z "${XDG_CURRENT_DESKTOP:-}" ]; then
-    if [ -n "${NIRI_SOCKET:-}" ]; then
-        XDG_CURRENT_DESKTOP="niri"
-    elif [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
-        XDG_CURRENT_DESKTOP="wayland"
-    else
-        XDG_CURRENT_DESKTOP="KDE"
-    fi
+    XDG_CURRENT_DESKTOP="KDE"
     export XDG_CURRENT_DESKTOP
 fi
 
-cli="$(command -v caparazon-wm 2>/dev/null || true)"
-if [ -z "$cli" ] && [ -x "$HOME/.local/bin/caparazon-wm" ]; then
-    cli="$HOME/.local/bin/caparazon-wm"
-fi
-
-if [ -n "$cli" ]; then
-    compositor="$("$cli" detect 2>/dev/null || true)"
-else
-    compositor=""
-fi
-
-case "$compositor" in
-    niri)
-        theme_json="$("$cli" icon-theme 2>/dev/null || true)"
-        theme="$(printf '%s\n' "$theme_json" | sed -n 's/.*"current"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
-        if [ -n "$theme" ]; then
-            export QS_ICON_THEME="$theme" CAPARAZON_ICON_THEME="$theme"
-        else
-            unset QS_ICON_THEME CAPARAZON_ICON_THEME
-        fi
-        ;;
-    *)
-        unset QS_ICON_THEME CAPARAZON_ICON_THEME
-        ;;
-esac
+# KDE fija el tema de iconos y de Qt; no forzamos overrides externos.
+unset QS_ICON_THEME CAPARAZON_ICON_THEME
 
 # Plataforma Qt según la sesión ya confirmada: nunca fijar wayland en X11
 # (rompe sin compositor) ni xcb en Wayland (pierde layer-shell).
@@ -163,9 +118,8 @@ if [ -z "${QT_QPA_PLATFORM:-}" ]; then
     export QT_QPA_PLATFORM
 fi
 
-# Contrato histórico: el tema de plataforma KDE es el defecto cuando no hay
-# otro fijado (en Plasma es el correcto; en niri qt6ct puede ganar si la
-# sesión lo exporta antes).
+# La plataforma Qt es KDE: así Quickshell respeta el esquema de color, la
+# tipografía y el factor de escala que gestiona Plasma.
 export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-kde}"
 
 # Bajo systemd la shell va en primer plano: systemd la gestiona y la puede

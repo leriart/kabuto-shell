@@ -17,12 +17,15 @@ import "visualizer"
   El motor es el port del visualizador de Ryoku (GPL-3.0, ver
   docs/visualizer-ryoku.md): 16 estilos, todos sus ajustes por instancia y los
   globales de fps/adaptive. La fuente de audio es el sampler compartido de
-  Kabuto (spectrumfeed.py + SpectrumFeed a través de VisualizerFeed).
+  Kabuto (kabuto-spectrumfeed + SpectrumFeed a través de VisualizerFeed).
 
-  Se enciende y configura desde Configs > Música; los ajustes los guarda
-  MusicSettings (music-panel.json). Esta instancia única recibe el objeto de
-  configuración ya normalizado; los estilos y ajustes no dependen de
-  singletons externos.
+  Se enciende y configura desde Configs > Visualizador de audio; los ajustes
+  los guarda MusicSettings (music-panel.json). shell.qml crea una instancia
+  de este PanelWindow por cada pantalla de Quickshell.screens; cada una tiene
+  su propio VizItem normalizado (copia reactiva del mismo objeto de config),
+  su VisualizerView y su VisualizerFeed, así que ninguna comparte estado
+  mutable. El sampler de audio sí es único y compartido por referencia en
+  SpectrumFeed.
 */
 PanelWindow {
     id: root
@@ -75,7 +78,9 @@ PanelWindow {
     // ventanas y de las capas Top/Overlay donde viven barra y dock.
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    WlrLayershell.namespace: "kabuto-visualizer"
+    // Scope reconocido por KWin: el visualizador tampoco debe colapsar en la
+    // vista de escritorios (Overview).
+    WlrLayershell.namespace: "notification"
 
     // No recibe clics: toda la superficie es transparente al puntero.
     mask: Region {

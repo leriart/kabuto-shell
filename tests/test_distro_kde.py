@@ -2,23 +2,55 @@
 
 Cada fixture es un /etc/os-release mínimo. Se ejecuta distro-detect.sh con
 CAPARAZON_OS_RELEASE apuntando a la fixture y se comprueba DISTRO_FAMILY,
-DISTRO_MANAGER e DISTRO_IMMUTABLE. También se verifica que packaging/deps.py
-y packaging/install-deps.sh no diverjan en el mapa de paquetes.
+DISTRO_MANAGER e DISTRO_IMMUTABLE. También se verifica que el binario Go
+kabuto-deps y packaging/install-deps.sh no diverjan en el mapa de paquetes.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
+from tests.support.backend import backend_binary
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DETECT = REPOSITORY_ROOT / "distro-detect.sh"
-sys.path.insert(0, str(REPOSITORY_ROOT / "packaging"))
-import deps  # noqa: E402
+DEPS_BIN = backend_binary("kabuto-deps")
+
+
+def deps_json() -> dict[str, object]:
+    result = subprocess.run(
+        [str(DEPS_BIN), "json"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    return json.loads(result.stdout)
+
+
+def deps_detect_family(tmp_path: Path, os_release: dict[str, str]) -> str:
+    fixture = tmp_path / "deps-os-release"
+    lines = []
+    for key, value in os_release.items():
+        if " " in value:
+            lines.append(f'{key}="{value}"')
+        else:
+            lines.append(f"{key}={value}")
+    fixture.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    result = subprocess.run(
+        [str(DEPS_BIN), "detect-family", "--os-release", str(fixture)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    return result.stdout.strip()
 
 
 def run_detect(tmp_path: Path, os_release: str) -> dict[str, str]:
@@ -181,27 +213,36 @@ def test_distro_detection(
     assert values["IMMUTABLE"] == immutable, name
 
 
-def test_deps_detect_family_matches_shell() -> None:
-    """deps.py y distro-detect.sh deben coincidir en la familia."""
-    assert deps.detect_family({"ID": "steamos", "ID_LIKE": "arch"}) == "steamos"
-    assert deps.detect_family({"ID": "bazzite", "ID_LIKE": "fedora"}) == "bazzite"
-    assert deps.detect_family({"ID": "nixos"}) == "nixos"
-    assert deps.detect_family({"ID": "cachyos", "ID_LIKE": "arch"}) == "arch"
-    assert deps.detect_family({"ID": "opensuse-tumbleweed"}) == "opensuse"
-    assert deps.detect_family({"ID": "void"}) == "void"
-    assert deps.detect_family({"ID": "alpine"}) == "alpine"
-    assert deps.detect_family({"ID": "gentoo"}) == "gentoo"
-    assert deps.detect_family({"ID": "fedora"}) == "fedora"
-    assert deps.detect_family({"ID": "ubuntu", "ID_LIKE": "debian"}) == "debian"
-    assert deps.detect_family({"ID": "desconocida"}) == "unknown"
+def test_deps_detect_family_matches_shell(tmp_path: Path) -> None:
+    """kabuto-deps y distro-detect.sh deben coincidir en la familia."""
+    cases = [
+        ({"ID": "steamos", "ID_LIKE": "arch"}, "steamos"),
+        ({"ID": "bazzite", "ID_LIKE": "fedora"}, "bazzite"),
+        ({"ID": "nixos"}, "nixos"),
+        ({"ID": "cachyos", "ID_LIKE": "arch"}, "arch"),
+        ({"ID": "opensuse-tumbleweed"}, "opensuse"),
+        ({"ID": "void"}, "void"),
+        ({"ID": "alpine"}, "alpine"),
+        ({"ID": "gentoo"}, "gentoo"),
+        ({"ID": "fedora"}, "fedora"),
+        ({"ID": "ubuntu", "ID_LIKE": "debian"}, "debian"),
+        ({"ID": "desconocida"}, "unknown"),
+    ]
+    for index, (release, expected) in enumerate(cases):
+        expected_dir = tmp_path / str(index)
+        expected_dir.mkdir()
+        assert deps_detect_family(expected_dir, release) == expected, release
 
 
-def test_shell_and_python_maps_do_not_diverge() -> None:
-    """install-deps.sh y deps.py nombran los mismos paquetes por familia."""
+def test_shell_and_go_maps_do_not_diverge() -> None:
+    """install-deps.sh y kabuto-deps nombran los mismos paquetes por familia."""
     shell = (REPOSITORY_ROOT / "packaging" / "install-deps.sh").read_text(
         encoding="utf-8"
     )
-    for command, by_family in deps.PACKAGE_MAP.items():
+    package_map = deps_json()["package_map"]
+    assert isinstance(package_map, dict)
+    for command, by_family in package_map.items():
+        assert isinstance(by_family, dict)
         # La clave del comando aparece en el shell (en _pkg_for o DEPS_*).
         assert command in shell, command
         for family, package in by_family.items():
@@ -215,9 +256,22 @@ def test_shell_and_python_maps_do_not_diverge() -> None:
 
 def test_immutable_families_have_no_system_packages() -> None:
     """En inmutables, quickshell/matugen no deben mapearse a paquete del sistema."""
+    package_map = deps_json()["package_map"]
+    assert isinstance(package_map, dict)
     for family in ("steamos", "bazzite", "nixos"):
-        assert deps.package_for("quickshell", family) is None
-        assert deps.package_for("matugen", family) is None
+        for command in ("quickshell", "matugen"):
+            by_family = package_map[command]
+            assert isinstance(by_family, dict)
+            assert by_family[family] is None
+            result = subprocess.run(
+                [str(DEPS_BIN), "package", command, family],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+            assert result.returncode == 0
+            assert result.stdout.strip() == ""
 
 
 def test_installer_uses_user_bootstrap_for_immutable() -> None:

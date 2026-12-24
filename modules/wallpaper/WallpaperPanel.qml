@@ -112,7 +112,9 @@ Flickable {
             const item = all[i];
             if (!item)
                 continue;
-            if (WallpaperLogic.kindFor(item.path) === root.filter)
+            const kind = WallpaperLogic.kindFor(item.path);
+            if (kind === root.filter
+                    || (root.filter === "animated" && kind === "video"))
                 out.push(item);
         }
         return out;
@@ -148,7 +150,11 @@ Flickable {
         let count = 0;
         for (let i = 0; i < all.length; ++i) {
             const item = all[i];
-            if (item && WallpaperLogic.kindFor(item.path) === filterKey)
+            if (!item)
+                continue;
+            const kind = WallpaperLogic.kindFor(item.path);
+            if (kind === filterKey
+                    || (filterKey === "animated" && kind === "video"))
                 ++count;
         }
         return count;

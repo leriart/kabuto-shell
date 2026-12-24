@@ -4,8 +4,8 @@ El servicio de systemd arranca con un entorno mínimo: no hereda ni DISPLAY ni
 XDG_SESSION_TYPE del compositor. Las apps que el menú lanza heredan ese
 entorno, y Electron, sin XDG_SESSION_TYPE, cae a la plataforma X11 y muere con
 "Missing X server or $DISPLAY". Lo mismo pasa con GTK, que avisa "cannot open
-display". El lanzador ya resuelve a mano WAYLAND_DISPLAY y NIRI_SOCKET por el
-mismo motivo; aquí le toca el tipo de sesión.
+display". El lanzador ya resuelve a mano WAYLAND_DISPLAY por el mismo motivo;
+aquí le toca el tipo de sesión.
 
 Con XDG_SESSION_TYPE=wayland, Electron elige Wayland y arranca. Y si la
 sesión es X11 (KDE), hace falta DISPLAY: sin las dos, tampoco funciona.
@@ -69,7 +69,6 @@ def test_the_launcher_exports_the_current_desktop(tmp_path: Path) -> None:
     runtime = tmp_path / "runtime"
     runtime.mkdir()
     bind_socket(runtime / "wayland-1")
-    bind_socket(runtime / "niri.wayland-1.123.sock")
 
     bin_dir = stub_quickshell(
         tmp_path, '#!/bin/sh\nprintf "%s\\n" "${XDG_CURRENT_DESKTOP:-}"\n'
@@ -81,7 +80,7 @@ def test_the_launcher_exports_the_current_desktop(tmp_path: Path) -> None:
         "WAYLAND_DISPLAY": "wayland-1",
     }
 
-    assert launch(tmp_path, runtime, environment) == "niri"
+    assert launch(tmp_path, runtime, environment) == "KDE"
 
 
 def test_the_launcher_keeps_the_session_type_from_the_environment(

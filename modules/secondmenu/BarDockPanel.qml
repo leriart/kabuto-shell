@@ -116,48 +116,6 @@ Flickable {
         return BarConfig.hidden(layout);
     }
 
-    readonly property string dockPatchScript: [
-        "import json, os, sys",
-        "path, op, index, extra = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]",
-        "os.makedirs(os.path.dirname(path), exist_ok=True)",
-        "data = {}",
-        "try:",
-        "    with open(path, encoding='utf-8') as handle:",
-        "        loaded = json.load(handle)",
-        "    if isinstance(loaded, dict):",
-        "        data = loaded",
-        "except (OSError, ValueError):",
-        "    data = {}",
-        "if op == 'scale':",
-        "    data['dockScale'] = float(extra)",
-        "elif op == 'pin':",
-        "    wanted = extra == '1'",
-        "    data['dockPinned'] = wanted",
-        "elif op == 'recolor':",
-        "    data['dockRecolor'] = extra == '1'",
-        "elif op == 'recolor-strength':",
-        "    try:",
-        "        strength = float(extra)",
-        "    except ValueError:",
-        "        strength = 1.0",
-        "    data['dockRecolorStrength'] = max(0.2, min(1.0, strength))",
-        "else:",
-        "    pinned = data.get('pinned') if isinstance(data.get('pinned'), list) else []",
-        "    at = int(index)",
-        "    if 0 <= at < len(pinned):",
-        "        if op == 'up' and at > 0:",
-        "            pinned[at - 1], pinned[at] = pinned[at], pinned[at - 1]",
-        "        elif op == 'down' and at < len(pinned) - 1:",
-        "            pinned[at], pinned[at + 1] = pinned[at + 1], pinned[at]",
-        "        elif op == 'remove':",
-        "            pinned.pop(at)",
-        "    data['pinned'] = pinned",
-        "tmp = path + '.tmp'",
-        "with open(tmp, 'w', encoding='utf-8') as handle:",
-        "    json.dump(data, handle)",
-        "os.replace(tmp, path)"
-    ].join("\n")
-
     function listFrom(value) {
         if (Array.isArray(value))
             return value.slice();
@@ -193,8 +151,8 @@ Flickable {
         if (root.dockAnchored === anchored)
             return;
         dockWriter.command = [
-            "python3", "-c", root.dockPatchScript,
-            root.dockPath, "pin", "0", anchored ? "1" : "0"
+            "kabuto-state", "set", root.dockPath,
+            "dockPinned", anchored ? "true" : "false"
         ];
         dockWriter.running = true;
     }
@@ -205,8 +163,7 @@ Flickable {
             return;
         root.dockScale = wanted;
         dockWriter.command = [
-            "python3", "-c", root.dockPatchScript,
-            root.dockPath, "scale", "0", String(wanted)
+            "kabuto-state", "set", root.dockPath, "dockScale", String(wanted)
         ];
         dockWriter.running = true;
     }
@@ -217,8 +174,8 @@ Flickable {
             return;
         root.dockRecolor = wanted;
         dockWriter.command = [
-            "python3", "-c", root.dockPatchScript,
-            root.dockPath, "recolor", "0", wanted ? "1" : "0"
+            "kabuto-state", "set", root.dockPath,
+            "dockRecolor", wanted ? "true" : "false"
         ];
         dockWriter.running = true;
     }
@@ -229,8 +186,8 @@ Flickable {
             return;
         root.dockRecolorStrength = wanted;
         dockWriter.command = [
-            "python3", "-c", root.dockPatchScript,
-            root.dockPath, "recolor-strength", "0", String(wanted)
+            "kabuto-state", "set", root.dockPath,
+            "dockRecolorStrength", String(wanted)
         ];
         dockWriter.running = true;
     }
@@ -241,8 +198,8 @@ Flickable {
         if (index < 0 || destination < 0 || destination >= list.length)
             return;
         dockWriter.command = [
-            "python3", "-c", root.dockPatchScript,
-            root.dockPath, delta < 0 ? "up" : "down", String(index), ""
+            "kabuto-state", "list-move", root.dockPath,
+            "pinned", String(index), delta < 0 ? "-1" : "1"
         ];
         dockWriter.running = true;
     }
@@ -251,8 +208,8 @@ Flickable {
         if (index < 0 || index >= (root.pinnedApps || []).length)
             return;
         dockWriter.command = [
-            "python3", "-c", root.dockPatchScript,
-            root.dockPath, "remove", String(index), ""
+            "kabuto-state", "list-remove", root.dockPath,
+            "pinned", String(index)
         ];
         dockWriter.running = true;
     }

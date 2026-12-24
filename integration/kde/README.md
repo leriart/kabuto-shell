@@ -13,11 +13,11 @@ originales de Colloid se conservan sin modificar como trazabilidad.
 Resumen de instalación (sin `sudo`, todo en `$XDG_DATA_HOME`):
 
 ```sh
-python3 scripts/kde-theme-sync.py --install --sync --no-apply
-python3 scripts/kde-theme-sync.py --print-config
+kabuto-kde-theme --install --sync --no-apply
+kabuto-kde-theme --print-config
 # Aplicar cuando se quiera (Configuración del Sistema → Tema global → Kabuto
 # o con las herramientas estándar de Plasma):
-python3 scripts/kde-theme-sync.py --apply --variant kabuto
+kabuto-kde-theme --apply --variant kabuto
 ```
 
 Fallbacks si Papirus no está: el sincronizador parchea la copia instalada de
@@ -38,12 +38,12 @@ Archivos principales:
 - `color-schemes/Kabuto*.colors`: esquemas Material 3 opacos; `--sync`
   actualiza `Kabuto.colors` desde la paleta activa de la shell.
 - `plasma/wallpapers/org.kabuto.shell.wallpaper/`: plugin QML propio de fondo
-  para Plasma 6 (imagen, GIF y vídeo con dos capas y transiciones
-  solapadas sin hueco; `Transparent=true` lo deja transparente cuando el motor
-  QML `WallpaperLayer.qml` de la shell dibuja; `contents/config/main.xml` define `Path`, `Transition`,
-  `DurationMs`, `KenBurns` y `FillMode`). Se instala en
-  `$XDG_DATA_HOME/plasma/wallpapers/org.kabuto.shell.wallpaper/` con
-  `kde-theme-sync.py --install` y se borra con `--uninstall`; no usa
+  para Plasma 6. Pinta siempre una imagen fija de respaldo (el fondo fijo o el
+  primer fotograma cacheado de GIF/vídeo) bajo la capa QML `WallpaperLayer.qml`,
+  que es el único motor animado y de transiciones; `contents/config/main.xml`
+  define `Path`, `Transition`, `DurationMs`, `KenBurns` y `FillMode`. Se
+  instala en `$XDG_DATA_HOME/plasma/wallpapers/org.kabuto.shell.wallpaper/`
+  con `kabuto-kde-theme --install` y se borra con `--uninstall`; no usa
   `QtQuick.Controls` ni código de terceros.
 
 En `$XDG_DATA_HOME` se instalan `desktoptheme/kabuto`, `kabuto-light` y
@@ -51,7 +51,7 @@ En `$XDG_DATA_HOME` se instalan `desktoptheme/kabuto`, `kabuto-light` y
 `KabutoPerla`, los tres temas globales, los esquemas y el plugin de fondos.
 
 El fondo elegido en Kabuto Shell se lleva a Plasma con
-`scripts/kde-wallpaper-sync.py` (desde `theme/WallpaperSettings.qml` o a mano):
+`kabuto-kde-wallpaper` (desde `theme/WallpaperSettings.qml` o a mano):
 aplica `org.kabuto.shell.wallpaper` por `org.kde.PlasmaShell.evaluateScript`
 usando `qdbus6`/`gdbus`/`dbus-send`, o cae a `org.kde.image` si el plugin no
 está instalado. No escribe archivos ni actúa fuera de una sesión Plasma.

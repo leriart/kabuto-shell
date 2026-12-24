@@ -15,12 +15,23 @@ if [ -f "$CACHE" ]; then
     fi
 fi
 
-read_json() { python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$1" "$2" 2>/dev/null; }
+# Lee un valor plano del JSON sin depender de Python: cadenas entrecomilladas
+# o números. El JSON de configuración/clima lo escribe este mismo script.
+read_json() {
+    [ -r "$1" ] || return 0
+    grep -o "\"$2\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" "$1" 2>/dev/null \
+        | head -n 1 | sed 's/^[^:]*:[[:space:]]*"\(.*\)"$/\1/' || true
+}
+read_json_number() {
+    [ -r "$1" ] || return 0
+    grep -o "\"$2\"[[:space:]]*:[[:space:]]*-\{0,1\}[0-9][0-9.eE+-]*" "$1" 2>/dev/null \
+        | head -n 1 | sed 's/^[^:]*:[[:space:]]*//' || true
+}
 
 lat=""; lon=""
 if [ -f "$CFG" ]; then
-    lat="$(read_json "$CFG" latitude)"
-    lon="$(read_json "$CFG" longitude)"
+    lat="$(read_json_number "$CFG" latitude)"
+    lon="$(read_json_number "$CFG" longitude)"
 fi
 
 if [ -z "$lat" ] || [ -z "$lon" ]; then
@@ -28,13 +39,11 @@ if [ -z "$lat" ] || [ -z "$lon" ]; then
     # último config que hubiera.
     loc_json="$(curl -fsS --max-time 6 https://ipinfo.io/json 2>/dev/null || true)"
     if [ -n "$loc_json" ]; then
-        read -r lat lon city < <(printf '%s' "$loc_json" | python3 -c '
-import json,sys
-data = json.load(sys.stdin)
-lat, lon = (data.get("loc") or "0,0").split(",")
-print(lat, lon, data.get("city") or "")
-' 2>/dev/null)
-        if [ -n "$lat" ] && [ -n "$lon" ] && [ "$lat" != "0" ]; then
+        loc="$(printf '%s' "$loc_json" | sed -n 's/.*"loc"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+        lat="${loc%%,*}"
+        lon="${loc#*,}"
+        city="$(printf '%s' "$loc_json" | sed -n 's/.*"city"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+        if [ -n "$lat" ] && [ -n "$lon" ] && [ "$lat" != "0" ] && [ "$lat" != "$loc" ]; then
             mkdir -p "$(dirname "$CFG")"
             printf '{"latitude": %s, "longitude": %s, "city": "%s"}\n' \
                 "$lat" "$lon" "$city" > "$CFG"

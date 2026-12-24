@@ -210,21 +210,6 @@ Flickable {
     // para no dejar texto a medias si la shell se reinicia en ese momento.
     // El drop-in se reescribe aquí también porque quien actualice con un
     // simple git pull no habrá pasado por install.sh.
-    readonly property string scalePatch: [
-        "import os, sys",
-        "path = sys.argv[1]",
-        "wanted = sys.argv[2]",
-        "dropin = sys.argv[3]",
-        "os.makedirs(os.path.dirname(path), exist_ok=True)",
-        "tmp = path + '.tmp'",
-        "with open(tmp, 'w', encoding='utf-8') as handle:",
-        "    handle.write('QT_SCALE_FACTOR=' + wanted + '\\n')",
-        "os.replace(tmp, path)",
-        "os.makedirs(os.path.dirname(dropin), exist_ok=True)",
-        "with open(dropin, 'w', encoding='utf-8') as handle:",
-        "    handle.write('[Service]\\nEnvironmentFile=-%h/.config/caparazon/scale.env\\n')"
-    ].join("\n")
-
     function noteFor(rows, key) {
         for (let i = 0; i < rows.length; i++) {
             if (rows[i].key === key)
@@ -318,37 +303,17 @@ Flickable {
         if (root.scaleValue === key)
             return;
         scaleWriter.command = [
-            "python3", "-c", root.scalePatch,
+            "kabuto-state", "scale",
             ThemeStyle.configDir + "/scale.env",
-            key,
             ThemeStyle.configDir + "/../systemd/user/"
-                + "caparazon-shell.service.d/scale.conf"
+                + "caparazon-shell.service.d/scale.conf",
+            key
         ];
         scaleWriter.running = true;
     }
 
-    // El interruptor de sonidos vive en sound.json: se parchea con python3
-    // igual que dock.json, por si el archivo gana claves más adelante.
-    readonly property string soundPrefsPatch: [
-        "import json, os, sys",
-        "path = sys.argv[1]",
-        "wanted = sys.argv[2] == '1'",
-        "os.makedirs(os.path.dirname(path), exist_ok=True)",
-        "data = {}",
-        "try:",
-        "    with open(path, encoding='utf-8') as handle:",
-        "        loaded = json.load(handle)",
-        "    if isinstance(loaded, dict):",
-        "        data = loaded",
-        "except (OSError, ValueError):",
-        "    data = {}",
-        "data['enabled'] = wanted",
-        "tmp = path + '.tmp'",
-        "with open(tmp, 'w', encoding='utf-8') as handle:",
-        "    json.dump(data, handle)",
-        "os.replace(tmp, path)"
-    ].join("\n")
-
+    // El interruptor de sonidos vive en sound.json: se actualiza con
+    // kabuto-state conservando el resto de claves del archivo.
     readonly property bool soundsEnabled: soundPrefsPanel.enabled
 
     // El tema de sonido lo aplica Plasma en kdeglobals ([Sounds] Theme);
@@ -359,9 +324,9 @@ Flickable {
         if (root.soundsEnabled === enabled)
             return;
         soundPrefsWriter.command = [
-            "python3", "-c", root.soundPrefsPatch,
+            "kabuto-state", "set",
             ThemeStyle.configDir + "/sound.json",
-            enabled ? "1" : "0"
+            "enabled", enabled ? "true" : "false"
         ];
         soundPrefsWriter.running = true;
     }
@@ -792,6 +757,7 @@ Flickable {
                                 // recortar ningún ajuste.
                                 height: implicitHeight
                                 title: "Música"
+                                subtitle: "Vinilo o cassette en modo compacto"
                                 iconKind: "music"
 
                                 ColumnLayout {
@@ -871,1048 +837,6 @@ Flickable {
                                                     onClicked: {
                                                         if (root.musicSettings)
                                                             root.musicSettings.setVisualizer(musicOption.modelData.key);
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    // Visualizador de fondo: interruptor maestro y los
-                                    // 16 estilos y ajustes del port de Ryoku.
-                                    Text {
-                                        Layout.fillWidth: true
-                                        Layout.topMargin: 2
-                                        text: "Visualizadores"
-                                        color: Theme.text
-                                        font.family: Theme.fontUI
-                                        font.pixelSize: 12
-                                        font.weight: Font.DemiBold
-                                    }
-
-                                    SettingSwitch {
-                                        Layout.fillWidth: true
-                                        compact: true
-                                        label: "Visualizador de fondo"
-                                        note: root.musicSettings && root.musicSettings.desktopVisualizer
-                                            ? "Activo · " + Viz.labelOf(root.vizStyle)
-                                            : "Apagado"
-                                        value: root.musicSettings
-                                            ? root.musicSettings.desktopVisualizer : false
-                                        onToggled: {
-                                            if (root.musicSettings) {
-                                                root.musicSettings.setDesktopVisualizer(
-                                                    !root.musicSettings.desktopVisualizer);
-                                            }
-                                        }
-                                    }
-
-                                    ColumnLayout {
-                                        id: vizControls
-
-                                        Layout.fillWidth: true
-                                        spacing: 6
-                                        visible: root.musicSettings
-                                            && root.musicSettings.desktopVisualizer
-
-                                        // ── Estilo ───────────────────────────
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: "Estilo"
-                                            color: Theme.textDim
-                                            font.family: Theme.fontUI
-                                            font.pixelSize: 10
-                                            font.weight: Font.DemiBold
-                                        }
-
-                                        GridLayout {
-                                            id: vizStyleGrid
-                                            Layout.fillWidth: true
-                                            columns: 3
-                                            columnSpacing: 4
-                                            rowSpacing: 4
-
-                                            Repeater {
-                                                model: root.desktopVisualizerRows
-
-                                                delegate: StyledSurface {
-                                                    id: vizStyleChip
-
-                                                    required property var modelData
-
-                                                    readonly property bool current:
-                                                        root.viz
-                                                        && root.viz.desktopVisualizerStyle
-                                                            === vizStyleChip.modelData.key
-
-                                                    Layout.fillWidth: true
-                                                    Layout.preferredHeight: 26
-                                                    radius: 9
-                                                    variant: vizStyleChip.current
-                                                        ? "primary" : "internalbg"
-                                                    showBorder: false
-
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        width: parent.width - 4
-                                                        horizontalAlignment: Text.AlignHCenter
-                                                        text: vizStyleChip.modelData.label
-                                                        color: vizStyleChip.current
-                                                            ? Theme.surfaceItemColor("primary")
-                                                            : Theme.text
-                                                        font.family: Theme.fontUI
-                                                        font.pixelSize: 10
-                                                        font.weight: Font.DemiBold
-                                                        elide: Text.ElideRight
-                                                    }
-
-                                                    MouseArea {
-                                                        anchors.fill: parent
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            if (root.musicSettings) {
-                                                                root.musicSettings.setDesktopVisualizerStyle(
-                                                                    vizStyleChip.modelData.key);
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: Viz.noteOf(root.vizStyle)
-                                            color: Theme.textDim
-                                            font.family: Theme.fontUI
-                                            font.pixelSize: 10
-                                            wrapMode: Text.WordWrap
-                                        }
-
-                                        // ── Colocación ───────────────────────
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 6
-                                            visible: !root.vizAura
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                Layout.topMargin: 2
-                                                text: "Colocación"
-                                                color: Theme.textDim
-                                                font.family: Theme.fontUI
-                                                font.pixelSize: 10
-                                                font.weight: Font.DemiBold
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Ancho"
-                                                labelWidth: 78
-                                                from: 4
-                                                to: 100
-                                                step: 1
-                                                suffix: " %"
-                                                value: root.viz ? root.viz.vizW * 100 : 100
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.sizeVizBox(v / 100, root.musicSettings.vizH);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.sizeVizBox(v / 100, root.musicSettings.vizH);
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Alto"
-                                                labelWidth: 78
-                                                from: 3
-                                                to: 100
-                                                step: 1
-                                                suffix: " %"
-                                                value: root.viz ? root.viz.vizH * 100 : 42
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.sizeVizBox(root.musicSettings.vizW, v / 100);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.sizeVizBox(root.musicSettings.vizW, v / 100);
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Centro X"
-                                                labelWidth: 78
-                                                from: 0
-                                                to: 100
-                                                step: 1
-                                                suffix: " %"
-                                                value: root.viz ? (root.viz.vizX + root.viz.vizW / 2) * 100 : 50
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings) {
-                                                        root.musicSettings.moveVizBox(
-                                                            v / 100 - root.musicSettings.vizW / 2,
-                                                            root.musicSettings.vizY);
-                                                    }
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings) {
-                                                        root.musicSettings.moveVizBox(
-                                                            v / 100 - root.musicSettings.vizW / 2,
-                                                            root.musicSettings.vizY);
-                                                    }
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Centro Y"
-                                                labelWidth: 78
-                                                from: 0
-                                                to: 100
-                                                step: 1
-                                                suffix: " %"
-                                                value: root.viz ? (root.viz.vizY + root.viz.vizH / 2) * 100 : 79
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings) {
-                                                        root.musicSettings.moveVizBox(
-                                                            root.musicSettings.vizX,
-                                                            v / 100 - root.musicSettings.vizH / 2);
-                                                    }
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings) {
-                                                        root.musicSettings.moveVizBox(
-                                                            root.musicSettings.vizX,
-                                                            v / 100 - root.musicSettings.vizH / 2);
-                                                    }
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Giro"
-                                                labelWidth: 78
-                                                from: -180
-                                                to: 180
-                                                step: 1
-                                                suffix: "°"
-                                                value: root.viz
-                                                    ? (root.viz.vizAngle > 180
-                                                        ? root.viz.vizAngle - 360
-                                                        : root.viz.vizAngle)
-                                                    : 0
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.rotateViz(v);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.rotateViz(v);
-                                                }
-                                            }
-
-                                            GridLayout {
-                                                id: vizPlaceGrid
-                                                Layout.fillWidth: true
-                                                columns: 3
-                                                columnSpacing: 4
-                                                rowSpacing: 4
-
-                                                Repeater {
-                                                    model: [
-                                                        { key: "centre", label: "Centro" },
-                                                        { key: "square", label: "Cuadrado" },
-                                                        { key: "fullwidth", label: "Ancho completo" },
-                                                        { key: "top", label: "Arriba" },
-                                                        { key: "middle", label: "Medio" },
-                                                        { key: "bottom", label: "Abajo" }
-                                                    ]
-
-                                                    delegate: StyledSurface {
-                                                        id: vizPlaceChip
-
-                                                        required property var modelData
-
-                                                        Layout.fillWidth: true
-                                                        Layout.preferredHeight: 26
-                                                        radius: 9
-                                                        variant: "chip"
-                                                        showBorder: false
-
-                                                        Text {
-                                                            anchors.centerIn: parent
-                                                            width: parent.width - 4
-                                                            horizontalAlignment: Text.AlignHCenter
-                                                            text: vizPlaceChip.modelData.label
-                                                            color: Theme.text
-                                                            font.family: Theme.fontUI
-                                                            font.pixelSize: 9
-                                                            font.weight: Font.DemiBold
-                                                            elide: Text.ElideRight
-                                                        }
-
-                                                        MouseArea {
-                                                            anchors.fill: parent
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: {
-                                                                if (root.musicSettings) {
-                                                                    root.musicSettings.applyVizPlacePreset(
-                                                                        vizPlaceChip.modelData.key);
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // ── Color ────────────────────────────
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 6
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                Layout.topMargin: 2
-                                                text: "Color"
-                                                color: Theme.textDim
-                                                font.family: Theme.fontUI
-                                                font.pixelSize: 10
-                                                font.weight: Font.DemiBold
-                                            }
-
-                                            SettingSwitch {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Degradado"
-                                                note: root.viz && root.viz.vizHasColor && root.viz.vizHasColor2
-                                                    ? "De la base al segundo color"
-                                                    : "Actívalo para fijar dos paradas"
-                                                value: root.viz ? root.viz.vizGradient : false
-                                                onToggled: {
-                                                    if (!root.musicSettings)
-                                                        return;
-                                                    if (!root.musicSettings.vizGradient)
-                                                        root.ensureVizStops();
-                                                    root.musicSettings.setVizGradient(
-                                                        !root.musicSettings.vizGradient);
-                                                }
-                                            }
-
-                                            VizHexField {
-                                                Layout.fillWidth: true
-                                                label: "Color base"
-                                                value: root.viz ? root.viz.vizColor : ""
-                                                showSwatch: true
-                                                onCommitted: (value) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizColor(value);
-                                                }
-                                            }
-
-                                            VizHexField {
-                                                Layout.fillWidth: true
-                                                visible: root.viz ? root.viz.vizGradient : false
-                                                label: "Segundo color"
-                                                value: root.viz ? root.viz.vizColor2 : ""
-                                                showSwatch: true
-                                                onCommitted: (value) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizColor2(value);
-                                                }
-                                            }
-
-                                            VizHexField {
-                                                Layout.fillWidth: true
-                                                visible: root.vizAura
-                                                label: "Campo 2"
-                                                value: root.viz ? root.viz.vizAuraColor2 : ""
-                                                showSwatch: true
-                                                onCommitted: (value) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizAuraColor2(value);
-                                                }
-                                            }
-
-                                            VizHexField {
-                                                Layout.fillWidth: true
-                                                visible: root.vizAura
-                                                label: "Campo 3"
-                                                value: root.viz ? root.viz.vizAuraColor3 : ""
-                                                showSwatch: true
-                                                onCommitted: (value) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizAuraColor3(value);
-                                                }
-                                            }
-
-                                            StyledSurface {
-                                                id: vizAutoColor
-
-                                                Layout.fillWidth: true
-                                                Layout.preferredHeight: 28
-                                                visible: root.viz && (root.viz.vizHasColor
-                                                    || (root.vizAura
-                                                        && (root.viz.vizHasAura2
-                                                            || root.viz.vizHasAura3)))
-                                                radius: 9
-                                                variant: autoColorHover.hovered
-                                                    ? "focus" : "chip"
-                                                showBorder: false
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: "Seguir la paleta del tema"
-                                                    color: Theme.text
-                                                    font.family: Theme.fontUI
-                                                    font.pixelSize: 10
-                                                    font.weight: Font.DemiBold
-                                                }
-
-                                                HoverHandler {
-                                                    id: autoColorHover
-                                                    cursorShape: Qt.PointingHandCursor
-                                                }
-
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: {
-                                                        if (root.musicSettings)
-                                                            root.musicSettings.clearVizColor();
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // ── Reproducción ─────────────────────
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 6
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                Layout.topMargin: 2
-                                                text: "Reproducción"
-                                                color: Theme.textDim
-                                                font.family: Theme.fontUI
-                                                font.pixelSize: 10
-                                                font.weight: Font.DemiBold
-                                            }
-
-                                            SettingSwitch {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Onda en silencio"
-                                                note: "Deja una onda mínima cuando no suena nada."
-                                                value: root.viz ? root.viz.vizIdleWave : true
-                                                onToggled: {
-                                                    if (root.musicSettings) {
-                                                        root.musicSettings.setVizSetting("idleWave",
-                                                            !root.musicSettings.vizIdleWave);
-                                                    }
-                                                }
-                                            }
-
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 6
-
-                                                Text {
-                                                    Layout.preferredWidth: 72
-                                                    text: "Fotogramas"
-                                                    color: Theme.text
-                                                    font.family: Theme.fontUI
-                                                    font.pixelSize: 11
-                                                    font.weight: Font.DemiBold
-                                                    elide: Text.ElideRight
-                                                }
-
-                                                SegmentedChoice {
-                                                    Layout.fillWidth: true
-                                                    Layout.alignment: Qt.AlignVCenter
-                                                    compact: true
-                                                    options: root.vizFpsOptions
-                                                    value: root.viz ? String(root.viz.vizFps) : "60"
-                                                    onPicked: (key) => {
-                                                        if (root.musicSettings)
-                                                            root.musicSettings.setVizSetting("fps", key);
-                                                    }
-                                                }
-                                            }
-
-                                            SettingSwitch {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Adaptativo"
-                                                note: "Baja los fps si la shell se sobrecarga."
-                                                value: root.viz ? root.viz.vizAdaptive : true
-                                                onToggled: {
-                                                    if (root.musicSettings) {
-                                                        root.musicSettings.setVizSetting("adaptive",
-                                                            !root.musicSettings.vizAdaptive);
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // ── Forma ────────────────────────────
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 6
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                Layout.topMargin: 2
-                                                text: "Forma"
-                                                color: Theme.textDim
-                                                font.family: Theme.fontUI
-                                                font.pixelSize: 10
-                                                font.weight: Font.DemiBold
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                visible: !root.vizAura
-                                                label: "Bandas"
-                                                labelWidth: 78
-                                                from: root.vizStyle === "petals" ? 4 : 16
-                                                to: 128
-                                                step: 1
-                                                suffix: ""
-                                                value: root.viz ? root.viz.vizBars : 64
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("bars", v);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("bars", v);
-                                                }
-                                            }
-
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 6
-                                                visible: root.vizShapeSet
-
-                                                Text {
-                                                    Layout.preferredWidth: 72
-                                                    text: "Esquinas"
-                                                    color: Theme.text
-                                                    font.family: Theme.fontUI
-                                                    font.pixelSize: 11
-                                                    font.weight: Font.DemiBold
-                                                    elide: Text.ElideRight
-                                                }
-
-                                                DropdownChoice {
-                                                    Layout.fillWidth: true
-                                                    compact: true
-                                                    options: root.vizShapeOptions
-                                                    value: root.viz ? root.viz.vizShape : "rounded"
-                                                    onPicked: (key) => {
-                                                        if (root.musicSettings)
-                                                            root.musicSettings.setVizSetting("shape", key);
-                                                    }
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                visible: root.vizSegSet
-                                                label: "Segmentos"
-                                                labelWidth: 78
-                                                from: 3
-                                                to: 24
-                                                step: 1
-                                                suffix: ""
-                                                value: root.viz ? root.viz.vizSegments : 10
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("segments", v);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("segments", v);
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                visible: root.vizShapeSet
-                                                label: "Grosor"
-                                                labelWidth: 78
-                                                from: 20
-                                                to: 100
-                                                step: 1
-                                                suffix: " %"
-                                                value: root.viz ? root.viz.vizThickness * 100 : 58
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("thickness", v / 100);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("thickness", v / 100);
-                                                }
-                                            }
-
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 6
-                                                visible: root.vizGrowSet
-
-                                                Text {
-                                                    Layout.preferredWidth: 72
-                                                    text: "Crecimiento"
-                                                    color: Theme.text
-                                                    font.family: Theme.fontUI
-                                                    font.pixelSize: 11
-                                                    font.weight: Font.DemiBold
-                                                    elide: Text.ElideRight
-                                                }
-
-                                                DropdownChoice {
-                                                    Layout.fillWidth: true
-                                                    compact: true
-                                                    options: root.vizGrowOptions
-                                                    value: root.viz ? root.viz.vizGrow : "up"
-                                                    onPicked: (key) => {
-                                                        if (root.musicSettings)
-                                                            root.musicSettings.setVizSetting("grow", key);
-                                                    }
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                visible: root.vizPolarSet
-                                                label: "Rotación"
-                                                labelWidth: 78
-                                                from: -30
-                                                to: 30
-                                                step: 1
-                                                suffix: "°"
-                                                value: root.viz ? root.viz.vizSpin : 0
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("spin", v);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("spin", v);
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                visible: root.vizReflSet
-                                                label: "Reflejo"
-                                                labelWidth: 78
-                                                from: 0
-                                                to: 30
-                                                step: 1
-                                                suffix: " %"
-                                                value: root.viz ? root.viz.vizReflection * 100 : 10
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("reflection", v / 100);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("reflection", v / 100);
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                visible: root.vizBloomSet
-                                                label: "Brillo"
-                                                labelWidth: 78
-                                                from: 0
-                                                to: 100
-                                                step: 1
-                                                suffix: " %"
-                                                value: root.viz ? root.viz.vizBloom * 100 : 60
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("bloom", v / 100);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("bloom", v / 100);
-                                                }
-                                            }
-
-                                            GridLayout {
-                                                Layout.fillWidth: true
-                                                columns: 3
-                                                columnSpacing: 4
-                                                rowSpacing: 4
-
-                                                StyledSurface {
-                                                    id: vizMirrorChip
-
-                                                    readonly property bool current:
-                                                        root.viz && root.viz.vizMirror
-                                                    Layout.fillWidth: true
-                                                    Layout.preferredHeight: 26
-                                                    radius: 9
-                                                    variant: vizMirrorChip.current
-                                                        ? "primary" : "internalbg"
-                                                    showBorder: false
-
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        text: "Espejo"
-                                                        color: vizMirrorChip.current
-                                                            ? Theme.surfaceItemColor("primary")
-                                                            : Theme.text
-                                                        font.family: Theme.fontUI
-                                                        font.pixelSize: 10
-                                                        font.weight: Font.DemiBold
-                                                    }
-
-                                                    MouseArea {
-                                                        anchors.fill: parent
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            if (root.musicSettings)
-                                                                root.musicSettings.toggleVizMirror();
-                                                        }
-                                                    }
-                                                }
-
-                                                StyledSurface {
-                                                    id: vizPeaksChip
-
-                                                    readonly property bool current:
-                                                        root.viz && root.viz.vizPeaks
-                                                    Layout.fillWidth: true
-                                                    Layout.preferredHeight: 26
-                                                    radius: 9
-                                                    variant: vizPeaksChip.current
-                                                        ? "primary" : "internalbg"
-                                                    showBorder: false
-
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        text: "Picos"
-                                                        color: vizPeaksChip.current
-                                                            ? Theme.surfaceItemColor("primary")
-                                                            : Theme.text
-                                                        font.family: Theme.fontUI
-                                                        font.pixelSize: 10
-                                                        font.weight: Font.DemiBold
-                                                    }
-
-                                                    MouseArea {
-                                                        anchors.fill: parent
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            if (root.musicSettings)
-                                                                root.musicSettings.toggleVizPeaks();
-                                                        }
-                                                    }
-                                                }
-
-                                                StyledSurface {
-                                                    id: vizFlipChip
-
-                                                    Layout.fillWidth: true
-                                                    Layout.preferredHeight: 26
-                                                    radius: 9
-                                                    variant: "internalbg"
-                                                    showBorder: false
-
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        text: "Voltear"
-                                                        color: Theme.text
-                                                        font.family: Theme.fontUI
-                                                        font.pixelSize: 10
-                                                        font.weight: Font.DemiBold
-                                                    }
-
-                                                    MouseArea {
-                                                        anchors.fill: parent
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            if (root.musicSettings)
-                                                                root.musicSettings.flipVisualizer();
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Ganancia"
-                                                labelWidth: 78
-                                                from: 50
-                                                to: 200
-                                                step: 1
-                                                suffix: " %"
-                                                value: root.viz ? root.viz.vizGain * 100 : 100
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("gain", v / 100);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("gain", v / 100);
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Suavizado"
-                                                labelWidth: 78
-                                                from: 0
-                                                to: 100
-                                                step: 1
-                                                suffix: " %"
-                                                value: root.viz ? root.viz.vizSmoothing * 100 : 50
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("smoothing", v / 100);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("smoothing", v / 100);
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Inclinación X"
-                                                labelWidth: 78
-                                                from: -35
-                                                to: 35
-                                                step: 1
-                                                suffix: "°"
-                                                value: root.viz ? root.viz.vizTiltX : 0
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("tiltX", v);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("tiltX", v);
-                                                }
-                                            }
-
-                                            SettingSlider {
-                                                Layout.fillWidth: true
-                                                compact: true
-                                                label: "Inclinación Y"
-                                                labelWidth: 78
-                                                from: -35
-                                                to: 35
-                                                step: 1
-                                                suffix: "°"
-                                                value: root.viz ? root.viz.vizTiltY : 0
-                                                onMoved: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("tiltY", v);
-                                                }
-                                                onCommitted: (v) => {
-                                                    if (root.musicSettings)
-                                                        root.musicSettings.setVizSetting("tiltY", v);
-                                                }
-                                            }
-
-                                            StyledSurface {
-                                                id: vizLevelChip
-
-                                                Layout.fillWidth: true
-                                                Layout.preferredHeight: 28
-                                                radius: 9
-                                                variant: levelHover.hovered
-                                                    ? "focus" : "internalbg"
-                                                showBorder: false
-
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: "Nivelar inclinación"
-                                                    color: Theme.text
-                                                    font.family: Theme.fontUI
-                                                    font.pixelSize: 10
-                                                    font.weight: Font.DemiBold
-                                                }
-
-                                                HoverHandler {
-                                                    id: levelHover
-                                                    cursorShape: Qt.PointingHandCursor
-                                                }
-
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: {
-                                                        if (root.musicSettings)
-                                                            root.musicSettings.levelVizTilt();
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // ── Campo (aura) ─────────────────────
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 6
-                                            visible: root.vizAura
-
-                                            Text {
-                                                Layout.fillWidth: true
-                                                Layout.topMargin: 2
-                                                text: "Campo"
-                                                color: Theme.textDim
-                                                font.family: Theme.fontUI
-                                                font.pixelSize: 10
-                                                font.weight: Font.DemiBold
-                                            }
-
-                                            GridLayout {
-                                                id: vizAuraEdgeGrid
-                                                Layout.fillWidth: true
-                                                columns: 4
-                                                columnSpacing: 4
-                                                rowSpacing: 4
-
-                                                Repeater {
-                                                    model: root.vizAuraEdgeRows
-
-                                                    delegate: StyledSurface {
-                                                        id: vizEdgeChip
-
-                                                        required property var modelData
-
-                                                        readonly property bool current:
-                                                            root.viz
-                                                            && root.viz.hasAuraEdge(vizEdgeChip.modelData.key)
-
-                                                        Layout.fillWidth: true
-                                                        Layout.preferredHeight: 26
-                                                        radius: 9
-                                                        variant: vizEdgeChip.current
-                                                            ? "primary" : "internalbg"
-                                                        showBorder: false
-
-                                                        Text {
-                                                            anchors.centerIn: parent
-                                                            width: parent.width - 4
-                                                            horizontalAlignment: Text.AlignHCenter
-                                                            text: vizEdgeChip.modelData.label
-                                                            color: vizEdgeChip.current
-                                                                ? Theme.surfaceItemColor("primary")
-                                                                : Theme.text
-                                                            font.family: Theme.fontUI
-                                                            font.pixelSize: 9
-                                                            font.weight: Font.DemiBold
-                                                            elide: Text.ElideRight
-                                                        }
-
-                                                        MouseArea {
-                                                            anchors.fill: parent
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: {
-                                                                if (root.musicSettings) {
-                                                                    root.musicSettings.toggleAuraEdge(
-                                                                        vizEdgeChip.modelData.key);
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            Repeater {
-                                                model: root.vizAuraEnumRows
-
-                                                delegate: RowLayout {
-                                                    id: vizEnumRow
-
-                                                    required property var modelData
-
-                                                    Layout.fillWidth: true
-                                                    spacing: 6
-
-                                                    Text {
-                                                        Layout.preferredWidth: 84
-                                                        text: vizEnumRow.modelData.label
-                                                        color: Theme.text
-                                                        font.family: Theme.fontUI
-                                                        font.pixelSize: 11
-                                                        font.weight: Font.DemiBold
-                                                        elide: Text.ElideRight
-                                                    }
-
-                                                    DropdownChoice {
-                                                        Layout.fillWidth: true
-                                                        compact: true
-                                                        options: vizEnumRow.modelData.options
-                                                        value: root.vizStringOf(vizEnumRow.modelData.key)
-                                                        onPicked: (key) => {
-                                                            if (root.musicSettings) {
-                                                                root.musicSettings.setVizSetting(
-                                                                    vizEnumRow.modelData.key, key);
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-
-                                            Repeater {
-                                                model: root.vizAuraSliderRows
-
-                                                delegate: SettingSlider {
-                                                    id: vizAuraSlider
-
-                                                    required property var modelData
-
-                                                    Layout.fillWidth: true
-                                                    compact: true
-                                                    label: vizAuraSlider.modelData.label
-                                                    labelWidth: 96
-                                                    from: vizAuraSlider.modelData.from
-                                                    to: vizAuraSlider.modelData.to
-                                                    step: vizAuraSlider.modelData.step
-                                                    suffix: vizAuraSlider.modelData.suffix
-                                                    value: root.vizValueOf(vizAuraSlider.modelData.key)
-                                                        * vizAuraSlider.modelData.scale
-                                                    onMoved: (v) => {
-                                                        if (root.musicSettings) {
-                                                            root.musicSettings.setVizSetting(
-                                                                vizAuraSlider.modelData.key,
-                                                                v / vizAuraSlider.modelData.scale);
-                                                        }
-                                                    }
-                                                    onCommitted: (v) => {
-                                                        if (root.musicSettings) {
-                                                            root.musicSettings.setVizSetting(
-                                                                vizAuraSlider.modelData.key,
-                                                                v / vizAuraSlider.modelData.scale);
-                                                        }
                                                     }
                                                 }
                                             }
@@ -2046,6 +970,1091 @@ Flickable {
                                     onToggled: root.setSoundsEnabled(!root.soundsEnabled)
                                 }
                             }
+            }
+        }
+
+        // Visualizador de audio de fondo: tarjeta propia a ancho completo
+        // para que todos los estilos y perillas quepan y se lean sin recortes.
+        ConfigCard {
+            id: visualizerCard
+
+            width: parent.width
+            height: implicitHeight
+            title: "Visualizador de audio"
+            subtitle: "16 estilos, colocación por pantalla, color, forma y campo aura"
+            iconKind: "multimedia"
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                // Visualizador de fondo: interruptor maestro y los
+                // 16 estilos y ajustes del port de Ryoku.
+                Text {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 2
+                    text: "Estilo y ajustes"
+                    color: Theme.text
+                    font.family: Theme.fontUI
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                }
+
+                SettingSwitch {
+                    Layout.fillWidth: true
+                    compact: true
+                    label: "Visualizador de fondo"
+                    note: root.musicSettings && root.musicSettings.desktopVisualizer
+                        ? "Activo · " + Viz.labelOf(root.vizStyle)
+                        : "Apagado"
+                    value: root.musicSettings
+                        ? root.musicSettings.desktopVisualizer : false
+                    onToggled: {
+                        if (root.musicSettings) {
+                            root.musicSettings.setDesktopVisualizer(
+                                !root.musicSettings.desktopVisualizer);
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    id: vizControls
+
+                    Layout.fillWidth: true
+                    spacing: 6
+                    visible: root.musicSettings
+                        && root.musicSettings.desktopVisualizer
+
+                    // ── Estilo ───────────────────────────
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Estilo"
+                        color: Theme.textDim
+                        font.family: Theme.fontUI
+                        font.pixelSize: 10
+                        font.weight: Font.DemiBold
+                    }
+
+                    GridLayout {
+                        id: vizStyleGrid
+                        Layout.fillWidth: true
+                        columns: 3
+                        columnSpacing: 4
+                        rowSpacing: 4
+
+                        Repeater {
+                            model: root.desktopVisualizerRows
+
+                            delegate: StyledSurface {
+                                id: vizStyleChip
+
+                                required property var modelData
+
+                                readonly property bool current:
+                                    root.viz
+                                    && root.viz.desktopVisualizerStyle
+                                        === vizStyleChip.modelData.key
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 26
+                                radius: 9
+                                variant: vizStyleChip.current
+                                    ? "primary" : "internalbg"
+                                showBorder: false
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    width: parent.width - 4
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: vizStyleChip.modelData.label
+                                    color: vizStyleChip.current
+                                        ? Theme.surfaceItemColor("primary")
+                                        : Theme.text
+                                    font.family: Theme.fontUI
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (root.musicSettings) {
+                                            root.musicSettings.setDesktopVisualizerStyle(
+                                                vizStyleChip.modelData.key);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: Viz.noteOf(root.vizStyle)
+                        color: Theme.textDim
+                        font.family: Theme.fontUI
+                        font.pixelSize: 10
+                        wrapMode: Text.WordWrap
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        visible: root.vizStyle === "frame"
+                        text: "El marco ocupa todo el borde de la pantalla; la caja y la colocación no aplican."
+                        color: Theme.textDim
+                        font.family: Theme.fontUI
+                        font.pixelSize: 9
+                        wrapMode: Text.WordWrap
+                    }
+
+                    // ── Colocación ───────────────────────
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        visible: !root.vizAura && root.vizStyle !== "frame"
+
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.topMargin: 2
+                            text: "Colocación"
+                            color: Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "La caja se normaliza en cada pantalla: se acomoda al tamaño y resolución de cada monitor."
+                            color: Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 9
+                            wrapMode: Text.WordWrap
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Ancho"
+                            labelWidth: 78
+                            from: 4
+                            to: 100
+                            step: 1
+                            suffix: " %"
+                            value: root.viz ? root.viz.vizW * 100 : 100
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.sizeVizBox(v / 100, root.musicSettings.vizH);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.sizeVizBox(v / 100, root.musicSettings.vizH);
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Alto"
+                            labelWidth: 78
+                            from: 3
+                            to: 100
+                            step: 1
+                            suffix: " %"
+                            value: root.viz ? root.viz.vizH * 100 : 42
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.sizeVizBox(root.musicSettings.vizW, v / 100);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.sizeVizBox(root.musicSettings.vizW, v / 100);
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Centro X"
+                            labelWidth: 78
+                            from: 0
+                            to: 100
+                            step: 1
+                            suffix: " %"
+                            value: root.viz ? (root.viz.vizX + root.viz.vizW / 2) * 100 : 50
+                            onMoved: (v) => {
+                                if (root.musicSettings) {
+                                    root.musicSettings.moveVizBox(
+                                        v / 100 - root.musicSettings.vizW / 2,
+                                        root.musicSettings.vizY);
+                                }
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings) {
+                                    root.musicSettings.moveVizBox(
+                                        v / 100 - root.musicSettings.vizW / 2,
+                                        root.musicSettings.vizY);
+                                }
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Centro Y"
+                            labelWidth: 78
+                            from: 0
+                            to: 100
+                            step: 1
+                            suffix: " %"
+                            value: root.viz ? (root.viz.vizY + root.viz.vizH / 2) * 100 : 79
+                            onMoved: (v) => {
+                                if (root.musicSettings) {
+                                    root.musicSettings.moveVizBox(
+                                        root.musicSettings.vizX,
+                                        v / 100 - root.musicSettings.vizH / 2);
+                                }
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings) {
+                                    root.musicSettings.moveVizBox(
+                                        root.musicSettings.vizX,
+                                        v / 100 - root.musicSettings.vizH / 2);
+                                }
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Giro"
+                            labelWidth: 78
+                            from: -180
+                            to: 180
+                            step: 1
+                            suffix: "°"
+                            value: root.viz
+                                ? (root.viz.vizAngle > 180
+                                    ? root.viz.vizAngle - 360
+                                    : root.viz.vizAngle)
+                                : 0
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.rotateViz(v);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.rotateViz(v);
+                            }
+                        }
+
+                        GridLayout {
+                            id: vizPlaceGrid
+                            Layout.fillWidth: true
+                            columns: 3
+                            columnSpacing: 4
+                            rowSpacing: 4
+
+                            Repeater {
+                                model: [
+                                    { key: "centre", label: "Centro" },
+                                    { key: "square", label: "Cuadrado" },
+                                    { key: "fullwidth", label: "Ancho completo" },
+                                    { key: "top", label: "Arriba" },
+                                    { key: "middle", label: "Medio" },
+                                    { key: "bottom", label: "Abajo" }
+                                ]
+
+                                delegate: StyledSurface {
+                                    id: vizPlaceChip
+
+                                    required property var modelData
+
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 26
+                                    radius: 9
+                                    variant: "chip"
+                                    showBorder: false
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        width: parent.width - 4
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: vizPlaceChip.modelData.label
+                                        color: Theme.text
+                                        font.family: Theme.fontUI
+                                        font.pixelSize: 9
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (root.musicSettings) {
+                                                root.musicSettings.applyVizPlacePreset(
+                                                    vizPlaceChip.modelData.key);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── Color ────────────────────────────
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.topMargin: 2
+                            text: "Color"
+                            color: Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                        }
+
+                        SettingSwitch {
+                            Layout.fillWidth: true
+                            compact: true
+                            visible: !root.vizAura
+                            label: "Degradado"
+                            note: root.viz && root.viz.vizHasColor && root.viz.vizHasColor2
+                                ? "De la base al segundo color"
+                                : "Actívalo para fijar dos paradas"
+                            value: root.viz ? root.viz.vizGradient : false
+                            onToggled: {
+                                if (!root.musicSettings)
+                                    return;
+                                if (!root.musicSettings.vizGradient)
+                                    root.ensureVizStops();
+                                root.musicSettings.setVizGradient(
+                                    !root.musicSettings.vizGradient);
+                            }
+                        }
+
+                        VizHexField {
+                            Layout.fillWidth: true
+                            label: "Color base"
+                            value: root.viz ? root.viz.vizColor : ""
+                            showSwatch: true
+                            onCommitted: (value) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizColor(value);
+                            }
+                        }
+
+                        VizHexField {
+                            Layout.fillWidth: true
+                            visible: !root.vizAura
+                                && (root.viz ? root.viz.vizGradient : false)
+                            label: "Segundo color"
+                            value: root.viz ? root.viz.vizColor2 : ""
+                            showSwatch: true
+                            onCommitted: (value) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizColor2(value);
+                            }
+                        }
+
+                        VizHexField {
+                            Layout.fillWidth: true
+                            visible: root.vizAura
+                            label: "Campo 2"
+                            value: root.viz ? root.viz.vizAuraColor2 : ""
+                            showSwatch: true
+                            onCommitted: (value) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizAuraColor2(value);
+                            }
+                        }
+
+                        VizHexField {
+                            Layout.fillWidth: true
+                            visible: root.vizAura
+                            label: "Campo 3"
+                            value: root.viz ? root.viz.vizAuraColor3 : ""
+                            showSwatch: true
+                            onCommitted: (value) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizAuraColor3(value);
+                            }
+                        }
+
+                        StyledSurface {
+                            id: vizAutoColor
+
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 28
+                            visible: root.viz && (root.viz.vizHasColor
+                                || (root.vizAura
+                                    && (root.viz.vizHasAura2
+                                        || root.viz.vizHasAura3)))
+                            radius: 9
+                            variant: autoColorHover.hovered
+                                ? "focus" : "chip"
+                            showBorder: false
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Seguir la paleta del tema"
+                                color: Theme.text
+                                font.family: Theme.fontUI
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                            }
+
+                            HoverHandler {
+                                id: autoColorHover
+                                cursorShape: Qt.PointingHandCursor
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.musicSettings)
+                                        root.musicSettings.clearVizColor();
+                                }
+                            }
+                        }
+                    }
+
+                    // ── Reproducción ─────────────────────
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.topMargin: 2
+                            text: "Reproducción"
+                            color: Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                        }
+
+                        SettingSwitch {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Onda en silencio"
+                            note: "Deja una onda mínima cuando no suena nada."
+                            value: root.viz ? root.viz.vizIdleWave : true
+                            onToggled: {
+                                if (root.musicSettings) {
+                                    root.musicSettings.setVizSetting("idleWave",
+                                        !root.musicSettings.vizIdleWave);
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Text {
+                                Layout.preferredWidth: 72
+                                text: "Fotogramas"
+                                color: Theme.text
+                                font.family: Theme.fontUI
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            SegmentedChoice {
+                                Layout.fillWidth: true
+                                Layout.alignment: Qt.AlignVCenter
+                                compact: true
+                                options: root.vizFpsOptions
+                                value: root.viz ? String(root.viz.vizFps) : "60"
+                                onPicked: (key) => {
+                                    if (root.musicSettings)
+                                        root.musicSettings.setVizSetting("fps", key);
+                                }
+                            }
+                        }
+
+                        SettingSwitch {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Adaptativo"
+                            note: "Baja los fps si la shell se sobrecarga."
+                            value: root.viz ? root.viz.vizAdaptive : true
+                            onToggled: {
+                                if (root.musicSettings) {
+                                    root.musicSettings.setVizSetting("adaptive",
+                                        !root.musicSettings.vizAdaptive);
+                                }
+                            }
+                        }
+                    }
+
+                    // ── Forma ────────────────────────────
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.topMargin: 2
+                            text: "Forma"
+                            color: Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            visible: !root.vizAura
+                            label: "Bandas"
+                            labelWidth: 78
+                            from: root.vizStyle === "petals" ? 4 : 16
+                            to: 128
+                            step: 1
+                            suffix: ""
+                            value: root.viz ? root.viz.vizBars : 64
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("bars", v);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("bars", v);
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            visible: root.vizShapeSet
+
+                            Text {
+                                Layout.preferredWidth: 72
+                                text: "Esquinas"
+                                color: Theme.text
+                                font.family: Theme.fontUI
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            DropdownChoice {
+                                Layout.fillWidth: true
+                                compact: true
+                                options: root.vizShapeOptions
+                                value: root.viz ? root.viz.vizShape : "rounded"
+                                onPicked: (key) => {
+                                    if (root.musicSettings)
+                                        root.musicSettings.setVizSetting("shape", key);
+                                }
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            visible: root.vizSegSet
+                            label: "Segmentos"
+                            labelWidth: 78
+                            from: 3
+                            to: 24
+                            step: 1
+                            suffix: ""
+                            value: root.viz ? root.viz.vizSegments : 10
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("segments", v);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("segments", v);
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            visible: root.viz
+                                ? Viz.thicknessApplies(root.vizStyle)
+                                : root.vizShapeSet
+                            label: "Grosor"
+                            labelWidth: 78
+                            from: 20
+                            to: 100
+                            step: 1
+                            suffix: " %"
+                            value: root.viz ? root.viz.vizThickness * 100 : 58
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("thickness", v / 100);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("thickness", v / 100);
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            visible: root.vizGrowSet
+
+                            Text {
+                                Layout.preferredWidth: 72
+                                text: "Crecimiento"
+                                color: Theme.text
+                                font.family: Theme.fontUI
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                            }
+
+                            DropdownChoice {
+                                Layout.fillWidth: true
+                                compact: true
+                                options: root.vizGrowOptions
+                                value: root.viz ? root.viz.vizGrow : "up"
+                                onPicked: (key) => {
+                                    if (root.musicSettings)
+                                        root.musicSettings.setVizSetting("grow", key);
+                                }
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            visible: root.vizPolarSet
+                            label: "Rotación"
+                            labelWidth: 78
+                            from: -30
+                            to: 30
+                            step: 1
+                            suffix: "°"
+                            value: root.viz ? root.viz.vizSpin : 0
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("spin", v);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("spin", v);
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            visible: root.vizReflSet
+                            label: "Reflejo"
+                            labelWidth: 78
+                            from: 0
+                            to: 30
+                            step: 1
+                            suffix: " %"
+                            value: root.viz ? root.viz.vizReflection * 100 : 10
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("reflection", v / 100);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("reflection", v / 100);
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            visible: root.vizBloomSet
+                            label: "Brillo"
+                            labelWidth: 78
+                            from: 0
+                            to: 100
+                            step: 1
+                            suffix: " %"
+                            value: root.viz ? root.viz.vizBloom * 100 : 60
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("bloom", v / 100);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("bloom", v / 100);
+                            }
+                        }
+
+                        GridLayout {
+                            Layout.fillWidth: true
+                            columns: 3
+                            columnSpacing: 4
+                            rowSpacing: 4
+
+                            StyledSurface {
+                                id: vizMirrorChip
+
+                                readonly property bool current:
+                                    root.viz && root.viz.vizMirror
+                                visible: !root.vizAura && root.vizStyle !== "frame"
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 26
+                                radius: 9
+                                variant: vizMirrorChip.current
+                                    ? "primary" : "internalbg"
+                                showBorder: false
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "Espejo"
+                                    color: vizMirrorChip.current
+                                        ? Theme.surfaceItemColor("primary")
+                                        : Theme.text
+                                    font.family: Theme.fontUI
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (root.musicSettings)
+                                            root.musicSettings.toggleVizMirror();
+                                    }
+                                }
+                            }
+
+                            StyledSurface {
+                                id: vizPeaksChip
+
+                                readonly property bool current:
+                                    root.viz && root.viz.vizPeaks
+                                visible: root.viz ? Viz.peaksApply(root.vizStyle) : false
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 26
+                                radius: 9
+                                variant: vizPeaksChip.current
+                                    ? "primary" : "internalbg"
+                                showBorder: false
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "Picos"
+                                    color: vizPeaksChip.current
+                                        ? Theme.surfaceItemColor("primary")
+                                        : Theme.text
+                                    font.family: Theme.fontUI
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (root.musicSettings)
+                                            root.musicSettings.toggleVizPeaks();
+                                    }
+                                }
+                            }
+
+                            StyledSurface {
+                                id: vizFlipChip
+
+                                visible: root.vizStyle !== "frame"
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 26
+                                radius: 9
+                                variant: "internalbg"
+                                showBorder: false
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "Voltear"
+                                    color: Theme.text
+                                    font.family: Theme.fontUI
+                                    font.pixelSize: 10
+                                    font.weight: Font.DemiBold
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (root.musicSettings)
+                                            root.musicSettings.flipVisualizer();
+                                    }
+                                }
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Ganancia"
+                            labelWidth: 78
+                            from: 50
+                            to: 200
+                            step: 1
+                            suffix: " %"
+                            value: root.viz ? root.viz.vizGain * 100 : 100
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("gain", v / 100);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("gain", v / 100);
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Suavizado"
+                            labelWidth: 78
+                            from: 0
+                            to: 100
+                            step: 1
+                            suffix: " %"
+                            value: root.viz ? root.viz.vizSmoothing * 100 : 50
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("smoothing", v / 100);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("smoothing", v / 100);
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Inclinación X"
+                            labelWidth: 78
+                            from: -35
+                            to: 35
+                            step: 1
+                            suffix: "°"
+                            value: root.viz ? root.viz.vizTiltX : 0
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("tiltX", v);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("tiltX", v);
+                            }
+                        }
+
+                        SettingSlider {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Inclinación Y"
+                            labelWidth: 78
+                            from: -35
+                            to: 35
+                            step: 1
+                            suffix: "°"
+                            value: root.viz ? root.viz.vizTiltY : 0
+                            onMoved: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("tiltY", v);
+                            }
+                            onCommitted: (v) => {
+                                if (root.musicSettings)
+                                    root.musicSettings.setVizSetting("tiltY", v);
+                            }
+                        }
+
+                        StyledSurface {
+                            id: vizLevelChip
+
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 28
+                            radius: 9
+                            variant: levelHover.hovered
+                                ? "focus" : "internalbg"
+                            showBorder: false
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Nivelar inclinación"
+                                color: Theme.text
+                                font.family: Theme.fontUI
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                            }
+
+                            HoverHandler {
+                                id: levelHover
+                                cursorShape: Qt.PointingHandCursor
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.musicSettings)
+                                        root.musicSettings.levelVizTilt();
+                                }
+                            }
+                        }
+                    }
+
+                    // ── Campo (aura) ─────────────────────
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        visible: root.vizAura
+
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.topMargin: 2
+                            text: "Campo"
+                            color: Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                        }
+
+                        GridLayout {
+                            id: vizAuraEdgeGrid
+                            Layout.fillWidth: true
+                            columns: 4
+                            columnSpacing: 4
+                            rowSpacing: 4
+
+                            Repeater {
+                                model: root.vizAuraEdgeRows
+
+                                delegate: StyledSurface {
+                                    id: vizEdgeChip
+
+                                    required property var modelData
+
+                                    readonly property bool current:
+                                        root.viz
+                                        && root.viz.hasAuraEdge(vizEdgeChip.modelData.key)
+
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 26
+                                    radius: 9
+                                    variant: vizEdgeChip.current
+                                        ? "primary" : "internalbg"
+                                    showBorder: false
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        width: parent.width - 4
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: vizEdgeChip.modelData.label
+                                        color: vizEdgeChip.current
+                                            ? Theme.surfaceItemColor("primary")
+                                            : Theme.text
+                                        font.family: Theme.fontUI
+                                        font.pixelSize: 9
+                                        font.weight: Font.DemiBold
+                                        elide: Text.ElideRight
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (root.musicSettings) {
+                                                root.musicSettings.toggleAuraEdge(
+                                                    vizEdgeChip.modelData.key);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Repeater {
+                            model: root.vizAuraEnumRows
+
+                            delegate: RowLayout {
+                                id: vizEnumRow
+
+                                required property var modelData
+
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                Text {
+                                    Layout.preferredWidth: 84
+                                    text: vizEnumRow.modelData.label
+                                    color: Theme.text
+                                    font.family: Theme.fontUI
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                DropdownChoice {
+                                    Layout.fillWidth: true
+                                    compact: true
+                                    options: vizEnumRow.modelData.options
+                                    value: root.vizStringOf(vizEnumRow.modelData.key)
+                                    onPicked: (key) => {
+                                        if (root.musicSettings) {
+                                            root.musicSettings.setVizSetting(
+                                                vizEnumRow.modelData.key, key);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Repeater {
+                            model: root.vizAuraSliderRows
+
+                            delegate: SettingSlider {
+                                id: vizAuraSlider
+
+                                required property var modelData
+
+                                Layout.fillWidth: true
+                                compact: true
+                                label: vizAuraSlider.modelData.label
+                                labelWidth: 96
+                                from: vizAuraSlider.modelData.from
+                                to: vizAuraSlider.modelData.to
+                                step: vizAuraSlider.modelData.step
+                                suffix: vizAuraSlider.modelData.suffix
+                                value: root.vizValueOf(vizAuraSlider.modelData.key)
+                                    * vizAuraSlider.modelData.scale
+                                onMoved: (v) => {
+                                    if (root.musicSettings) {
+                                        root.musicSettings.setVizSetting(
+                                            vizAuraSlider.modelData.key,
+                                            v / vizAuraSlider.modelData.scale);
+                                    }
+                                }
+                                onCommitted: (v) => {
+                                    if (root.musicSettings) {
+                                        root.musicSettings.setVizSetting(
+                                            vizAuraSlider.modelData.key,
+                                            v / vizAuraSlider.modelData.scale);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

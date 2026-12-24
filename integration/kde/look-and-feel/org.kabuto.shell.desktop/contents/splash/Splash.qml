@@ -2,8 +2,9 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 
 // Pantalla de bienvenida de Kabuto Shell: sello 兜, anillo de acento
-// Material 3 y una entrada sobria.  Los colores salen de Kirigami.Theme
-// para acompanar al esquema activo (Kabuto, KabutoLight o KabutoPerla).
+// Material 3 y una entrada sobria.  Los colores salen de Kirigami.Theme,
+// alimentado por Kabuto.colors y las secciones de color de kdeglobals que
+// sincroniza kabuto-kde-theme con el último wallpaper configurado.
 Rectangle {
     id: root
     color: Kirigami.Theme.backgroundColor
@@ -26,7 +27,8 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -24
-            asynchronous: true
+            asynchronous: false
+            cache: true
             smooth: true
             fillMode: Image.PreserveAspectFit
             source: "images/kabuto.svg"
@@ -34,7 +36,7 @@ Rectangle {
             sourceSize.height: 264
         }
 
-        // Anillo de progreso: pista fina y arco de acento que gira despacio.
+        // Anillo de progreso: pista fina y punto de acento que gira.
         Item {
             id: spinner
             width: 176
@@ -62,9 +64,9 @@ Rectangle {
             RotationAnimator on rotation {
                 from: 0
                 to: 360
-                duration: 2400
+                duration: 900
                 loops: Animation.Infinite
-                running: root.stage > 0
+                running: true
             }
         }
 
@@ -109,7 +111,7 @@ Rectangle {
             color: root.accent
 
             Behavior on width {
-                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
             }
         }
     }
@@ -120,13 +122,7 @@ Rectangle {
         target: content
         from: 0
         to: 1
-        duration: 420
+        duration: 120
         easing.type: Easing.OutCubic
-    }
-
-    onStageChanged: {
-        if (stage === 1 && !introAnimation.running) {
-            introAnimation.running = true
-        }
     }
 }

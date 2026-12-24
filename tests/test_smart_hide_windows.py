@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
+import os
+import subprocess
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from types import ModuleType
+from tests.support.backend import backend_binary
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 SERVICE = REPOSITORY_ROOT / "modules" / "bar" / "ActiveWindowService.qml"
@@ -26,17 +24,22 @@ BRIDGE = (
     / "code"
     / "main.js"
 )
-CLI = REPOSITORY_ROOT / "integration" / "bin" / "caparazon-wm.py"
+CLI = backend_binary("caparazon-wm")
 
 
-def _load_cli() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("caparazon_wm_smart_hide", CLI)
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
+def _windows(home: Path) -> dict[str, object]:
+    env = os.environ.copy()
+    env["HOME"] = str(home)
+    result = subprocess.run(
+        [str(CLI), "windows"],
+        capture_output=True,
+        text=True,
+        env=env,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
 
 
 def _boot_id() -> str:
@@ -100,10 +103,7 @@ def test_kwin_bridge_publishes_window_records_while_moving() -> None:
     assert "covering" not in contents
 
 
-def test_cli_exposes_the_window_records_for_smart_hide(
-    tmp_path: Path, monkeypatch
-) -> None:
-    monkeypatch.setenv("HOME", str(tmp_path))
+def test_cli_exposes_the_window_records_for_smart_hide(tmp_path: Path) -> None:
     cache = tmp_path / ".cache" / "ezku-desktops.json"
     cache.parent.mkdir(parents=True)
     cache.write_text(
@@ -130,9 +130,7 @@ def test_cli_exposes_the_window_records_for_smart_hide(
         ),
         encoding="utf-8",
     )
-    cli = _load_cli()
-
-    state = cli.windows_state_kwin()
+    state = _windows(tmp_path)
 
     assert state["appIds"] == ["kitty", "legacy"]
     assert state["windows"] == [

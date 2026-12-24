@@ -7,7 +7,7 @@ argumentos. Todo el XDG es temporal; nunca se escribe en el host.
 
 from __future__ import annotations
 
-import importlib.util
+import hashlib
 import json
 import os
 import shutil
@@ -20,6 +20,9 @@ from typing import Any
 import pytest
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPOSITORY_ROOT / "tests" / "support"))
+import wallpaper_go  # noqa: E402
+
 PLUGIN = (
     REPOSITORY_ROOT
     / "integration"
@@ -33,22 +36,7 @@ MEDIA_QML = PLUGIN / "contents" / "ui" / "MediaLayer.qml"
 CORE_JS = PLUGIN / "contents" / "ui" / "WallpaperCore.js"
 CONFIG_XML = PLUGIN / "contents" / "config" / "main.xml"
 METADATA = PLUGIN / "metadata.json"
-SYNC_SCRIPT = REPOSITORY_ROOT / "scripts" / "kde-wallpaper-sync.py"
 KCFG_NS = "{http://www.kde.org/standards/kcfg/1.0}"
-
-
-def _load_sync() -> Any:
-    spec = importlib.util.spec_from_file_location(
-        "kabuto_kde_wallpaper_sync_test", SYNC_SCRIPT
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-SYNC = _load_sync()
 
 
 def contents(path: Path) -> str:
@@ -83,14 +71,12 @@ def test_plugin_metadata_and_config_entries() -> None:
     }
     assert set(entries) == {
         "Path", "Transition", "DurationMs", "KenBurns", "FillMode",
-        "Transparent",
     }
     assert entries["Path"].attrib["type"] == "String"
     assert entries["Transition"].attrib["type"] == "String"
     assert entries["DurationMs"].attrib["type"] == "int"
     assert entries["KenBurns"].attrib["type"] == "bool"
     assert entries["FillMode"].attrib["type"] == "int"
-    assert entries["Transparent"].attrib["type"] == "bool"
     defaults = {
         name: (entry.find(f"{KCFG_NS}default").text or "")
         for name, entry in entries.items()
@@ -101,110 +87,57 @@ def test_plugin_metadata_and_config_entries() -> None:
         "DurationMs": "300",
         "KenBurns": "false",
         "FillMode": "2",
-        "Transparent": "false",
     }
+    # El modo transparente antiguo ya no existe en el esquema del plugin.
+    assert "Transparent" not in entries
 
 
-def test_plugin_uses_wallpaper_item_and_config_without_controls() -> None:
+def test_plugin_uses_static_fallback_without_transparent_mode() -> None:
     main = contents(MAIN_QML)
     assert "import QtQuick" in main
     assert "import org.kde.plasma.plasmoid" in main
+    assert "import org.kde.kirigami as Kirigami" in main
     assert "WallpaperItem {" in main
     assert "QtQuick.Controls" not in main
     assert 'import "WallpaperCore.js" as Core' in main
     assert "root.configuration.Path" in main
-    assert "root.configuration.Transition" in main
-    assert "root.configuration.DurationMs" in main
-    assert "root.configuration.KenBurns" in main
     assert "root.configuration.FillMode" in main
-    assert "root.configuration.Transparent" in main
-    assert "transparentMode" in main
-    assert "onTransparentModeChanged" in main
-    # Dos capas propias con su propia fuente.
-    assert main.count("MediaLayer {") == 2
-    assert "id: layerA" in main and "id: layerB" in main
-    assert "root.resetLayer(oldLayer)" in main
-    assert "function loadInitial(target)" in main
-    assert "function startLoading(target)" in main
-    assert "function cancelLoading()" in main
-    assert "function syncTarget()" in main
-    assert "function abortAll()" in main
-    assert "pendingTarget" in main
-    assert "root.loadInitial(target)" in main
-    # Espera ready + 120 ms de asentamiento + timeout de 3 s.
-    assert "interval: 120" in main
-    assert "interval: 3000" in main
-    assert 'root.phase = "settling"' in main
-    assert "settleTimer.restart()" in main
-    assert "safetyTimer.restart()" in main
-    assert "function onSafetyTimeout(" in main
-    assert "function layerReady(" in main
-    assert "function layerFailed(" in main
-    # Transición solapada tipo Ax-Less: la nueva entra encima sobre la vieja
-    # opaca, sin hueco oscuro entre fondos.
-    assert "ParallelAnimation {" in main
-    assert "id: swapAnimation" in main
-    assert "SequentialAnimation {" not in main
-    assert "id: leavePhase" not in main
-    assert "id: enterPhase" not in main
-    assert "ParallelAnimation {\n        id: swapAnimation" in main
-    swap = main.split("id: swapAnimation", 1)[1].split("id: safetyTimer", 1)[0]
-    assert "Easing.OutCubic" in swap
-    assert "easing.type: root.incomingScaleEasing" in swap
-    assert "animNewOpacity" in swap
-    assert "animNewScale" in swap
-    assert "animNewOffset" in swap
-    assert "animOld" not in main
-    assert "Easing.OutBack" in main
-    assert "layer.z = 1" in main
-    assert "currentFront.z = 0" in main
-    assert "oldLayer.z = 0" in main
-    assert "newLayer.z = 1" in main
-    assert "oldLayer.opacity = 1" in main
-    assert "newLayer.z = 0" in main
-    assert "Qt.callLater(root.syncTarget)" in main
-    assert "Core.transitionSpec(" in main
-    assert "Core.transitionPhaseDuration(" in main
-    assert "kenBurns" in main
-    assert "onContentFailed" in main
+    # La config vieja con Transparent=true se ignora por completo: no existe
+    # modo transparente y nunca se llama a abortAll por esa clave.
+    assert "root.configuration.Transparent" not in main
+    assert "transparentMode" not in main
+    assert "onTransparentModeChanged" not in main
+    assert "abortAll" not in main
+    # Fondo de superficie no transparente + imagen fija siempre presente.
+    assert 'color: Kirigami.Theme.backgroundColor' in main
+    assert 'color: "transparent"' not in main
+    assert "MediaLayer {" in main
+    assert "sourcePath: root.activePath" in main
+    assert "onConfigurationChanged: Qt.callLater(root.syncSource)" in main
+    assert "onTargetPathChanged: Qt.callLater(root.syncSource)" in main
+    assert "Component.onCompleted: root.syncSource()" in main
     assert "fillMode" in main
 
 
-def test_plugin_media_layer_renders_image_gif_and_muted_video() -> None:
+def test_plugin_media_layer_is_a_static_image_without_decoders() -> None:
     media = contents(MEDIA_QML)
     assert "import QtQuick" in media
-    assert "import QtMultimedia" in media
     assert 'import "WallpaperCore.js" as Core' in media
     assert "QtQuick.Controls" not in media
     assert "Image {" in media
-    assert "MediaPlayer {" in media
-    assert "VideoOutput {" in media
-    assert "AudioOutput {" in media
-    # GIF y vídeo usan el mismo reproductor (como Ax-Less), no AnimatedImage.
+    # El plugin sólo es respaldo estático: no reproduce GIF/vídeo ni anima
+    # transiciones (eso queda sólo en WallpaperLayer de Quickshell).
+    assert "import QtMultimedia" not in media
+    assert "MediaPlayer {" not in media
+    assert "VideoOutput {" not in media
     assert "AnimatedImage {" not in media
-    assert "readonly property bool mediaKind" in media
-    assert "muted: true" in media
-    assert "volume: 0" in media
-    assert "loops: MediaPlayer.Infinite" in media
+    assert "ParallelAnimation" not in media
     assert "Image.PreserveAspectCrop" in media
-    assert "VideoOutput.PreserveAspectCrop" in media
     assert "asynchronous: true" in media
     assert "cache: false" in media
     assert "Core.fileUrl(layer.sourcePath)" in media
-    assert "Image.Ready" in media
-    assert "MediaPlayer.LoadedMedia" in media
-    assert "AnimatedImage.Ready" not in media
-    assert "onSourceChanged: layer.updatePlayback()" in media
-    assert "MediaPlayer.BufferedMedia" in media
-    assert "MediaPlayer.InvalidMedia" in media
-    assert "onErrorOccurred" in media
-    assert "contentReady" in media
-    assert "contentFailed" in media
-    assert "function reset()" in media
-    assert "videoPlayer.stop()" in media
     assert "Image.Error" in media
-    assert "AnimatedImage.Error" not in media
-    assert "Easing.InOutSine" in media
+    assert "sourcePath: root.activePath" in contents(MAIN_QML)
 
 
 def test_plugin_core_logic_with_node() -> None:
@@ -395,7 +328,7 @@ def _run(
     *args: str,
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603
-        [sys.executable, str(SYNC_SCRIPT), *args],
+        [str(wallpaper_go.binary("kabuto-kde-wallpaper")), *args],
         env=env,
         capture_output=True,
         text=True,
@@ -414,83 +347,118 @@ def _calls(log: Path) -> list[dict[str, Any]]:
     ]
 
 
-def test_sync_pure_detection_and_plan() -> None:
-    assert SYNC.is_plasma_session({"XDG_CURRENT_DESKTOP": "KDE"}) is True
-    assert SYNC.is_plasma_session({"XDG_CURRENT_DESKTOP": "KDE:plasma"}) is True
-    assert SYNC.is_plasma_session({"XDG_SESSION_DESKTOP": "plasma"}) is True
-    assert SYNC.is_plasma_session({"KDE_FULL_SESSION": "true"}) is True
-    assert SYNC.is_plasma_session({"XDG_CURRENT_DESKTOP": "niri"}) is False
-    assert SYNC.is_plasma_session({
-        "XDG_CURRENT_DESKTOP": "niri", "KDE_FULL_SESSION": "true"
-    }) is False
-    assert SYNC.is_plasma_session({}) is False
-    assert SYNC.disabled({"KABUTO_NO_KDE_WALLPAPER": "1"}) is True
-    assert SYNC.disabled({"KABUTO_NO_KDE_WALLPAPER": "0"}) is False
-    assert SYNC.normalize_transition("Zoom") == "zoom"
-    assert SYNC.normalize_transition("raro") == "fade"
-    assert SYNC.clamp_duration(100, 700) == 200
-    assert SYNC.clamp_duration(9000, 700) == 1500
-    assert SYNC.clamp_duration("nope", 700) == 700
-    assert SYNC.kind_for("/a/foto.jpg") == "image"
-    assert SYNC.kind_for("/a/anim.GIF") == "animated"
-    assert SYNC.kind_for("/a/clip.mkv") == "video"
+def test_sync_detection_and_plan_through_cli(tmp_path: Path) -> None:
+    base = tmp_path / "base"
+    env, paths = _make_env(base)
+    image = base / "fondo.png"
+    image.write_bytes(b"png")
 
-    plugin_plan = SYNC.build_plan(
-        "/tmp/fondo uno.png",
-        transition="zoom",
-        duration_ms=900,
-        ken_burns=True,
-        plugin_available=True,
+    def detect(overrides: dict[str, str | None]) -> str:
+        current = dict(env)
+        for key, value in overrides.items():
+            if value is None:
+                current.pop(key, None)
+            else:
+                current[key] = value
+        result = _run(current, "--path", str(image), "--dry-run")
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    assert "kde-wallpaper-sync:" in detect({})
+    assert detect({"XDG_CURRENT_DESKTOP": "", "XDG_SESSION_DESKTOP": "plasma"})
+    assert detect({
+        "XDG_CURRENT_DESKTOP": "",
+        "XDG_SESSION_DESKTOP": "",
+        "KDE_FULL_SESSION": "true",
+    })
+    assert detect({"XDG_CURRENT_DESKTOP": "KDE:plasma"})
+    assert detect({"XDG_CURRENT_DESKTOP": "niri"}) == ""
+    assert detect({
+        "XDG_CURRENT_DESKTOP": "niri",
+        "KDE_FULL_SESSION": "true",
+    }) == ""
+    assert detect({
+        "XDG_CURRENT_DESKTOP": None,
+        "XDG_SESSION_DESKTOP": None,
+        "KDE_FULL_SESSION": None,
+    }) == ""
+    assert detect({"KABUTO_NO_KDE_WALLPAPER": "1"}) == ""
+    assert "kde-wallpaper-sync:" in detect({"KABUTO_NO_KDE_WALLPAPER": "0"})
+
+    for raw, expected in (("100", "200"), ("9000", "1500"), ("nope", "300")):
+        result = _run(
+            env, "--path", str(image),
+            "--duration-ms", raw, "--dry-run",
+        )
+        assert result.returncode == 0, result.stderr
+        assert f"{expected} ms)" in result.stdout
+
+    zoom = _run(
+        env, "--path", str(image), "--transition", "Zoom", "--dry-run"
     )
-    assert plugin_plan["plugin"] == "org.kabuto.shell.wallpaper"
-    assert plugin_plan["values"] == {
-        "Path": "/tmp/fondo uno.png",
-        "Transition": "zoom",
-        "DurationMs": 900,
-        "KenBurns": True,
-        "FillMode": 2,
-        "Transparent": True,
-    }
-    script = plugin_plan["script"]
-    assert "desktops()" in script
-    assert "activities()" in script
-    assert "desktopsForActivity" in script
-    assert "wallpaperPlugin" in script
-    assert "currentConfigGroup" in script
-    assert "writeConfig" in script
-    assert "org.kabuto.shell.wallpaper" in script
-    assert '\\"Path\\"' not in script
-    assert '"Path": "/tmp/fondo uno.png"' in script
+    assert "(image, zoom, 300 ms)" in zoom.stdout
+    rare = _run(
+        env, "--path", str(image), "--transition", "raro", "--dry-run"
+    )
+    assert "(image, fade, 300 ms)" in rare.stdout
+
+    plan_base = tmp_path / "plan"
+    plan_env, _plan_paths = _make_env(plan_base)
+    plan_image = plan_base / "fondo uno.png"
+    plan_image.write_bytes(b"png")
+    plan_result = _run(
+        plan_env,
+        "--path", str(plan_image),
+        "--transition", "zoom",
+        "--duration-ms", "900",
+        "--ken-burns=1",
+        "--print-script",
+    )
+    assert plan_result.returncode == 0, plan_result.stderr
+    script = plan_result.stdout
+    assert 'var kabutoPlugin = "org.kabuto.shell.wallpaper";' in script
+    assert f'"Path": {json.dumps(str(plan_image))}' in script
     assert '"Transition": "zoom"' in script
     assert '"DurationMs": 900' in script
     assert '"KenBurns": true' in script
+    assert '"FillMode": 2' in script
+    assert '"Transparent": false' in script
+    assert '\\"Path\\"' not in script
+    for marker in (
+        "desktops()", "activities()", "desktopsForActivity",
+        "wallpaperPlugin", "currentConfigGroup", "writeConfig",
+    ):
+        assert marker in script
 
-    image_plan = SYNC.build_plan(
-        "/tmp/a.png", plugin_available=False, fill_mode=2
-    )
-    assert image_plan["plugin"] == "org.kde.image"
-    assert image_plan["values"] == {
-        "Image": "/tmp/a.png",
-        "FillMode": 2,
-        "PreviewImage": "null",
-        "ForceImageAnimation": False,
-    }
-    gif_plan = SYNC.build_plan("/tmp/a.gif", plugin_available=False)
-    assert gif_plan["values"]["ForceImageAnimation"] is True
-    assert SYNC.build_plan("/tmp/a.mp4", plugin_available=False) is None
+    no_plugin_base = tmp_path / "no-plugin"
+    no_plugin_env, _ = _make_env(no_plugin_base, plugin=False)
+    plain = no_plugin_base / "plano.png"
+    plain.write_bytes(b"png")
+    image_plan = _run(no_plugin_env, "--path", str(plain), "--print-script")
+    assert image_plan.returncode == 0, image_plan.stderr
+    image_script = image_plan.stdout
+    assert 'var kabutoPlugin = "org.kde.image";' in image_script
+    assert f'"Image": {json.dumps(str(plain))}' in image_script
+    assert '"FillMode": 2' in image_script
+    assert '"PreviewImage": "null"' in image_script
+    assert '"ForceImageAnimation": false' in image_script
+    assert '"Path"' not in image_script
 
 
 def test_generated_plasma_script_is_valid_js(tmp_path: Path) -> None:
     node = _node()
-    plan = SYNC.build_plan(
-        '/tmp/fondo "raro" \\ nombre.png',
-        transition="slide",
-        duration_ms=700,
-        ken_burns=False,
-        plugin_available=True,
+    env, _paths = _make_env(tmp_path)
+    weird = tmp_path / 'fondo "raro" \\ nombre.png'
+    weird.write_bytes(b"png")
+    printed = _run(
+        env, "--path", str(weird),
+        "--transition", "slide",
+        "--duration-ms", "700",
+        "--print-script",
     )
+    assert printed.returncode == 0, printed.stderr
     path = tmp_path / "script.js"
-    path.write_text(plan["script"], encoding="utf-8")
+    path.write_text(printed.stdout, encoding="utf-8")
     result = subprocess.run(  # noqa: S603
         [node, "--check", str(path)],
         capture_output=True,
@@ -719,7 +687,7 @@ def test_sync_falls_back_across_dbus_tools_and_reports_failures(
     ]
 
 
-def test_sync_animated_wallpaper_goes_to_plugin_or_static_fallback(
+def test_sync_animated_wallpaper_uses_static_first_frame_everywhere(
     tmp_path: Path,
 ) -> None:
     env, paths = _make_env(tmp_path)
@@ -728,27 +696,33 @@ def test_sync_animated_wallpaper_goes_to_plugin_or_static_fallback(
     video = tmp_path / "clip.mp4"
     video.write_bytes(b"mp4")
 
-    # Con el plugin propio, Plasma es el único motor: recibe el GIF original
-    # (no hay dos GIFs porque la capa de Quickshell no se monta en Plasma).
+    # Con el plugin propio, Plasma recibe el primer fotograma fijo como
+    # respaldo bajo la capa QML; el GIF/vídeo original no se manda a KDE.
     result = _run(env, "--path", str(gif), "--transition", "zoom")
     assert result.returncode == 0, result.stderr
     calls = _calls(paths["log"])
     assert len(calls) == 1
     script = calls[0]["args"][3]
     assert 'var kabutoPlugin = "org.kabuto.shell.wallpaper";' in script
-    assert f'"Path": {json.dumps(str(gif))}' in script
+    assert str(gif) not in script
+    assert '"Transparent": false' in script
     assert '"Transition": "zoom"' in script
     assert "ForceImageAnimation" not in script
+    frames = list(
+        (paths["cache"] / "caparazon" / "wallpapers" / "frames").glob("*.png")
+    )
+    assert len(frames) == 1
+    assert f'"Path": {json.dumps(str(frames[0]))}' in script
 
-    # El vídeo también va al plugin (MediaPlayer + VideoOutput).
+    # El vídeo también se reduce a su primer fotograma fijo.
     result_video = _run(env, "--path", str(video))
     assert result_video.returncode == 0, result_video.stderr
     calls = _calls(paths["log"])
     script_video = calls[-1]["args"][3]
-    assert f'"Path": {json.dumps(str(video))}' in script_video
+    assert str(video) not in script_video
+    assert "wallpapers/frames/" in script_video
 
-    # Sin plugin, org.kde.image recibe un primer fotograma fijo cacheado: ni
-    # GIF animado ni vídeo original llegan a KDE.
+    # Sin plugin, org.kde.image recibe el mismo fotograma fijo cacheado.
     env, paths = _make_env(tmp_path / "fallback", plugin=False)
     result_fallback = _run(env, "--path", str(gif))
     assert result_fallback.returncode == 0, result_fallback.stderr
@@ -762,6 +736,62 @@ def test_sync_animated_wallpaper_goes_to_plugin_or_static_fallback(
     )
     assert len(frames) == 1
     assert f'"Image": {json.dumps(str(frames[0]))}' in script_fallback
+
+
+def test_sync_uses_previous_cached_image_when_frame_extraction_fails(
+    tmp_path: Path,
+) -> None:
+    env, paths = _make_env(tmp_path)
+    gif = tmp_path / "roto.gif"
+    gif.write_bytes(b"GIF89a")
+    env["FAKE_FFMPEG_FAIL"] = "1"
+
+    key = hashlib.sha1(os.path.realpath(str(gif)).encode("utf-8")).hexdigest()
+    frames = paths["cache"] / "caparazon" / "wallpapers" / "frames"
+    frames.mkdir(parents=True)
+    previous = frames / f"{key}.png"
+    previous.write_bytes(b"fotograma-previo")
+
+    # La extracción falla, pero hay un fotograma previo válido del mismo
+    # fondo: el plugin recibe esa imagen fija y Transparent=false, nunca el GIF
+    # original ni un estado transparente/negro.
+    result = _run(env, "--path", str(gif))
+    assert result.returncode == 0, result.stderr
+    calls = _calls(paths["log"])
+    assert len(calls) == 1
+    script = calls[0]["args"][3]
+    assert f'"Path": {json.dumps(str(previous))}' in script
+    assert str(gif) not in script
+    assert '"Transparent": false' in script
+
+    # También sirve una miniatura cacheada del escaneo si no hay fotograma.
+    env2, paths2 = _make_env(tmp_path / "thumb")
+    gif2 = tmp_path / "thumb" / "roto.gif"
+    gif2.parent.mkdir(parents=True, exist_ok=True)
+    gif2.write_bytes(b"GIF89a")
+    env2["FAKE_FFMPEG_FAIL"] = "1"
+    key2 = hashlib.sha1(os.path.realpath(str(gif2)).encode("utf-8")).hexdigest()
+    thumbs = paths2["cache"] / "caparazon" / "wallpapers" / "thumbs"
+    thumbs.mkdir(parents=True)
+    thumb = thumbs / f"{key2}.jpg"
+    thumb.write_bytes(b"miniatura-previa")
+    result2 = _run(env2, "--path", str(gif2))
+    assert result2.returncode == 0, result2.stderr
+    script2 = _calls(paths2["log"])[0]["args"][3]
+    assert f'"Path": {json.dumps(str(thumb))}' in script2
+    assert str(gif2) not in script2
+
+    # Si no hay ninguna imagen previa válida, no se toca Plasma (no se deja
+    # el plugin apuntando a transparente/negro ni al vídeo original).
+    env3, paths3 = _make_env(tmp_path / "sin-respaldo")
+    video3 = tmp_path / "sin-respaldo" / "clip.mp4"
+    video3.parent.mkdir(parents=True, exist_ok=True)
+    video3.write_bytes(b"mp4")
+    env3["FAKE_FFMPEG_FAIL"] = "1"
+    result3 = _run(env3, "--path", str(video3))
+    assert result3.returncode == 1
+    assert "fotograma" in result3.stderr.lower()
+    assert _calls(paths3["log"]) == []
 
 
 def test_sync_fallback_reports_first_frame_failures(tmp_path: Path) -> None:

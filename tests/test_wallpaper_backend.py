@@ -7,7 +7,6 @@ Todo se ejecuta en un sandbox con HOME/XDG temporales y binarios ``ffmpeg`` y
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import os
 import re
@@ -19,7 +18,9 @@ from typing import Any
 import pytest
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = REPOSITORY_ROOT / "scripts" / "wallpaper.py"
+sys.path.insert(0, str(REPOSITORY_ROOT / "tests" / "support"))
+import wallpaper_go  # noqa: E402
+
 THEME_STYLE = REPOSITORY_ROOT / "theme" / "ThemeStyle.qml"
 PALETTE = REPOSITORY_ROOT / "theme" / "MatugenPalette.qml"
 
@@ -146,16 +147,6 @@ MATERIAL_SURFACE_ROLE_MAP = {
 }
 
 
-def load_backend_module():
-    spec = importlib.util.spec_from_file_location(
-        "wallpaper_backend_under_test", SCRIPT
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 def _fake_color(index: int, mode: str) -> str:
     if mode == "dark":
         return "#{:02x}{:02x}{:02x}".format(0x10 + index, 0x20 + index, 0x30 + index)
@@ -241,7 +232,7 @@ def run_cli(
     env: dict[str, str], *args: str, timeout: int = 25
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # noqa: S603
-        [sys.executable, str(SCRIPT), *args],
+        [str(wallpaper_go.binary("kabuto-wallpaper")), *args],
         env=env,
         capture_output=True,
         text=True,
@@ -850,33 +841,57 @@ def test_extract_fallback_without_matugen_is_valid_and_deterministic(
     assert not (sandbox["bin"] / "matugen").exists()
 
 
-def test_fallback_pure_function_handles_synthetic_rgb_bytes() -> None:
-    module = load_backend_module()
-    red = b"\xff\x10\x10" * 1024
-    blue = b"\x10\x10\xff" * 1024
-    gray = b"\x80\x80\x80" * 1024
+def test_fallback_handles_synthetic_rgb_bytes(sandbox) -> None:
+    env = dict(sandbox["env"])
+    tmp = sandbox["tmp"]
+    source = tmp / "sintetico.png"
+    source.write_bytes(b"png-sintetico")
 
-    red_palettes = module.build_fallback_palettes(red)
-    assert red_palettes == module.build_fallback_palettes(red)
-    assert set(red_palettes) == set(PALETTE_FILES)
-    for style, palette in red_palettes.items():
-        assert list(palette) == PALETTE_KEYS
+    def build(rgb: bytes, label: str) -> dict[str, dict[str, str]]:
+        log = sandbox["logs"] / f"ffmpeg-{label}.log"
+        write_fake_ffmpeg(sandbox["bin"], log, rgb=rgb)
+        run_env = dict(env)
+        run_env["FAKE_FFMPEG_LOG"] = str(log)
+        cache = tmp / f"cache-sintetico-{label}"
+        payload = run_ok(
+            run_env, "extract", str(source), "--cache", str(cache)
+        )
+        result: dict[str, dict[str, str]] = {}
+        for style, filename in PALETTE_FILES.items():
+            palette = json.loads((cache / filename).read_text(encoding="utf-8"))
+            assert list(palette) == PALETTE_KEYS
+            assert len(palette) == len(PALETTE_KEYS)
+            result[style] = palette
+        assert payload["palette"] == result["material"]
+        return result
+
+    red = build(b"\xff\x10\x10", "rojo")
+    assert red == build(b"\xff\x10\x10", "rojo-2")
+    for palette in red.values():
         assert all(HEX_COLOR.match(value) for value in palette.values())
-        if style in FIXED_SURFACES:
-            for key, value in FIXED_SURFACES[style].items():
-                assert palette[key] == value
+    for style in FIXED_SURFACES:
+        for key, value in FIXED_SURFACES[style].items():
+            assert red[style][key] == value
 
-    blue_palettes = module.build_fallback_palettes(blue)
-    assert red_palettes["material"]["primary"] != blue_palettes["material"]["primary"]
-    assert red_palettes["oled"]["primary"] != blue_palettes["oled"]["primary"]
+    blue = build(b"\x10\x10\xff", "azul")
+    assert red["material"]["primary"] != blue["material"]["primary"]
+    assert red["oled"]["primary"] != blue["oled"]["primary"]
 
-    gray_palettes = module.build_fallback_palettes(gray)
-    for palette in gray_palettes.values():
-        assert list(palette) == PALETTE_KEYS
+    gray = build(b"\x80\x80\x80", "gris")
+    for palette in gray.values():
         assert all(HEX_COLOR.match(value) for value in palette.values())
 
-    with pytest.raises(ValueError):
-        module.build_fallback_palettes(b"")
+    empty_log = sandbox["logs"] / "ffmpeg-vacio.log"
+    write_fake_ffmpeg(sandbox["bin"], empty_log, rgb=b"")
+    env["FAKE_FFMPEG_LOG"] = str(empty_log)
+    error = run_error(
+        env,
+        "extract",
+        str(source),
+        "--cache",
+        str(tmp / "cache-sintetico-vacio"),
+    )
+    assert "rgb" in error["error"].lower() or "píxeles" in error["error"].lower()
 
 
 def test_extract_fallback_works_without_matugen_for_video(sandbox) -> None:
@@ -950,22 +965,21 @@ def test_extract_reports_clear_errors_without_host_side_effects(
     assert "esquema" in bad_scheme["error"].lower()
 
 
-def test_extract_rejects_oversized_source(sandbox, monkeypatch) -> None:
-    module = load_backend_module()
+def test_extract_rejects_oversized_source(sandbox) -> None:
     tmp = sandbox["tmp"]
     source = tmp / "enorme.png"
-    source.write_bytes(b"png")
+    # Archivo disperso de más de 512 MiB: no ocupa disco ni se lee entero.
+    with open(source, "wb") as handle:
+        handle.truncate(512 * 1024 * 1024 + 1)
     cache = tmp / "cache-size"
-    monkeypatch.setattr(module, "MAX_SOURCE_BYTES", 1)
-    with pytest.raises(module.WallpaperError) as excinfo:
-        module.extract_wallpaper(
-            str(source),
-            cache=cache,
-            scheme="scheme-tonal-spot",
-            matugen_arg=None,
-            ffmpeg_arg=None,
-        )
-    assert "grande" in excinfo.value.message.lower()
+    error = run_error(
+        sandbox["env"],
+        "extract",
+        str(source),
+        "--cache",
+        str(cache),
+    )
+    assert "grande" in error["error"].lower()
     assert not cache.exists()
 
 
@@ -1117,6 +1131,26 @@ def test_frame_extracts_and_caches_first_frame_of_gif_and_video(
     assert "1" in calls[0]
 
 
+def test_frame_reuses_valid_cache_even_without_ffmpeg(sandbox) -> None:
+    gif = sandbox["tmp"] / "cacheado.gif"
+    gif.write_bytes(b"GIF89a")
+    write_fake_ffmpeg(sandbox["bin"], sandbox["logs"] / "ffmpeg.log")
+    first = run_ok(
+        sandbox["env"], "frame", str(gif), "--cache", str(sandbox["cache"])
+    )
+    cached_path = Path(first["path"])
+    assert cached_path.is_file()
+
+    # Sin ffmpeg en PATH, el fotograma ya cacheado sigue siendo reutilizable:
+    # una sincronización con KDE no debe fallar ni dejar el escritorio negro.
+    (sandbox["bin"] / "ffmpeg").unlink()
+    again = run_ok(
+        sandbox["env"], "frame", str(gif), "--cache", str(sandbox["cache"])
+    )
+    assert again["cached"] is True
+    assert again["path"] == str(cached_path)
+
+
 def test_frame_reports_clear_errors_without_ffmpeg_or_on_failure(
     sandbox,
 ) -> None:
@@ -1133,3 +1167,20 @@ def test_frame_reports_clear_errors_without_ffmpeg_or_on_failure(
     failed = run_error(env, "frame", str(gif), "--cache", str(sandbox["cache"]))
     assert "fotograma" in failed["error"].lower()
     assert not list((sandbox["cache"] / "wallpapers" / "frames").glob("*.png"))
+
+
+def test_scan_includes_avif_and_m4v_matching_qml_kinds(sandbox) -> None:
+    photo = sandbox["tmp"] / "foto.avif"
+    photo.write_bytes(b"avif")
+    clip = sandbox["tmp"] / "clip.m4v"
+    clip.write_bytes(b"m4v")
+    payload = run_ok(
+        sandbox["env"],
+        "scan",
+        "--dir",
+        str(sandbox["tmp"]),
+        "--cache",
+        str(sandbox["cache"]),
+    )
+    kinds = {Path(item["path"]).name: item["kind"] for item in payload["wallpapers"]}
+    assert kinds == {"foto.avif": "image", "clip.m4v": "video"}

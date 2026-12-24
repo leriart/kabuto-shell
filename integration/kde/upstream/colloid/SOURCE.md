@@ -22,7 +22,7 @@ aplicaciones de Colloid.
 
 ## Cómo lo adapta Kabuto
 
-`scripts/kde-theme-sync.py` no usa estos archivos tal cual: los materializa
+`kabuto-kde-theme` no usa estos archivos tal cual: los materializa
 en `$XDG_DATA_HOME` para cada variante de Kabuto (Kabuto, Kabuto Claro y
 Kabuto Perla):
 

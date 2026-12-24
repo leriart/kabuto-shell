@@ -28,7 +28,7 @@ los metadatos de Plasma 6 y los nombres de Kabuto. Ver
 | Colores que siguen al esquema activo | Los SVG usan las clases `ColorScheme-*` de KSvg; además el sincronizador reescribe los valores de respaldo de `<style id="current-color-scheme">` y los acentos fijos heredados con la paleta activa. |
 | Iconos lineales Kabuto en el cromo de la shell | La shell conserva sus `LineIcon`; en KDE los iconos de applets de Colloid y los botones Aurorae aportan el juego completo de SVG. |
 | Kanji 兜 / sello de marca | `contents/splash/images/kabuto.svg` reutiliza `assets/kabuto-logo.svg` (GPL-3.0, original del repo). |
-| Paleta activa de la shell | `scripts/kde-theme-sync.py --sync` regenera `Kabuto.colors`, `desktoptheme/kabuto/` y la decoración `Kabuto` desde `~/.cache/caparazon/colors*.json`. |
+| Paleta activa de la shell | `kabuto-kde-theme --sync` (backend Go) regenera `Kabuto.colors`, `desktoptheme/kabuto/`, la decoración `Kabuto`, las secciones de color de `kdeglobals` (si `ColorScheme=Kabuto`) y el tema de apps (Kvantum/GTK/Qt) desde la paleta activa de la shell. |
 
 La tipografía de la shell (`Noto Sans Display`, `Noto Serif`, `Noto Sans CJK
 JP`) no se impone a toda la sesión desde el tema global para no pisar la
@@ -157,33 +157,33 @@ Los formatos se contrastaron con Plasma 6.7.3 del host (solo lectura):
   `onPrimary`; `Window/View/Button/... DecorationFocus` = primario. Todos los
   colores son opacos (`R,G,B` sin cuarto componente).
 
-## Sincronizador `scripts/kde-theme-sync.py`
+## Sincronizador `kabuto-kde-theme`
 
-Script Python estándar (sin dependencias externas), sin `sudo` ni
-`systemctl`. Opciones:
+Comando Go del backend (sin `sudo` ni `systemctl` obligatorio). Se compila con
+`scripts/build-backend.sh` e `install.sh` lo instala en `$BIN_DIR`. Opciones:
 
 ```sh
 # Instalar los tres temas globales, temas Plasma, Aurorae y esquemas, y
 # sincronizar Kabuto con la paleta activa.
-python3 scripts/kde-theme-sync.py --install --sync
+kabuto-kde-theme --install --sync
 
-# Regenerar Kabuto.colors, desktoptheme/kabuto/ y la decoración Kabuto tras
-# cambiar de paleta/fondo en la shell.
-python3 scripts/kde-theme-sync.py --sync
+# Regenerar Kabuto.colors, desktoptheme/kabuto/, la decoración Kabuto y el
+# tema de apps tras cambiar de paleta/fondo en la shell.
+kabuto-kde-theme --sync
 
 # Ver la configuración efectiva (JSON) sin escribir nada.
-python3 scripts/kde-theme-sync.py --print-config
+kabuto-kde-theme --print-config
 
 # Aplicar a la sesión: plasma-apply-lookandfeel, plasma-apply-colorscheme,
 # kwriteconfig6 (si existen) y fusión atómica de kdeglobals/kwinrc/plasmarc/…
-python3 scripts/kde-theme-sync.py --apply --variant kabuto
+kabuto-kde-theme --apply --variant kabuto
 
 # Simular la aplicación sin ejecutar herramientas externas (pruebas/CI).
-python3 scripts/kde-theme-sync.py --install --apply --no-apply
-KABUTO_NO_SYSTEMCTL=1 python3 scripts/kde-theme-sync.py --install --sync
+kabuto-kde-theme --install --apply --no-apply
+KABUTO_NO_SYSTEMCTL=1 kabuto-kde-theme --install --sync
 
 # Desinstalar solo los archivos del tema (no toca kdeglobals ni otros ajustes).
-python3 scripts/kde-theme-sync.py --uninstall
+kabuto-kde-theme --uninstall
 ```
 
 Opciones adicionales: `--variant kabuto|light|perla` (paquete global y
@@ -192,6 +192,24 @@ explícita), `--style material|oled|perla|ghost|mamba-negra` y
 `--palette-source accent|wallpaper`. La variante `kabuto` sigue la paleta
 activa de la shell; `light` y `perla` aplican su paleta base estática para
 que `kdeglobals` coincida con `KabutoLight.colors`/`KabutoPerla.colors`.
+
+### Tema de apps sincronizado con la paleta activa
+
+`--sync` (y `--install --sync`) renderiza las plantillas de
+`$XDG_CONFIG_HOME/caparazon/app-theme/templates/*.tmpl` sustituyendo
+`{{colors.<rol>.[dark|light].hex}}` por los roles de la paleta activa de
+Kabuto (estilo `material`, `oled`, `perla`, `ghost` o `mamba-negra` y fuente
+`accent` o `wallpaper`) y escribe de forma atómica:
+
+- `~/.config/gtk-3.0/colors.css` y `~/.config/gtk-4.0/colors.css`
+- `~/.config/Kvantum/matugen/matugen.kvconfig` y `matugen.svg`
+- `~/.config/qt5ct/colors/matugen.conf` y `~/.config/qt6ct/colors/matugen.conf`
+
+Así el texto (`on_surface`/`fgSurface`) usa el color de letra de la paleta
+elegida y los fondos/marcos (`surface`, `surface_container_*`, `outline*`)
+usan el fondo del estilo del shell, no los de un esquema Matugen distinto.
+Los descriptores antiguos de Kvantum en `accent-theme` se retiran en la
+instalación para que el motor externo no los sobreescriba con otra paleta.
 
 ### Resolución de la paleta activa
 
@@ -209,6 +227,13 @@ que `kdeglobals` coincida con `KabutoLight.colors`/`KabutoPerla.colors`.
    y mantiene contraste ≥ 4.5:1 en los pares críticos. Además reconstruye
    `desktoptheme/kabuto/` (eligiendo plantilla Colloid oscura o clara según
    la luminancia de la superficie) y la decoración `Kabuto` con esa paleta.
+   Si `kdeglobals` tiene seleccionado `ColorScheme=Kabuto`, `--sync` actualiza
+   también sus secciones de color (`[Colors:*]`, `[ColorEffects:*]`, `[WM]`)
+   conservando el resto de claves y la selección activa: `KColorScheme` (y
+   `Kirigami.Theme` en KSplashQML) lee los colores de `kdeglobals`, no del
+   archivo `.colors`. Con cualquier otro esquema activo (`KabutoLight`,
+   `KabutoPerla`, Breeze…) no se toca `kdeglobals`. Esto no invoca herramientas
+   externas: `--no-apply` sigue desactivando solo la aplicación a la sesión.
 
 Los esquemas `KabutoLight.colors` y `KabutoPerla.colors` se instalan con su
 paleta base estática (Material 3 claro y papel cálido Perla); `--sync` no
@@ -234,7 +259,7 @@ en el XDG indicado (útil en tests con XDG temporales).
 QML propio para Plasma 6 (GPL-3.0-or-later, sin código de terceros ni
 `QtQuick.Controls`). Se instala en
 `$XDG_DATA_HOME/plasma/wallpapers/org.kabuto.shell.wallpaper/` con
-`kde-theme-sync.py --install` y se borra con `--uninstall`. Su `metadata.json`
+`kabuto-kde-theme --install` y se borra con `--uninstall`. Su `metadata.json`
 declara `KPackageStructure: Plasma/Wallpaper` y su raíz QML es un
 `WallpaperItem` de `org.kde.plasma.plasmoid`.
 
@@ -247,66 +272,62 @@ gestiona desde Kabuto Shell y se aplica por D-Bus.
 
 Comportamiento:
 
-- **Capas con fuente propia** (`layerA` y `layerB`): imagen fija con `Image`,
-  GIF con `AnimatedImage` y vídeo con el elemento `Video` de QtMultimedia
-  (como Ax-Less, que evita el `VideoOutput` suelto). La capa entrante carga
-  oculta mientras la actual sigue a opacidad 1; nunca se comparte una única
-  fuente entre ambas y la reproducción se reanuda al cargar (`onSourceChanged`,
-  `onPlaying`, `onHasVideoChanged`). En la sincronización normal de Kabuto el
-  plugin recibe `Transparent=true` y no pinta nada: el motor QML de la shell
-  es el único que dibuja.
-- **Transición real (Ax-Less)**: al llegar el contenido listo
-  (`Image.Ready`, `LoadedMedia`/`BufferedMedia` o `InvalidMedia`) se espera un
-  asentamiento de **120 ms** y comienza una animación **solapada**: la capa
-  nueva se coloca encima (`z: 1`) y entra con opacidad `OutCubic` y escala
-  0.97→1.0 `OutBack`, mientras la vieja sigue opaca debajo (`z: 0`,
-  `opacity: 1`), de modo que nunca se ve el fondo negro entre wallpapers
-  (también para imágenes fijas). La fase dura `transitionMs × 4/3`. Un
-  timeout de seguridad de **3000 ms** fuerza el cambio si el formato nunca
-  avisa; si la entrante aún no ha pintado (un GIF de >100 MB tarda más), la
-  vieja se mantiene debajo opaca y un temporizador de limpieza la vacía cuando
-  la nueva avisa `Ready`, sin enseñar nunca el fondo negro. Al terminar, la
-  capa saliente se vacía para liberar su decodificador y la nueva baja a
-  `z: 0`. La primera
-  carga es directa, sin transición. `onConfigurationChanged` vuelve a leer
-  `Path` en el momento con `Qt.callLater` para que
-  `evaluateScript`/`reloadConfig` nunca deje una ruta vieja en caché.
-- **Cola y errores**: cambios rápidos encolan el último destino y nunca dejan
-  las dos capas vacías; un archivo corrupto se trata como capa lista sobre el
-  fondo liso de Kabuto para no bloquear la sesión.
-- **Ken Burns**: animación lenta (escala 1.02↔1.08 y desplazamiento mínimo)
-  sólo sobre imágenes fijas y sobre el contenido interno, sin tocar la
-  opacidad/escala de la capa que anima la transición.
+- **Imagen fija de respaldo**: el plugin sólo decodifica una imagen estática
+  con `Image` (el fondo fijo original o el primer fotograma cacheado de un
+  GIF/vídeo). No reproduce GIF/vídeo ni hace transiciones por sí mismo: el
+  único motor animado y de transiciones es `WallpaperLayer.qml` en Quickshell,
+  que se monta transparente encima en Plasma. Así el plugin nunca compite por
+  un segundo decodificador y el escritorio nunca queda negro si la capa QML
+  tarda en pintar o se remapea. No existe ya ningún modo transparente del
+  plugin; una configuración vieja con `Transparent=true` se ignora y el
+  sincronizador envía además `Transparent=false` para neutralizar versiones
+  antiguas del plugin mientras se actualiza la sesión.
+- **Cola y errores**: si el archivo de imagen falla, `Image` avisa y se ve el
+  color de superficie de Plasma; la capa QML sigue cubriendo el fondo. El
+  `FillMode` de Plasma (2 = recorte) se respeta.
 
 El motor de fondos es **un solo QML**, `modules/wallpaper/WallpaperLayer.qml`,
-y se monta en **todas las sesiones**, también en KDE Plasma: dos capas
+y se monta en Plasma: dos capas
 alternas con fuente propia, `Image` para fondos fijos, `AnimatedImage` para
 GIF y `Video` de QtMultimedia para vídeo (el mismo camino que Ax-Less), carga
 en la capa trasera, asentamiento de 120 ms y transición solapada de Ax-Less.
-En Plasma el plugin `org.kabuto.shell.wallpaper` recibe `Transparent=true` y
-no pinta ni decodifica nada; así no hay dos GIFs a la vez ni fondo negro entre
-cambios. `WallpaperLayer.qml` se dibuja en la capa `Background` de
-layer-shell por encima del fondo del escritorio y por debajo de ventanas,
-barra y dock (click-through, `exclusiveZone: -2`).
+En Plasma el plugin `org.kabuto.shell.wallpaper` pinta siempre la imagen fija de
+respaldo (el fondo o el primer fotograma); `WallpaperLayer.qml` se monta encima
+con `color: "transparent"` y se dibuja en `WlrLayer.Bottom` (por encima de la
+ventana del escritorio de Plasma, que se recarga al cambiar de fondo, y por
+debajo de las ventanas), siempre click-through y con `exclusiveZone: -2` y
+namespace `notification` (scope reconocido por KWin, fuera del `WindowHeap` de
+Overview). Así no hay dos GIFs a la vez, nunca se ve negro mientras carga la
+capa QML y en Overview el shell no colapsa a la esquina. Usa el namespace
+`notification` (reconocido por KWin y excluido del WindowHeap del Overview;
+no se usa `desktop` por KWin 525792). Durante el cruce la capa saliente se
+congela para no decodificar dos vídeos/GIF a la vez y reducir tirones; si la
+entrante no tiene fotograma todavía el timeout no la revela: la vieja sigue
+visible/congelada y un temporizador de limpieza la sustituye cuando la nueva
+pinta. Mientras se carga un medio animado sobre otro, se congela la frontal,
+y la capa oculta no se destruye al cambiar de pantalla/escritorio: sólo se
+pausa y se reanuda sin recargar. Con varios monitores sólo la pantalla
+principal anima de forma continua; el resto decodifica hasta su primer
+fotograma y queda congelado (evita varios decodificadores 4K en paralelo) y
+se reanuda automáticamente si cambia la pantalla principal.
 
-## Sincronizador de fondos `scripts/kde-wallpaper-sync.py`
+## Sincronizador de fondos `kabuto-kde-wallpaper`
 
-Script Python estándar que lleva el fondo elegido en Kabuto Shell a KDE
-Plasma 6:
+Comando Go que lleva el fondo elegido en Kabuto Shell a KDE Plasma 6:
 
 ```sh
 # Leer wallpaper.json y aplicarlo a todos los escritorios de Plasma.
-python3 scripts/kde-wallpaper-sync.py
+kabuto-kde-wallpaper
 
 # Valores explícitos (es lo que usa WallpaperSettings.qml).
-python3 scripts/kde-wallpaper-sync.py --path ~/Pictures/fondo.png \
+kabuto-kde-wallpaper --path ~/Pictures/fondo.png \
     --transition zoom --duration-ms 900 --ken-burns=1
 
 # Ver el script de evaluateScript sin llamar a D-Bus.
-python3 scripts/kde-wallpaper-sync.py --path ~/Pictures/fondo.png --print-script
+kabuto-kde-wallpaper --path ~/Pictures/fondo.png --print-script
 ```
 
-- **Disparo desde la shell**: `theme/WallpaperSettings.qml` ejecuta el script
+- **Disparo desde la shell**: `theme/WallpaperSettings.qml` ejecuta el binario
   con `Process` (con un pequeño debounce) cuando el motor está activo y cambia
   `current`, `enabled`, `transition`, `transitionMs` o `kenBurns`, y también al
   cargar si ya estaba activo. Hay estado discreto (`kdeSyncRunning`,
@@ -314,8 +335,7 @@ python3 scripts/kde-wallpaper-sync.py --path ~/Pictures/fondo.png --print-script
   `clearToKde()` **no** llama al sincronizador: deja de gestionar el fondo de
   KDE sin pisar lo que el usuario tenga en Plasma.
 - **Sólo en Plasma**: si `XDG_CURRENT_DESKTOP`/`XDG_SESSION_DESKTOP` no indican
-  KDE/Plasma ni `KDE_FULL_SESSION` está activo, termina sin llamar a D-Bus. En
-  niri no hace nada.
+  KDE/Plasma ni `KDE_FULL_SESSION` está activo, termina sin llamar a D-Bus.
 - **Aplicación idempotente**: llama a
   `org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript` con un
   script ES5 que recorre `desktops()` (y `activities()`/`desktopsForActivity`
@@ -324,14 +344,19 @@ python3 scripts/kde-wallpaper-sync.py --path ~/Pictures/fondo.png --print-script
   `reloadConfig`. Usa `qdbus6`, `gdbus` o `dbus-send` en ese orden según estén
   disponibles y prueba el siguiente si uno falla. No escribe archivos ni usa
   `sudo`/`systemctl`.
-- **Plugin propio → transparente**: con `org.kabuto.shell.wallpaper`
-  instalado, el sincronizador le pasa `Transparent=true` (y la ruta/opciones
-  para tenerlas registradas); el motor QML `WallpaperLayer.qml` de la shell es
-  el único que dibuja imágenes, GIF y vídeo y el que hace la transición.
+- **Plugin propio → respaldo fijo**: con `org.kabuto.shell.wallpaper`
+  instalado, el sincronizador le pasa la ruta original si es imagen o el
+  primer fotograma cacheado si es GIF/vídeo (y `Transparent=false` para
+  neutralizar plugins antiguos); el plugin pinta ese respaldo y el motor QML
+  `WallpaperLayer.qml` de la shell dibuja encima la imagen, el GIF o el vídeo
+  real y hace la transición. Un solo decodificador animado (`WallpaperLayer`)
+  y nunca fondo negro si la capa tarda en mapear. Si falla la extracción del
+  fotograma se reutiliza el fotograma o miniatura cacheado del mismo fondo o
+  el último válido.
 - **Fallback sin plugin → primer fotograma fijo**: si el plugin de Kabuto no
   está en `$XDG_DATA_HOME` ni en `$XDG_DATA_DIRS`, un GIF o vídeo no se manda
   a `org.kde.image` (no queremos un segundo GIF ni un vídeo sin reproductor):
-  el sincronizador llama a `scripts/wallpaper.py frame` para extraer y cachear
+  el sincronizador llama a `kabuto-wallpaper frame` para extraer y cachear
   por ruta/mtime/tamaño en `$XDG_CACHE_HOME/caparazon/wallpapers/frames/` una
   imagen PNG (GIF) o JPEG de alta calidad (vídeo) con el **primer fotograma**,
   y aplica esa imagen fija con `Image`, `FillMode`, `PreviewImage=null` y
@@ -339,15 +364,15 @@ python3 scripts/kde-wallpaper-sync.py --path ~/Pictures/fondo.png --print-script
   cambia el fondo de KDE.
 - **Variables de entorno**: `KABUTO_NO_KDE_WALLPAPER=1` desactiva cualquier
   contacto con Plasma; `KABUTO_NO_SYSTEMCTL=1` sigue afectando sólo a
-  `kde-theme-sync.py`. `PATH` decide qué herramientas D-Bus se usan (útil en
+  `kabuto-kde-theme`. `PATH` decide qué herramientas D-Bus se usan (útil en
   pruebas con binarios falsos).
 
 ## Integración con `install.sh`
 
-`./install.sh` ejecuta `scripts/kde-theme-sync.py --install --sync --no-apply`
-durante la instalación (también en sesiones niri: el tema queda listo en
-`$XDG_DATA_HOME`). Además copia `integration/kde/` y el sincronizador dentro
-de la shell instalada y deja el comando de usuario:
+`./install.sh` compila el backend Go e instala `kabuto-kde-theme` en
+`$BIN_DIR`; después ejecuta `kabuto-kde-theme --install --sync --no-apply`
+durante la instalación. Además copia `integration/kde/` dentro de la shell
+instalada para que el tema pueda resincronizarse después:
 
 ```sh
 kabuto-kde-theme --print-config
@@ -358,8 +383,11 @@ kabuto-kde-theme --apply --variant light
 
 `--install --sync --no-apply` instala y sincroniza sin modificar la selección
 de tema activa del usuario; aplicarlo se deja a `--apply` o a Configuración
-del Sistema → Tema global → **Kabuto**. `./install.sh desinstalar` llama a
-`--uninstall` y elimina `kabuto-kde-theme`.
+del Sistema → Tema global → **Kabuto**. Tras registrar las paletas
+`accent-theme`, `install.sh` vuelve a ejecutar `kabuto-kde-theme --sync
+--no-apply` para materializar KDE y el tema de apps con la paleta activa.
+`./install.sh desinstalar` llama a `--uninstall` y elimina
+`kabuto-kde-theme`.
 
 ## Fallbacks
 
@@ -395,15 +423,28 @@ del Sistema → Tema global → **Kabuto**. `./install.sh desinstalar` llama a
   iconos y splash. Los tres temas Aurorae son independientes de Breeze.
 - **Splash:** si `ksplashrc` no encuentra el tema, Plasma usa el splash por
   defecto; `Splash.qml` sólo importa `QtQuick` y `org.kde.kirigami` (presente
-  en Plasma 6) y toma sus colores de `Kirigami.Theme`.
-- **Estilo de aplicaciones:** se usa el estilo `Breeze` de Qt/Plasma
-  (`widgetStyle=Breeze`), no Kvantum, para no exigir paquetes extra.
+  en Plasma 6) y toma sus colores de `Kirigami.Theme`, alimentado por
+  `kdeglobals`/`Kabuto.colors`. Al terminar cualquier extracción de paleta de
+  fondo, `WallpaperSettings` ejecuta `kabuto-kde-theme --sync --no-apply` con
+  `--palette-source wallpaper` y el `--style` activo; si el motor está apagado
+  o no pinta colores, sincroniza con `--palette-source accent`. Al volver a
+  pulsar un estilo o cambiar la fuente efectiva también se resincroniza, y el
+  script refresca las secciones de color de `kdeglobals` igual que
+  `Kabuto.colors`: así el splash del siguiente arranque usa el color del último
+  wallpaper y del estilo activos. La entrada dura 120 ms, el giro 900 ms y la
+  barra de progreso 100 ms; el sello SVG se carga sin espera asíncrona y el
+  anillo empieza a girar desde el primer fotograma.
+- **Estilo de aplicaciones:** Plasma usa su tema de widgets; si el usuario
+  tiene Kvantum/GTK/Qt configurado, `kabuto-kde-theme --sync` actualiza sus
+  plantillas con la paleta activa de la shell para que texto y marcos
+  coincidan con el estilo elegido (OLED, material, Perla, Mamba…).
 - **Fondos en Plasma:** el motor de la shell (`WallpaperLayer.qml`) dibuja en
-  todas las sesiones; el plugin de Kabuto queda transparente y, sin él, el
-  sincronizador cae a `org.kde.image` con la imagen fija o el primer fotograma
-  del GIF/vídeo. Si `plasmashell` no responde, no hay sesión Plasma o falla la
-  extracción del fotograma en el fallback, no se toca nada y la shell muestra
-  el error discreto en el panel.
+  Plasma con `color: "transparent"` y el plugin de Kabuto pinta
+  debajo la imagen fija o el primer fotograma del GIF/vídeo como respaldo; sin
+  el plugin, el sincronizador cae a `org.kde.image` con ese mismo fotograma
+  fijo. Si `plasmashell` no responde, no hay sesión Plasma o falla la
+  extracción del fotograma, no se toca nada y la shell muestra el error
+  discreto en el panel.
 
 Variables de entorno para forzar la detección: `KABUTO_KDE_ICON_THEME`,
 `KABUTO_KDE_CURSOR_THEME`, `KABUTO_KDE_SOUND_THEME` y
@@ -424,19 +465,20 @@ Variables de entorno para forzar la detección: `KABUTO_KDE_ICON_THEME`,
 - que las tres decoraciones Aurorae materializadas desde Colloid tienen
   metadatos Plasma 6, rc con colores de la paleta, marco redondeado completo
   y botones SVG con todos sus estados;
-- que el script compila, instala/sincroniza/desinstala en XDG temporales,
-  regenera `.colors`, SVG y `kdeglobals` desde una paleta activa y no ejecuta
-  herramientas externas con `--no-apply`/`KABUTO_NO_SYSTEMCTL=1`;
+- que el binario Go compila, instala/sincroniza/desinstala en XDG temporales,
+  regenera `.colors`, SVG, `kdeglobals` y el tema de apps desde una paleta
+  activa y no ejecuta herramientas externas con
+  `--no-apply`/`KABUTO_NO_SYSTEMCTL=1`;
 - que los archivos propios de Kabuto no introducen hex ajenos y que Colloid
   conserva su licencia GPL-3.0 y procedencia;
 - el plugin `org.kabuto.shell.wallpaper` (metadatos, configuración, raíz
   `WallpaperItem`, dos capas, transiciones solapadas sin hueco, 120 ms/3 s, imagen/GIF/
   vídeo, sin `QtQuick.Controls`) y su instalación/desinstalación;
-- el sincronizador `kde-wallpaper-sync.py` con binarios falsos de `qdbus6`/
+- el sincronizador `kabuto-kde-wallpaper` con binarios falsos de `qdbus6`/
   `gdbus`/`dbus-send` y `ffmpeg` en `tests/test_wallpaper_kde.py` (parámetros,
-  ruta real, GIF/vídeo al plugin o primer fotograma cacheado en el fallback a
-  `org.kde.image`, omisión fuera de Plasma o con la variable de desactivación
-  y ausencia de escrituras de configuración).
+  ruta real, primer fotograma cacheado para GIF/vídeo tanto en el plugin como
+  en el fallback a `org.kde.image`, omisión fuera de Plasma o con la variable
+  de desactivación y ausencia de escrituras de configuración).
 
 Limitaciones conocidas:
 
@@ -444,11 +486,10 @@ Limitaciones conocidas:
   del usuario; las pruebas automáticas no arrancan Plasma. Al cambiar de
   paleta con `--sync` puede ser necesario reiniciar Plasmashell o volver a
   seleccionar el tema para que KSvg descarte su caché de SVG.
-- El plugin de fondos depende de `QtMultimedia` para GIF y vídeo; sin ese
-  módulo QML, ambos se degradan como archivo fallido y sólo quedan las
-  imágenes fijas con `Image`. En Plasma el plugin sólo se aplica en la
-  sesión activa del usuario (`evaluateScript`), sin tocar configuraciones de
-  otras cuentas.
+- El plugin de fondos sólo pinta una imagen fija de respaldo; GIF y vídeo los
+  decodifica `WallpaperLayer.qml` con `QtMultimedia`. En Plasma el plugin sólo
+  se aplica en la sesión activa del usuario (`evaluateScript`), sin tocar
+  configuraciones de otras cuentas.
 - La sustitución dinámica de `ColorScheme-*` dentro de los SVG depende de
   KSvg; el esquema de color de apps Qt/KDE sigue siempre a `Kabuto.colors`.
 - Los SVG de Colloid se distribuyen bajo GPL-3.0 y se conservan en

@@ -40,12 +40,17 @@ def test_the_panel_writes_the_scale_file_and_restarts() -> None:
     contents = PANEL.read_text(encoding="utf-8")
 
     assert 'ThemeStyle.configDir + "/scale.env"' in contents
-    assert "QT_SCALE_FACTOR=" in contents
+    assert '"kabuto-state", "scale"' in contents
     assert "function setScale(key)" in contents
-    assert "os.replace(tmp, path)" in contents
+    assert "python3" not in contents
     assert "systemctl --user restart caparazon-shell.service" in contents
     assert "caparazon-shell.service.d/scale.conf" in contents
     assert '"setsid", "sh", "-c"' in contents
+    state_source = (
+        REPOSITORY_ROOT / "backend" / "cmd" / "kabuto-state" / "config.go"
+    ).read_text(encoding="utf-8")
+    assert "QT_SCALE_FACTOR=" in state_source
+    assert "EnvironmentFile=-%h/.config/caparazon/scale.env" in state_source
 
 
 def test_the_unified_appearance_sits_above_the_dashboard() -> None:

@@ -14,6 +14,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
+from tests.support.backend_helpers import shared_backend_dir
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -170,6 +172,7 @@ def isolated_environment(
         "CAPARAZON_COMPOSITOR": "kde",
         # Las pruebas no deben salir a la red ni al gestor de paquetes.
         "CAPARAZON_SKIP_DEPS": "1",
+        "KABUTO_BACKEND_BIN": str(shared_backend_dir()),
     }
 
 

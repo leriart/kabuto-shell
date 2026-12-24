@@ -33,8 +33,9 @@ Item {
     // Visualizador del modo compacto: "vinyl" (disco) o "retro" (cassette).
     property string visualizer: "vinyl"
 
-    // Visualizador de fondo a pantalla completa en el monitor principal.
-    // Se apaga o se enciende desde Configs > Música.
+    // Visualizador de fondo a pantalla completa en cada monitor (shell.qml
+    // crea una instancia por pantalla). Se apaga o se enciende desde
+    // Configs > Visualizador de audio.
     property bool desktopVisualizer: false
 
     // Estilo del visualizador de fondo: los 16 de Ryoku (bars, split, dots,
@@ -501,6 +502,11 @@ Item {
     }
 
     function setVizColor2(hex) {
+        if (hex === "") {
+            root.vizColor2 = "";
+            scheduleSave();
+            return true;
+        }
         var t = VisualizerColor.normalizeHex(hex);
         if (t === "")
             return false;
@@ -510,6 +516,11 @@ Item {
     }
 
     function setVizAuraColor2(hex) {
+        if (hex === "") {
+            root.vizAuraColor2 = "";
+            scheduleSave();
+            return true;
+        }
         var t = VisualizerColor.normalizeHex(hex);
         if (t === "")
             return false;
@@ -519,6 +530,11 @@ Item {
     }
 
     function setVizAuraColor3(hex) {
+        if (hex === "") {
+            root.vizAuraColor3 = "";
+            scheduleSave();
+            return true;
+        }
         var t = VisualizerColor.normalizeHex(hex);
         if (t === "")
             return false;
@@ -527,9 +543,15 @@ Item {
         return true;
     }
 
+    // "Seguir la paleta del tema" limpia todas las paradas personalizadas
+    // (base, segunda parada del degradado y las dos del campo aura) para que
+    // el botón desaparezca y no queden colores ocultos guardados.
     function clearVizColor() {
         root.vizGradient = false;
         root.vizColor = "";
+        root.vizColor2 = "";
+        root.vizAuraColor2 = "";
+        root.vizAuraColor3 = "";
         scheduleSave();
     }
 
@@ -586,8 +608,13 @@ Item {
 
     function screenAspect() {
         var screens = Quickshell.screens;
-        if (screens && screens.length > 0 && screens[0].height > 0)
-            return screens[0].width / screens[0].height;
+        if (screens && screens.length > 0 && screens[0]
+                && Number(screens[0].width) > 0
+                && Number(screens[0].height) > 0) {
+            var ratio = Number(screens[0].width) / Number(screens[0].height);
+            if (isFinite(ratio) && ratio > 0)
+                return ratio;
+        }
         return 16 / 9;
     }
 

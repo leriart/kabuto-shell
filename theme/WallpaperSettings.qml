@@ -19,7 +19,7 @@ import "../modules/wallpaper/WallpaperLogic.js" as WallpaperLogic
   fondo propio con "Usar fondo de KDE" devuelve de inmediato los colores de
   KDE sin perder la preferencia.
 
-  Los wallpapers se escanean con scripts/wallpaper.py y la paleta se extrae
+  Los wallpapers se escanean con kabuto-wallpaper (backend Go) y la paleta se extrae
   para las cinco variantes de estilo; ThemeStyle decide qué archivo lee
   MatugenPalette. Si ThemeStyle aún no ha terminado de cargar, se espera a
   loadedChanged antes de llamar a setPaletteSource().
@@ -61,13 +61,10 @@ Item {
         return base + "/caparazon";
     }
     readonly property string homeDir: Quickshell.env("HOME") || ""
-    // URL relativa al QML -> ruta real que entiende python3.
-    readonly property string scriptPath: decodeURIComponent(
-        String(Qt.resolvedUrl("../scripts/wallpaper.py"))
-            .replace(/^file:\/\//, ""))
-    readonly property string kdeSyncPath: decodeURIComponent(
-        String(Qt.resolvedUrl("../scripts/kde-wallpaper-sync.py"))
-            .replace(/^file:\/\//, ""))
+    // Binarios del backend Go instalados en PATH (~/.local/bin).
+    readonly property string scriptPath: "kabuto-wallpaper"
+    readonly property string kdeSyncPath: "kabuto-kde-wallpaper"
+    readonly property string kdeThemeSyncPath: "kabuto-kde-theme"
     // En Plasma el fondo lo dibuja el plugin org.kabuto.shell.wallpaper y
     // WallpaperLayer no se monta; en niri la capa propia sigue siendo la
     // encargada de mostrar y animar el fondo.
@@ -101,6 +98,11 @@ Item {
     property string kdeSyncError: ""
     property string kdeSyncStdout: ""
     property string kdeSyncStderr: ""
+    // Además del wallpaper, el esquema de color del tema global Kabuto se
+    // regenera con la paleta del fondo: así el splash de KDE y las ventanas
+    // usan el último color extraído, no el del arranque anterior.
+    property bool kdeThemeSyncRunning: false
+    property bool kdeThemeSyncPending: false
 
     // ── Estado del escaneo y de la extracción ──────────────────────────
     property var wallpapers: []
@@ -113,6 +115,7 @@ Item {
     property string pickError: ""
 
     property string lastExtractTarget: ""
+    property string lastExtractScheme: ""
     property bool scanPending: false
     property bool extractPending: false
     property bool paletteSyncPending: false
@@ -229,6 +232,14 @@ Item {
             || prevKenBurns !== root.kenBurns;
         if (kdeInputsChanged)
             root.scheduleKdeSync();
+
+        // Con el motor activo y colores del fondo, la extracción que sigue
+        // programa la sincronización al terminar; en el resto de casos se
+        // sincroniza ya la paleta efectiva (acento o fondo ya extraído).
+        const extractsPalette = root.enabled && root.colorsFromWallpaper
+            && root.current !== "";
+        if (!wasLoaded && !extractsPalette && root.current !== "")
+            root.scheduleKdeThemeSync();
     }
 
     // ── Escritura atómica ──────────────────────────────────────────────
@@ -283,6 +294,8 @@ Item {
         if (root.enabled && root.colorsFromWallpaper
                 && root.current !== "")
             root.extractColors();
+        else if (root.current !== "")
+            root.scheduleKdeThemeSync();
         root.scheduleKdeSync();
         return true;
     }
@@ -301,6 +314,8 @@ Item {
         root.syncPaletteSource();
         if (root.colorsFromWallpaper)
             root.extractColors();
+        else
+            root.scheduleKdeThemeSync();
         root.scheduleKdeSync();
         return true;
     }
@@ -420,6 +435,8 @@ Item {
         root.syncPaletteSource();
         if (root.enabled && next && root.current !== "")
             root.extractColors();
+        else if (root.current !== "")
+            root.scheduleKdeThemeSync();
         return true;
     }
 
@@ -472,7 +489,7 @@ Item {
     // una única nueva pasada con los valores más recientes.
     function kdeSyncArgs() {
         const args = [
-            "python3", root.kdeSyncPath,
+            root.kdeSyncPath,
             "--path", root.current,
             "--transition", root.transition,
             "--duration-ms", String(root.transitionMs)
@@ -509,6 +526,57 @@ Item {
         return true;
     }
 
+    function kdeThemeSyncSource() {
+        return root.enabled && root.colorsFromWallpaper
+            ? "wallpaper" : "accent";
+    }
+
+    function kdeThemeSyncArgs() {
+        // El estilo activo decide la paleta; la fuente efectiva puede ser el
+        // último fondo extraído o el acento del sistema si el motor está
+        // apagado o no pinta los colores.
+        if (root.kdeThemeSyncSource() === "wallpaper") {
+            return [
+                root.kdeThemeSyncPath, "--sync", "--no-apply",
+                "--palette-source", "wallpaper", "--style", ThemeStyle.style
+            ];
+        }
+        return [
+            root.kdeThemeSyncPath, "--sync", "--no-apply",
+            "--palette-source", "accent", "--style", ThemeStyle.style
+        ];
+    }
+
+    function applyKdeThemeSync() {
+        if (!root.loaded || !root.plasmaSession || root.current === "")
+            return false;
+        if (typeof ThemeStyle === "undefined" || !ThemeStyle.loaded) {
+            root.kdeThemeSyncPending = true;
+            return false;
+        }
+        if (kdeThemeSyncProcess.running) {
+            root.kdeThemeSyncPending = true;
+            return false;
+        }
+        root.kdeThemeSyncPending = false;
+        root.kdeThemeSyncRunning = true;
+        kdeThemeSyncProcess.command = root.kdeThemeSyncArgs();
+        kdeThemeSyncProcess.running = true;
+        return true;
+    }
+
+    function scheduleKdeThemeSync() {
+        return root.applyKdeThemeSync();
+    }
+
+    function handleKdeThemeSyncExit() {
+        root.kdeThemeSyncRunning = false;
+        if (root.kdeThemeSyncPending) {
+            root.kdeThemeSyncPending = false;
+            root.applyKdeThemeSync();
+        }
+    }
+
     function handleKdeSyncExit(exitCode) {
         root.kdeSyncRunning = false;
         if (exitCode !== 0) {
@@ -535,6 +603,8 @@ Item {
         if (root.enabled && root.colorsFromWallpaper
                 && root.current !== "")
             root.extractColors();
+        else if (root.current !== "")
+            root.scheduleKdeThemeSync();
         root.scheduleKdeSync();
     }
     onCurrentChanged: {
@@ -544,6 +614,8 @@ Item {
         if (root.enabled && root.colorsFromWallpaper
                 && root.current !== "")
             root.extractColors();
+        else if (root.current !== "")
+            root.scheduleKdeThemeSync();
         root.scheduleKdeSync();
     }
     onColorsFromWallpaperChanged: {
@@ -554,6 +626,8 @@ Item {
         if (root.enabled && root.colorsFromWallpaper
                 && root.current !== "")
             root.extractColors();
+        else if (root.current !== "")
+            root.scheduleKdeThemeSync();
     }
     onSchemeChanged: {
         if (root.syncing)
@@ -591,7 +665,7 @@ Item {
 
     // ── Escaneo del catálogo ───────────────────────────────────────────
     function scanCommand() {
-        const command = ["python3", root.scriptPath, "scan"];
+        const command = [root.scriptPath, "scan"];
         const folders = WallpaperLogic.cleanFolderList(root.folders);
         for (let i = 0; i < folders.length; ++i) {
             const expanded = root.expandFolder(folders[i]);
@@ -657,7 +731,7 @@ Item {
     // ── Extracción de paleta ───────────────────────────────────────────
     function extractCommand() {
         return [
-            "python3", root.scriptPath, "extract", root.current,
+            root.scriptPath, "extract", root.current,
             "--cache", root.cacheDir, "--scheme", root.scheme
         ];
     }
@@ -674,6 +748,7 @@ Item {
         root.extractStdout = "";
         root.extractStderr = "";
         root.lastExtractTarget = root.current;
+        root.lastExtractScheme = root.scheme;
         extractProcess.command = root.extractCommand();
         extractProcess.running = true;
         return true;
@@ -682,28 +757,45 @@ Item {
     function handleExtractExit(exitCode) {
         root.extracting = false;
         const target = root.lastExtractTarget;
-        if (exitCode !== 0) {
-            root.extractError = WallpaperLogic.parseError(root.extractStderr,
-                "No se pudieron extraer los colores del fondo.");
-        } else {
-            const parsed = WallpaperLogic.parseExtract(root.extractStdout);
-            if (!parsed) {
-                root.extractError =
-                    "No se pudo interpretar la paleta extraída.";
+        const stillCurrent = root.enabled && root.colorsFromWallpaper
+            && target === root.current
+            && root.lastExtractScheme === root.scheme;
+        // Si mientras se extraía cambió el fondo o el esquema, este resultado
+        // ya no sirve: no se pinta su paleta ni se pisa lastExtracted. La
+        // extracción pendiente del destino actual arranca justo abajo.
+        if (stillCurrent) {
+            if (exitCode !== 0) {
+                root.extractError = WallpaperLogic.parseError(
+                    root.extractStderr,
+                    "No se pudieron extraer los colores del fondo.");
             } else {
-                root.lastExtracted = parsed.source.length > 0
-                    ? parsed.source : target;
-                root.extractError = "";
-                if (typeof MatugenPalette !== "undefined"
-                        && typeof MatugenPalette.reload === "function")
-                    MatugenPalette.reload();
-                if (root.enabled && root.colorsFromWallpaper)
+                const parsed = WallpaperLogic.parseExtract(root.extractStdout);
+                if (!parsed) {
+                    root.extractError =
+                        "No se pudo interpretar la paleta extraída.";
+                } else {
+                    root.lastExtracted = parsed.source.length > 0
+                        ? parsed.source : target;
+                    root.extractError = "";
+                    if (typeof MatugenPalette !== "undefined"
+                            && typeof MatugenPalette.reload === "function")
+                        MatugenPalette.reload();
                     root.syncPaletteSource();
+                    root.scheduleKdeThemeSync();
+                }
             }
         }
         if (root.extractPending) {
             root.extractPending = false;
             if (root.enabled && root.current !== "")
+                root.extractColors();
+        } else if (root.enabled && root.colorsFromWallpaper
+                && root.current !== ""
+                && (root.lastExtracted !== root.current
+                    || root.extractError !== "")) {
+            // Un fallo de extracción no debe quedarse pegado al cambiar de
+            // fondo si quedó un resultado viejo en la caché.
+            if (root.lastExtracted !== root.current)
                 root.extractColors();
         }
     }
@@ -718,6 +810,18 @@ Item {
                     && root.current !== "" && !root.extracting
                     && root.lastExtracted !== root.current)
                 root.extractColors();
+            if (root.kdeThemeSyncPending)
+                root.scheduleKdeThemeSync();
+        }
+        function onStyleChanged() {
+            if (!root.loaded || !root.plasmaSession)
+                return;
+            root.scheduleKdeThemeSync();
+        }
+        function onPaletteSourceChanged() {
+            if (!root.loaded || !root.plasmaSession)
+                return;
+            root.scheduleKdeThemeSync();
         }
     }
 
@@ -830,5 +934,12 @@ Item {
             onStreamFinished: root.kdeSyncStderr = String(text || "")
         }
         onExited: (exitCode) => root.handleKdeSyncExit(exitCode)
+    }
+
+    Process {
+        id: kdeThemeSyncProcess
+        stdout: StdioCollector {}
+        stderr: StdioCollector {}
+        onExited: root.handleKdeThemeSyncExit()
     }
 }

@@ -6,8 +6,8 @@
         "Name": "Kabuto Shell"
       }
     ],
-    "Description": "Fondo de Kabuto Shell para imágenes, GIF y vídeo con transiciones de dos capas",
-    "Description[es]": "Fondo de Kabuto Shell para imágenes, GIF y vídeo con transiciones de dos capas",
+    "Description": "Imagen fija de respaldo del fondo de Kabuto Shell para Plasma 6",
+    "Description[es]": "Imagen fija de respaldo del fondo de Kabuto Shell para Plasma 6",
     "EnabledByDefault": true,
     "Icon": "preferences-desktop-wallpaper",
     "Id": "org.kabuto.shell.wallpaper",

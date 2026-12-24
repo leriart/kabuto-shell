@@ -25,9 +25,5 @@
       <label>Encaje de la imagen en la pantalla</label>
       <default>2</default>
     </entry>
-    <entry name="Transparent" type="bool">
-      <label>Fondo transparente para el motor QML de Kabuto Shell</label>
-      <default>false</default>
-    </entry>
   </group>
 </kcfg>

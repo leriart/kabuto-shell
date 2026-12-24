@@ -7,7 +7,7 @@ import "lib/spectrum.js" as SpectrumMath
 /*
   Lector del sampler de espectro para el visualizador de fondo.
 
-  Reutiliza modules/music/spectrumfeed.py a través del singleton compartido
+  Reutiliza kabuto-spectrumfeed a través del singleton compartido
   SpectrumFeed (cava a 128 bandas, 30 fps en waves.json) y entrega los niveles
   ya normalizados 0..1 junto con si el frame tiene señal. El sampler sólo vive
   mientras hay clientes: lo comparte con el modo compacto y Marea sin pisar
@@ -77,9 +77,13 @@ Item {
         interval: 33
         repeat: true
         onTriggered: {
-            var frame = SpectrumMath.levelsFromBytes(wavesAdapter.spec);
-            root.levels = frame.levels;
-            root.peak = frame.peak;
+            var frame = SpectrumMath.levelsFromBytes(wavesAdapter.spec)
+                || { levels: [], peak: 0 };
+            var peak = Number(frame.peak);
+            if (!isFinite(peak))
+                peak = 0;
+            root.levels = frame.levels || [];
+            root.peak = peak;
             root.sourceSounding = frame.peak > 0.02;
         }
     }

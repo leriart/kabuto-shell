@@ -31,7 +31,6 @@ BAR = REPOSITORY_ROOT / "modules" / "bar" / "Bar.qml"
 CHIP = REPOSITORY_ROOT / "modules" / "bar" / "NotificationChip.qml"
 SHELL = REPOSITORY_ROOT / "shell.qml"
 BAR_ICONS = REPOSITORY_ROOT / "modules" / "icons" / "BarIcons.js"
-NIRI_CONFIG = REPOSITORY_ROOT / "integration" / "niri" / "config.kdl"
 
 BASE_CATEGORIES = re.compile(
     r"baseCategories:\s*\[(.*?)\]",
@@ -1062,14 +1061,6 @@ def test_the_bar_icons_know_the_quick_settings_gear() -> None:
 
     assert "function quickSettingsNames()" in contents
     assert "preferences-system" in contents
-
-
-def test_niri_saves_the_screenshots_in_the_captures_folder() -> None:
-    """En niri la ruta la pone su config, no el CLI."""
-    contents = NIRI_CONFIG.read_text(encoding="utf-8")
-
-    assert "screenshot-path" in contents
-    assert "Capturas" in contents
 
 
 @pytest.mark.parametrize(

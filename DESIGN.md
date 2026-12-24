@@ -13,7 +13,7 @@ mantienen por compatibilidad; el plan de rebranding está en
 - La fuente visual es `theme/Theme.qml` junto con los perfiles de `theme/StyleProfiles.js` y las superficies de `components/StyledSurface.qml`. Los componentes no inventan colores, tamaños ni animaciones nuevas.
 - El submenú usa un solo `Flickable`; los paneles hijo crecen por `implicitHeight`. No se anidan scrolls.
 - La interacción se construye con `QtQuick` básico: `Rectangle`, `Text`, `MouseArea`, `Grid`, `Column`, `Repeater` y el compartido `SegmentedChoice`. No se usa `QtQuick.Controls`.
-- QML nunca habla con el sistema directamente para tareas de sistema: usa `caparazon-wm`, los servicios de Quickshell o helpers Python atómicos (`scripts/wallpaper.py`, `modules/notifications/state_store.py`).
+- QML nunca habla con el sistema directamente para tareas de sistema: usa `caparazon-wm`/`kabuto` (backend Go que delega en KDE), los servicios de Quickshell o los ayudantes Go mínimos (`kabuto-wallpaper`, `kabuto-state`, `kabuto-kde-theme`).
 
 ## Color
 
@@ -114,8 +114,8 @@ Reglas:
   GIF (`AnimatedImage`) y vídeo (`MediaPlayer` + `VideoOutput`, silenciado y
   en bucle), Ken Burns opcional y pantalla de respaldo oscura. El selector
   «Fondos» del menú secundario explora las carpetas configuradas mediante
-  `scripts/wallpaper.py scan`, que cachea miniaturas; `extract` obtiene la
-  paleta con matugen (9 esquemas) o fallback ffmpeg/Python y escribe
+  `kabuto-wallpaper scan`, que cachea miniaturas; `extract` obtiene la
+  paleta con matugen (9 esquemas) o fallback ffmpeg/Go y escribe
   `colors-wallpaper-<paleta>.json`; `ThemeStyle.paletteSource` elige entre
   `accent` y `wallpaper`.
 - **Forma por elemento:** Apariencia → Forma ofrece tarjetas con vista previa
@@ -123,11 +123,11 @@ Reglas:
   dock (Clásico, Isla, Integrado o Del estilo) de forma independiente; «Isla»
   es el nombre visible del dock flotante (`floating`, con alias `island` en
   `style.json`). Las esquinas y las cuñas de pantalla se eligen aparte.
-- **Fondos en KDE y niri:** en Plasma el fondo elegido se sincroniza con
-  `scripts/kde-wallpaper-sync.py` mediante el plugin QML de usuario
-  `org.kabuto.shell.wallpaper` (instalado por `kde-theme-sync.py`), que renderiza
-  imagen, GIF y vídeo con transiciones Ax-Less de dos capas; en niri (o sin
-  Plasma) las dibuja `modules/wallpaper/WallpaperLayer.qml`. Las superficies
+- **Fondos en KDE Plasma:** el fondo elegido se sincroniza con
+  `kabuto-kde-wallpaper` mediante el plugin QML de usuario
+  `org.kabuto.shell.wallpaper` (instalado por `kabuto-kde-theme`), que pinta la
+  imagen fija o el primer fotograma de respaldo; `modules/wallpaper/WallpaperLayer.qml`
+  es el único motor de imagen, GIF, vídeo y transiciones Ax-Less de dos capas. Las superficies
   glass con forma Labio usan la silueta cóncava de `StyledSurface` corregida.
   Las escenas/presets dejaron de mostrarse en Apariencia; la forma se edita
   directamente en la pestaña Forma y el atajo **Modo Gaming** de SteamOS
@@ -136,7 +136,7 @@ Reglas:
 
 ## Tema global de KDE
 
-`integration/kde/` contiene los temas globales **Kabuto**, **Kabuto Claro** y **Kabuto Perla** para Plasma 6, los temas Plasma `kabuto`/`kabuto-light`/`kabuto-perla`, las decoraciones Aurorae `Kabuto`/`KabutoLight`/`KabutoPerla` y los esquemas `Kabuto*.colors`. Los temas Plasma y Aurorae se materializan en la instalación desde los recursos completos de **Colloid KDE** (GPL-3.0, en `integration/kde/upstream/colloid/`): variante sólida sin blur, metadatos Plasma 6, nombres Kabuto y recolor con la paleta Material 3 activa. `scripts/kde-theme-sync.py` los instala en `$XDG_DATA_HOME`, sincroniza `Kabuto.colors` y los SVG de `kabuto`/`Kabuto` con la paleta activa de la shell y puede aplicar el tema sin `sudo`; `install.sh` lo ejecuta con `--install --sync --no-apply` y deja el comando `kabuto-kde-theme`. Documentación: [`docs/kde-theme.md`](docs/kde-theme.md).
+`integration/kde/` contiene los temas globales **Kabuto**, **Kabuto Claro** y **Kabuto Perla** para Plasma 6, los temas Plasma `kabuto`/`kabuto-light`/`kabuto-perla`, las decoraciones Aurorae `Kabuto`/`KabutoLight`/`KabutoPerla` y los esquemas `Kabuto*.colors`. Los temas Plasma y Aurorae se materializan en la instalación desde los recursos completos de **Colloid KDE** (GPL-3.0, en `integration/kde/upstream/colloid/`): variante sólida sin blur, metadatos Plasma 6, nombres Kabuto y recolor con la paleta Material 3 activa. `kabuto-kde-theme` (backend Go) los instala en `$XDG_DATA_HOME`, sincroniza `Kabuto.colors`, los SVG de `kabuto`/`Kabuto` y el tema de apps con la paleta activa de la shell, y puede aplicar el tema sin `sudo`; `install.sh` compila el backend y lo ejecuta con `--install --sync --no-apply`. Documentación: [`docs/kde-theme.md`](docs/kde-theme.md).
 
 ## Componentes
 

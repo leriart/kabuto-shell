@@ -1416,6 +1416,12 @@ PanelWindow {
     WlrLayershell.keyboardFocus: root.active
         ? WlrKeyboardFocus.Exclusive
         : WlrKeyboardFocus.None
+    // KWin mapea el scope/namespace a WindowType (scopeToType): con el
+    // "quickshell" por defecto sería una ventana Normal y el efecto Overview
+    // incluiría su miniatura en el WindowHeap, colapsándola hacia la esquina
+    // superior izquierda. "notification" la excluye de ese modelo; la capa
+    // Overlay conserva el apilado sobre las ventanas. En niri no cambia nada.
+    WlrLayershell.namespace: "notification"
 
     onOpenedChanged: {
         if (root.opened) {

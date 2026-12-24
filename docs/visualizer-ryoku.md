@@ -2,8 +2,8 @@
 
 Kabuto Shell y Ryoku son **GPL-3.0**. El visualizador de fondo de Kabuto
 (`modules/music/visualizer/`, `modules/music/DesktopVisualizer.qml`,
-`modules/music/MusicSettings.qml` y el bloque Configs → Música →
-Visualizadores) es una adaptación del visualizador de escritorio de **Ryoku**
+`modules/music/MusicSettings.qml` y la tarjeta Configs → Visualizador de
+audio) es una adaptación del visualizador de escritorio de **Ryoku**
 (https://github.com/ryoku-dev/ryoku, GPL-3.0), con su shader `aura` a su vez
 portado del visualizador orgánico de bordes de **iNiR** (GPL-3.0). Se conserva
 la licencia GPL-3.0 y se deja constancia de la procedencia en los encabezados
@@ -26,7 +26,7 @@ Ryoku. El contexto de referencias de estilo está en
 | `.../visualizer/Motion.qml` | `VisualizerMotion.qml` | Sin singletons `Config`/`Spectrum`/`Waveform`/`Performance`: entradas `sourceLevels`, `sourceSounding`, `fps`, `adaptive`. `line` sintetiza traza con bandas (ver límites). |
 | `.../visualizer/AuraMotion.qml` | `VisualizerAuraMotion.qml` | Igual que Motion para el campo `aura`; entrada de audio compartida. |
 | `.../visualizer/Singletons/VizItem.qml` | `VizItem.qml` | Defaults de color con tokens de `Theme`; mismos defaults numéricos y alias. |
-| `.../desktop/options/VisualizerOptions.qml` | bloque de `modules/secondmenu/ShellConfigPanel.qml` | Todos los controles con textos en español, tokens de Kabuto y tarjeta de alto automático dentro del Flickable único del panel. |
+| `.../desktop/options/VisualizerOptions.qml` | tarjeta `visualizerCard` de `modules/secondmenu/ShellConfigPanel.qml` | Todos los controles con textos en español, tokens de Kabuto y tarjeta propia a ancho completo dentro del Flickable único del panel; el compacto Vinilo/Cassette queda en la tarjeta Música. |
 | `ui/Singletons/VizStyles.qml` | `lib/viz.js` (`styles`) | Catálogo de los 16 estilos traducido al español y reglas de aplicabilidad puras; sin `Canvas`/`CanvasRenderingContext2D` de Ryoku. |
 | — | `VisualizerFeed.qml`, `lib/color.js`, `VizHexField.qml` | Nuevos, originales de Kabuto: lector de `waves.json`, matemática de color pura y campo hex sin `QtQuick.Controls`. |
 
@@ -62,8 +62,11 @@ Si se edita un `.frag`, se recompila con el `qsb` de Qt 6:
 
 ### Caja, giro, inclinación, reflejo y margen
 
-`DesktopVisualizer` es un `PanelWindow` de **pantalla completa**
-(`anchors top/left/right/bottom`, `implicitWidth/Height` del `screen` real),
+`DesktopVisualizer` se instancia una vez por pantalla (`Variants` sobre
+`Quickshell.screens`, `screen: modelData`) y cada ventana es un `PanelWindow`
+de **pantalla completa** (`anchors top/left/right/bottom`, `implicitWidth/
+Height` del `screen` real); la caja x/y/w/h se normaliza por monitor, así que
+el visualizador se acomoda en cualquier resolución.
 `color: "transparent"`, `WlrLayer.Bottom`, `exclusiveZone: -2`,
 `focusable: false`, `keyboardFocus: None` y `mask` de 0×0. Ya no existe la
 franja del 25 % (`heightFraction`): nada de lo que pintan los 16 estilos se
@@ -96,7 +99,10 @@ nombres canónicos de Ryoku:
 - **Look**: `style`.
 - **Place**: `x`, `y`, `w`, `h`, `angle` (`-180..180`), presets y caja.
 - **Color**: `color` y `color2` (`#rrggbb`), `gradient`; sin color fijo manda
-  la paleta del tema de Kabuto.
+  la paleta del tema de Kabuto. `VizItem` normaliza también directamente
+  `#rgb`/mayúsculas (no depende sólo de `MusicSettings`) y “Seguir la paleta
+  del tema” limpia las cuatro paradas personalizadas (`color`, `color2`,
+  `auraColor2` y `auraColor3`), no sólo la base.
 - **Playback**: `idleWave`, `fps` (30/45/60) y `adaptive`.
 - **Shape**: `shape` (`rounded`/`flat`), `bars` (4..128; mínimo 4 en `petals`
   y 16 en el resto), `thickness`, `segments` (3..24), `grow`
@@ -114,13 +120,19 @@ nombres canónicos de Ryoku:
   `auraRelease`, `auraProfile`, `auraAccent`, `auraSensitivity`.
 
 Las filas que no aplican a un estilo se **ocultan** como en Ryoku:
-`shape`/`thickness`/`bloom` según `vizShapeSet`/`vizBloomSet`, `segments`
-sólo en `segments`, `grow` según `vizGrowSet`, `spin` sólo en polares,
-`reflection` sólo con `grow: up`, `bands` se oculta en `aura`, y todo el bloque
-Campo aparece sólo en `aura`; en `aura` se oculta toda la sección de
-Colocación. El control de `auraDepth` (“Alcance”) va en píxeles reales
-24..600 (Ryoku tenía ahí un deslizador 0..1 con valor por defecto 180; se
-corrige para que sea usable).
+`shape` según `vizShapeSet` (sólo donde el shader usa el radio de esquina;
+fuera quedan discos, orbe y espiral), `thickness` según
+`Viz.thicknessApplies` (incluye puntos y el anillo del orbe, que sí lo
+consumen), `bloom` según `vizBloomSet`, `segments` sólo en `segments`, `grow`
+según `vizGrowSet`, `spin` sólo en polares, `reflection` sólo con `grow: up`
+y nunca en `split` (ya es simétrico), `peaks` sólo donde el shader dibuja
+topes (`bars`, `split`, `segments`, `frame`), `bands` se oculta en `aura`, y
+todo el bloque Campo aparece sólo en `aura`. En `aura` se oculta además la
+sección de Colocación y el degradado/segundo color (la tríada usa `color`,
+`Campo 2` y `Campo 3`); en `frame` se oculta la Colocación porque el marco
+ocupa siempre todo el borde, y `Espejo` no aplica a `aura`/`frame`. El control
+de `auraDepth` (“Alcance”) va en píxeles reales 24..600 (Ryoku tenía ahí un
+deslizador 0..1 con valor por defecto 180; se corrige para que sea usable).
 
 Los valores antiguos de `music-panel.json` siguen funcionando: `waves` se lee
 como `wave`, `solid` como `bars` y `circle` como `orb`; las claves históricas
@@ -151,10 +163,14 @@ viajan como datos de configuración).
 ### Audio, silencio y rendimiento
 
 - `VisualizerFeed` reutiliza el sampler compartido de Kabuto
-  (`theme/SpectrumFeed.qml` + `modules/music/spectrumfeed.py`, cava a 128
+  (`theme/SpectrumFeed.qml` + `kabuto-spectrumfeed`, cava a 128
   bandas y 30 fps en `~/.cache/caparazon/waves.json`) y normaliza los bytes a
   0..1. El sampler sólo corre mientras hay clientes; el modo compacto y Marea
-  no cambian.
+  no cambian. El cava real se instala en usuario (`packaging/user-cava.sh`,
+  `~/.local/opt/cava` + `~/.local/bin/cava`, respaldo del shim en
+  `cava.shim`) y el shim ASCII se lleva a la misma escala 0..255 y
+  normalización que el FIFO real; requisitos y verificación en
+  [`docs/cava.md`](cava.md).
 - `idleWave` (activo por defecto, como Ryoku) mantiene una onda mínima en
   silencio; `VisualizerMotion`/`VisualizerAuraMotion` la asientan y paran su
   Timer cuando ya está quieta. Con `idleWave` apagado el visualizador se
@@ -167,13 +183,28 @@ viajan como datos de configuración).
   Kabuto no tiene; aquí se dibuja una traza osciloscópica centrada en 0.5 a
   partir de las bandas de cava (dos senos desfasados modulados por el nivel).
   No se añaden dependencias ni capturas externas.
+- Calibración de geometría y estado: `grow: center` usa medio recorrido en
+  barras/discos/segmentos (antes el shader los recortaba contra la caja);
+  `reflectPx` se anula en `frame` y estilos ya centrados; `fitBox` recorta a
+  mínimo una caja 0/negativa en vez de convertirla en 100 %; `place.js`,
+  `color.js`, `aura.js` y los uniformes del shader sanean NaN/Infinity y
+  evitan divisiones por cero en cualquier relación de aspecto, incluida una
+  pantalla vertical. El Timer de movimiento nunca usa `dt` negativo y, al
+  cambiar el número de bandas con la onda de reposo ya asentada, reinicia el
+  asentado para regenerar la onda en vez de dejar el lienzo vacío; con
+  `idleWave` apagado el fundido llega a cero antes de parar.
 
 ## Límites conocidos
 
-- **Una instancia**: Kabuto no porta el gestor de instancias extras de Ryoku
-  (`extras`/`activeId`) ni el editor de escena con grip. Los ajustes por
-  instancia están normalizados en `VizItem` y persistidos completos para una
-  instancia; ampliar a varias es añadir una lista y un delegado por monitor.
+- **Configuración compartida entre pantallas**: `shell.qml` crea una
+  instancia de `DesktopVisualizer` por monitor (`Variants` sobre
+  `Quickshell.screens`) y cada una normaliza su propio `VizItem`/motor a
+  partir del mismo objeto de configuración, sin compartir estado mutable; el
+  sampler se comparte por referencia en `SpectrumFeed` (`clients`) y cada
+  ventana libera al destruirse. No hay perfiles de ajustes distintos por
+  monitor ni el gestor de instancias extras/editor con grip de Ryoku: la caja
+  se normaliza al tamaño de cada pantalla, pero los ajustes son los mismos
+  para todas.
 - **Sin muestreo de luminancia del wallpaper**: la paleta sigue a `Theme`
   (que ya puede venir de Matugen) y a los colores fijados; no lee un mapa de
   luminancia del fondo para re-iluminar cada parada.
@@ -194,5 +225,10 @@ viajan como datos de configuración).
   estilos/ajustes en `MusicSettings`/`VizItem`/`VisualizerView`/panel,
   shaders, pantalla completa sin recortes, audio compartido, idle/fps y
   ausencia de singletons de Ryoku, hex fijos o `QtQuick.Controls`.
-- `tests/test_desktop_visualizer.py`: contrato del fondo y del bloque
-  Configs → Música → Visualizadores.
+- `tests/test_desktop_visualizer.py`: contrato del fondo, de la tarjeta
+  Configs → Visualizador de audio y de las instancias por pantalla.
+- `tests/test_visualizer_calibration.py`: simulación con node de los 16
+  estilos con `levelsFromBytes` real y silencio, matemática de
+  `fitBox`/`place.js`/`color.js`/`aura.js` en ratios verticales y cajas
+  0,04..1, saneo de NaN/Infinity, visibilidad de controles que no aplican y
+  estado por pantalla/sampler compartido.

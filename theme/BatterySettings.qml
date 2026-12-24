@@ -117,31 +117,8 @@ QtObject {
         return root.setEnabled(!root.enabled);
     }
 
-    // Parche mínimo en Python: lee el JSON existente (si es válido), sólo
-    // reemplaza las claves de batería y escribe en un .tmp con fsync antes de
-    // renombrarlo, para no dejar nunca un archivo a medias.
-    readonly property string batteryPatch: [
-        "import json, os, sys",
-        "path = sys.argv[1]",
-        "patch = json.loads(sys.argv[2])",
-        "os.makedirs(os.path.dirname(path), exist_ok=True)",
-        "data = {}",
-        "try:",
-        "    with open(path, encoding='utf-8') as handle:",
-        "        loaded = json.load(handle)",
-        "    if isinstance(loaded, dict):",
-        "        data = loaded",
-        "except (OSError, ValueError):",
-        "    data = {}",
-        "data.update(patch)",
-        "tmp = path + '.tmp'",
-        "with open(tmp, 'w', encoding='utf-8') as handle:",
-        "    json.dump(data, handle)",
-        "    handle.flush()",
-        "    os.fsync(handle.fileno())",
-        "os.replace(tmp, path)"
-    ].join("\n")
-
+    // kabuto-state fusiona sólo las claves de batería con bloqueo y rename
+    // atómico, conservando cualquier clave futura del archivo.
     function scheduleSave() {
         saveTimer.restart();
     }
@@ -153,8 +130,7 @@ QtObject {
         }
         root.savePending = false;
         writer.command = [
-            "python3", "-c", root.batteryPatch,
-            root.configPath,
+            "kabuto-state", "merge", root.configPath,
             JSON.stringify({
                 "warningThreshold": root.warningThreshold,
                 "criticalThreshold": root.criticalThreshold,

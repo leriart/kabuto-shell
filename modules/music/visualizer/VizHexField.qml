@@ -22,7 +22,7 @@ Item {
 
     signal committed(string value)
 
-    readonly property bool validValue: /^#[0-9a-fA-F]{6}$/.test(root.value)
+    readonly property bool validValue: VisualizerColor.normalizeHex(root.value) !== ""
 
     implicitHeight: 30
     height: implicitHeight
@@ -33,9 +33,12 @@ Item {
     }
 
     function commitText() {
+        if (!input)
+            return;
         var raw = input.text.trim();
         if (raw === "") {
-            root.committed("");
+            if (root.value !== "")
+                root.committed("");
             root.syncText();
             return;
         }
@@ -44,9 +47,9 @@ Item {
             root.syncText();
             return;
         }
-        root.committed(normalized);
-        if (input)
-            input.text = normalized;
+        if (normalized !== root.value)
+            root.committed(normalized);
+        input.text = normalized;
     }
 
     onValueChanged: root.syncText()
@@ -96,7 +99,7 @@ Item {
             width: 16
             height: 16
             radius: 4
-            color: root.validValue ? root.value : "transparent"
+            color: root.validValue ? VisualizerColor.normalizeHex(root.value) : "transparent"
             border.width: 1
             border.color: Theme.m3OutlineVariant
         }
@@ -135,7 +138,9 @@ Item {
             selectByMouse: true
             clip: true
             onEditingFinished: root.commitText()
-            onActiveFocusChanged: if (!activeFocus) root.syncText()
+            // Al perder el foco se confirma lo escrito; nunca se sincroniza
+            // antes porque el valor viejo pisaría la edición del usuario.
+            onActiveFocusChanged: if (!activeFocus) root.commitText()
         }
     }
 }

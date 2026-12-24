@@ -20,16 +20,22 @@ import "lib/color.js" as VisualizerColor
 Item {
     id: root
 
-    required property VizItem cfg
+    // Configuración normalizada; si no se pasa o llega nula se usa una
+    // instancia neutra para no leer propiedades de null en los bindings.
+    property VizItem cfg: fallbackCfg
     // La ventana de fondo sólo existe mientras el visualizador está activado.
     property bool active: true
     // Latido de preview en silencio (por si se usa desde un futuro editor).
     property bool demo: false
 
-    readonly property string style: root.cfg.styleId
+    readonly property string style: root.cfg ? root.cfg.styleId : "bars"
     readonly property bool aura: root.style === "aura"
     readonly property bool polar: field.polar
     readonly property int govTier: root.aura ? auraMotion.govTier : motion.govTier
+
+    VizItem {
+        id: fallbackCfg
+    }
 
     // Fuente de audio compartida: cava a 128 bandas.
     VisualizerFeed {
@@ -39,25 +45,25 @@ Item {
 
     VisualizerAuraMotion {
         id: auraMotion
-        cfg: root.cfg
+        cfg: root.cfg ? root.cfg : fallbackCfg
         demo: root.demo
         active: root.visible && root.active && root.aura
         sourceLevels: feed.levels
         sourceSounding: feed.sourceSounding
-        fps: root.cfg.fps
-        adaptive: root.cfg.adaptive
+        fps: root.cfg ? root.cfg.fps : 60
+        adaptive: root.cfg ? root.cfg.adaptive : true
     }
 
     VisualizerMotion {
         id: motion
-        cfg: root.cfg
+        cfg: root.cfg ? root.cfg : fallbackCfg
         style: root.style
         demo: root.demo
         active: root.visible && root.active && !root.aura
         sourceLevels: feed.levels
         sourceSounding: feed.sourceSounding
-        fps: root.cfg.fps
-        adaptive: root.cfg.adaptive
+        fps: root.cfg ? root.cfg.fps : 60
+        adaptive: root.cfg ? root.cfg.adaptive : true
     }
 
     // Paleta del tema en formato plano para las funciones puras de color.js
@@ -76,13 +82,14 @@ Item {
     // dos colores fijadas gana; un solo color fijado camina de oscuro a claro
     // sin salirse del tono; sin color propio manda la paleta del tema.
     readonly property var ramp: {
-        if (root.cfg.gradient && root.cfg.hasCustomColor && root.cfg.hasColor2) {
+        if (root.cfg && root.cfg.gradient && root.cfg.hasCustomColor
+                && root.cfg.hasColor2) {
             var g0 = VisualizerColor.parseHex(root.cfg.rawColor);
             var g1 = VisualizerColor.parseHex(root.cfg.rawColor2);
             if (g0 && g1)
                 return VisualizerColor.rampFromTwo(g0, g1, 8);
         }
-        if (root.cfg.hasCustomColor) {
+        if (root.cfg && root.cfg.hasCustomColor) {
             var base = VisualizerColor.parseHex(root.cfg.rawColor);
             if (base)
                 return VisualizerColor.walk(base, 8, 0.36);
@@ -93,14 +100,14 @@ Item {
     // Tríada del campo aura: una tríada fijada gana; un solo color fijado se
     // respeta caminando su tono; sin nada fijado usan los tokens del tema.
     readonly property var auraTriad: {
-        if (root.cfg.hasAuraTriad) {
+        if (root.cfg && root.cfg.hasAuraTriad) {
             var a0 = VisualizerColor.parseHex(root.cfg.rawColor);
             var a1 = VisualizerColor.parseHex(root.cfg.rawAuraColor2);
             var a2 = VisualizerColor.parseHex(root.cfg.rawAuraColor3);
             if (a0 && a1 && a2)
                 return [a0, a1, a2];
         }
-        if (root.cfg.hasCustomColor) {
+        if (root.cfg && root.cfg.hasCustomColor) {
             var base = VisualizerColor.parseHex(root.cfg.rawColor);
             if (base)
                 return VisualizerColor.triadFromBase(base);
@@ -111,10 +118,15 @@ Item {
     // Los colores planos de color.js se convierten a color de QML sólo aquí,
     // para no pasar objetos JS a una propiedad `color` (que espera un color
     // convertible) ni usar constantes Qt.rgba.
+    function channel(value) {
+        var n = Number(value);
+        return isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
+    }
+
     function toColor(c) {
         if (!c)
             return Theme.m3Primary;
-        return Qt.rgba(Number(c.r) || 0, Number(c.g) || 0, Number(c.b) || 0, 1);
+        return Qt.rgba(root.channel(c.r), root.channel(c.g), root.channel(c.b), 1);
     }
 
     // Caja que ocupa el aspecto, para guías o para futuros editores.
@@ -125,7 +137,7 @@ Item {
     SpectrumField {
         id: field
         anchors.fill: parent
-        visible: !root.aura
+        visible: root.active && root.visible && !root.aura
 
         levels: motion.levels
         peaks: motion.peaks
@@ -134,31 +146,31 @@ Item {
         ramp: root.ramp
 
         style: root.style
-        shape: root.cfg.shape
-        thickness: root.cfg.thickness
-        reflection: root.cfg.reflection
-        segments: root.cfg.segments
+        shape: root.cfg ? root.cfg.shape : "rounded"
+        thickness: root.cfg ? root.cfg.thickness : 0.58
+        reflection: root.cfg ? root.cfg.reflection : 0.1
+        segments: root.cfg ? root.cfg.segments : 10
         // cfg es dueño de la regla: el control de picos no hace nada donde no
         // aplica, como en Ryoku.
-        peakCaps: root.cfg.peaks && root.cfg.peaksApply
-        glow: root.cfg.bloom
-        boxX: root.cfg.x
-        boxY: root.cfg.y
-        boxW: root.cfg.w
-        boxH: root.cfg.h
-        grow: root.cfg.grow
-        angle: root.cfg.angle
-        tiltX: root.cfg.tiltX
-        tiltY: root.cfg.tiltY
+        peakCaps: root.cfg ? (root.cfg.peaks && root.cfg.peaksApply) : false
+        glow: root.cfg ? root.cfg.bloom : 0.6
+        boxX: root.cfg ? root.cfg.x : 0
+        boxY: root.cfg ? root.cfg.y : 0.58
+        boxW: root.cfg ? root.cfg.w : 1
+        boxH: root.cfg ? root.cfg.h : 0.42
+        grow: root.cfg ? root.cfg.grow : "up"
+        angle: root.cfg ? root.cfg.angle : 0
+        tiltX: root.cfg ? root.cfg.tiltX : 0
+        tiltY: root.cfg ? root.cfg.tiltY : 0
         spin: motion.spinDeg
-        flipped: root.cfg.mirror
+        flipped: root.cfg ? root.cfg.mirror : false
         phase: motion.phase
     }
 
     AuraField {
         id: auraField
         anchors.fill: parent
-        visible: root.aura
+        visible: root.active && root.visible && root.aura
         active: root.active && root.visible && auraMotion.fade > 0.002
 
         bands: auraMotion.bands
@@ -168,38 +180,38 @@ Item {
         onset: auraMotion.onset
         phase: auraMotion.phase
 
-        edges: root.cfg.auraEdges
-        depth: root.cfg.auraDepth
-        span: root.cfg.auraSpan
-        taper: root.cfg.auraTaper
-        cornerRadius: root.cfg.auraCornerRadius
-        join: root.cfg.auraJoin
-        cornerBlend: root.cfg.auraCornerBlend
-        flow: root.cfg.auraFlow
-        material: root.cfg.auraMaterial
-        shape: root.cfg.auraShape
-        effect: root.cfg.auraEffect
-        effectStrength: root.cfg.auraEffectStrength
-        colorMode: root.cfg.auraColorMode
-        colorSpeed: root.cfg.auraColorSpeed
-        bodyOpacity: root.cfg.auraBodyOpacity
-        crestStrength: root.cfg.auraCrestStrength
-        glow: root.cfg.auraGlow
-        glowSpread: root.cfg.auraGlowSpread
-        audioRange: root.cfg.auraAudioRange
-        thickness: root.cfg.auraThickness
-        detail: root.cfg.auraDetail
-        bassDrive: root.cfg.auraBassDrive
-        trebleDrive: root.cfg.auraTrebleDrive
-        transientStrength: root.cfg.auraTransient
-        beatGlow: root.cfg.auraBeatGlow
-        compression: root.cfg.auraCompression
-        sensitivity: root.cfg.auraSensitivity
-        idleMotion: root.cfg.auraIdleMotion
+        edges: root.cfg ? root.cfg.auraEdges : ["left", "right"]
+        depth: root.cfg ? root.cfg.auraDepth : 180
+        span: root.cfg ? root.cfg.auraSpan : 1.0
+        taper: root.cfg ? root.cfg.auraTaper : 0.14
+        cornerRadius: root.cfg ? root.cfg.auraCornerRadius : 24
+        join: root.cfg ? root.cfg.auraJoin : "auto"
+        cornerBlend: root.cfg ? root.cfg.auraCornerBlend : 0.55
+        flow: root.cfg ? root.cfg.auraFlow : "clockwise"
+        material: root.cfg ? root.cfg.auraMaterial : "silk"
+        shape: root.cfg ? root.cfg.auraShape : "flow"
+        effect: root.cfg ? root.cfg.auraEffect : "clean"
+        effectStrength: root.cfg ? root.cfg.auraEffectStrength : 0.38
+        colorMode: root.cfg ? root.cfg.auraColorMode : "flow"
+        colorSpeed: root.cfg ? root.cfg.auraColorSpeed : 0.35
+        bodyOpacity: root.cfg ? root.cfg.auraBodyOpacity : 0.32
+        crestStrength: root.cfg ? root.cfg.auraCrestStrength : 0.9
+        glow: root.cfg ? root.cfg.auraGlow : 0.52
+        glowSpread: root.cfg ? root.cfg.auraGlowSpread : 0.48
+        audioRange: root.cfg ? root.cfg.auraAudioRange : 0.78
+        thickness: root.cfg ? root.cfg.auraThickness : 0.22
+        detail: root.cfg ? root.cfg.auraDetail : 0.42
+        bassDrive: root.cfg ? root.cfg.auraBassDrive : 0.88
+        trebleDrive: root.cfg ? root.cfg.auraTrebleDrive : 0.68
+        transientStrength: root.cfg ? root.cfg.auraTransient : 0.9
+        beatGlow: root.cfg ? root.cfg.auraBeatGlow : 0.64
+        compression: root.cfg ? root.cfg.auraCompression : 0.12
+        sensitivity: root.cfg ? root.cfg.auraSensitivity : 0.72
+        idleMotion: root.cfg ? root.cfg.auraIdleMotion : 0.14
         pulseStrength: 0.9
         primaryColor: root.toColor(root.auraTriad[0])
         secondaryColor: root.toColor(root.auraTriad[1])
         tertiaryColor: root.toColor(root.auraTriad[2])
-        opacity: root.cfg.auraOpacity * auraMotion.fade
+        opacity: (root.cfg ? root.cfg.auraOpacity : 1.0) * auraMotion.fade
     }
 }

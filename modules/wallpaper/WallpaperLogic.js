@@ -1,7 +1,7 @@
 // Lógica pura del motor de fondos de Kabuto Shell.
 //
 // Clasifica rutas por tipo, valida las opciones del panel, construye los
-// argumentos del backend scripts/wallpaper.py, interpreta su salida JSON y
+// argumentos del backend kabuto-wallpaper, interpreta su salida JSON y
 // calcula las transiciones entre la capa vieja y la nueva. No toca QML ni
 // archivos: recibe y devuelve datos planos, y puede probarse con node.
 
@@ -461,6 +461,18 @@ function parseError(text, fallback) {
     return raw;
 }
 
+// «Animados» agrupa GIF y vídeo; «Vídeos» sigue siendo sólo vídeo y «Fijos»
+// sólo imágenes. Se usa desde el panel y desde las pruebas con node.
+function matchesFilter(kind, filter) {
+    var wanted = String(filter || "all");
+    var normalized = normalizeKind(kind, "");
+    if (wanted === "all")
+        return true;
+    if (wanted === "animated")
+        return normalized === "animated" || normalized === "video";
+    return normalized === wanted;
+}
+
 function filterWallpapers(wallpapers, filter) {
     var list = toList(wallpapers) || [];
     var wanted = String(filter || "all");
@@ -470,7 +482,7 @@ function filterWallpapers(wallpapers, filter) {
         if (!item || typeof item !== "object")
             continue;
         var kind = normalizeKind(item.kind, item.path);
-        if (wanted === "all" || kind === wanted)
+        if (matchesFilter(kind, wanted))
             out.push(item);
     }
     return out;
@@ -517,6 +529,7 @@ if (typeof module !== "undefined" && module && module.exports) {
         parseScan: parseScan,
         parseExtract: parseExtract,
         parseError: parseError,
+        matchesFilter: matchesFilter,
         filterWallpapers: filterWallpapers
     };
 }

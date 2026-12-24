@@ -57,22 +57,66 @@ def test_app_theme_templates_use_placeholders() -> None:
         assert re.search(r"#[0-9a-fA-F]{6}", text) is None
 
 
-def test_readme_documents_manual_app_theme() -> None:
+def test_kvantum_tooltip_uses_surface_contrasting_with_its_text() -> None:
+    """El tooltip de Kvantum no debe salir con acento claro y texto claro."""
+    svg = (
+        REPOSITORY_ROOT
+        / "integration"
+        / "theme"
+        / "app-theme"
+        / "templates"
+        / "kvantum.svg.tmpl"
+    ).read_text(encoding="utf-8")
+    cfg = (
+        REPOSITORY_ROOT
+        / "integration"
+        / "theme"
+        / "app-theme"
+        / "templates"
+        / "kvantum.kvconfig.tmpl"
+    ).read_text(encoding="utf-8")
+    tooltip = svg.split('id="tooltip-normal"', 1)[1].split(
+        'id="tooltip-shadow-top"', 1
+    )[0]
+    assert "{{colors.surface_container_high.dark.hex}}" in tooltip
+    assert "{{colors.tertiary" not in tooltip
+    assert "tooltip.text.color={{colors.on_surface.dark.hex}}" in cfg
+
+
+def test_readme_is_kde_only_and_keeps_project_credits_at_the_bottom() -> None:
     text = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "Tema de aplicaciones en niri" in text
-    assert "Niri configs" in text
-    assert "GTK" in text
-    assert "Qt" in text
+    lowered = text.lower()
+    # Kabuto Shell es sólo para KDE Plasma 6: sin integración ni dotfiles de niri.
+    assert "kde plasma 6" in lowered
+    assert "niri" not in lowered
+    credits_at = text.index("## Licencia y créditos")
+    body = text[:credits_at]
+    credits = text[credits_at:]
+    # Las referencias a otros proyectos viven únicamente en créditos.
+    for project in (
+        "Ambxst", "Ryoku", "Ax-Less", "NothingLess", "Matugen",
+        "Quickshell", "Colloid", "Caparazón Shell", "accent-theme",
+    ):
+        assert project not in body, f"{project} no debe aparecer fuera de créditos"
+        assert project in credits, f"falta {project} en créditos"
+    # Inglés coherente con la misma separación.
+    english = (REPOSITORY_ROOT / "README.en.md").read_text(encoding="utf-8")
+    assert "niri" not in english.lower()
+    en_body, en_credits = english.split("## License and credits", 1)
+    for project in ("Ambxst", "Ryoku", "Quickshell", "Colloid", "Caparazón Shell"):
+        assert project not in en_body
+        assert project in en_credits
 
 
 def test_readme_documents_cli_contract() -> None:
     text = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "caparazon-wm app-theme" in text
-    assert "caparazon-wm app-theme --set" in text
+    assert "kabuto status" in text
+    assert "kabuto wallpaper set" in text
+    assert "caparazon-wm windows" in text
 
 
-def test_readme_documents_the_wallpaper_watcher() -> None:
-    """El vigilante del wallpaper es el motor accent-theme, no app-theme."""
+def test_readme_documents_the_kde_theme_sync() -> None:
     text = (REPOSITORY_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "vigilante de wallpaper" in text
-    assert "accent-theme" in text
+    assert "tema global de KDE" in text
+    assert "paleta" in text
+    assert "splash" in text

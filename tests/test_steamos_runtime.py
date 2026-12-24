@@ -30,7 +30,7 @@ def test_steamos_runtime_never_installs_system_packages() -> None:
         "matugen",
         "inotify-tools",
         "wl-clipboard",
-        "python-dateutil",
+        "go",
         "mpv",
         "cava",
         "papirus-icon-theme",
@@ -95,18 +95,6 @@ def _make_pkg(destination: Path, files: dict[str, str]) -> None:
 def test_steamos_stage_runtime_extracts_user_space_files(tmp_path: Path) -> None:
     fixtures = tmp_path / "fixtures"
     fixtures.mkdir()
-    python_tag = subprocess.run(
-        [
-            "python3",
-            "-c",
-            'import sys; print("python%d.%d" % sys.version_info[:2])',
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip()
-    site = f"usr/lib/{python_tag}/site-packages"
-
     _make_pkg(
         fixtures / "quickshell.pkg.tar.zst",
         {
@@ -143,12 +131,8 @@ def test_steamos_stage_runtime_extracts_user_space_files(tmp_path: Path) -> None
         },
     )
     _make_pkg(
-        fixtures / "python-dateutil.pkg.tar.zst",
-        {f"{site}/dateutil/__init__.py": '__version__ = "2.9.0"\n'},
-    )
-    _make_pkg(
-        fixtures / "python-six.pkg.tar.zst",
-        {f"{site}/six.py": 'VERSION = "1.17.0"\n'},
+        fixtures / "go.pkg.tar.zst",
+        {"usr/bin/go": "#!/bin/sh\necho go version go1.22\n"},
     )
     mpv_bytes = b"#!/bin/sh\n# /usr/lib/libmujs.so\x00\nexit 0\n"
     stage = tmp_path / "mpv-stage"
@@ -207,9 +191,7 @@ case "$2" in
   matugen) echo https://fake.invalid/matugen.pkg.tar.zst ;;
   inotify-tools) echo https://fake.invalid/inotify-tools.pkg.tar.zst ;;
   wl-clipboard) echo https://fake.invalid/wl-clipboard.pkg.tar.zst ;;
-  python-dateutil)
-    printf '%s\\n' https://fake.invalid/python-dateutil.pkg.tar.zst \\
-      https://fake.invalid/python-six.pkg.tar.zst ;;
+  go) echo https://fake.invalid/go.pkg.tar.zst ;;
   mpv) echo https://fake.invalid/mpv.pkg.tar.zst ;;
   cava) echo https://fake.invalid/cava.pkg.tar.zst ;;
   papirus-icon-theme)
@@ -288,12 +270,13 @@ cp "{fixtures}/$(basename "$url")" "$out"
     assert (
         home / ".local" / "share" / "applications" / "org.quickshell.desktop"
     ).is_file()
-    imported = subprocess.run(
-        ["python3", "-c", "import dateutil, six; print(dateutil.__version__)"],
+    assert (bin_dir / "go").is_file()
+    go_version = subprocess.run(
+        [str(bin_dir / "go"), "version"],
         capture_output=True,
         text=True,
         env=env,
         check=False,
     )
-    assert imported.returncode == 0, imported.stderr
-    assert imported.stdout.strip() == "2.9.0"
+    assert go_version.returncode == 0, go_version.stderr
+    assert "go version go1.22" in go_version.stdout

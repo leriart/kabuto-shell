@@ -142,8 +142,12 @@ def test_the_compact_mode_has_discreet_track_buttons() -> None:
     assert "root.player.previous()" in footer
     assert "id: compactPlayButton" in footer
     assert "root.player.togglePlaying()" in footer
-    assert "available: root.hasPlayer && root.player.canGoNext" in footer
-    assert "available: root.hasPlayer && root.player.canGoPrevious" in footer
+    # El binding comprueba también `player` para no leer de null si cambia
+    # de reproductor mientras se evalúa.
+    assert ("available: root.hasPlayer && root.player\n"
+            "                    ? root.player.canGoNext : false") in footer
+    assert ("available: root.hasPlayer && root.player\n"
+            "                    ? root.player.canGoPrevious : false") in footer
 
 
 def test_the_compact_footer_has_a_thin_progress_line() -> None:
@@ -210,8 +214,9 @@ def test_the_spectrum_starts_and_stops_the_sampler() -> None:
     """El sampler sólo vive mientras el espectro está activo."""
     spectrum = contents(SPECTRUM)
 
-    assert "spectrumfeed.py" in spectrum
-    assert "spectrumfeed[.]py" in spectrum
+    assert "kabuto-spectrumfeed" in spectrum
+    assert "SpectrumFeed.acquire()" in spectrum
+    assert "SpectrumFeed.release()" in spectrum
 
 
 def test_the_spectrum_follows_the_theme() -> None:

@@ -27,8 +27,10 @@ Item {
     // En silencio, el preview toca un ritmo inventado (para probar/colocar).
     property bool demo: false
 
-    // Ajustes de la instancia normalizados.
-    required property VizItem cfg
+    // Ajustes de la instancia normalizados. Si no llega o es nulo se usa una
+    // instancia neutra para que los bindings y el Timer no lean de null.
+    property VizItem cfg: fallbackCfg
+    onCfgChanged: if (!motion.cfg) motion.cfg = fallbackCfg
 
     // Fuente de audio (0..1) y si el frame trae señal. Los aporta
     // VisualizerFeed desde waves.json.
@@ -81,7 +83,7 @@ Item {
     readonly property bool animating: motion.sourceSounding || motion.demoing
         || motion.activity > 0.02
         || (motion.wantIdleWave ? !motion.idleSettled : motion.maxLevel > 0.004)
-    readonly property bool foldBands: motion.cfg.mirror && !motion.cfg.isPolar
+    readonly property bool foldBands: motion.cfg.mirror && motion.cfg.mirrorApplies
 
     function rawLevel(i, levels) {
         if (motion.demoing)
@@ -110,10 +112,13 @@ Item {
         return Math.max(0.03, Math.min(1, body + bass + shimmer));
     }
 
+    VizItem { id: fallbackCfg }
+
     Timer {
         id: ticker
-        interval: Math.round(1000 / (motion.sourceSounding || motion.demoing
-            ? motion.fpsCap : Math.max(20, motion.fpsCap / 2)))
+        interval: Math.max(1, Math.round(1000 / Math.max(1,
+            motion.sourceSounding || motion.demoing
+                ? motion.fpsCap : Math.max(20, motion.fpsCap / 2))))
         running: motion.active && motion.animating
         repeat: true
         property real last: 0
@@ -123,11 +128,17 @@ Item {
         onRunningChanged: if (!ticker.running) ticker.last = 0;
         onTriggered: {
             var now = Date.now();
-            var raw = ticker.last > 0 ? (now - ticker.last) / 1000 : ticker.interval / 1000;
+            var asked = ticker.interval / 1000;
+            var raw = ticker.last > 0 ? (now - ticker.last) / 1000 : asked;
             ticker.last = now;
+            // Un reloj que retrocede o un tick duplicado no puede producir un
+            // dt negativo (que invertiría el suavizado); un hueco enorme se
+            // filtra en governor y se limita en tick.
+            if (!isFinite(raw) || raw <= 0)
+                raw = asked;
             if (motion.govOn)
-                motion.governor(raw, ticker.interval / 1000);
-            motion.tick(Math.min(0.05, raw));
+                motion.governor(raw, asked);
+            motion.tick(Math.max(0, Math.min(0.05, raw)));
         }
     }
 
@@ -201,7 +212,7 @@ Item {
                 np[p] = out[p] > pc ? out[p] : Math.max(0, pc);
             }
             motion.peaks = np;
-        } else if (motion.peaks.length) {
+        } else if (motion.peaks && motion.peaks.length) {
             motion.peaks = [];
         }
 
@@ -217,7 +228,7 @@ Item {
     }
 
     // El estilo `line` de Ryoku usa la forma de onda real; Kabuto sólo tiene
-    // las 128 bandas de frecuencia de cava (spectrumfeed.py), así que se
+    // las 128 bandas de frecuencia de cava (kabuto-spectrumfeed), así que se
     // resuelve una traza oscilante centrada en 0.5 a partir de esas bandas:
     // el silencio queda en la línea central y cada banda mueve la amplitud de
     // su tramo con dos senos desfasados. Queda documentado como límite en
@@ -231,6 +242,7 @@ Item {
         for (var s = 0; s < motion.bands; s++)
             motion.scopeHeld[s] = 0;
         motion.maxLevel = 0;
+        motion.peaks = [];
     }
 
     function stepScope(dt) {
@@ -285,7 +297,7 @@ Item {
                 np[p] = held[p] > pc ? held[p] : Math.max(0, pc);
             }
             motion.peaks = np;
-        } else if (motion.peaks.length) {
+        } else if (motion.peaks && motion.peaks.length) {
             motion.peaks = [];
         }
     }
@@ -294,7 +306,7 @@ Item {
     // música.
     onAnimatingChanged: if (!motion.animating) {
         motion.maxLevel = 0;
-        if (motion.peaks.length)
+        if (motion.peaks && motion.peaks.length)
             motion.peaks = [];
         if (motion.scope)
             motion.restScope();
@@ -306,8 +318,12 @@ Item {
             motion.levels = [];
         motion.peaks = [];
         motion.scopeHeld = [];
+        // Cambiar de estilo o de número de bandas con el Timer ya asentado
+        // debe regenerar la onda de reposo en vez de dejar el lienzo vacío.
+        motion.idleSettled = false;
     }
     onScopeChanged: if (motion.scope && !motion.animating) motion.restScope()
+    onFoldBandsChanged: motion.idleSettled = false
     Component.onCompleted: if (motion.scope) motion.restScope()
     onWantIdleWaveChanged: motion.idleSettled = false
     onFpsChanged: motion.idleSettled = false

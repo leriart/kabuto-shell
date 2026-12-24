@@ -26,7 +26,7 @@ import "StyleProfiles.js" as StyleProfiles
   fijan sus propios colores).
 
   La fuente de paleta es "accent" (colors*.json de siempre) o "wallpaper"
-  (colors-wallpaper-<style>.json publicados por scripts/wallpaper.py). Un
+  (colors-wallpaper-<style>.json publicados por kabuto-wallpaper). Un
   style.json antiguo sin paletteSource cae a "accent" sin reescribirse.
 */
 Item {
@@ -36,7 +36,12 @@ Item {
     readonly property var styles: [
         "material", "oled", "perla", "ghost", "mamba-negra"
     ]
-    readonly property string configDir: Quickshell.env("HOME") + "/.config/caparazon"
+    readonly property string configDir: {
+        const xdg = Quickshell.env("XDG_CONFIG_HOME");
+        const base = (xdg && xdg.length > 0)
+            ? xdg : Quickshell.env("HOME") + "/.config";
+        return base + "/caparazon";
+    }
     readonly property string configPath: configDir + "/style.json"
 
     readonly property string paletteCacheDir: {

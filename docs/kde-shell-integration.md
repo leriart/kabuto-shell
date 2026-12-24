@@ -18,6 +18,17 @@ un archivo concreto, comprobar el estado actual.
 
 ---
 
+> **Nota de migración (backend Go):** el backend Python de este análisis
+> (`caparazon-wm.py`, `kabuto-cli.py`, `kde-theme-sync.py`,
+> `kde-wallpaper-sync.py`, `wallpaper.py`, `deps.py`, `state_store.py`,
+> `gcal.py`, `clipboard-watch.py`, `spectrumfeed.py`, `lyrics.py`) se ha
+> sustituido por comandos Go en `backend/cmd/` que delegan al máximo en KDE
+> (KWin D-Bus, KConfig, PowerDevil, KScreen, KGlobalAccel, Spectacle,
+> kscreen-doctor, powerprofilesctl/steamosctl, plasma-apply-*). Las secciones
+> históricas de este documento conservan los nombres antiguos como registro
+> del análisis; el estado actual está en `docs/kde-theme.md`,
+> `integration/kde/README.md` y el código de `backend/`.
+
 ## 1. Resumen ejecutivo y criterios de evaluación
 
 ### 1.1 Hallazgos principales
@@ -347,6 +358,70 @@ Leyenda: **Estado** = cómo está hoy en Kabuto; **Prioridad** = P0/P1/P2 de
 | **Búsqueda y lanzador (KRunner/Baloo)** | [`modules/appmenu/AppMenu.qml`](../modules/appmenu/AppMenu.qml), [`modules/appmenu/AppMenuLogic.js`](../modules/appmenu/AppMenuLogic.js), [`modules/secondmenu/openapp.sh`](../modules/secondmenu/openapp.sh) | KRunner `org.kde.krunner /App` (`display`, `query…`), runners `org.kde.krunner1`, Baloo (`kde-baloo.service` deshabilitado) | No integrar KRunner dentro de AppMenu ni al revés: el shell ya escanea `.desktop`, calcula frecuencias y resuelve iconos; KRunner no ofrece una API de consulta limpia para UI externa y Baloo está deshabilitado en SteamOS. Dejar ambos independientes; opcional P2 exponer `kabuto menu` en un `.desktop` visible si el usuario quiere abrirlo desde KRunner (hoy es `NoDisplay=true` por ser atajo global). | No duplicar indexado ni resultados; menos memoria/CPU. | Ninguno si se deja como está. | — | P0 no portar |
 | **Calendario/PIM de KDE** | [`modules/secondmenu/CalendarService.qml`](../modules/secondmenu/CalendarService.qml), [`modules/secondmenu/gcal.py`](../modules/secondmenu/gcal.py), [`modules/secondmenu/CalendarPanel.qml`](../modules/secondmenu/CalendarPanel.qml) | Akonadi/KOrganizer/PIM no instalados en el host; no hay D-Bus de eventos verificado | Mantener gcal.py/iCal locales (Google Calendar) y la UI existente; no añadir Akonadi/KDE PIM como dependencia en SteamOS. | Evita dependencias pesadas ausentes. | Ninguno. | — | P0 no portar |
 
+### 3.2.1 Superficies layer-shell, KWin Overview y normas de scope
+
+KWin crea una `LayerShellV1Window` para cada superficie `zwlr_layer_shell_v1`
+y decide su tipo de ventana con `scopeToType()` en
+`src/layershellv1window.cpp`. El «scope» del protocolo es exactamente
+`WlrLayershell.namespace` en Quickshell. Los únicos valores reconocidos por
+KWin 6.7 son:
+
+| Scope (`WlrLayershell.namespace`) | `WindowType` de KWin | Efecto en Overview |
+| --- | --- | --- |
+| `desktop` | `Desktop` | Fuera del `WindowHeap`; reservado para el fondo del escritorio (usarlo en widgets no interactivos dispara el bug KWin 525792 antes de 6.9). |
+| `dock` | `Dock` | Fuera del `WindowHeap`; se dibuja como panel nativo y se desvanece al abrir Overview. |
+| `notification` | `Notification` | Fuera del `WindowHeap` y de los thumbnails de paneles. |
+| `crititical-notification` (sic en KWin) | `CriticalNotification` | Fuera del `WindowHeap`. |
+| `dialog` | `Dialog` | **Sí entra** en el `WindowHeap` (máscara `0x2`); con `skipSwitcher=true` colapsaría igual que `Normal`: no usar en superficies de la shell. |
+| `tooltip`, `on-screen-display`, `splash`, `utility` | Tipos especializados | Su máscara en `WindowFilterModel` es `0`: quedan fuera del `WindowHeap`, pero no son los scopes previstos para el cromo de Kabuto. |
+| Cualquier otro (incluido el `"quickshell"` por defecto) | `Normal` | Entra en el `WindowHeap` de Overview. |
+
+El efecto Overview (`src/plugins/overview/qml/Main.qml`) filtra su
+`WindowHeap` con
+`~Dock & ~Desktop & ~Notification & ~CriticalNotification`. Las superficies
+`Normal` (como eran antes la barra, el dock, los menús y las esquinas de
+Kabuto, todas con el namespace por defecto `"quickshell"`) sí entran en ese
+modelo. Como KWin marca las layer-shell con `skipSwitcher=true` salvo
+`desktop`, su `shouldLayout` queda en `false`: no tienen celda en el `ExpoLayout`
+y, al animar el `partialActivationFactor`, su `WindowThumbnail` viaja desde la
+geometría real hasta `(0, 0)` con tamaño cero. Eso produce el síntoma de «la
+shell se oculta o salta a la esquina superior izquierda» al entrar en Overview
+(o en la vista de cuadrícula), y también el destello de selección en el modelo
+de ventanas.
+
+**Contrato de Kabuto Shell:**
+
+- **Barra y dock** (`modules/bar/Bar.qml`, `modules/dock/Dock.qml`): scope
+  `dock`. KWin los trata como paneles nativos (reservan su zona exclusiva,
+  sobreviven a «Mostrar escritorio» y se desvanecen limpiamente en Overview).
+- **Menús y overlays modales** (`AppMenu.qml`, `SecondMenu.qml`, el capturador
+  de clics de `Dock.qml`): scope `notification`. Conservan su capa
+  `WlrLayer.Overlay`, pero quedan fuera del `WindowHeap`.
+- **Esquinas de pantalla** (`modules/corners/ScreenCorners.qml`): scope
+  `notification`; mantiene `WlrLayer.Overlay` y sale del `WindowHeap`.
+- En **niri** el namespace es sólo metadato de identificación de capa: no
+  cambia la capa, las anclas, la zona exclusiva ni el blur (la configuración
+  de niri no tiene reglas globales por `namespace="quickshell"`).
+
+Los overlays y superficies auxiliares usan también scopes reconocidos:
+`PowerMenu.qml`, la ventana `keepAwakeWindow` de `shell.qml`, el visualizador
+y la capa de fondo usan `notification` (sin cambiar su capa, anclas, máscara
+ni zona exclusiva), de modo que tampoco entren en el `WindowHeap` de Overview.
+En niri el namespace es metadato de capa y no cambia su comportamiento.
+
+**Límite de KWin:** el efecto Overview dibuja los paneles `Dock` con un
+`Repeater`/`WindowThumbnail` y los desvanece con
+`opacity: 1 - (gridVal + overviewVal)` (merge KWin !1795; la petición de
+mostrarlos sigue abierta en el bug 489791). Un shell externo no puede
+mantener su barra visible dentro de Overview sin un efecto KWin propio; las
+reglas KWin no cambian el `WindowType` ni el filtro del heap y los scripts
+KWin no exponen el estado de Overview. Además el efecto QML se pinta en
+`overlayItem()`, por encima de `WlrLayer.Overlay`. La corrección hace que la
+shell se oculte de forma limpia y vuelva anclada al salir, sin desplazamientos
+a la esquina ni miniaturas fantasma. Ambxst (niri/mango/Hyprland) usa su propio
+`OverviewPopup` y namespaces `ambxst*` desconocidos para KWin, así que no
+aporta un patrón KWin aprovechable.
+
 ### 3.3 Energía, pantalla, sesión y notificaciones
 
 | Tema KDE → shell | Archivos de Kabuto afectados | API/archivo KDE concreto | Estado actual y delegación propuesta | Ganancia | Riesgo | Esfuerzo | Prioridad |
@@ -385,7 +460,10 @@ Leyenda: **Estado** = cómo está hoy en Kabuto; **Prioridad** = P0/P1/P2 de
    de sincronización (KDE manda en `accent`; shell/fondo manda en
    `wallpaper`) evita bucles al publicar el acento de vuelta a KDE.
 6. **`kabuto-kde-theme --sync` manual** frente a la paleta que cambia en
-   caliente: automatizar solo `--sync` (no `--apply`) con debounce.
+   caliente: automatizar solo `--sync` (no `--apply`) con debounce. El
+   `--sync` actual regenera `Kabuto.colors`, temas y las secciones de color
+   de `kdeglobals` cuando el esquema activo es `Kabuto`, sin cambiar la
+   selección del usuario; el splash y las ventanas usan así la última paleta.
 
 ---
 
@@ -400,7 +478,7 @@ QML.
 | Qué aporta la shell | Mecanismo viable (sin D-Bus en QML) | Archivos/CLI concretos | Riesgos | Prioridad |
 | --- | --- | --- | --- | --- |
 | **Fondo elegido en la shell → wallpaper de KDE** | **Línea en curso:** plugin QML de Plasma `org.kabuto.shell.wallpaper` + transiciones Ax-Less; la shell lo selecciona con `PlasmaShell.setWallpaper(plugin, params, pantalla)` (o configuración del plugin) a través del CLI/script; alternativa nativa `xdg-desktop-portal` `Wallpaper.SetWallpaperURI` (con permiso/diálogo posible) | [`modules/wallpaper/WallpaperLayer.qml`](../modules/wallpaper/WallpaperLayer.qml), [`theme/WallpaperSettings.qml`](../theme/WallpaperSettings.qml), [`modules/wallpaper/WallpaperPanel.qml`](../modules/wallpaper/WallpaperPanel.qml), [`scripts/wallpaper.py`](../scripts/wallpaper.py), [`docs/kde-theme.md`](kde-theme.md); plugin en curso | Doble renderizado si se mantienen capa Quickshell y wallpaper KDE a la vez; bucles de paleta si KDE extrae acento del fondo y la shell vuelve a escribir; formatos vídeo/GIF y multi-monitor; no tocar `plasmashell` desde QML. | **P0/P1 (en curso)** |
-| **Paleta/tema KDE sincronizados con la paleta de la shell** | `kabuto-kde-theme --sync` (solo assets y esquemas `.colors`, sin `--apply`) invocado por unidad `systemd.path` de usuario con debounce, o por el CLI tras `wallpaper.py extract`/cambio de `style.json`; nunca QML escribiendo archivos | [`scripts/kde-theme-sync.py`](../scripts/kde-theme-sync.py), [`integration/kde/`](../integration/kde/README.md), [`theme/ThemeStyle.qml`](../theme/ThemeStyle.qml), [`integration/systemd/`](../integration/systemd/caparazon-shell.service.in), `~/.cache/caparazon/colors*.json` | Recolorear SVG en cada cambio es caro; KSvg cachea y puede requerir reseleccionar tema; `--sync` no debe pisar `kdeglobals` ni la selección activa; bucle con `accent-theme` si además se publica acento. | P1/P2 |
+| **Paleta/tema KDE sincronizados con la paleta de la shell** | `kabuto-kde-theme --sync` (assets, esquemas `.colors` y secciones de color de `kdeglobals` cuando el esquema activo es `Kabuto`, sin `--apply`) invocado por unidad `systemd.path` o por `WallpaperSettings` tras extraer la paleta del fondo / cambiar de estilo; nunca QML escribiendo archivos directamente | [`scripts/kde-theme-sync.py`](../scripts/kde-theme-sync.py), [`integration/kde/`](../integration/kde/README.md), [`theme/ThemeStyle.qml`](../theme/ThemeStyle.qml), [`theme/WallpaperSettings.qml`](../theme/WallpaperSettings.qml), `~/.cache/caparazon/colors*.json` | Recolorear SVG en cada cambio es caro; KSvg cachea y puede requerir reseleccionar tema; `--sync` conserva la selección del usuario y solo refresca las secciones de color del esquema `Kabuto` activo (el splash y las ventanas usan la última paleta); bucle con `accent-theme` si además se publica acento. | P1/P2 |
 | **Acento de KDE desde la shell (opcional)** | CLI `kabuto-kde-theme`/`caparazon-wm theme accent '#rrggbb'` que llame a `plasma-apply-colorscheme --accent-color '#rrggbb'` (herramienta oficial); `org.kde.plasmashell.accentColor.setAccentColor(uint)` existe pero no se verificó el formato y no tiene getter; preferir el CLI | `scripts/kde-theme-sync.py` (nueva opción), `integration/bin/kabuto-cli.py`, `theme/ThemeStyle.qml` (solo disparar Process) | **Bucle con `accent-theme`** (KDE acento → shell paleta → shell acento → …); hacerlo solo con dueño explícito (`paletteSource=wallpaper` o ajuste «KDE sigue a la shell») y guardar el origen. | P2 |
 | **Variante claro/oscuro/Perla de KDE** | Elegir `--variant` (`kabuto`, `light` o `perla`) en `kabuto-kde-theme --apply`/`--sync` según `ThemeStyle.style`/perfil claro; sigue siendo decisión del usuario aplicar o no | `scripts/kde-theme-sync.py` (`VARIANT_ORDER`), `integration/kde/look-and-feel/*`, `theme/ThemeStyle.qml` | El usuario puede querer tema KDE distinto al de la shell; no cambiar `LookAndFeelPackage` automáticamente. | P2 |
 | **No molestar (DND) y «Mantener despierto»** | CLI `kabuto dnd [on/off/toggle]` que escriba `quick.json` con `state_store.py save-quick` (atómico, preservando `keepAwake`); la shell ya recarga `quick.json` con `FileView watchChanges`; atajo global KDE mediante `.desktop` + `kglobalshortcutsrc` (mecanismo de `install.sh`) | [`modules/notifications/state_store.py`](../modules/notifications/state_store.py), `shell.qml` (`quickStateFile`, `setQuickStateValues`), [`integration/bin/kabuto-cli.py`](../integration/bin/kabuto-cli.py), [`install.sh`](../install.sh) | No hay API D-Bus pública de DND en KDE 6.7.3 verificada; no prometer sincronización con el applet de Plasma. Si la shell no es dueña de notificaciones, DND local no afectaría a otro daemon. | P1/P2 |

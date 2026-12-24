@@ -19,6 +19,10 @@
 #   CAPARAZON_MATUGEN_VERSION=    versión de matugen (vacío = latest)
 set -u
 
+# Instalador de cava real en usuario (usado por el runtime de SteamOS y
+# disponible como fallback de compilacion si el paquete no se pudo extraer).
+# shellcheck source=/dev/null
+source "${BASH_SOURCE[0]%/*}/user-cava.sh" 2>/dev/null || true
 # Runtime de SteamOS (paquetes del propio repo extraidos en ~/.local).
 # shellcheck source=/dev/null
 source "${BASH_SOURCE[0]%/*}/steamos-runtime.sh" 2>/dev/null || true
@@ -180,6 +184,24 @@ user_matugen() {
     user_log "matugen $version instalado en $USER_BIN/matugen"
 }
 
+# --- Go ----------------------------------------------------------------------
+# El backend de Kabuto Shell es Go y se compila al instalar. En sistemas
+# inmutables se deja una toolchain de usuario (extraída del repo en SteamOS o
+# vía Homebrew en Bazzite); nunca se escribe en /usr.
+user_go() {
+    if command -v go >/dev/null 2>&1; then
+        user_log "go presente: $(command -v go)"
+        return 0
+    fi
+    if command -v brew >/dev/null 2>&1; then
+        user_log "intento «brew install go»…"
+        brew_install go && command -v go >/dev/null 2>&1 \
+            && { user_log "go listo vía brew."; return 0; }
+    fi
+    user_warn "falta Go para compilar el backend (instala go en tu espacio de usuario)."
+    return 1
+}
+
 # --- Módulos QML de Qt6 en usuario si el sistema no los trae ----------------
 user_qml_modules() {
     local mod
@@ -224,6 +246,11 @@ user_bootstrap() {
         steamos_stage_runtime || true
         # Si el repo de SteamOS no trajo matugen, se intenta el tarball oficial.
         command -v matugen >/dev/null 2>&1 || user_matugen || true
+        # Cava real: si la extraccion del paquete fallo, se intenta compilar.
+        if declare -F user_cava_install >/dev/null 2>&1; then
+            user_cava_real_present || user_cava_install || true
+        fi
+        user_go || true
         user_qml_modules || true
         if command -v quickshell >/dev/null 2>&1; then
             user_log "quickshell OK — la shell podrá arrancar."
@@ -241,6 +268,7 @@ user_bootstrap() {
     esac
     user_quickshell || true
     user_matugen || true
+    user_go || true
     user_qml_modules || true
     if command -v quickshell >/dev/null 2>&1; then
         user_log "quickshell OK — la shell podrá arrancar."

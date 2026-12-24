@@ -93,10 +93,13 @@ def test_the_visualizer_covers_the_whole_screen_without_a_strip() -> None:
     assert "MusicSettings {" in shell
     assert "DesktopVisualizer {" in shell
     assert "settings: musicSettingsStore" in shell
-    assert "screen: ShellLayout.primaryScreen" in shell
+    # Una instancia por pantalla; cada DesktopVisualizer usa el monitor real.
+    assert "model: Quickshell.screens" in shell
+    assert "screen: modelData" in shell
+    assert "screen: ShellLayout.primaryScreen" not in shell
     assert "musicSettingsStore.loaded" in shell
     assert "musicSettingsStore.desktopVisualizer" in shell
-    assert "ShellLayout.primaryScreen !== null" in shell
+    assert "Quickshell.screens.length > 0" in shell
 
 
 def test_the_visualizer_lives_above_wallpaper_and_behind_panels() -> None:
@@ -146,7 +149,12 @@ def test_configs_offer_the_16_styles_and_all_visualizer_controls() -> None:
         assert f'key: "{key}"' in catalog
     assert "readonly property var desktopVisualizerRows: Viz.styles" in panel
     assert "model: root.desktopVisualizerRows" in panel
-    assert 'text: "Visualizadores"' in panel
+    # Tarjeta propia a ancho completo, fácil de encontrar en Configs.
+    assert "ConfigCard {" in panel
+    assert "id: visualizerCard" in panel
+    assert 'title: "Visualizador de audio"' in panel
+    assert 'text: "Estilo y ajustes"' in panel
+    assert 'label: "Visualizador de fondo"' in panel
     assert "root.musicSettings.setDesktopVisualizer(" in panel
     assert "!root.musicSettings.desktopVisualizer" in panel
     assert "setDesktopVisualizerStyle(" in panel
@@ -218,7 +226,7 @@ def test_configs_offer_the_16_styles_and_all_visualizer_controls() -> None:
         'label: "Caída"',
         'label: "Acento del perfil"',
     ):
-        assert text in panel, f"falta el control {text!r} en Configs > Música"
+        assert text in panel, f"falta el control {text!r} en Configs > Visualizador de audio"
     # Botones de colocación de Ryoku.
     for label in ("Centro", "Cuadrado", "Ancho completo", "Arriba", "Medio", "Abajo"):
         assert f'label: "{label}"' in panel
@@ -249,8 +257,8 @@ def test_the_sampler_is_shared_by_active_spectra() -> None:
     assert "property int clients: 0" in feed
     assert "function acquire()" in feed
     assert "function release()" in feed
-    assert "spectrumfeed.py" in feed
-    assert "spectrumfeed[.]py" in feed
+    assert "kabuto-spectrumfeed" in feed
+    assert "python3" not in feed
     assert "root.clients === 1" in feed
     assert "root.clients === 0" in feed
     assert "SpectrumFeed.acquire()" in spectrum

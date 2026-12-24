@@ -330,22 +330,31 @@ def test_layout_is_full_screen_with_placement_box_and_glow_margin() -> None:
     for side in ("top", "right", "bottom", "left"):
         assert f'hasEdge("{side}")' in aura
     # El render pasa la caja y transformaciones completas a los campos.
-    for binding in ("boxX: root.cfg.x", "boxY: root.cfg.y",
-                    "boxW: root.cfg.w", "boxH: root.cfg.h",
-                    "grow: root.cfg.grow", "angle: root.cfg.angle",
-                    "tiltX: root.cfg.tiltX", "tiltY: root.cfg.tiltY",
-                    "spin: motion.spinDeg", "flipped: root.cfg.mirror"):
+    for binding in ("boxX: root.cfg ? root.cfg.x : 0",
+                    "boxY: root.cfg ? root.cfg.y : 0.58",
+                    "boxW: root.cfg ? root.cfg.w : 1",
+                    "boxH: root.cfg ? root.cfg.h : 0.42",
+                    'grow: root.cfg ? root.cfg.grow : "up"',
+                    "angle: root.cfg ? root.cfg.angle : 0",
+                    "tiltX: root.cfg ? root.cfg.tiltX : 0",
+                    "tiltY: root.cfg ? root.cfg.tiltY : 0",
+                    "spin: motion.spinDeg",
+                    "flipped: root.cfg ? root.cfg.mirror : false"):
         assert binding in view
-    for binding in ("edges: root.cfg.auraEdges", "depth: root.cfg.auraDepth",
-                    "span: root.cfg.auraSpan", "taper: root.cfg.auraTaper",
-                    "cornerRadius: root.cfg.auraCornerRadius",
-                    "join: root.cfg.auraJoin", "flow: root.cfg.auraFlow",
-                    "material: root.cfg.auraMaterial",
-                    "shape: root.cfg.auraShape", "effect: root.cfg.auraEffect",
-                    "colorMode: root.cfg.auraColorMode"):
+    for binding in ('edges: root.cfg ? root.cfg.auraEdges : ["left", "right"]',
+                    "depth: root.cfg ? root.cfg.auraDepth : 180",
+                    "span: root.cfg ? root.cfg.auraSpan : 1.0",
+                    "taper: root.cfg ? root.cfg.auraTaper : 0.14",
+                    "cornerRadius: root.cfg ? root.cfg.auraCornerRadius : 24",
+                    'join: root.cfg ? root.cfg.auraJoin : "auto"',
+                    'flow: root.cfg ? root.cfg.auraFlow : "clockwise"',
+                    'material: root.cfg ? root.cfg.auraMaterial : "silk"',
+                    'shape: root.cfg ? root.cfg.auraShape : "flow"',
+                    'effect: root.cfg ? root.cfg.auraEffect : "clean"',
+                    'colorMode: root.cfg ? root.cfg.auraColorMode : "flow"'):
         assert binding in view
     # aura ocupa toda la pantalla (no hay caja que la recorte).
-    assert "opacity: root.cfg.auraOpacity * auraMotion.fade" in view
+    assert "opacity: (root.cfg ? root.cfg.auraOpacity : 1.0) * auraMotion.fade" in view
 
 
 def test_audio_feed_idle_wave_fps_and_governor() -> None:

@@ -363,6 +363,15 @@ PanelWindow {
             bar.shapeEdgeInset)
         : 0
     color: "transparent"
+    // KWin clasifica las superficies layer-shell por su scope
+    // (`scopeToType` en layershellv1window.cpp). Sin un scope conocido
+    // ("quickshell" por defecto) la barra sería una ventana Normal: el
+    // efecto Overview la mete en su WindowHeap y, al no tener celda de
+    // layout (skipSwitcher), su miniatura colapsa hacia la esquina
+    // superior izquierda. "dock" la trata como panel nativo: se reserva
+    // igual y en Overview se oculta limpiamente con el resto de paneles.
+    // En niri el namespace es sólo metadato; no cambia la capa ni el ancla.
+    WlrLayershell.namespace: "dock"
 
     // La zona de sombra no debe tragarse clics: sólo la barra es clicable.
     // Oculta, la ventana sólo acepta el puntero en una franja del filo: así

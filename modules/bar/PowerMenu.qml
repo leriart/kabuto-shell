@@ -220,6 +220,8 @@ PanelWindow {
     BackgroundEffect.blurRegion: Region { item: root.contentItem }
     // Por encima de barra, dock y popups.
     WlrLayershell.layer: WlrLayer.Overlay
+    // Scope reconocido por KWin: los menús no entran en la vista de escritorios.
+    WlrLayershell.namespace: "notification"
     // Foco exclusivo para que Escape funcione sin tener que hacer clic dentro.
     WlrLayershell.keyboardFocus: root.active
         ? WlrKeyboardFocus.Exclusive

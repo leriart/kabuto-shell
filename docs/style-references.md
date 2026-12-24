@@ -215,23 +215,33 @@ Notas de implementación:
 
 Kabuto reimplementa de forma original el patrón de dos capas de Ax-Less (sin
 copiar su QML) en dos motores QML que nunca conviven en la misma sesión: la
-capa de Quickshell (`WallpaperLayer.qml`, usada en niri) y el plugin de Plasma 6
-`integration/kde/plasma/wallpapers/org.kabuto.shell.wallpaper/` (en Plasma el
-plugin queda transparente y el motor activo es `WallpaperLayer.qml`). Cada
-capa tiene su propia fuente y su renderer: `Image` para imagen fija,
-`AnimatedImage` para GIF y el elemento `Video` de QtMultimedia silenciado y en
-bucle para vídeo (como Ax-Less, que evita el `VideoOutput` suelto). La nueva carga oculta mientras la actual sigue a opacidad 1,
-se espera `Ready` (o el timeout de seguridad de 3 s) más 120 ms de asentamiento,
-y la transición es solapada: la capa nueva entra encima con opacidad `OutCubic`
-y zoom 0.97→1.0 `OutBack` mientras la vieja sigue opaca debajo (sin hueco
-negro), con duración de fase `transitionMs × 4/3` y 300 ms por defecto
-(`animDuration` de Ax-Less).
-Al terminar se vacía la fuente de la capa saliente; los cambios rápidos
-encolan el último destino y un archivo fallido no bloquea. `WallpaperLogic.js`
-y `WallpaperCore.js` concentran las reglas puras y los tests con node.
+capa de Quickshell (`WallpaperLayer.qml`, también activa en Plasma) y el
+plugin de Plasma 6
+`integration/kde/plasma/wallpapers/org.kabuto.shell.wallpaper/` (que en Kabuto
+queda transparente y el motor activo es `WallpaperLayer.qml`). Cada capa tiene
+su propia fuente y su renderer: `Image` para imagen fija, `AnimatedImage` para
+GIF y el elemento `Video` de QtMultimedia silenciado y en bucle para vídeo en
+la capa de la shell (el plugin usa `MediaPlayer` + `VideoOutput` para GIF y
+vídeo, como Ax-Less). La nueva carga oculta mientras la actual sigue a
+opacidad 1; se espera `Ready` más 120 ms de asentamiento. El timeout de
+seguridad de 3 s no revela una capa sin fotograma: si el GIF/vídeo sigue
+cargando se rearma la espera y un temporizador de limpieza sustituye la capa
+vieja cuando la nueva ya pinta, sin hueco negro. La transición es solapada:
+la capa nueva entra encima con opacidad `OutCubic` y zoom 0.97→1.0 `OutBack`
+mientras la vieja sigue opaca y congelada debajo, con duración de fase
+`transitionMs × 4/3` y 300 ms por defecto (`animDuration` de Ax-Less).
+Al terminar se vacía la fuente de la capa saliente. Evita doble
+decodificación: se congela la frontal mientras carga otro medio animado, no
+se destruyen las capas al ocultarse la superficie (sólo se pausa) y con varios
+monitores sólo la pantalla principal anima de forma continua (el resto queda
+en el primer fotograma). `WallpaperLayer.qml` usa el namespace `notification`
+para no colapsar en el Overview de KWin (y evita `desktop` por 525792). Los
+cambios rápidos encolan el último destino y un archivo fallido no bloquea.
+`WallpaperLogic.js` y `WallpaperCore.js` concentran las reglas puras y los
+tests con node.
 
 La selección de la shell se sincroniza con Plasma mediante
-`scripts/kde-wallpaper-sync.py`, que llama a
+`kabuto-kde-wallpaper`, que llama a
 `org.kde.PlasmaShell.evaluateScript` para aplicar el plugin Kabuto (o
 `org.kde.image` como respaldo) en todos los escritorios. No se porta la
 interpolación de fotogramas ni `axvideo`: sigue siendo un extra pesado y no

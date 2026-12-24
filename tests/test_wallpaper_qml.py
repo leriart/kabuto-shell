@@ -29,7 +29,12 @@ SHELL = REPOSITORY_ROOT / "shell.qml"
 ICON = REPOSITORY_ROOT / "assets" / "icons" / "line" / "wallpaper.svg"
 LINE_ICONS_JS = REPOSITORY_ROOT / "modules" / "icons" / "LineIcons.js"
 THEME_STYLE = REPOSITORY_ROOT / "theme" / "ThemeStyle.qml"
-WALLPAPER_SCRIPT = REPOSITORY_ROOT / "scripts" / "wallpaper.py"
+WALLPAPER_MAIN = (
+    REPOSITORY_ROOT / "backend" / "cmd" / "kabuto-wallpaper" / "main.go"
+)
+WALLPAPER_KDE_MAIN = (
+    REPOSITORY_ROOT / "backend" / "cmd" / "kabuto-kde-wallpaper" / "main.go"
+)
 
 SVG_NS = "{http://www.w3.org/2000/svg}"
 SHAPE_TAGS = {
@@ -121,9 +126,7 @@ def test_wallpaper_settings_exposes_the_config_fields_and_methods() -> None:
     assert '\\"folders\\":[]' in settings
     assert "kdialog" in settings and "zenity" in settings
     assert "folderPicker" in settings
-    assert "decodeURIComponent(" in settings
-    assert 'Qt.resolvedUrl("../scripts/wallpaper.py")' in settings
-    assert ".replace(/^file:\\/\\//, \"\")" in settings
+    assert 'readonly property string scriptPath: "kabuto-wallpaper"' in settings
 
 
 def test_wallpaper_settings_validates_values_and_ranges() -> None:
@@ -164,11 +167,11 @@ def test_wallpaper_settings_runs_the_backend_scan_and_extract() -> None:
     settings = contents(SETTINGS)
     logic = contents(LOGIC)
 
-    assert 'const command = ["python3", root.scriptPath, "scan"]' in settings
+    assert 'const command = [root.scriptPath, "scan"]' in settings
     assert 'command.push("--dir")' in settings
     assert 'command.push("--cache", root.cacheDir)' in settings
     assert 'extractProcess.command = root.extractCommand()' in settings
-    assert '"python3", root.scriptPath, "extract", root.current' in settings
+    assert 'root.scriptPath, "extract", root.current' in settings
     assert '"--cache", root.cacheDir, "--scheme", root.scheme' in settings
     assert 'root.scriptPath' in settings
     assert 'if (!root.enabled || root.current === "")' in settings
@@ -182,6 +185,25 @@ def test_wallpaper_settings_runs_the_backend_scan_and_extract() -> None:
     assert "parseError(" in settings
     assert "scanStderr" in settings
     assert "extractStderr" in settings
+
+
+def test_wallpaper_settings_discards_stale_extraction_results() -> None:
+    settings = contents(SETTINGS)
+
+    assert 'property string lastExtractScheme: ""' in settings
+    assert "root.lastExtractScheme = root.scheme;" in settings
+    handler = settings.split("function handleExtractExit(exitCode)", 1)[1].split(
+        "Connections {", 1
+    )[0]
+    assert "const stillCurrent = root.enabled && root.colorsFromWallpaper" in handler
+    assert "target === root.current" in handler
+    assert "root.lastExtractScheme === root.scheme" in handler
+    # Sólo el resultado vigente puede tocar MatugenPalette, lastExtracted o
+    # el tema KDE; uno obsoleto deja paso a la extracción pendiente/actual.
+    assert "if (stillCurrent) {" in handler
+    assert "root.extractPending" in handler
+    assert "root.lastExtracted = parsed.source.length > 0" in handler
+    assert "root.scheduleKdeThemeSync();" in handler
 
 
 def test_wallpaper_settings_syncs_palette_source_with_theme_style() -> None:
@@ -211,8 +233,13 @@ def test_wallpaper_settings_syncs_palette_source_with_theme_style() -> None:
 
 
 def test_wallpaper_backend_contract_is_present() -> None:
-    """El singleton consume el contrato del backend en scripts/."""
-    assert WALLPAPER_SCRIPT.is_file()
+    """El singleton consume el backend Go compilado a binarios."""
+    assert WALLPAPER_MAIN.is_file()
+    assert WALLPAPER_KDE_MAIN.is_file()
+    assert not (REPOSITORY_ROOT / "scripts" / "wallpaper.py").exists()
+    assert not (
+        REPOSITORY_ROOT / "scripts" / "kde-wallpaper-sync.py"
+    ).exists()
 
 
 # ── WallpaperLogic.js con node ───────────────────────────────────────────
@@ -565,7 +592,7 @@ process.stdout.write(JSON.stringify(out));
         "extract", "/wp/a.jpg", "--scheme", "scheme-tonal-spot",
     ]
     assert data["filter"] == {
-        "all": 3, "image": 1, "animated": 1, "video": 1,
+        "all": 3, "image": 1, "animated": 2, "video": 1,
     }
 
 
@@ -579,17 +606,27 @@ def test_wallpaper_layer_is_a_background_panel_without_input() -> None:
     assert "import Quickshell.Wayland" in layer
     assert "import QtMultimedia" in layer
     assert "import \"../../theme\"" in layer
-    assert "visible: WallpaperSettings.enabled && WallpaperSettings.current !== \"\"" in layer
+    assert 'readonly property string requestedSource' in layer
+    assert "visible: WallpaperSettings.enabled && root.requestedSource !== \"\"" in layer
+    assert "String(value).trim()" in layer
     assert "top: true" in layer
     assert "left: true" in layer
     assert "right: true" in layer
     assert "bottom: true" in layer
-    assert "WlrLayershell.layer: WlrLayer.Background" in layer
-    assert "WlrLayer.Bottom" not in layer
+    # En Plasma la capa va en Bottom (sobre el escritorio de Plasma y bajo
+    # las ventanas) para no desaparecer al recargar el fondo; en niri sigue
+    # en Background.
+    assert "WallpaperSettings.plasmaSession" in layer
+    assert "WlrLayer.Bottom : WlrLayer.Background" in layer
+    # KWin mapea namespaces desconocidos a WindowType::Normal (la superficie
+    # puede colapsar en el Overview); "notification" es un scope reconocido y
+    # excluido del WindowHeap. No se usa "desktop" por KWin 525792.
+    assert 'WlrLayershell.namespace: "notification"' in layer
+    assert "kabuto-wallpaper" not in layer
     assert "exclusiveZone: -2" in layer
     assert "focusable: false" in layer
     assert "WlrLayershell.keyboardFocus: WlrKeyboardFocus.None" in layer
-    assert "color: Theme.m3Background" in layer
+    assert 'color: WallpaperSettings.plasmaSession ? "transparent" : Theme.m3Background' in layer
     assert "mask: Region {" in layer
     assert "x: 0" in layer
     assert "y: 0" in layer
@@ -615,7 +652,10 @@ def test_wallpaper_layer_has_two_crossfading_layers_and_renderers() -> None:
     assert "cache: false" in layer
     assert "function mediaKind(kind)" in layer
     assert "onSourceChanged: root.updatePlayback()" in layer
-    assert "autoPlay: true" in layer
+    # autoPlay desactivado: updatePlayback decide cuándo reproducir (carga,
+    # leader de varios monitores, pausa al ocultar).
+    assert "autoPlay: false" in layer
+    assert "autoPlay: true" not in layer
     assert "loops: MediaPlayer.Infinite" in layer
     assert "muted: true" in layer
     assert "MediaPlayer.NoError" in layer
@@ -745,8 +785,7 @@ def test_wallpaper_layer_waits_for_ready_then_settles_120ms_with_3s_timeout() ->
     assert "function layerFailed(" in layer
     assert "function checkLayerReady(" in layer
 
-    # Ready y timeout pasan por el asentamiento antes de iniciar la
-    # transición; el timeout no deja la capa bloqueada.
+    # Ready pasa por el asentamiento antes de iniciar la transición.
     ready_block = layer.split("function layerReady(index)", 1)[1].split(
         "function layerFailed(index)", 1
     )[0]
@@ -754,12 +793,18 @@ def test_wallpaper_layer_waits_for_ready_then_settles_120ms_with_3s_timeout() ->
     assert "safetyTimer.stop()" in ready_block
     assert 'root.phase = "settling"' in ready_block
     assert "settleTimer.restart()" in ready_block
+    # El timeout de seguridad no convierte en lista una capa sin fotograma:
+    # si el renderer ya está listo falla, y si no rearma la espera para no
+    # enseñar un fondo vacío/negro.
     timeout_block = layer.split("function onSafetyTimeout(token)", 1)[1].split(
         "function beginTransition()", 1
     )[0]
-    assert "layer.ready = true" in timeout_block
-    assert 'root.phase = "settling"' in timeout_block
-    assert "settleTimer.restart()" in timeout_block
+    assert "root.rendererReady(index)" in timeout_block
+    assert "root.layerReady(index)" in timeout_block
+    assert "root.rendererFailed(index)" in timeout_block
+    assert "root.layerFailed(index)" in timeout_block
+    assert "safetyTimer.restart()" in timeout_block
+    assert "layer.ready = true" not in timeout_block
     settle_timer = layer.split("id: settleTimer", 1)[1].split("Timer {", 1)[0]
     assert 'root.phase === "settling"' in settle_timer
     assert "root.beginTransition()" in settle_timer
@@ -768,6 +813,105 @@ def test_wallpaper_layer_waits_for_ready_then_settles_120ms_with_3s_timeout() ->
         "function loadInitial(target)", 1
     )[0]
     assert "root.layerReady(index)" in failed_block
+
+
+def test_wallpaper_layer_restores_held_layer_and_resumes_playback() -> None:
+    layer = contents(LAYER)
+
+    restore = layer.split("function restoreHeldLayer()", 1)[1].split(
+        "function syncTarget()", 1
+    )[0]
+    # Al recuperar la capa retenida se limpia la oculta, se devuelve el foco
+    # y se reanudan vídeo/Ken Burns sin esperar otro cambio de configuración.
+    assert "root.resetLayer(hiddenLayer, hiddenIndex)" in restore
+    assert "heldLayer.layerActive = true" in restore
+    assert "root.front = heldIndex" in restore
+    assert "root.shownSource = heldLayer.source" in restore
+    assert "root.updatePlayback()" in restore
+    assert "root.updateKenBurns()" in restore
+
+    # Al ocultar la capa no se destruye el fondo; al terminar una transición
+    # oculta no se dispara syncTarget (que abortaría las capas).
+    finish = layer.split("function finishTransition()", 1)[1].split(
+        "function restoreHeldLayer()", 1
+    )[0]
+    assert "if (root.visible && WallpaperSettings.enabled" in finish
+    assert "root.requestedSource !== root.shownSource" in finish
+    # Cabecera actualizada: el plugin de Plasma es respaldo fijo, no transparente.
+    header = layer.split("/*", 1)[1].split("*/", 1)[0]
+    assert "respaldo" in header
+    assert "plugin org.kabuto.shell.wallpaper" in header
+    assert "queda transparente" not in header
+
+
+def test_wallpaper_layer_never_reveals_unready_layer_and_cleanup_waits() -> None:
+    layer = contents(LAYER)
+
+    begin = layer.split("function beginTransition()", 1)[1].split(
+        "function finishTransition()", 1
+    )[0]
+    # Si la entrante aún no tiene fotograma, no se inicia animación sobre vacío.
+    assert "!root.rendererReady(newIndex)" in begin
+    assert "!newLayer.failed" in begin
+    assert 'root.phase = "loading"' in begin
+    assert "safetyTimer.restart()" in begin
+
+    finish = layer.split("function finishTransition()", 1)[1].split(
+        "function syncTarget()", 1
+    )[0]
+    # La rama sin fotograma mantiene la vieja visible y congela su decodificador;
+    # la nueva queda oculta (no negra encima) hasta que cleanupTimer la revele.
+    assert "const ready = root.rendererReady(newIndex)" in finish
+    else_branch = finish.split("} else {", 1)[1].split("root.front = newIndex", 1)[0]
+    assert "newLayer.opacity = 0" in else_branch
+    assert "oldLayer.layerActive = false" in else_branch
+    assert "oldLayer.opacity = 1" in else_branch
+    assert "root.cleanupIndex = oldIndex" in else_branch
+
+    cleanup = layer.split("id: cleanupTimer", 1)[1].split("id: freezeTimer", 1)[0]
+    assert "newLayer.opacity = 1" in cleanup
+    assert "newLayer.layerActive = true" in cleanup
+    assert "newLayer.z = 0" in cleanup
+    assert "root.resetLayer(oldLayer, oldIndex)" in cleanup
+
+
+def test_wallpaper_layer_pauses_when_hidden_and_avoids_double_decoding() -> None:
+    layer = contents(LAYER)
+
+    # Ocultar la superficie (cambio de pantalla/escritorio) no vacía las capas:
+    # sólo se pausa la reproducción y se reanuda al volver sin recargar.
+    visible_block = layer.split("onVisibleChanged:", 1)[1].split(
+        "Component.onCompleted:", 1
+    )[0]
+    assert "root.syncTarget()" in visible_block
+    assert "root.updatePlayback()" in visible_block
+    assert "abortAll" not in visible_block
+
+    # Mientras carga un GIF/vídeo sobre otro GIF/vídeo se congela la frontal:
+    # como máximo un decodificador animado por pantalla.
+    assert "readonly property bool frontHeldForLoad" in layer
+    assert "WallpaperLogic.isAnimatedKind(root.frontLayer().kind)" in layer
+    assert "WallpaperLogic.isAnimatedKind(root.backLayer().kind)" in layer
+    assert "if (root.frontHeldForLoad && index === root.front)" in layer
+    assert "function layerShouldAnimate(index)" in layer
+    assert "function shouldPlayVideo(index)" in layer
+    assert "playing: root.layerShouldAnimate(0)" in layer
+    assert "playing: root.layerShouldAnimate(1)" in layer
+
+
+def test_wallpaper_layer_multimonitor_only_primary_animates_continuously() -> None:
+    layer = contents(LAYER)
+
+    assert "ShellLayout.primaryScreen" in layer
+    assert "readonly property bool continuousAnimation" in layer
+    assert "String(root.screen.name) === String(primary.name)" in layer
+    assert "onContinuousAnimationChanged: root.updatePlayback()" in layer
+    # Los monitores secundarios decodifican hasta su fotograma y se congelan
+    # (evita varios decodificadores 4K en paralelo); si cambia el principal se
+    # reanudan solos.
+    assert "if (!root.continuousAnimation && layer.ready && !freezeTimer.running)" in layer
+    assert "freezeTimer.restart()" in layer
+    assert "id: freezeTimer" in layer
 
 
 def test_wallpaper_layer_transition_overlaps_without_black_gap_and_cleans_up() -> None:
@@ -788,6 +932,7 @@ def test_wallpaper_layer_transition_overlaps_without_black_gap_and_cleans_up() -
     begin = layer.split("function beginTransition()", 1)[1].split(
         "function finishTransition()", 1
     )[0]
+    assert "oldLayer.layerActive = false" in begin
     assert "oldLayer.z = 0" in begin
     assert "newLayer.z = 1" in begin
     assert "oldLayer.opacity = 1" in begin
@@ -862,7 +1007,7 @@ def test_wallpaper_settings_syncs_with_plasma_and_shell_layer_stays_mounted() ->
     settings = contents(SETTINGS)
     layer = contents(LAYER)
 
-    assert 'Qt.resolvedUrl("../scripts/kde-wallpaper-sync.py")' in settings
+    assert 'readonly property string kdeSyncPath: "kabuto-kde-wallpaper"' in settings
     assert "kdeSyncPath" in settings
     assert "property bool kdeSyncRunning: false" in settings
     assert "property bool kdeSyncPending: false" in settings
@@ -884,6 +1029,15 @@ def test_wallpaper_settings_syncs_with_plasma_and_shell_layer_stays_mounted() ->
     assert '"--ken-burns=1"' in settings
     assert "kdeSyncProcess.running" in settings
     assert "root.kdeSyncPending = true" in settings
+    assert 'readonly property string kdeThemeSyncPath: "kabuto-kde-theme"' in settings
+    assert "kdeThemeSyncPath" in settings
+    assert "python3" not in settings
+    assert "function scheduleKdeThemeSync()" in settings
+    assert "function handleKdeThemeSyncExit()" in settings
+    assert "root.scheduleKdeThemeSync();" in settings
+    assert 'root.kdeThemeSyncPath, "--sync", "--no-apply"' in settings
+    assert '"--palette-source", "wallpaper", "--style", ThemeStyle.style' in settings
+    assert 'id: kdeThemeSyncProcess' in settings
     # Se programa al cargar, al activar y al cambiar cualquiera de los
     # parámetros que entiende el plugin de Plasma.
     assert settings.count("root.scheduleKdeSync();") >= 8
@@ -895,8 +1049,8 @@ def test_wallpaper_settings_syncs_with_plasma_and_shell_layer_stays_mounted() ->
     assert "applyKdeSync" not in clear
     assert "kdeSyncProcess" not in clear
     # El motor QML de la shell (WallpaperLayer) está montado también en
-    # Plasma; el plugin de Plasma queda transparente para no duplicar.
-    assert 'visible: WallpaperSettings.enabled && WallpaperSettings.current !== ""' in layer
+    # Plasma; el plugin de Plasma queda debajo como respaldo estático.
+    assert 'visible: WallpaperSettings.enabled && root.requestedSource !== ""' in layer
     assert "&& !WallpaperSettings.plasmaSession" not in layer
 
 
@@ -1014,7 +1168,7 @@ def test_wallpaper_panel_has_header_settings_and_controls() -> None:
 def test_wallpaper_folders_are_user_selected_and_not_hardcoded() -> None:
     settings = contents(SETTINGS)
     panel = contents(PANEL)
-    cli = (REPOSITORY_ROOT / "integration" / "bin" / "kabuto-cli.py").read_text(
+    cli = (REPOSITORY_ROOT / "backend" / "cmd" / "kabuto" / "wallpaper.go").read_text(
         encoding="utf-8"
     )
 
@@ -1034,7 +1188,7 @@ def test_wallpaper_folders_are_user_selected_and_not_hardcoded() -> None:
     assert "if (folders.length === 0)" in settings
     assert "root.wallpapers = [];" in settings
     # La CLI tampoco vuelve a inyectar carpetas fijas.
-    assert "DEFAULT_WALLPAPER_FOLDERS: list[str] = []" in cli
+    assert "defaultWallpaperFolders" not in cli.lower()
     assert "sin carpetas configuradas" in cli
 
 
@@ -1067,6 +1221,14 @@ def test_wallpaper_panel_has_gallery_filters_and_states() -> None:
     assert "Theme.m3Primary" in panel
     assert "Theme.chip" in panel
     assert "Theme.radiusSmall" in panel
+
+
+def test_wallpaper_panel_animados_filter_includes_gifs_and_videos() -> None:
+    panel = contents(PANEL)
+
+    # «Animados» reúne GIF y vídeo; «Vídeos» sigue filtrando sólo vídeo.
+    assert 'root.filter === "animated" && kind === "video"' in panel
+    assert 'filterKey === "animated" && kind === "video"' in panel
 
 
 # ── Icono wallpaper ──────────────────────────────────────────────────────

@@ -19,7 +19,10 @@ import "lib/aura.js" as AuraMath
 Item {
     id: motion
 
-    required property VizItem cfg
+    // Si cfg falta o llega nulo se usa una instancia neutra para no leer
+    // propiedades de null en bindings ni en tick().
+    property VizItem cfg: fallbackCfg
+    onCfgChanged: if (!motion.cfg) motion.cfg = fallbackCfg
     property bool active: true
     // En silencio, el preview toca un ritmo inventado.
     property bool demo: false
@@ -97,21 +100,27 @@ Item {
         return out;
     }
 
+    VizItem { id: fallbackCfg }
+
     Timer {
         id: ticker
-        interval: Math.round(1000 / (motion.sourceSounding || motion.demoing
-            ? motion.fpsCap : Math.max(20, motion.fpsCap / 2)))
+        interval: Math.max(1, Math.round(1000 / Math.max(1,
+            motion.sourceSounding || motion.demoing
+                ? motion.fpsCap : Math.max(20, motion.fpsCap / 2))))
         running: motion.active && motion.animating
         repeat: true
         property real last: 0
         onRunningChanged: if (!ticker.running) ticker.last = 0;
         onTriggered: {
             var now = Date.now();
-            var raw = ticker.last > 0 ? (now - ticker.last) / 1000 : ticker.interval / 1000;
+            var asked = ticker.interval / 1000;
+            var raw = ticker.last > 0 ? (now - ticker.last) / 1000 : asked;
             ticker.last = now;
+            if (!isFinite(raw) || raw <= 0)
+                raw = asked;
             if (motion.govOn)
-                motion.governor(raw, ticker.interval / 1000);
-            motion.tick(Math.min(0.05, raw));
+                motion.governor(raw, asked);
+            motion.tick(Math.max(0, Math.min(0.05, raw)));
         }
     }
 
@@ -214,8 +223,14 @@ Item {
         motion.energy = 0;
         motion.pulse = 0;
         motion.onset = 0;
+        motion.prevEnergy = 0;
         motion.peaks = [];
         motion.held = [];
+        // Con idleWave apagado el Timer puede parar por energía antes de que
+        // la actividad llegue a 0.02: se fuerza el fundido a cero para no
+        // dejar un último frame translúcido congelado.
+        if (!motion.ambient)
+            motion.activity = 0;
     }
 
     onAmbientChanged: motion.idleSettled = false

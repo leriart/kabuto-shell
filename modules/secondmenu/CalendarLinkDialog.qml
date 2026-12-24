@@ -6,7 +6,7 @@ import "../../components"
 
 // Diálogo para vincular, renombrar, recolorear y quitar calendarios de Google.
 // Vive dentro de la categoría Calendario (no es una ventana aparte) y habla con
-// gcal.py, que es el único dueño de la URL secreta.
+// kabuto-gcal, que es el único dueño de la URL secreta.
 Item {
     id: root
 
@@ -18,10 +18,8 @@ Item {
     signal closed()
     signal changed()
 
-    readonly property string scriptPath: String(Qt.resolvedUrl("gcal.py"))
-        .replace(/^file:\/\//, "")
     // Paleta de identidad de Google: son datos de color de calendario que
-    // viajan a gcal.py (no chrome de la shell); el resto del diálogo usa
+    // viajan a kabuto-gcal (no chrome de la shell); el resto del diálogo usa
     // los tokens de Theme.
     readonly property var palette: [
         "#4285F4", "#EA4335", "#FBBC05", "#34A853",
@@ -53,7 +51,7 @@ Item {
         root.busy = true;
         root.statusText = "";
         root.pendingMessage = message;
-        runner.command = ["python3", root.scriptPath].concat(args);
+        runner.command = ["kabuto-gcal"].concat(args);
         runner.running = true;
     }
 

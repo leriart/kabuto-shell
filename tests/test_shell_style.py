@@ -75,12 +75,12 @@ def test_the_panel_reads_the_dock_mode_from_its_config() -> None:
 
 
 def test_the_panel_patches_only_the_dock_mode() -> None:
-    """El parche es atómico y conserva el resto de dock.json."""
+    """El panel delega en kabuto-state la escritura atómica de dock.json."""
     contents = BAR_DOCK.read_text(encoding="utf-8")
 
-    assert '"python3"' in contents
-    assert "os.replace(tmp, path)" in contents
-    assert "data['dockPinned'] = wanted" in contents
+    assert '"python3"' not in contents
+    assert '"kabuto-state", "set", root.dockPath' in contents
+    assert '"dockPinned"' in contents
     assert "writeAdapter" not in contents
 
 

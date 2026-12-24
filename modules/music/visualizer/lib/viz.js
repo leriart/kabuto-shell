@@ -73,9 +73,18 @@ function isAura(key) { return normalizeStyle(key) === "aura"; }
 
 // Qué controles aplican a cada estilo, con las mismas familias que Ryoku:
 // las filas que no aplican se ocultan en la UI, no se quedan apagadas.
+// `shape` (esquinas redondeadas/planas) sólo la leen los estilos que dibujan
+// cápsulas o pétalos con radio de esquina; discos, orbe y espiral tienen su
+// propia silueta y no deben mostrar un control que no cambia nada.
 function shapeApplies(key) {
-    return ["bars", "split", "dots", "segments", "helix", "sparks",
-            "frame", "radial", "spiral", "petals"].indexOf(normalizeStyle(key)) >= 0;
+    return ["bars", "split", "segments", "helix", "sparks",
+            "frame", "radial", "petals"].indexOf(normalizeStyle(key)) >= 0;
+}
+
+// El grosor sí lo leen además los puntos y el anillo del orbe.
+function thicknessApplies(key) {
+    var id = normalizeStyle(key);
+    return shapeApplies(id) || id === "dots" || id === "orb";
 }
 
 function growApplies(key) {
@@ -92,11 +101,12 @@ function bloomApplies(key) {
 function segmentsApply(key) { return normalizeStyle(key) === "segments"; }
 
 function reflectionApplies(key, grow) {
-    return growApplies(key) && grow === "up";
+    // `split` ya es simétrico respecto al eje: no gasta una banda de reflejo.
+    return growApplies(key) && grow === "up" && normalizeStyle(key) !== "split";
 }
 
 function peaksApply(key) {
-    return ["bars", "segments", "frame"].indexOf(normalizeStyle(key)) >= 0;
+    return ["bars", "split", "segments", "frame"].indexOf(normalizeStyle(key)) >= 0;
 }
 
 function mirrorApplies(key) {
@@ -145,15 +155,32 @@ function clampDepth(value) { return clampInt(value, 24, 600, 180); }
 // dejar que una caja girada asome a propósito sin salirse más allá de eso.
 // Portado de Ryoku Config.fitBox (GPL-3.0).
 function fitBox(nx, ny, nw, nh, angleDeg, aspect, overhang) {
-    var w = Math.max(0.04, Math.min(1, Number(nw) || 1));
-    var h = Math.max(0.03, Math.min(1, Number(nh) || 0.42));
-    var a = ((Number(angleDeg) || 0) % 180) * Math.PI / 180;
-    var ar = (aspect && aspect > 0) ? aspect : 1;
+    // Un 0 explícito es una caja diminuta (se recorta al mínimo), no un
+    // valor ausente: sólo undefined/null/NaN caen al tamaño por defecto.
+    function size(value, fallback, low) {
+        if (value === undefined || value === null || value === "")
+            return fallback;
+        var n = Number(value);
+        if (!isFinite(n))
+            return fallback;
+        return Math.max(low, Math.min(1, n));
+    }
+    var w = size(nw, 1, 0.04);
+    var h = size(nh, 0.42, 0.03);
+    var angle = Number(angleDeg);
+    if (!isFinite(angle))
+        angle = 0;
+    var a = (angle % 180) * Math.PI / 180;
+    var ar = Number(aspect);
+    if (!isFinite(ar) || ar <= 0)
+        ar = 1;
     var c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
     var bw = Math.min(1, w * c + h * s / ar);
     var bh = Math.min(1, w * s * ar + h * c);
-    var oh = Math.max(0, Math.min(0.5,
-        overhang === undefined ? 0.5 : Number(overhang)));
+    var ohValue = (overhang === undefined) ? 0.5 : Number(overhang);
+    if (!isFinite(ohValue))
+        ohValue = 0.5;
+    var oh = Math.max(0, Math.min(0.5, ohValue));
     var minCx = bw * (0.5 - oh), maxCx = 1 - minCx;
     var minCy = bh * (0.5 - oh), maxCy = 1 - minCy;
     var x = Number(nx);
@@ -228,7 +255,7 @@ if (typeof module !== "undefined" && module.exports) {
     module.exports = {
         styles, knownStyles, styleAliases,
         normalizeStyle, styleEntry, labelOf, noteOf, kindOf, isPolar, isAura,
-        shapeApplies, growApplies, polarApplies, bloomApplies, segmentsApply,
+        shapeApplies, thicknessApplies, growApplies, polarApplies, bloomApplies, segmentsApply,
         reflectionApplies, peaksApply, mirrorApplies, spinApplies,
         clampNumber, clampInt, clampBars, clampSegments, clampGain,
         clampSmoothing, clampSpin, clampTilt, clampAngle, clampThickness,

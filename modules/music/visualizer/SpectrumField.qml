@@ -71,15 +71,28 @@ Item {
     readonly property bool centred: (root.grow === "center" && root.style !== "curtain")
         || root.style === "split"
 
+    property bool ready: false
+    readonly property bool hasLevels: root.levels !== null && root.levels !== undefined
+        && typeof root.levels.length === "number" && root.levels.length > 0
     readonly property int bands: Math.max(1, Math.min(128, root.levels ? root.levels.length : 0))
     readonly property real ui: Math.max(0.75, Math.min(2.5, Math.min(width, height) / 900))
 
+    function safeNumber(value, fallback) {
+        var n = Number(value);
+        return isFinite(n) ? n : fallback;
+    }
+
     // La caja en píxeles, con un mínimo para que una caja arrastrada conserve
-    // un tamaño usable.
-    readonly property real bw: Math.max(24, root.boxW * root.width)
-    readonly property real bh: Math.max(24, root.boxH * root.height)
-    readonly property real bx: root.boxX * root.width
-    readonly property real by: root.boxY * root.height
+    // un tamaño usable. Los valores se sanean por si llegan de una config
+    // antigua o de un binding parcial (NaN/Infinity).
+    readonly property real nw: Math.max(0.04, Math.min(1, root.safeNumber(root.boxW, 1)))
+    readonly property real nh: Math.max(0.03, Math.min(1, root.safeNumber(root.boxH, 0.42)))
+    readonly property real nx: root.safeNumber(root.boxX, 0)
+    readonly property real ny: root.safeNumber(root.boxY, 0.58)
+    readonly property real bw: Math.max(24, root.nw * root.width)
+    readonly property real bh: Math.max(24, root.nh * root.height)
+    readonly property real bx: root.nx * root.width
+    readonly property real by: root.ny * root.height
 
     readonly property real acrossFull: root.vertical ? root.bw : root.bh
     readonly property real alongFull: root.vertical ? root.bh : root.bw
@@ -87,10 +100,20 @@ Item {
     // crecen hacia dentro hasta una fracción del borde más corto.
     readonly property real framePerim: 2 * (root.width + root.height)
     readonly property real frameDepth: Math.max(6, Math.min(root.width, root.height) * 0.06)
+    // Las barras, discos y segmentos con crecimiento central usan todo el
+    // recorrido desde el eje (mitad de la caja) en vez del ancho completo;
+    // `split`, onda, línea, hélice y chispas ya mitigan su recorrido en el
+    // shader y conservan el `maxLen` completo.
+    readonly property bool halfSpan: root.centred
+        && (root.style === "bars" || root.style === "dots"
+            || root.style === "segments")
     readonly property real maxLen: root.frame ? root.frameDepth
         : Math.max(2, Math.round(root.acrossFull - root.reflectPx))
-    readonly property real reflectPx: (root.grow === "up" && !root.polar && !root.centred)
-        ? Math.round(root.acrossFull * root.reflection) : 0
+          * (root.halfSpan ? 0.5 : 1)
+    readonly property real reflectPx: (root.grow === "up" && !root.polar
+        && !root.centred && !root.frame)
+        ? Math.round(root.acrossFull * Math.max(0, Math.min(0.3,
+            root.safeNumber(root.reflection, 0.1)))) : 0
 
     // Un anillo tiene sólo cierto perímetro: 64 bandas alrededor de un radio
     // legible dejan astillas de 4 px, así que un aspecto polar pliega el
@@ -171,7 +194,8 @@ Item {
         ShaderEffect {
             id: fx
             anchors.fill: parent
-            visible: root.fade > 0.002 && root.bands > 0 && root.width > 1 && root.height > 1
+            visible: root.fade > 0.002 && root.hasLevels && root.bands > 0
+                && root.width > 1 && root.height > 1
             blending: true
             fragmentShader: Qt.resolvedUrl("shaders/spectrum.frag.qsb")
 
@@ -236,12 +260,20 @@ Item {
 
     // Una rampa corta mantiene su último color, así una paleta de dos colores
     // sigue barriendo.
+    function channel(value) {
+        var n = Number(value);
+        return isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
+    }
+
     function stop(i) {
         var r = root.ramp;
         if (!r || r.length === 0)
             return Qt.vector4d(1, 1, 1, 1);
         var c = r[Math.min(i, r.length - 1)];
-        return Qt.vector4d(c.r, c.g, c.b, 1);
+        if (!c)
+            return Qt.vector4d(1, 1, 1, 1);
+        return Qt.vector4d(root.channel(c.r), root.channel(c.g),
+                           root.channel(c.b), 1);
     }
 
     // Dieciséis niveles en una mat4, en el orden de filas que desempaqueta el
@@ -249,8 +281,9 @@ Item {
     function chunk(src, base) {
         var v = new Array(16);
         for (var i = 0; i < 16; i++) {
-            var x = (src && base + i < src.length) ? src[base + i] : 0;
-            v[i] = (typeof x === "number" && x === x) ? x : 0;
+            var x = (src && typeof src.length === "number"
+                && base + i < src.length) ? Number(src[base + i]) : 0;
+            v[i] = isFinite(x) ? Math.max(0, Math.min(1, x)) : 0;
         }
         return Qt.matrix4x4(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7],
                             v[8], v[9], v[10], v[11], v[12], v[13], v[14], v[15]);
@@ -263,6 +296,8 @@ Item {
     readonly property bool needPeaks: root.peakCaps || root.style === "sparks"
 
     function push() {
+        if (!root.ready)
+            return;
         var lv = root.levels;
         var pk = root.peaks;
         if (root.drawBands < root.bands) {
@@ -281,5 +316,9 @@ Item {
     onLevelsChanged: root.push()
     onPeaksChanged: if (root.needPeaks) root.push()
     onStyleChanged: root.push()
-    Component.onCompleted: root.push()
+    onDrawBandsChanged: root.push()
+    Component.onCompleted: {
+        root.ready = true;
+        root.push();
+    }
 }
