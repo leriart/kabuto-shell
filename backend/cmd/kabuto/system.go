@@ -158,12 +158,15 @@ func cmdInstall(args []string) error {
 
 func cmdUninstall(args []string) error {
 	assumeYes := false
+	purge := false
 	for _, arg := range args {
 		switch arg {
 		case "-y", "--yes":
 			assumeYes = true
+		case "--purge", "--remove-config", "--borrar-config":
+			purge = true
 		case "-h", "--help":
-			fmt.Println("Uso: kabuto uninstall [--yes|-y]")
+			fmt.Println("Uso: kabuto uninstall [--yes|-y] [--purge]\n  --purge borra también la configuración y la caché de usuario.")
 			return nil
 		default:
 			return fail(fmt.Sprintf("Opción desconocida para uninstall: %s", arg), 2)
@@ -171,6 +174,9 @@ func cmdUninstall(args []string) error {
 	}
 	if !assumeYes {
 		fmt.Println("Esto desinstalará Kabuto Shell. Tu configuración de usuario no se borra.")
+		if purge {
+			fmt.Println("Con --purge también se borrarán tu configuración y tu caché.")
+		}
 		fmt.Print("¿Continuar? [s/N] ")
 		reply := strings.ToLower(strings.TrimSpace(readLine()))
 		if reply != "s" && reply != "si" && reply != "sí" && reply != "y" && reply != "yes" {
@@ -178,18 +184,104 @@ func cmdUninstall(args []string) error {
 			return nil
 		}
 	}
-	repo := detectRepo()
-	script, err := requireInstallScript(repo)
-	if err != nil {
-		return err
+	scriptPath := ""
+	if repo := detectRepo(); repo != "" {
+		candidate := filepath.Join(repo, "install.sh")
+		if fileExists(candidate) {
+			scriptPath = candidate
+		}
 	}
-	code, err := runInherit([]string{bashBin(), script, "desinstalar"}, "install.sh")
-	if err != nil {
-		return err
+	if scriptPath != "" {
+		code, err := runInherit([]string{bashBin(), scriptPath, "desinstalar"}, "install.sh")
+		if err != nil {
+			return err
+		}
+		if code != 0 {
+			return &cliError{code: code}
+		}
+	} else {
+		if err := directUninstall(); err != nil {
+			return err
+		}
 	}
-	if code != 0 {
-		return &cliError{code: code}
+	if purge {
+		if err := os.RemoveAll(configDir()); err != nil {
+			return fail(fmt.Sprintf("No se pudo borrar la configuración (%s): %v", configDir(), err), 1)
+		}
+		_ = os.RemoveAll(cacheDir())
+		fmt.Println("Configuración y caché de usuario eliminadas.")
 	}
+	return nil
+}
+
+func directUninstall() error {
+	cfgHome := kdeutil.ConfigHome()
+	binDirs := kdeutil.LocalBinDirs()
+	if theme := findBinary("kabuto-kde-theme"); theme != "" && strings.HasPrefix(theme, kdeutil.Home()+string(os.PathSeparator)) {
+		_ = kdeutil.RunTimeout(15*time.Second, theme, "--uninstall")
+	}
+	if systemctl := systemctlBin(); systemctl != "" {
+		_ = kdeutil.RunTimeout(15*time.Second, systemctl, "--user", "disable", "--now", serviceName)
+	}
+	paths := []string{
+		filepath.Join(cfgHome, "systemd", "user", serviceName),
+		filepath.Join(cfgHome, "systemd", "user", "kabuto-shell.service.d", "scale.conf"),
+		filepath.Join(cfgHome, "systemd", "user", "kabuto-shell.service.d", "scale-xdg.conf"),
+		filepath.Join(cfgHome, "quickshell", "kabuto"),
+		filepath.Join(cfgHome, "kabuto", "update.conf"),
+		filepath.Join(cfgHome, "kabuto", "app-theme.json"),
+		filepath.Join(cfgHome, "kabuto", "app-theme"),
+		filepath.Join(cfgHome, "autostart", "kabuto.desktop"),
+		filepath.Join(cfgHome, "autostart", "kabuto-guardian.desktop"),
+		filepath.Join(cfgHome, "autostart", "ezku-desktops-bridge.desktop"),
+		filepath.Join(cfgHome, "plasma-workspace", "env", "10-kabuto-path.sh"),
+		filepath.Join(cfgHome, "systemd", "user", "accent-theme.service.d", "10-generate-on-start.conf"),
+		filepath.Join(kdeutil.DataHome(), "kwin", "scripts", "ezkudesktops"),
+		filepath.Join(kdeutil.DataHome(), "applications", "steamos-gaming-mode.desktop"),
+	}
+	for _, variant := range []string{"kabuto-shell", "kabuto-shell-oled", "kabuto-shell-perla", "kabuto-shell-ghost", "kabuto-shell-mamba-negra"} {
+		paths = append(paths, filepath.Join(cfgHome, "accent-theme", "templates", variant))
+		paths = append(paths, filepath.Join(cfgHome, "accent-theme", "templates.d", variant+".toml"))
+	}
+	for _, path := range paths {
+		_ = os.RemoveAll(path)
+	}
+	_ = os.Remove(filepath.Join(cfgHome, "systemd", "user", "accent-theme.service.d"))
+	if info, err := os.Lstat(cacheDir()); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		_ = os.Remove(cacheDir())
+	}
+	if source := filepath.Join(kdeutil.DataHome(), "accent-theme", "source", "install.sh"); fileExists(source) {
+		_ = kdeutil.RunTimeout(60*time.Second, bashBin(), source, "desinstalar")
+	}
+	shortcutDirs := []string{
+		filepath.Join(cfgHome, "autostart"),
+		filepath.Join(kdeutil.DataHome(), "applications"),
+		filepath.Join(kdeutil.DataHome(), "kglobalaccel"),
+	}
+	for _, dir := range shortcutDirs {
+		for _, pattern := range []string{"*kabuto*.desktop", "net.local.kabuto-*.desktop*", "net.local.quickshell-2.desktop*"} {
+			matches, _ := filepath.Glob(filepath.Join(dir, pattern))
+			for _, match := range matches {
+				_ = os.Remove(match)
+			}
+		}
+	}
+	binNames := []string{
+		"kabuto-wm", "kabuto-shell", "kabuto-shell-ipc", "kabuto-shell-path",
+		"kabuto", "kabuto-cli", "kabuto-wallpaper", "kabuto-kde-wallpaper",
+		"kabuto-kde-theme", "kabuto-deps", "kabuto-spectrumfeed", "kabuto-state",
+		"kabuto-clipboard", "kabuto-gcal", "kabuto-lyrics", "kabuto-guardian.sh",
+		"kabuto-update-check.sh", "kabuto-update.sh", "ezku-desktops-bootstrap.sh",
+		"ezku-desktops-daemon", "ezku-desktops-daemon.py", "niri-solo-maximize",
+	}
+	for _, dir := range binDirs {
+		for _, name := range binNames {
+			_ = os.Remove(filepath.Join(dir, name))
+		}
+	}
+	_ = os.Remove(filepath.Join(cfgHome, "systemd", "user", "kabuto-shell.service.d"))
+	_ = os.Remove(filepath.Join(cfgHome, "plasma-workspace", "env", "10-kabuto-path.sh"))
+	fmt.Println("Kabuto Shell desinstalado. Tu configuración de usuario se conserva.")
 	return nil
 }
 
