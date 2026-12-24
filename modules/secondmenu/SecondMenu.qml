@@ -119,6 +119,12 @@ PanelWindow {
         && root.menuState
         && root.menuState.activeScreen === root.menuScreen
     anchors { top: true; left: true; right: true; bottom: true }
+    // En Barra y dock el panel deja pasar el puntero fuera de la tarjeta
+    // para poder arrastrar los módulos de la barra con el editor abierto;
+    // el resto de categorías mantiene el cierre al pulsar fuera.
+    mask: Region {
+        item: root.category === "barra-dock" ? card : root.contentItem
+    }
     exclusionMode: ExclusionMode.Ignore
     aboveWindows: true
     focusable: root.active
@@ -494,6 +500,7 @@ PanelWindow {
                 id: barDockComponent
                 BarDockPanel {
                     anchors.fill: parent
+                    onCloseRequested: root.close()
                 }
             }
 

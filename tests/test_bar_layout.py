@@ -295,3 +295,14 @@ def test_bar_dock_panel_unifies_options_with_sliders() -> None:
     assert "dockSizeRows" not in panel
     assert "data['dockPinned'] = wanted" in panel
     assert "os.replace(tmp, path)" in panel
+
+
+def test_bar_dock_panel_passes_pointer_outside_card_for_bar_drag() -> None:
+    menu = SECOND_MENU.read_text(encoding="utf-8")
+    panel = PANEL.read_text(encoding="utf-8")
+
+    assert 'root.category === "barra-dock" ? card : root.contentItem' in menu
+    assert "mask: Region {" in menu
+    assert "onCloseRequested: root.close()" in menu
+    assert "signal closeRequested()" in panel
+    assert "Cerrar" in panel

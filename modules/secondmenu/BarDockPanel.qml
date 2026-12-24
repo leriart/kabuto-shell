@@ -19,6 +19,8 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     interactive: contentHeight > height
 
+    signal closeRequested()
+
     readonly property string dockPath: ThemeStyle.configDir + "/dock.json"
     property var pinnedApps: []
     property real dockScale: 1.0
@@ -246,13 +248,48 @@ Flickable {
         width: root.width
         spacing: 10
 
-        Text {
+        RowLayout {
             width: parent.width
-            text: "Barra y dock"
-            color: Theme.textDim
-            font.family: Theme.fontUI
-            font.pixelSize: 11
-            elide: Text.ElideRight
+            spacing: 8
+
+            Text {
+                Layout.fillWidth: true
+                text: "Barra y dock"
+                color: Theme.textDim
+                font.family: Theme.fontUI
+                font.pixelSize: 11
+                elide: Text.ElideRight
+            }
+
+            Rectangle {
+                id: closePanelButton
+                Layout.preferredWidth: closePanelLabel.implicitWidth + 20
+                Layout.preferredHeight: 28
+                radius: 10
+                color: closePanelHover.hovered
+                    ? Theme.chipHover : Theme.chip
+
+                Text {
+                    id: closePanelLabel
+                    anchors.centerIn: parent
+                    text: "Cerrar"
+                    color: Theme.text
+                    font.family: Theme.fontUI
+                    font.pixelSize: 10
+                    font.weight: Font.DemiBold
+                }
+
+                HoverHandler {
+                    id: closePanelHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.closeRequested()
+                }
+            }
         }
 
         // ── Disposición: modo, posición y monitores ────────────────────
