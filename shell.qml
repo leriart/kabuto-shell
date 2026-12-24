@@ -522,6 +522,8 @@ ShellRoot {
             trayMenuState: shellRoot.trayMenuState
             notificationServer: notifServer
             activeWindowAppId: activeWindowService.appId
+            windows: activeWindowService.windows
+            windowAppIds: activeWindowService.windowAppIds
             musicSettings: musicSettingsStore
             cpuUsage: resourceService.cpu
             ramUsage: resourceService.ram
@@ -539,6 +541,7 @@ ShellRoot {
             position: ShellLayout.effectiveDockPosition
             activeAppId: activeWindowService.appId
             windowAppIds: activeWindowService.windowAppIds
+            windows: activeWindowService.windows
             trayMenuState: shellRoot.trayMenuState
             secondMenuState: shellRoot.secondMenuState
         }

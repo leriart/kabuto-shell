@@ -19,7 +19,7 @@ proyecto, sin reemplazar el escritorio Plasma.
 > **Instálala con un solo comando (todas las distros KDE, incluidas SteamOS y Bazzite):**
 >
 > ```bash
-> curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
+> curl -fsSL https://raw.githubusercontent.com/ezku100/caparazon-shell/main/install-curl.sh | bash
 > ```
 >
 > En SteamOS y Bazzite el instalador no toca el sistema: su raíz es de solo
@@ -87,7 +87,9 @@ configurar widget a widget.
   escritorios virtuales en números kanji, icono y nombre de la app enfocada,
   anillos de CPU/RAM/GPU/swap/red con tooltips, selector de perfil energético,
   estado de red y Bluetooth, y control de volumen.
-- Posición configurable: arriba o abajo, por monitor.
+- Posición configurable: arriba o abajo, por monitor. En modo dinámico se
+  oculta sola cuando una ventana se acerca a su borde, reaparece en un
+  escritorio despejado y el puntero en el filo la revela al instante.
 
 ### Smart Dock
 
@@ -96,9 +98,10 @@ configurar widget a widget.
   anclar/desanclar y las acciones del `.desktop`.
 - Un clic enfoca la ventana; el siguiente la minimiza; si estaba minimizada la
   restaura.
-- Oculto por defecto: sale al acercar el puntero al borde donde vive y se
-  esconde al salir. Puede pasarse a **anclado** (siempre visible, reservando
-  franja) desde Configs.
+- Inteligente: visible en un escritorio sin ventanas cerca, se oculta solo si
+  una ventana se acerca o se mueve junto a su borde, y sale al acercar el
+  puntero al filo donde vive. Puede pasarse a **anclado** (siempre visible,
+  reservando franja) desde Configs.
 - Vive en cualquiera de los cuatro bordes; en los laterales pasa a columna con
   la tarjeta de música compacta.
 
@@ -352,7 +355,7 @@ portapapeles.
 ### 7.0 Instalación con un solo comando (curl) — todas las distros
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ezku100/caparazon-shell/main/install-curl.sh | bash
 ```
 
 Clona el proyecto en `~/.local/share/caparazon-shell` (o descarga el tarball
@@ -364,8 +367,10 @@ ejecuta el instalador normal. Para pasar opciones al instalador:
 `... | bash -s -- -y`.
 
 **SteamOS y Bazzite** tienen su protocolo propio (raíz inmutable, actualizaciones
-atómicas): el runtime se deja en tu espacio de usuario (Homebrew en Bazzite,
-`~/.local` en SteamOS) y persiste. Lee
+atómicas): el runtime se deja en tu espacio de usuario y persiste. En SteamOS
+se extraen los paquetes del propio repositorio de SteamOS (`quickshell`,
+`matugen`, `inotify-tools`, `wl-clipboard`, `python-dateutil`, `mpv`, `cava` y
+`papirus-icon-theme`) dentro de `~/.local`, sin sudo y sin compilar. Lee
 [Instalación en SteamOS — que no se borre nada](#7-instalación-en-steamos--que-no-se-borre-nada)
 antes de ejecutar nada ahí.
 
@@ -640,40 +645,46 @@ shell se copia en `~/.config/quickshell/caparazon`, los scripts en
    `pacman -S` sobre `/usr`: eso es justo lo que la próxima actualización
    borra.
 3. **El paso 3 ya va incluido en el instalador.** Al detectar SteamOS, el
-   instalador ejecuta su bootstrap de usuario (`packaging/user-bootstrap.sh`)
+   bootstrap de usuario (`packaging/user-bootstrap.sh` +
+   `packaging/steamos-runtime.sh`) consulta los paquetes del repositorio de
+   SteamOS con `pacman -Sp` (sin sudo) y extrae lo necesario en `~/.local`
    antes de copiar nada:
-   - **Quickshell 0.3+**: si no está en el `PATH`, lo clona y lo compila con
-     `CMAKE_INSTALL_PREFIX=$HOME/.local` (sin tocar `/usr`). Si falta
-     `cmake`/`ninja`, avisa con el remedio y sigue: la shell queda instalada y
-     arrancará en cuanto compiles Quickshell a mano.
-   - **`matugen`**: descarga el tarball oficial x86_64 y lo deja en
-     `~/.local/bin/matugen` (si ya lo tienes, no lo toca).
+   - **Quickshell 0.3+**: se extrae su paquete de SteamOS junto con
+     `cpptrace`/`libdwarf` en `~/.local/opt/caparazon-steamos`, con el módulo
+     QML `Quickshell` y un envoltorio en `~/.local/bin/quickshell` que fija
+     `LD_LIBRARY_PATH` y `QML_IMPORT_PATH`. No hace falta Homebrew, `cmake` ni
+     compilar nada.
+   - **`matugen`**: se extrae del repositorio de SteamOS a
+     `~/.local/bin/matugen` (si no estuviera, se descarga el tarball oficial).
+   - **Utilidades**: `inotify-tools`, `wl-clipboard`, `python-dateutil`,
+     `mpv` y `cava` también se extraen en `~/.local` (envoltorios en
+     `~/.local/bin` y librerías en `~/.local/opt/caparazon-steamos/lib`).
+   - **Iconos**: se extrae `papirus-icon-theme` en
+     `~/.local/share/icons/` (`Papirus`, `Papirus-Dark`, `Papirus-Light`).
    - **Módulos QML de Qt6** (`QtQuick.Effects/Layouts/Shapes`): si el sistema
      no los trae, el bootstrap avisa y deja la ruta exacta
      (`~/.local/lib/qt6/qml/`) donde copiarlos desde un sistema equivalente.
-   - `~/.local/bin` se pone primero en el `PATH` de la sesión (el servicio de
-     usuario ya lo incluye delante de `/usr/bin`).
+   - `~/.local/bin` se añade al `PATH` de Plasma con
+     `~/.config/plasma-workspace/env/10-caparazon-path.sh` y el atajo global
+     usa la ruta absoluta de `quickshell`.
 
    Para saltar el bootstrap (p.ej. ya tienes todo instalado a mano):
-   `CAPARAZON_STEAMOS_BOOTSTRAP=0`. Para fijar la versión de Quickshell a
-   compilar: `CAPARAZON_QUICKSHELL_REF=v0.3.2` (por defecto). Todo lo compilado
-   vive en `/home` y persiste; hay que recompilar solo si Valve sube Qt.
+   `CAPARAZON_STEAMOS_BOOTSTRAP=0` (o `CAPARAZON_USER_BOOTSTRAP=0`). Todo lo
+   extraído vive en `/home` y persiste tras actualizar SteamOS; solo hay que
+   repetir el bootstrap si Valve cambia de versión mayor de Qt.
 4. **Instala Caparazón** con el comando de un solo comando. El instalador
    detecta SteamOS, corre primero el bootstrap de usuario (paso 3) y **no toca
-   el sistema** (sin `CAPARAZON_STEAMOS_SYSTEM=1` no ejecuta `pacman` ni
-   desactiva el solo-lectura):
+   el sistema** (sin `CAPARAZON_STEAMOS_SYSTEM=1` no instala paquetes con
+   `pacman` ni desactiva el solo-lectura):
 
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/ezku100/caparazon-shell/main/install-curl.sh | bash
    ```
 
    Copia la shell a `~/.config/quickshell/caparazon`, instala scripts en
    `~/.local/bin`, el servicio `caparazon-shell.service` de usuario y el motor
    `accent-theme` en `~/.local/share/accent-theme` — todo en `/home`, todo
    persistente.
-
-> **Nota (fork privado)**: con el repo en privado, el `curl` anónimo devuelve
-> 404; descarga el script con tu token (`gh auth token`) o haz el repo público.
 
 #### Qué sí se pierde (para que no te sorprenda)
 

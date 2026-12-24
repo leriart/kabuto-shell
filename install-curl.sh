@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Caparazón Shell — instalador de un solo comando (curl | bash).
 #
-#   curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/ezku100/caparazon-shell/main/install-curl.sh | bash
 #
 # Qué hace: clona (o actualiza) este repo en ~/.local/share/caparazon-shell
 # —o descarga el tarball si no hay git—, detecta tu distro KDE (Debian/
@@ -18,8 +18,8 @@
 #   curl -fsSL .../install-curl.sh | bash -s -- -y
 set -euo pipefail
 
-REPO_URL="https://github.com/leriart/caparazon-shell.git"
-TARBALL_URL="https://github.com/leriart/caparazon-shell/archive/refs/heads/main.tar.gz"
+REPO_URL="https://github.com/ezku100/caparazon-shell.git"
+TARBALL_URL="https://github.com/ezku100/caparazon-shell/archive/refs/heads/main.tar.gz"
 DEST="${CAPARAZON_HOME:-$HOME/.local/share/caparazon-shell}"
 
 log() { printf '\033[1m[caparazon]\033[0m %s\n' "$*"; }

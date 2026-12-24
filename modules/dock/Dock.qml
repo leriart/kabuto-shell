@@ -15,6 +15,8 @@ PanelWindow {
     required property var modelData
     property string activeAppId: ""
     property var windowAppIds: []
+    // Ventanas normales con su geometría (las publica ActiveWindowService).
+    property var windows: []
     property var trayMenuState: null
     property var secondMenuState: null
 
@@ -295,7 +297,22 @@ PanelWindow {
             hideGrace.restart();
     }
 
-    readonly property string smartState: DockSmartHide.stateFor(dock.dockPinned, dock.pointerOnDock)
+    readonly property string pointerSmartState:
+        DockSmartHide.stateFor(dock.dockPinned, dock.pointerOnDock)
+    readonly property var proximityMetrics: ({
+        position: dock.position,
+        screenName: dock.screen ? dock.screen.name : "",
+        screenWidth: dock.screen ? dock.screen.width : 0,
+        screenHeight: dock.screen ? dock.screen.height : 0,
+        dockLength: dock.dockWidth,
+        dockThickness: Theme.dockHeight,
+        shadowPad: Theme.shadowPad
+    })
+    readonly property bool windowNear:
+        DockSmartHide.anyWindowNear(dock.proximityMetrics, dock.windows, Theme.smartHideMargin)
+            || (dock.windows.length === 0 && dock.windowAppIds.length > 0)
+    readonly property string smartState:
+        DockSmartHide.smartStateFor(dock.dockPinned, dock.pointerOnDock, dock.windowNear)
 
     // Medidas que usa la librería de estados.
     readonly property var metrics: ({

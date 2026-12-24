@@ -72,7 +72,9 @@ configuring widget by widget.
   kanji numerals, focused app icon and name, CPU/RAM/GPU/swap/network rings
   with tooltips, power profile selector, network and Bluetooth status, and
   volume control.
-- Configurable position: top or bottom, per monitor.
+- Configurable position: top or bottom, per monitor. In dynamic mode it hides
+  itself when a window approaches its edge, reappears on a clear desktop and
+  the pointer at the edge reveals it instantly.
 
 ### Smart Dock
 
@@ -81,8 +83,9 @@ configuring widget by widget.
   actions.
 - One click focuses the window; the next minimizes it; if it was minimized it
   restores it.
-- Hidden by default: appears when the pointer approaches the edge where it
-  lives and hides when leaving. It can be switched to **pinned** (always
+- Smart: visible on a desktop with no windows nearby, hides itself when a
+  window approaches or moves next to its edge, and appears when the pointer
+  reaches the edge where it lives. It can be switched to **pinned** (always
   visible, reserving a strip) from Configs.
 - Lives on any of the four edges; on the sides it becomes a column with the
   compact music card.
@@ -329,7 +332,7 @@ to the clipboard.
 ### 7.0 Instalación con un solo comando (curl) — todas las distros
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/leriart/caparazon-shell/main/install-curl.sh | bash
+curl -fsSL https://raw.githubusercontent.com/ezku100/caparazon-shell/main/install-curl.sh | bash
 ```
 
 Clona el proyecto en `~/.local/share/caparazon-shell`, detecta tu distro
@@ -338,10 +341,12 @@ con el gestor correcto (`apt`/`pacman`/`dnf`, vía `packaging/`) y ejecuta el
 instalador normal. Para pasar opciones al instalador: `... | bash -s -- -y`.
 
 **SteamOS**: read-only root, atomic updates. The installer **never touches
-the system by default**: it bootstraps Quickshell and `matugen` into
-`~/.local` (your persistent home) and copies the shell there too — everything
-survives SteamOS updates. `CAPARAZON_STEAMOS_SYSTEM=1` opts into system
-packages with `pacman` anyway (lost on the next update). Full guide (Spanish):
+the system by default**: it extracts SteamOS's own packages (Quickshell,
+`matugen`, `inotify-tools`, `wl-clipboard`, `python-dateutil`, `mpv`, `cava`
+and `papirus-icon-theme`) into `~/.local` (your persistent home) without sudo
+or compiling, and copies the shell there too — everything survives SteamOS
+updates. `CAPARAZON_STEAMOS_SYSTEM=1` opts into system packages with `pacman`
+anyway (lost on the next update). Full guide (Spanish):
 [Instalación en SteamOS](#7-instalación-en-steamos--que-no-se-borre-nada) in
 README.md §7.8.
 

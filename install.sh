@@ -517,8 +517,18 @@ install_shell_service() {
     # Si el servicio fallo muchas veces, systemd lo bloquea ("start request
     # repeated too quickly"): hay que limpiar ese estado antes de arrancarlo.
     systemctl --user reset-failed caparazon-shell.service >/dev/null 2>&1 || true
+    local was_active=0
+    if systemctl --user is-active --quiet caparazon-shell.service 2>/dev/null; then
+        was_active=1
+    fi
     systemctl --user enable --now caparazon-shell.service \
         || echo "AVISO: no se pudo habilitar caparazon-shell.service" >&2
+    # Reinstalar con la shell ya abierta debe cargar los archivos nuevos ya:
+    # enable --now no reinicia un servicio activo.
+    if [ "$was_active" = "1" ]; then
+        systemctl --user restart caparazon-shell.service \
+            || echo "AVISO: no se pudo reiniciar caparazon-shell.service" >&2
+    fi
 }
 
 existing_shell_dir() {
@@ -547,18 +557,46 @@ install_shortcut() {
     local shell_path="$1"
     local applications="$DATA_HOME/applications"
     local desktop="$applications/$MENU_SHORTCUT_ID.desktop"
+    local quickshell_bin
+    quickshell_bin="$(command -v quickshell 2>/dev/null || true)"
+    # Ruta absoluta si quickshell vive en ~/.local/bin (SteamOS/Bazzite): el
+    # atajo se lanza desde la sesion de Plasma, cuyo PATH puede no incluirlo.
+    [ -n "$quickshell_bin" ] || quickshell_bin="quickshell"
     echo "Instalando el atajo global del menu"
     mkdir -p "$applications"
     sed -e "s|@SHELL_PATH@|$shell_path|g" \
+        -e "s|@QUICKSHELL_BIN@|$quickshell_bin|g" \
         "$REPO/integration/shortcuts/caparazon-menu.desktop.in" \
         > "$desktop"
     chmod 644 "$desktop"
+    if [ "${DISTRO_FAMILY:-unknown}" = "steamos" ]; then
+        install -m644 \
+            "$REPO/integration/shortcuts/steamos-gaming-mode.desktop" \
+            "$applications/steamos-gaming-mode.desktop"
+    fi
     if is_kde_session; then
+        install_plasma_path
         bind_shortcut_key
         refresh_service_cache
     else
         echo "       En niri los atajos los aporta el bloque binds de ~/.config/niri/config.kdl"
     fi
+}
+
+# La sesion Plasma no suele traer ~/.local/bin en el PATH (SteamOS, Bazzite).
+# Un script en plasma-workspace/env lo anade al iniciar sesion para que los
+# atajos, Konsole y los menus encuentren caparazon-wm y quickshell.
+install_plasma_path() {
+    local env_dir="$CONFIG_HOME/plasma-workspace/env"
+    local env_file="$env_dir/10-caparazon-path.sh"
+    mkdir -p "$env_dir"
+    cat > "$env_file" <<EOF
+# Generado por el instalador de Caparazon: anade $BIN_DIR al PATH de Plasma.
+case ":\$PATH:" in
+    *":$BIN_DIR:"*) ;;
+    *) export PATH="$BIN_DIR:\$PATH" ;;
+esac
+EOF
 }
 
 refresh_service_cache() {
@@ -623,6 +661,7 @@ free_meta_for_caparazon() {
 
 remove_shortcut() {
     rm -f "$DATA_HOME/applications/$MENU_SHORTCUT_ID.desktop"
+    rm -f "$DATA_HOME/applications/steamos-gaming-mode.desktop"
     local file="$CONFIG_HOME/kglobalshortcutsrc"
     if [ ! -f "$file" ]; then
         return 0
@@ -782,6 +821,7 @@ uninstall() {
     rm -f "$BIN_DIR/niri-solo-maximize"
     rm -f "$UPDATE_CONF"
     rm -rf "$DATA_HOME/kwin/scripts/ezkudesktops"
+    rm -f "$CONFIG_HOME/plasma-workspace/env/10-caparazon-path.sh"
     remove_shortcut
     uninstall_theme
     echo "Listo. El proceso de Quickshell sigue vivo: cierralo con"

@@ -19,6 +19,10 @@
 #   CAPARAZON_MATUGEN_VERSION=    versión de matugen (vacío = latest)
 set -u
 
+# Runtime de SteamOS (paquetes del propio repo extraidos en ~/.local).
+# shellcheck source=/dev/null
+source "${BASH_SOURCE[0]%/*}/steamos-runtime.sh" 2>/dev/null || true
+
 USER_BIN="${HOME}/.local/bin"
 USER_LIB="${HOME}/.local/lib"
 USER_SRC_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/caparazon-build"
@@ -210,13 +214,31 @@ user_bootstrap() {
         user_warn "bootstrap de usuario desactivado (solo aviso)."
         return 0
     fi
+    user_ensure_path
+    # SteamOS ya empaqueta quickshell, matugen y las utilidades en su propio
+    # repositorio: se extraen en ~/.local (sin sudo, sin compilar, sin tocar
+    # /usr). No se intenta Homebrew ni cmake/ninja, que no vienen de serie.
+    if [ "${DISTRO_FAMILY:-unknown}" = "steamos" ] \
+        && declare -F steamos_stage_runtime >/dev/null 2>&1; then
+        user_log "SteamOS: extraigo el runtime de los paquetes del sistema en tu espacio de usuario (persistente); no toco /usr ni desactivo steamos-readonly."
+        steamos_stage_runtime || true
+        # Si el repo de SteamOS no trajo matugen, se intenta el tarball oficial.
+        command -v matugen >/dev/null 2>&1 || user_matugen || true
+        user_qml_modules || true
+        if command -v quickshell >/dev/null 2>&1; then
+            user_log "quickshell OK — la shell podrá arrancar."
+        else
+            user_warn "quickshell sigue sin estar en el PATH: la shell se instala igual y"
+            user_warn "arrancará en cuanto lo tengas en ~/.local/bin (ver README)."
+        fi
+        return 0
+    fi
     case "${DISTRO_FAMILY:-unknown}" in
         steamos) user_log "SteamOS: dejo todo el runtime en tu espacio de usuario (persistente); no toco /usr ni desactivo steamos-readonly." ;;
         bazzite) user_log "Bazzite: raíz inmutable (rpm-ostree); dejo todo el runtime en tu espacio de usuario (persistente)." ;;
         nixos)   user_log "NixOS: sin gestor imperativo; dejo el runtime en tu espacio de usuario cuando se puede." ;;
         *)       user_log "sin paquete del gestor para quickshell/matugen: bootstrap en espacio de usuario." ;;
     esac
-    user_ensure_path
     user_quickshell || true
     user_matugen || true
     user_qml_modules || true

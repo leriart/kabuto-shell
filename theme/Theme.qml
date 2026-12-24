@@ -92,6 +92,9 @@ QtObject {
     readonly property int dockHeight: 52    // alto del dock visible
     readonly property int dockHotEdge: 6    // franja sensible en el borde inferior
     readonly property int barHotEdge: 6     // franja sensible de la barra dinámica
+    // Margen alrededor de la barra/dock para ocultarse cuando una ventana
+    // abierta o en movimiento se acerca a su zona.
+    readonly property int smartHideMargin: 24
     readonly property int radius:    16     // radio inferior (convexo)
     readonly property int radiusTop: 18     // radio superior INVERTIDO (cóncavo): nace del borde
     readonly property int padH:      14     // padding lateral

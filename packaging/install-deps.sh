@@ -269,6 +269,19 @@ install_hint() {
 # Punto de entrada que llama install.sh: requeridos (+KDE si toca) primero,
 # opcionales después sin bloquear nunca.
 ensure_dependencies() {
+    # CAPARAZON_SKIP_DEPS=1: no tocar el gestor de paquetes ni descargar nada
+    # (pruebas, entornos sin sudo o instalaciones a mano). Solo avisa lo que
+    # falta. Se comprueba antes del bootstrap para no salir a la red en tests.
+    if [ "${CAPARAZON_SKIP_DEPS:-0}" = "1" ]; then
+        echo "AVISO: CAPARAZON_SKIP_DEPS=1: no instalo dependencias, solo aviso." >&2
+        local -a all=("${DEPS_REQUIRED[@]}")
+        if is_kde_session; then all+=("${DEPS_KDE[@]}"); fi
+        local cmd
+        for cmd in "${all[@]}"; do
+            dep_present "$cmd" || echo "AVISO: falta $cmd (paquete: $(_pkg_for "$cmd"))." >&2
+        done
+        return 0
+    fi
     # Sistemas inmutables: bootstrap completo en espacio de usuario.
     # Nunca toca /usr salvo CAPARAZON_STEAMOS_SYSTEM=1 en SteamOS.
     if [ "${DISTRO_FAMILY:-}" = "steamos" ] || [ "${DISTRO_FAMILY:-}" = "bazzite" ] \
@@ -276,16 +289,22 @@ ensure_dependencies() {
         if declare -F user_bootstrap >/dev/null 2>&1; then
             user_bootstrap || true
         fi
-        if [ "${CAPARAZON_SKIP_DEPS:-0}" = "1" ]; then
-            return 0
-        fi
         if [ "${DISTRO_FAMILY:-}" = "steamos" ] && [ "${CAPARAZON_STEAMOS_SYSTEM:-0}" != "1" ]; then
-            echo "AVISO (SteamOS): no instalo paquetes del sistema (raíz de solo lectura;" >&2
-            echo "       se perderían en la próxima actualización). Lo que falte va en" >&2
-            echo "       ~/.local: ver README §7.8." >&2
-            # Aun en inmutable vale la pena intentar lo que sí tenga paquete
-            # de usuario (python, git...): el bootstrap ya cubrió quickshell.
-            install_missing_deps "${DEPS_REQUIRED[@]}" || true
+            local -a missing=()
+            local dep
+            for dep in "${DEPS_REQUIRED[@]}"; do
+                dep_present "$dep" || missing+=("$dep")
+            done
+            if is_kde_session; then
+                for dep in "${DEPS_KDE[@]}"; do
+                    dep_present "$dep" || missing+=("$dep")
+                done
+            fi
+            if [ "${#missing[@]}" -gt 0 ]; then
+                echo "AVISO (SteamOS): faltan dependencias en espacio de usuario: ${missing[*]}" >&2
+                echo "       La raíz es de solo lectura y no se toca; revisa la red/repos" >&2
+                echo "       o instálalas a mano en ~/.local (ver README §7.8)." >&2
+            fi
             return 0
         fi
         if [ "${DISTRO_FAMILY:-}" = "steamos" ]; then
@@ -297,18 +316,6 @@ ensure_dependencies() {
             steamos) ;;
             *) return 0 ;;
         esac
-    fi
-    # CAPARAZON_SKIP_DEPS=1: no tocar el gestor de paquetes (pruebas,
-    # entornos sin sudo o instalaciones a mano). Solo avisa lo que falta.
-    if [ "${CAPARAZON_SKIP_DEPS:-0}" = "1" ]; then
-        echo "AVISO: CAPARAZON_SKIP_DEPS=1: no instalo dependencias, solo aviso." >&2
-        local -a all=("${DEPS_REQUIRED[@]}")
-        if is_kde_session; then all+=("${DEPS_KDE[@]}"); fi
-        local cmd
-        for cmd in "${all[@]}"; do
-            dep_present "$cmd" || echo "AVISO: falta $cmd (paquete: $(_pkg_for "$cmd"))." >&2
-        done
-        return 0
     fi
     ensure_repo || true
     local -a required=("${DEPS_REQUIRED[@]}")

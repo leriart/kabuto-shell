@@ -11,6 +11,9 @@ Item {
     property string appId: ""
     property string title: ""
     property var windowAppIds: []
+    // Geometría y estado de cada ventana normal (KWin): permite a la barra y
+    // al dock apartarse de forma inteligente cuando una ventana se acerca.
+    property var windows: []
 
     function applyState(doc) {
         if (!doc || typeof doc !== "object")
@@ -21,6 +24,7 @@ Item {
             root.title = doc.title;
         if (Array.isArray(doc.appIds))
             root.windowAppIds = doc.appIds;
+        root.windows = Array.isArray(doc.windows) ? doc.windows : [];
     }
 
     Process {

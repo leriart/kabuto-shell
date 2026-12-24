@@ -599,11 +599,38 @@ def windows_cache_is_current(data: Mapping[str, Any]) -> bool:
         return False
 
 
+def _bridge_window_geometry(entry: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Extrae la geometría local de una ventana publicada por el puente."""
+    try:
+        x = float(entry["x"])
+        y = float(entry["y"])
+        width = float(entry["width"])
+        height = float(entry["height"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    values = (x, y, width, height)
+    if not all(value == value and abs(value) != float("inf") for value in values):
+        return None
+    return {
+        "appId": str(entry.get("class") or entry.get("appId") or ""),
+        "title": str(entry.get("title") or entry.get("caption") or ""),
+        "x": int(round(x)),
+        "y": int(round(y)),
+        "width": int(round(width)),
+        "height": int(round(height)),
+        "output": str(entry.get("output") or ""),
+        "minimized": entry.get("minimized") is True,
+        "visible": entry.get("visible") is not False,
+        "active": entry.get("active") is True,
+    }
+
+
 def windows_state_kwin() -> dict[str, Any]:
     """Lee el estado que el bridge KWin publica en el caché del compositor."""
     app_id = ""
     title = ""
     app_ids: list[str] = []
+    window_rows: list[dict[str, Any]] = []
     try:
         with open(windows_cache_path(), encoding="utf-8") as fh:
             data = json.load(fh)
@@ -620,6 +647,9 @@ def windows_state_kwin() -> dict[str, Any]:
             for w in windows:
                 if isinstance(w, dict):
                     cid = str(w.get("class") or w.get("appId") or "")
+                    geometry = _bridge_window_geometry(w)
+                    if geometry is not None:
+                        window_rows.append(geometry)
                 elif isinstance(w, str):
                     cid = w
                 else:
@@ -629,7 +659,10 @@ def windows_state_kwin() -> dict[str, Any]:
                     app_ids.append(cid)
     except (OSError, ValueError):
         pass
-    return {"appId": app_id, "title": title, "appIds": app_ids}
+    state: dict[str, Any] = {"appId": app_id, "title": title, "appIds": app_ids}
+    if window_rows:
+        state["windows"] = window_rows
+    return state
 
 
 def windows_state_niri() -> dict[str, Any]:

@@ -166,6 +166,8 @@ def isolated_environment(
         # compositor de los procesos vivos y la prueba dependería de en qué
         # sesión esté la máquina.
         "CAPARAZON_COMPOSITOR": "kde",
+        # Las pruebas no deben salir a la red ni al gestor de paquetes.
+        "CAPARAZON_SKIP_DEPS": "1",
     }
 
 

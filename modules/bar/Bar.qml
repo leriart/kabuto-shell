@@ -29,6 +29,9 @@ PanelWindow {
     property var workspacesService: null
     property var musicSettings: null
     property string activeWindowAppId: ""
+    // Ventanas normales con su geometría (las publica ActiveWindowService).
+    property var windows: []
+    property var windowAppIds: []
     // Apagada desde el panel: se oculta, no se destruye (sus menús siguen
     // disponibles desde el dock y los atajos).
     property bool shown: true
@@ -121,8 +124,21 @@ PanelWindow {
         || (powerMenuState && powerMenuState.opened)
         || (appMenuState && appMenuState.opened)
         || bar.activeTrayMenu !== null
-    readonly property string smartState:
+    readonly property string pointerSmartState:
         BarSmartHide.stateFor(bar.anchored, bar.pointerOnBar)
+    readonly property var proximityMetrics: ({
+        position: bar.position,
+        screenName: bar.screen ? bar.screen.name : "",
+        screenWidth: bar.screen ? bar.screen.width : 0,
+        screenHeight: bar.screen ? bar.screen.height : 0,
+        barThickness: Theme.barHeight,
+        barWidthFrac: ShellLayout.effectiveBarWidth
+    })
+    readonly property bool windowNear:
+        BarSmartHide.anyWindowNear(bar.proximityMetrics, bar.windows, Theme.smartHideMargin)
+            || (bar.windows.length === 0 && bar.windowAppIds.length > 0)
+    readonly property string smartState:
+        BarSmartHide.smartStateFor(bar.anchored, bar.pointerOnBar, bar.windowNear)
     readonly property bool wantsReveal:
         bar.shown && (bar.anchored || bar.smartState === "revealed")
             && !ShellLayout.mareaSwitching

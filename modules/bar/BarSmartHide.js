@@ -18,6 +18,100 @@ function stateFor(barAnchored, pointerOnBar) {
     return pointerOnBar ? "revealed" : "hidden";
 }
 
+// Modo inteligente: anclada sigue fija; si no, se revela al pasar el ratón,
+// se oculta cuando una ventana se acerca a su zona y se queda visible en un
+// escritorio sin ventanas cercanas (modo "dodge windows").
+function smartStateFor(barAnchored, pointerOnBar, nearWindow) {
+    if (barAnchored) {
+        return "anchored";
+    }
+    if (pointerOnBar) {
+        return "revealed";
+    }
+    return nearWindow ? "hidden" : "revealed";
+}
+
+// Rectángulo visible de la barra en coordenadas de la pantalla. La barra
+// horizontal flota centrada con el ancho efectivo; la vertical cruza todo el
+// alto del monitor.
+function bodyRect(metrics) {
+    var e = edges(metrics);
+    var screenWidth = Number(metrics.screenWidth) || 0;
+    var screenHeight = Number(metrics.screenHeight) || 0;
+    var thickness = Number(metrics.barThickness) || 0;
+
+    if (e.vertical) {
+        return {
+            x: e.left ? 0 : screenWidth - thickness,
+            y: 0,
+            width: thickness,
+            height: screenHeight,
+        };
+    }
+
+    var fraction = typeof metrics.barWidthFrac === "number"
+        ? metrics.barWidthFrac : 1;
+    var width = Math.round(screenWidth * fraction);
+    return {
+        x: Math.round((screenWidth - width) / 2),
+        y: e.top ? 0 : screenHeight - thickness,
+        width: width,
+        height: thickness,
+    };
+}
+
+// ¿La ventana pertenece a esta pantalla y está visible (no minimizada ni en
+// otro escritorio)?
+function windowMatches(metrics, win) {
+    if (!win || typeof win !== "object") {
+        return false;
+    }
+    if (win.minimized === true || win.visible === false) {
+        return false;
+    }
+    var screenName = String(metrics.screenName || "");
+    var winOutput = String(win.output || "");
+    return !screenName || !winOutput || winOutput === screenName;
+}
+
+function windowNear(metrics, win, margin) {
+    if (!windowMatches(metrics, win)) {
+        return false;
+    }
+    var x = Number(win.x);
+    var y = Number(win.y);
+    var width = Number(win.width);
+    var height = Number(win.height);
+    if (!isFinite(x) || !isFinite(y) || !isFinite(width) || !isFinite(height)) {
+        return false;
+    }
+    if (width <= 0 || height <= 0) {
+        return false;
+    }
+
+    var pad = margin === undefined ? 24 : Number(margin);
+    if (!isFinite(pad)) {
+        pad = 0;
+    }
+    var rect = bodyRect(metrics);
+    return x < rect.x + rect.width + pad
+        && x + width > rect.x - pad
+        && y < rect.y + rect.height + pad
+        && y + height > rect.y - pad;
+}
+
+function anyWindowNear(metrics, windows, margin) {
+    if (!Array.isArray(windows) || windows.length === 0) {
+        return false;
+    }
+    for (var i = 0; i < windows.length; ++i) {
+        if (windowNear(metrics, windows[i], margin)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Qué borde ocupa y sobre qué eje se extiende.
 function edges(metrics) {
     var position = metrics.position || "top";
