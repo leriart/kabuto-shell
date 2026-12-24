@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-c
 > dependencias; en sistemas inmutables (SteamOS, Bazzite) **no toca el
 > sistema**: deja todo el runtime en `~/.local`. Pasa opciones con
 > `... | bash -s -- -y` y consulta las variables en
-> [Instalación](#9-instalación).
+> [Instalación](#8-instalación).
 >
 > **Repositorio oficial:** [`leriart/kabuto-shell`](https://github.com/leriart/kabuto-shell).
 > Para usar otro fork o rama, sustituye la URL del `curl` o indica el origen
@@ -54,20 +54,20 @@ curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-c
 ## Índice
 
 1. [¿Qué es Kabuto Shell?](#1-qué-es-kabuto-shell)
-2. [Inspiraciones, fork y créditos](#2-inspiraciones-fork-y-créditos)
-3. [Filosofía y objetivos](#3-filosofía-y-objetivos)
-4. [Características](#4-características)
-5. [Galería de capturas](#5-galería-de-capturas)
-6. [Atajos y control rápido](#6-atajos-y-control-rápido)
-7. [Compatibilidad](#7-compatibilidad)
-8. [Requisitos y dependencias](#8-requisitos-y-dependencias)
-9. [Instalación](#9-instalación)
-10. [Personalización y configuración](#10-personalización-y-configuración)
-11. [Kabuto Shell para Niri — Alpha](#11-kabuto-shell-para-niri--alpha)
-12. [Actualización y mantenimiento](#12-actualización-y-mantenimiento)
-13. [Solución de problemas](#13-solución-de-problemas)
-14. [Para desarrolladores](#14-para-desarrolladores)
-15. [Licencia](#15-licencia)
+2. [Filosofía y objetivos](#2-filosofía-y-objetivos)
+3. [Características](#3-características)
+4. [Galería de capturas](#4-galería-de-capturas)
+5. [Atajos y control rápido](#5-atajos-y-control-rápido)
+6. [Compatibilidad](#6-compatibilidad)
+7. [Requisitos y dependencias](#7-requisitos-y-dependencias)
+8. [Instalación](#8-instalación)
+9. [Personalización y configuración](#9-personalización-y-configuración)
+10. [Kabuto Shell para Niri — Alpha](#10-kabuto-shell-para-niri--alpha)
+11. [Actualización y mantenimiento](#11-actualización-y-mantenimiento)
+12. [Solución de problemas](#12-solución-de-problemas)
+13. [Para desarrolladores](#13-para-desarrolladores)
+14. [Licencia](#14-licencia)
+15. [Créditos e inspiraciones](#15-créditos-e-inspiraciones)
 
 ---
 
@@ -101,50 +101,7 @@ configurar widget a widget.
 > en [`docs/kabuto-branding.md`](docs/kabuto-branding.md); la procedencia legal
 > del fork está en [`FORK.md`](FORK.md) y [`NOTICE`](NOTICE).
 
-## 2. Inspiraciones, fork y créditos
-
-Kabuto Shell no parte de cero: es un **fork directo de Caparazón Shell** y
-reutiliza su base con atribución. Además, varias decisiones de UX y de
-lenguaje visual se inspiran en otros proyectos. Esta tabla distingue con
-honestidad qué es código heredado, qué son ideas reimplementadas o
-pendientes, qué son dependencias externas y qué assets de terceros hay en el
-repositorio.
-
-| Fuente | Tipo de relación | Qué aporta / de dónde viene | Atribución y licencia |
-| --- | --- | --- | --- |
-| **Caparazón Shell** ([ezku100/caparazon-shell](https://github.com/ezku100/caparazon-shell)) | **Upstream / base del fork** | Arquitectura QML, barra, dock, menús, tema Material 3, scripts de integración, instalador, documentación y capturas originales. Kabuto conserva su estilo y base y añade marca, documentación y mejoras del fork | Código original de `ezku100` y contribuidores; **GPL-3.0**. Ver [`NOTICE`](NOTICE) y [`FORK.md`](FORK.md) |
-| **Ambxst** ([Axenide/Ambxst](https://github.com/Axenide/Ambxst)) | **Ideas de UX reimplementadas parcialmente / catálogo futuro** | Inspiración para el indicador de batería con anillo y avisos de batería baja (20 % / 10 %), el chip de notificaciones que asoma cuando la barra auto-ocultada se aparta y su animación, el perfil energético, el historial persistente de notificaciones con acciones y «no molestar», Wi-Fi con contraseña/olvidar, Bluetooth emparejar/olvidar, mezclador por aplicación, protección auditiva y pulsación larga táctil. El resto de ideas (modo juego, editor de mosaicos, widgets…) está en [`docs/ambxst-survey.md`](docs/ambxst-survey.md). Los avisos siguen apareciendo en la barra, **sin toast superpuesto**, por decisión de diseño | **AGPL-3.0**. **Sin copia literal de código**: solo se reimplementan patrones/ideas con QML y arquitectura propios |
-| **Ryoku** ([Ryoku-dev/ryoku](https://github.com/Ryoku-dev/ryoku)) | **Inspiración de UX / catálogo futuro** | Levantamiento completo en [`docs/ryoku-survey.md`](docs/ryoku-survey.md) (centro de notificaciones, búsqueda en Configs, widgets, notas, lanzador con `qalc`/`fd`, portapapeles, escenas, modo juego, OSDs…). De momento se portó el patrón de **«Suspender»** en el menú de sesión y se tomaron ideas para el estado persistente/acciones de notificaciones; el resto queda documentado como propuestas, no como features anunciadas | **GPL-3.0**. Solo inspiración de ideas/arquitectura; sin código copiado |
-| **Material 3** (Material Design 3) | **Inspiración de diseño** | Sistema de color dinámico, superficies tonales, formas y jerarquía visual adoptada por el tema de la shell y por los cinco estilos de color | Lenguaje de diseño de Google; no se distribuye código de Material 3 |
-| **Hyprland** | **Inspiración estética/UX** | Referencia visual de escritorios dinámicos y ligeros (barras flotantes, docks que se ocultan, foco en el contenido). Kabuto **no** es un plugin de Hyprland ni depende de él | Proyecto externo; sin código ni dependencia |
-| **NothingOS** | **Inspiración estética** | Referencia de minimalismo, monocromo y jerarquía limpia de iconos/indicadores, compatible con los estilos Ghost, OLED y Mamba Negra | Proyecto/marca externa; sin código ni assets copiados |
-| **Mamba Negra** | **Estilo propio del proyecto** | Uno de los cinco estilos de color integrados (superficies OLED puras con acentos saturados), inspirado en la estética oscura de alto contraste. Heredado de la base Caparazón | Estilo definido en `theme/` y plantillas de `accent-theme` del proyecto; GPL-3.0 |
-| **KDE Plasma / KWin** | **Plataforma y dependencia externa** | Motor de escritorio: compositor, KGlobalAccel (atajo Meta), Solid, kscreen, portales, temas de sonido XDG, KWin scripting y `kdeglobals` | Proyecto KDE; licencias propias. Kabuto se integra con él, no lo modifica |
-| **Quickshell** ([quickshell-mirror/quickshell](https://github.com/quickshell-mirror/quickshell)) | **Motor QML externo** | Ejecuta toda la shell (`shell.qml`, ventanas de capa, servicios Quickshell, IPC) | Proyecto externo (LGPL-3.0); dependencia, no se incluye en el repo |
-| **matugen** ([WillPower3309/matugen](https://github.com/InioX/matugen)) y **accent-theme** ([ezku100/accent-theme](https://github.com/ezku100/accent-theme)) | **Motor de tema externo** | `matugen` genera paletas Material 3 desde el acento de KDE; `accent-theme` orquesta plantillas, vigila cambios y escribe paletas de la shell y de apps | Proyectos externos; `accent-theme` de `ezku100` (MIT). Se clonan/instalan, no se copian al repo |
-| **niri** ([YaLTeR/niri](https://github.com/YaLTeR/niri)) | **Compositor alternativo (Alpha)** | Implementación alternativa mediante `niri msg --json` y dotfile modular en `integration/niri/` | Proyecto externo; dependencia opcional |
-| **Tela Circle** y **Papirus** | **Temas de iconos externos** | Temas de iconos recomendados y extraídos por el bootstrap de SteamOS (`Tela-circle-black-dark`, `Papirus-Dark`, `Papirus-Light`) | Proyectos externos; no se incluyen sus iconos en el repo |
-| **caelestia-dots/shell** y **ladybug-me/caelestia-kde** | **Crédito heredado del upstream** | Ideas adaptadas que ya venían acreditadas en Caparazón Shell | Créditos originales de Caparazón Shell; licencias de sus proyectos |
-| **ekremx25/quickshell** | **Crédito heredado del upstream** | Inspiración para el dock y la gestión de ventanas | Licencia MIT (según créditos originales de Caparazón) |
-| **Dux Labs** ([duxlabs-dev/dux-repo](https://github.com/duxlabs-dev/dux-repo)) | **Distribución de paquetes** | Repositorio para instalar `niri`, `quickshell` y `matugen` en Debian/Ubuntu vía OBS/PPA | Infraestructura de terceros; no es código del proyecto |
-| **Great Vibes** (`assets/fonts/GreatVibes-Regular.ttf`) | **Asset de terceros incluido** | Tipografía de firma usada en la interfaz | Copyright 2015 The Great Vibes Pro Project Authors; **SIL OFL 1.1**, texto en [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt) |
-| **Logo de Kabuto** (`assets/kabuto-logo.svg`) | **Asset original del fork** | Casco samurái kabuto estilizado en negro y magenta | Creado para Kabuto Shell; **GPL-3.0** |
-| **Capturas** (`docs/screenshots/`) | **Assets heredados** | Capturas de la base Caparazón Shell que se conservan como documentación de la base visual heredada | Proceden del proyecto upstream; **GPL-3.0** |
-
-**Resumen de autoría:**
-
-- **Código heredado y modificaciones del fork:** QML, Python y Bash de
-  Caparazón Shell más los cambios de Kabuto Shell, bajo **GPL-3.0**.
-- **Ideas de terceros:** Ambxst y Ryoku se citan como inspiración; no se ha
-  copiado código suyo. Cualquier adaptación futura debe ser reimplementación
-  propia respetando la GPL-3.0 de Kabuto y sin mezclar código incompatible.
-- **Marcas y proyectos citados:** pertenecen a sus respectivos autores; este
-  fork es no oficial y no está afiliado a ellos.
-
-Gracias también a las comunidades de KDE, Quickshell, niri y a quienes
-mantienen el proyecto original del que parte este fork.
-
-## 3. Filosofía y objetivos
+## 2. Filosofía y objetivos
 
 - **Complementaria, no sustituta.** Se apoya en Plasma; todo el contacto con
   el compositor pasa por `caparazon-wm` (el CLI conserva su nombre por
@@ -161,7 +118,7 @@ mantienen el proyecto original del que parte este fork.
 - **Evolución sin rupturas.** Las mejoras y el rebranding se hacen con alias
   de compatibilidad para que una instalación existente siga funcionando.
 
-## 4. Características
+## 3. Características
 
 ### Barra flotante
 
@@ -278,7 +235,7 @@ Un segundo panel con pestañas (clic en el reloj o atajo) que incluye:
   contexto GL, y un script de reparación del arranque.
 - Control por IPC de los menús desde la terminal o atajos.
 
-## 5. Galería de capturas
+## 4. Galería de capturas
 
 > Capturas de la base visual heredada de Caparazón Shell en KDE Plasma con el
 > estilo Material activo. Se conservan las rutas originales como documentación
@@ -322,7 +279,7 @@ Modo normal:
 
 ![Panel Configs de Kabuto Shell (base Caparazón Shell)](docs/screenshots/08-configs.png)
 
-## 6. Atajos y control rápido
+## 5. Atajos y control rápido
 
 ### KDE Plasma
 
@@ -338,7 +295,7 @@ Modo normal:
 | Anclar/desanclar apps o abrir acciones `.desktop` | Clic derecho sobre una app del dock |
 
 Si la tecla **Meta** sigue abriendo el lanzador de Plasma, consulta
-[Atajo global manual en KDE](#9-instalación).
+[Atajo global manual en KDE](#8-instalación).
 
 ### niri (Alpha)
 
@@ -379,9 +336,9 @@ caparazon-shell-ipc power toggle           # menú de sesión
 ```
 
 Otros comandos útiles de diagnóstico están en
-[Para desarrolladores](#14-para-desarrolladores).
+[Para desarrolladores](#13-para-desarrolladores).
 
-## 7. Compatibilidad
+## 6. Compatibilidad
 
 Kabuto Shell hereda **dos implementaciones** dentro del mismo proyecto:
 
@@ -416,7 +373,7 @@ Distribuciones de referencia:
 Requiere Plasma 6 sobre Wayland (usa KWin, KGlobalAccel, Solid y kscreen). No
 soporta Plasma 5 ni X11.
 
-## 8. Requisitos y dependencias
+## 7. Requisitos y dependencias
 
 ### Requisitos previos
 
@@ -449,7 +406,7 @@ Necesarias para ejecutar correctamente la shell en cualquier implementación.
 | `kreadconfig6` / `kwriteconfig6` | `libkf6config-bin` | Lectura del acento y tema de KDE, sincronización de temas, luz nocturna de KWin | Plasma (y sincronía en niri) |
 | `kbuildsycoca6` | `libkf6service-bin` | Refresco de la caché de apps tras registrar el atajo; snippet de arranque de niri | Ambas |
 | `wl-paste` | `wl-clipboard` | Historial del portapapeles (`wl-paste --watch`) | Ambas |
-| `matugen` | `matugen` (repo de Dux Labs en Debian/Ubuntu; ver [Instalación](#9-instalación)) | Genera las paletas Material 3 del tema dinámico | Plasma (motor `accent-theme`); en niri la shell usa su paleta de reserva |
+| `matugen` | `matugen` (repo de Dux Labs en Debian/Ubuntu; ver [Instalación](#8-instalación)) | Genera las paletas Material 3 del tema dinámico | Plasma (motor `accent-theme`); en niri la shell usa su paleta de reserva |
 | `inotifywait` | `inotify-tools` | Vigilante del motor de tema `accent-theme` | Plasma |
 | `flock` | `util-linux` | Bloqueo del actualizador y del escritor del historial | Ambas |
 | `git` | `git` | Clonar/actualizar el motor `accent-theme` y el propio actualizador | Ambas |
@@ -491,8 +448,8 @@ Necesarias para ejecutar correctamente la shell en cualquier implementación.
 | `wtype` | `wtype` (no está en Debian; alternativa abajo) | Pegar el emoji elegido directamente en la app enfocada (niri expone el protocolo de teclado virtual). Sin él (o sin la alternativa), el emoji queda copiado al portapapeles |
 | `ydotool` | `ydotool` | Alternativa a `wtype` para pegar el emoji en KWin, que no expone ese protocolo |
 | `steam`, `dolphin`, `flatpak`/Zen Browser, `waydroid` | según app | Anclajes de ejemplo del dock por defecto; el dock funciona con cualquier `.desktop` |
-| `xdg-desktop-portal-gnome` + `gnome-keyring` | mismos paquetes | Portal de escritorio y llavero en sesiones niri (ver [sección Niri](#11-kabuto-shell-para-niri--alpha)) |
-| `waywallen-layer-shell` | binario externo (release) | Fondo de pantalla animado de Waywallen en niri (ver [sección Niri](#11-kabuto-shell-para-niri--alpha)) |
+| `xdg-desktop-portal-gnome` + `gnome-keyring` | mismos paquetes | Portal de escritorio y llavero en sesiones niri (ver [sección Niri](#10-kabuto-shell-para-niri--alpha)) |
+| `waywallen-layer-shell` | binario externo (release) | Fondo de pantalla animado de Waywallen en niri (ver [sección Niri](#10-kabuto-shell-para-niri--alpha)) |
 
 </details>
 
@@ -500,9 +457,9 @@ Necesarias para ejecutar correctamente la shell en cualquier implementación.
 [wtype en GitHub](https://github.com/atx/wtype). Sin él, el emoji se copia al
 portapapeles.
 
-## 9. Instalación
+## 8. Instalación
 
-### 9.1 Un solo comando (curl) — todas las distros
+### 8.1 Un solo comando (curl) — todas las distros
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-curl.sh | bash
@@ -534,14 +491,14 @@ Variables aceptadas por `install-curl.sh`: `KABUTO_REPO_URL` /
 `KABUTO_HOME` / `CAPARAZON_HOME` (destino del clon; por defecto
 `~/.local/share/caparazon-shell` por compatibilidad), `CAPARAZON_STEAMOS_SYSTEM=1`
 (autoriza `pacman` en SteamOS; no recomendado), y las variables de
-`install.sh` que se listan en [9.4](#94-opciones-y-variables). El instalador
+`install.sh` que se listan en [8.4](#84-opciones-y-variables). El instalador
 curl conserva el prefijo de log `[kabuto]`.
 
 > **Sobre el repositorio:** `leriart/kabuto-shell` es el repositorio público
 > oficial de Kabuto Shell. Para apuntar a otro fork o rama, sustituye la URL
 > del `curl` o usa `KABUTO_REPO_URL`/`KABUTO_TARBALL_URL`. En el repo local el
 > instalador también se puede ejecutar directamente; ver
-> [9.2](#92-instalación-manual-desde-el-clon).
+> [8.2](#82-instalación-manual-desde-el-clon).
 
 **SteamOS y Bazzite** tienen su protocolo propio (raíz inmutable,
 actualizaciones atómicas): el runtime se deja en tu espacio de usuario y
@@ -549,10 +506,10 @@ persiste. En SteamOS se extraen los paquetes del propio repositorio de SteamOS
 (`quickshell`, `matugen`, `inotify-tools`, `wl-clipboard`, `python-dateutil`,
 `mpv`, `cava` y `papirus-icon-theme`) dentro de `~/.local`, sin sudo y sin
 compilar. Lee
-[Instalación en SteamOS](#98-steamos-y-bazzite--que-no-se-borre-nada) antes de
+[Instalación en SteamOS](#88-steamos-y-bazzite--que-no-se-borre-nada) antes de
 ejecutar nada ahí.
 
-### 9.2 Instalación manual desde el clon
+### 8.2 Instalación manual desde el clon
 
 ```bash
 # Repositorio oficial de Kabuto Shell
@@ -567,7 +524,7 @@ cd kabuto-shell
 Si ya tienes un clon local (por ejemplo en `~/Projects/caparazon-shell`), basta
 con entrar en él y ejecutar `./install.sh`.
 
-### 9.3 Qué hace el instalador
+### 8.3 Qué hace el instalador
 
 1. Comprueba `quickshell` y `python3-dateutil`; si faltan, indica el `apt`
    exacto.
@@ -589,7 +546,7 @@ con entrar en él y ejecutar `./install.sh`.
    `~/.config/niri/config.kdl` no existe). En Plasma responde `n`.
 8. Instala el actualizador automático (`~/.config/caparazon/update.conf`).
 
-### 9.4 Opciones y variables
+### 8.4 Opciones y variables
 
 ```bash
 ./install.sh                # instala (pregunta antes de copiar el dotfile de niri)
@@ -612,7 +569,7 @@ CAPARAZON_ASSUME_YES=1 ./install.sh   # equivalente, no interactivo
 | `CAPARAZON_HOME` / `KABUTO_HOME` | Destino del clon en `install-curl.sh` (por defecto `~/.local/share/caparazon-shell`) |
 | `KABUTO_REPO_URL` / `KABUTO_TARBALL_URL` | Origen alternativo del repo/tarball en `install-curl.sh` |
 
-### 9.5 Dependencias por distribución (KDE Plasma)
+### 8.5 Dependencias por distribución (KDE Plasma)
 
 Los paquetes comunes de KDE/Plasma suelen venir con el escritorio; estas
 recetas cubren instalaciones mínimas. El instalador curl automatiza el mismo
@@ -692,7 +649,7 @@ flatpak install -y flathub com.dec05eba.gpu_screen_recorder
 <summary><strong>Ubuntu 26.10 (Kubuntu 26.10 y derivadas)</strong></summary>
 
 Probada sobre Kubuntu 26.10 con KDE Plasma y con la sesión niri de la
-[sección 11](#11-kabuto-shell-para-niri--alpha).
+[sección 10](#10-kabuto-shell-para-niri--alpha).
 
 ```bash
 # 1) PPA de Dux Labs (aporta quickshell y matugen; soporta 26.04 y 26.10)
@@ -726,11 +683,11 @@ Notas:
 - `kde-spectacle` viene con Kubuntu; añádelo si tu instalación es mínima.
 - No instales `power-profiles-daemon` en Plasma: el perfil lo lleva powerdevil
   y los dos motores pueden pelear por el governor de la CPU. Solo hace falta
-  en [niri](#11-kabuto-shell-para-niri--alpha).
+  en [niri](#10-kabuto-shell-para-niri--alpha).
 
 </details>
 
-### 9.6 Probar la shell al momento
+### 8.6 Probar la shell al momento
 
 ```bash
 quickshell -p ~/.config/quickshell/caparazon
@@ -740,7 +697,7 @@ Funciona aunque no hayas reiniciado sesión. En el siguiente inicio de sesión
 arranca sola. Si instalaste con Plasma ya abierto, reinicia KWin (o la sesión)
 para que recoja el atajo global.
 
-### 9.7 Atajo global manual en KDE
+### 8.7 Atajo global manual en KDE
 
 El instalador crea
 `~/.local/share/applications/net.local.quickshell-2.desktop` y escribe el
@@ -770,7 +727,7 @@ falta, con `X-KDE-GlobalAccel-CommandShortcut=true`):
 quickshell -p ~/.config/quickshell/caparazon ipc call menu toggle
 ```
 
-### 9.8 SteamOS y Bazzite — que no se borre nada
+### 8.8 SteamOS y Bazzite — que no se borre nada
 
 SteamOS (Steam Deck y consolas compatibles) no es una Arch normal: su raíz es
 **inmutable y de solo lectura**, y cada actualización del sistema escribe una
@@ -878,7 +835,7 @@ el sistema vuelva a solo lectura (`sudo steamos-readonly enable`).
 **Bazzite** es inmutable (rpm-ostree): el instalador deja el runtime en tu
 espacio de usuario (`~/.local`/Homebrew) y no usa `dnf` sobre `/usr`.
 
-## 10. Personalización y configuración
+## 9. Personalización y configuración
 
 Casi todo se ajusta desde la propia shell, en **Configs de Kabuto Shell**
 (kanji 猫) del menú secundario. Los archivos que la shell escribe son JSON
@@ -982,7 +939,7 @@ Caché de 15 minutos en `~/.cache/caparazon/calendar/`; sin red muestra lo
 - La elección de modo y del visualizador se recuerda en
   `~/.cache/caparazon/music-panel.json`.
 
-## 11. Kabuto Shell para Niri — Alpha
+## 10. Kabuto Shell para Niri — Alpha
 
 > **Estado: ALPHA.** En desarrollo activo; puede cambiar sin aviso. Es la
 > misma shell adaptada al compositor [niri](https://github.com/YaLTeR/niri)
@@ -1016,7 +973,7 @@ atajos viven en el dotfile de niri y el tema de iconos lo fija la shell.
 | `kitty` | `kitty` | Terminal de `Mod+Return` (cámbialo por la tuya) |
 | `waywallen-layer-shell` | [Release de waywallen-display](https://github.com/waywallen/waywallen-display/releases) → `~/.local/bin` | Fondo animado de Waywallen (release manual) |
 
-El repositorio de Dux Labs es el mismo que en la sección 8; si ya lo añadiste
+El repositorio de Dux Labs es el mismo que en la sección 7; si ya lo añadiste
 para `matugen`, solo te faltan los paquetes:
 
 ```bash
@@ -1095,10 +1052,10 @@ los usan.
 ### Atajos de teclado en niri
 
 Están en `integration/niri/config.d/70-binds.kdl`; el resumen de atajos de la
-shell está en [Atajos y control rápido](#6-atajos-y-control-rápido), y el
+shell está en [Atajos y control rápido](#5-atajos-y-control-rápido), y el
 dotfile incluye además atajos de ventana, monitores, multimedia y capturas.
 
-## 12. Actualización y mantenimiento
+## 11. Actualización y mantenimiento
 
 La shell se actualiza sola:
 
@@ -1130,7 +1087,7 @@ Quita la copia instalada, el servicio de systemd, los binarios de
 `~/.local/bin`, el script de KWin, el atajo global y el registro del motor de
 tema. No toca tu configuración ni el dotfile de niri.
 
-## 13. Solución de problemas
+## 12. Solución de problemas
 
 - **La shell no aparece tras reiniciar.** Ejecuta el script de reparación desde
   el clon; arregla permisos del lanzador, reescribe el servicio apuntando a la
@@ -1158,23 +1115,23 @@ tema. No toca tu configuración ni el dotfile de niri.
 
 - **Falta una función concreta** (espectro, grabación, sonidos, brillo de
   monitor externo…): revisa la tabla de
-  [dependencias funcionales](#8-requisitos-y-dependencias); cada fila dice qué
+  [dependencias funcionales](#7-requisitos-y-dependencias); cada fila dice qué
   herramienta habilita qué.
 
 - **La tecla Meta no abre el menú** o sigue abriendo el lanzador de Plasma:
-  revisa [Atajo global manual en KDE](#9-instalación).
+  revisa [Atajo global manual en KDE](#8-instalación).
 
 - **En SteamOS no arranca o faltan bibliotecas:** el runtime debe estar en
   `~/.local`; repite el bootstrap (sin `CAPARAZON_STEAMOS_BOOTSTRAP=0`) y
   comprueba que `~/.local/bin` esté en el `PATH` de la sesión
   (`10-caparazon-path.sh`). Consulta
-  [SteamOS y Bazzite](#98-steamos-y-bazzite--que-no-se-borre-nada).
+  [SteamOS y Bazzite](#88-steamos-y-bazzite--que-no-se-borre-nada).
 
 - **Dependencias rotas tras cambiar de rama o actualizar:** vuelve a ejecutar
   `./install.sh`; si el clon tiene cambios locales, el actualizador automático
   se bloquea a propósito.
 
-## 14. Para desarrolladores
+## 13. Para desarrolladores
 
 ### Estructura del repositorio
 
@@ -1270,12 +1227,26 @@ niri validate -c integration/niri/config.kdl        # dotfile de niri
 > alias `kabuto-*` para no romper instalaciones. Ver
 > [`docs/kabuto-branding.md`](docs/kabuto-branding.md).
 
-## 15. Licencia
+## 14. Licencia
 
 **GPL-3.0**. Ver [`LICENSE`](LICENSE) (texto completo de la GNU GPL v3) y
 [`NOTICE`](NOTICE) para la atribución del fork y de los assets de terceros.
 Kabuto Shell es un fork de [Caparazón Shell](https://github.com/ezku100/caparazon-shell)
 bajo la misma licencia; las inspiraciones y créditos están en la
-[sección 2](#2-inspiraciones-fork-y-créditos).
+[sección 15](#15-créditos-e-inspiraciones).
 
 Este programa se distribuye **sin garantías**, tal como indica la GPL-3.0.
+
+---
+
+## 15. Créditos e inspiraciones
+
+Kabuto Shell es un fork de [Caparazón Shell](https://github.com/ezku100/caparazon-shell) (GPL-3.0, `ezku100` y contribuidores), del que hereda la base QML, el estilo y las capturas. Ver [`FORK.md`](FORK.md) y [`NOTICE`](NOTICE).
+
+- **Ambxst** ([Axenide/Ambxst](https://github.com/Axenide/Ambxst), AGPL-3.0): ideas reimplementadas sin copiar código — batería con anillo y avisos, notificaciones en la barra, Configs rápidas (Wi-Fi/Bluetooth, mezclador por app, protección auditiva), perfil energético e historial persistente. Levantamiento en [`docs/ambxst-survey.md`](docs/ambxst-survey.md).
+- **Ryoku** ([Ryoku-dev/ryoku](https://github.com/Ryoku-dev/ryoku), GPL-3.0): inspiración de UX — acción «Suspender» y estado persistente de notificaciones; catálogo futuro en [`docs/ryoku-survey.md`](docs/ryoku-survey.md).
+- **Diseño:** Material 3, Hyprland, NothingOS y el estilo Mamba Negra heredado de Caparazón.
+- **Base y dependencias:** KDE Plasma/KWin, Quickshell (LGPL-3.0), niri, matugen y accent-theme (MIT), Tela Circle y Papirus, Dux Labs; créditos heredados de caelestia-dots/shell, ladybug-me/caelestia-kde y ekremx25/quickshell.
+- **Assets:** fuente Great Vibes (SIL OFL 1.1, [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)), logo [`assets/kabuto-logo.svg`](assets/kabuto-logo.svg) (GPL-3.0) y capturas heredadas (GPL-3.0).
+
+Sin código literal de Ambxst ni Ryoku. Las marcas y proyectos citados pertenecen a sus autores; este fork no está afiliado a ellos.
