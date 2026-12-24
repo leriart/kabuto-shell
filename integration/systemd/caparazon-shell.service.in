@@ -1,5 +1,5 @@
 [Unit]
-Description=Caparazón (shell de escritorio)
+Description=Kabuto Shell (fork de Caparazón; shell de escritorio)
 After=graphical-session.target
 PartOf=graphical-session.target
 StartLimitIntervalSec=60s
@@ -16,5 +16,6 @@ TimeoutStopSec=10
 Slice=session.slice
 
 [Install]
+Alias=kabuto-shell.service
 WantedBy=default.target
 WantedBy=graphical-session.target

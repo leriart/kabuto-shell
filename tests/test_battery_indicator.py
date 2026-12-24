@@ -32,7 +32,7 @@ def test_the_battery_indicator_uses_upower_and_theme_icons() -> None:
     # La barra sólo muestra el icono/anillo: nada de porcentaje al lado.
     assert "percentLabel" not in contents
     assert "root.percentage + \"%\"" not in contents
-    assert "implicitSize: 16" in contents
+    assert "implicitSize: 18" in contents
     assert 'signal activated()' in contents
     assert "onClicked: root.activated()" in contents
     assert "battery-good-charging" in icons

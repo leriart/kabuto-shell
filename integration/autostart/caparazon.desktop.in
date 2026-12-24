@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Caparazón
-Comment=Shell de escritorio para Plasma 6 y niri (Quickshell)
+Name=Kabuto Shell
+Comment=Shell de escritorio Kabuto para Plasma 6 y niri (Quickshell)
 Exec=@SHELL_PATH@/scripts/caparazon-shell
 Icon=quickshell
 Terminal=false

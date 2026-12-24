@@ -80,7 +80,7 @@ PanelWindow {
         { key: "calendario", icon: "notifications", label: "Calendario" },
         { key: "musica", icon: "audio", label: "Música" },
         { key: "sistema", icon: "utilities-system-monitor", label: "Monitor del sistema" },
-        { key: "configs", glyph: "猫", label: "Configs de Caparazón Shell" }
+        { key: "configs", glyph: "猫", label: "Configs de Kabuto Shell" }
     ]
 
     // Los ajustes de niri sólo existen en niri: en Plasma los controla KDE

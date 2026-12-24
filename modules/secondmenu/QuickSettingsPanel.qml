@@ -142,12 +142,28 @@ Item {
         root.audioNodes(true), Pipewire.defaultAudioSink)
     readonly property var sourceNodes: root.sortedNodes(
         root.audioNodes(false), Pipewire.defaultAudioSource)
+    // Streams activos de PipeWire (aplicaciones reproduciendo o grabando)
+    // para el mezclador por aplicación de los menús de audio.
+    readonly property var outputAppStreams: root.streamNodes(true)
+    readonly property var inputAppStreams: root.streamNodes(false)
+    readonly property var trackedAppStreams:
+        root.outputAppStreams.concat(root.inputAppStreams)
     readonly property string checkIcon: IconResolver.firstOf([
         "emblem-ok", "checkmark", "dialog-ok-apply"
     ])
     readonly property string chevronIcon: IconResolver.firstOf([
         "pan-down", "go-down"
     ])
+
+    // ── Protección auditiva («ear-bang») ──────────────────────────────
+    // Limita las subidas bruscas de volumen, persistida en
+    // ~/.config/caparazon/quick-settings.json.
+    readonly property real maxVolumeJump: 0.15
+    property bool earBangProtection: true
+    property bool quickSettingsLoaded: false
+    property bool quickSettingsApplying: false
+    readonly property string quickSettingsPath:
+        ThemeStyle.configDir + "/quick-settings.json"
 
     // ── Luz nocturna ──────────────────────────────────────────────────
     // Un clic recorre apagada → suave → media → fuerte (como el perfil).
@@ -189,6 +205,15 @@ Item {
                 .localeCompare(String(b.description || b.name));
         });
         return copy;
+    }
+
+    function streamNodes(sinks) {
+        const all = Pipewire.nodes ? Pipewire.nodes.values : [];
+        return all.filter(function(node) {
+            if (!node || !node.isStream || !node.audio)
+                return false;
+            return node.isSink === sinks;
+        });
     }
 
     // ── Radios ────────────────────────────────────────────────────────
@@ -381,6 +406,61 @@ Item {
         }
     }
 
+    onEarBangProtectionChanged: {
+        if (!root.quickSettingsApplying)
+            root.saveQuickSettings();
+    }
+
+    // quick-settings.json: preferencias de Configs rápidas que deben
+    // sobrevivir a reinicios (por ahora, la protección auditiva).
+    Process {
+        id: quickSettingsInit
+        running: true
+        command: [
+            "bash", "-c",
+            "mkdir -p \"$1\"; [ -f \"$2\" ] || printf '%s\\n' '{\"earBangProtection\":true}' > \"$2\"",
+            "bash",
+            ThemeStyle.configDir,
+            root.quickSettingsPath
+        ]
+        onExited: quickSettingsFile.reload()
+    }
+
+    Process {
+        id: quickSettingsWriter
+        onExited: quickSettingsFile.reload()
+    }
+
+    FileView {
+        id: quickSettingsFile
+        preload: false
+        blockAllReads: true
+        blockWrites: true
+        Component.onCompleted: data()
+        path: root.quickSettingsPath
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+
+        JsonAdapter {
+            id: quickSettingsAdapter
+            property bool earBangProtection: true
+        }
+    }
+
+    Connections {
+        target: quickSettingsFile
+        function onLoaded() {
+            const enabled = quickSettingsAdapter.earBangProtection !== false;
+            root.quickSettingsLoaded = true;
+            if (root.earBangProtection === enabled)
+                return;
+            root.quickSettingsApplying = true;
+            root.earBangProtection = enabled;
+            root.quickSettingsApplying = false;
+        }
+    }
+
     // Los nodos de audio se quedan vivos mientras el panel está montado: sin
     // seguimiento, Pipewire puede soltar el nodo y el valor deja de llegar.
     PwObjectTracker {
@@ -389,6 +469,10 @@ Item {
 
     PwObjectTracker {
         objects: root.source ? [root.source] : []
+    }
+
+    PwObjectTracker {
+        objects: root.trackedAppStreams
     }
 
     function setStatus(message, isError) {
@@ -477,9 +561,32 @@ Item {
         if (network.connected) {
             if (root.wifiDevice)
                 root.wifiDevice.disconnect();
+            else
+                network.disconnect();
             return;
         }
         network.connect();
+    }
+
+    // Conectar una red segura nueva con la contraseña introducida en el
+    // menú (WifiNetwork.connectWithPsk de Quickshell.Networking).
+    function connectWifiNetwork(network, password) {
+        if (!network)
+            return;
+        const psk = String(password || "");
+        if (psk.length > 0) {
+            network.connectWithPsk(psk);
+            return;
+        }
+        network.connect();
+    }
+
+    // Olvidar una red guardada (Network.forget de Quickshell.Networking).
+    function forgetWifiNetwork(network) {
+        if (!network)
+            return;
+        network.forget();
+        root.setStatus("Red olvidada: " + WifiNetworks.label(network), false);
     }
 
     // ── Estilo ────────────────────────────────────────────────────────
@@ -528,6 +635,26 @@ Item {
             device.connect();
     }
 
+    // Olvidar (desemparejar) un dispositivo Bluetooth.
+    function forgetBluetoothDevice(device) {
+        if (!device)
+            return;
+        const name = BluetoothDevice.deviceName(device);
+        device.forget();
+        root.setStatus(
+            name.length > 0 ? "Dispositivo olvidado: " + name
+                : "Dispositivo olvidado",
+            false);
+    }
+
+    // Emparejar un dispositivo nuevo (BluetoothDevice.pair de Quickshell).
+    function pairBluetoothDevice(device) {
+        if (!device)
+            return;
+        device.pair();
+        root.setStatus("Emparejando dispositivo…", false);
+    }
+
     function scanBluetooth() {
         if (!root.adapter || root.adapter.discovering)
             return;
@@ -551,6 +678,29 @@ Item {
         if (!root.quickState)
             return;
         root.quickState.doNotDisturb = !root.quickState.doNotDisturb;
+    }
+
+    function toggleEarBangProtection() {
+        root.earBangProtection = !root.earBangProtection;
+    }
+
+    function quickSettingsPayload() {
+        return "{\"earBangProtection\":"
+            + (root.earBangProtection ? "true" : "false") + "}";
+    }
+
+    function saveQuickSettings() {
+        if (!root.quickSettingsLoaded)
+            return;
+        quickSettingsWriter.command = [
+            "bash", "-c",
+            "mkdir -p \"$1\"; printf '%s\\n' \"$2\" > \"$3.tmp\" && mv \"$3.tmp\" \"$3\"",
+            "bash",
+            ThemeStyle.configDir,
+            root.quickSettingsPayload(),
+            root.quickSettingsPath
+        ];
+        quickSettingsWriter.running = true;
     }
 
     function cyclePowerProfile() {
@@ -2406,6 +2556,8 @@ Item {
                                 value: root.sinkVolume
                                 maximum: 1.5
                                 normalMaximum: 1
+                                protectionEnabled: root.earBangProtection
+                                maxJump: root.maxVolumeJump
                                 iconSource: IconResolver.firstOf(BarIcons.volumeNames(
                                     root.sinkMuted, root.sinkVolume, false))
                                 expandable: true
@@ -2429,6 +2581,9 @@ Item {
                                 AudioDeviceMenu {
                                     width: parent.width
                                     devices: root.sinkNodes
+                                    streams: root.outputAppStreams
+                                    protectionEnabled: root.earBangProtection
+                                    maxJump: root.maxVolumeJump
                                     defaultName: root.sink ? root.sink.name : ""
                                     checkSource: root.checkIcon
                                     onSelected: (node) => {
@@ -2481,6 +2636,9 @@ Item {
                                 AudioDeviceMenu {
                                     width: parent.width
                                     devices: root.sourceNodes
+                                    streams: root.inputAppStreams
+                                    protectionEnabled: root.earBangProtection
+                                    maxJump: root.maxVolumeJump
                                     defaultName: root.source ? root.source.name : ""
                                     checkSource: root.checkIcon
                                     onSelected: (node) => {
@@ -2513,6 +2671,17 @@ Item {
                                 root.brightnessPending = value;
                                 brightnessDebounce.restart();
                             }
+                        }
+
+                        // Protección auditiva («ear-bang»): persistida en
+                        // quick-settings.json; limita subidas bruscas de
+                        // volumen en el altavoz y en las aplicaciones.
+                        CompactToggle {
+                            width: parent.width
+                            height: 36
+                            label: "Protección auditiva"
+                            value: root.earBangProtection
+                            onToggled: root.toggleEarBangProtection()
                         }
                     }
 
@@ -2565,6 +2734,8 @@ Item {
                                     checkSource: root.checkIcon
                                     onScanRequested: root.scanBluetooth()
                                     onActivated: (device) => root.toggleBluetoothDevice(device)
+                                    onForgetRequested: (device) => root.forgetBluetoothDevice(device)
+                                    onPairRequested: (device) => root.pairBluetoothDevice(device)
                                 }
                             }
                         }
@@ -2601,6 +2772,8 @@ Item {
                                     networks: root.wifiNetworks
                                     checkSource: root.checkIcon
                                     onActivated: (network) => root.toggleNetwork(network)
+                                    onPskSubmitted: (network, password) => root.connectWifiNetwork(network, password)
+                                    onForgetRequested: (network) => root.forgetWifiNetwork(network)
                                 }
                             }
                         }

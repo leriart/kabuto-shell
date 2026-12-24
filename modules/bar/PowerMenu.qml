@@ -45,6 +45,7 @@ PanelWindow {
     readonly property var farewellMessages: ({
         "lock": "あまり遅くならないで",
         "logout": "またね",
+        "suspend": "おやすみ",
         "shutdown": "またあとでね",
         "reboot": "またすぐ会おう"
     })
@@ -174,6 +175,8 @@ PanelWindow {
             command = ["loginctl", "lock-session"];
         } else if (key === "logout") {
             command = ["caparazon-wm", "logout"];
+        } else if (key === "suspend") {
+            command = ["systemctl", "suspend"];
         } else if (key === "shutdown") {
             command = ["systemctl", "poweroff"];
         } else if (key === "reboot") {
@@ -286,8 +289,9 @@ PanelWindow {
                 model: [
                     { key: "lock",     delay: 0 },
                     { key: "logout",   delay: 55 },
-                    { key: "shutdown", delay: 110 },
-                    { key: "reboot",   delay: 165 }
+                    { key: "suspend",  delay: 110 },
+                    { key: "shutdown", delay: 165 },
+                    { key: "reboot",   delay: 220 }
                 ]
 
                 delegate: Item {

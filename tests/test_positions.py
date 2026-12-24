@@ -230,6 +230,6 @@ def test_the_category_is_named_after_the_shell() -> None:
         encoding="utf-8"
     )
 
-    assert "Configs de Caparazón Shell" in rail
+    assert "Configs de Kabuto Shell" in rail
     assert "Configs de la shell" not in rail
     assert "Configs de la shell" not in PANEL.read_text(encoding="utf-8")

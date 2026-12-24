@@ -47,7 +47,7 @@ Item {
     // $1 artista · $2 título · $3 álbum · $4 duración (s)
     readonly property string script: [
         'set -o pipefail',
-        'UA="Caparazon (quickshell)"',
+        'UA="Kabuto (quickshell)"',
         'dir="$HOME/.cache/caparazon/lyrics"; mkdir -p "$dir"',
         'key="$(printf "%s|%s" "$1" "$2" | sha1sum | cut -d" " -f1)"',
         'f="$dir/$key.json"',

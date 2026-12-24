@@ -156,7 +156,9 @@ Item {
 
         IconImage {
             anchors.centerIn: parent
-            implicitSize: 16
+            // El glifo de batería de Tela es más estrecho que los demás;
+            // 18 px le da el mismo peso visual que el resto de iconos.
+            implicitSize: 18
             source: IconResolver.firstOf(root.batteryIconNames())
             layer.enabled: true
             layer.effect: MultiEffect {

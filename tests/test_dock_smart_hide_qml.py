@@ -91,4 +91,4 @@ def test_the_readme_documents_the_auto_hide_and_the_anchor() -> None:
 
     assert "oculto" in contents
     assert "anclado" in contents
-    assert "configs de caparazón shell" in contents
+    assert "configs de kabuto shell" in contents

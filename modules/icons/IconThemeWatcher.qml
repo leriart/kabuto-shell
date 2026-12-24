@@ -93,7 +93,7 @@ Item {
             Quickshell.execDetached(IconTheme.relaunchCommand(selfPid, selfArgv));
             return;
         }
-        console.warn("Caparazon: el tema de iconos cambio pero no se sabe como "
+        console.warn("Kabuto: el tema de iconos cambio pero no se sabe como "
             + "reiniciar la shell");
     }
 

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Exec=@QUICKSHELL_BIN@ -p @SHELL_PATH@ ipc call menu toggle
-Name=Caparazon Menu
+Name=Kabuto Menu
 NoDisplay=true
 StartupNotify=false
 Type=Application

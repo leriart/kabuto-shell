@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
@@ -35,7 +36,47 @@ Item {
     readonly property bool doNotDisturb: root.quickState
         ? root.quickState.doNotDisturb : false
 
+    // Acciones de la notificación activa (la única que sigue viva en
+    // NotificationServer, que es la que puede invocarlas por D-Bus). Las
+    // acciones guardadas de avisos ya cerrados se conservan en el modelo y
+    // en notifications.json, pero NotificationAction.invoke() necesita el
+    // objeto vivo; por eso los botones salen sólo para la activa.
+    readonly property string liveEntryId: root.quickState
+        ? String(root.quickState.liveEntryId || "") : ""
+    readonly property var liveActions: root.quickState
+        && root.quickState.liveActions ? root.quickState.liveActions : []
+    readonly property bool liveEntryVisible: {
+        if (root.liveEntryId.length === 0 || !root.model)
+            return false;
+        for (let i = 0; i < root.model.count; ++i) {
+            const entry = root.model.get(i);
+            if (entry && String(entry.entryId || "") === root.liveEntryId)
+                return true;
+        }
+        return false;
+    }
+    readonly property bool hasLiveActions: root.liveEntryVisible
+        && root.liveActions.length > 0
+
+    readonly property string storeScript: decodeURIComponent(
+        String(Qt.resolvedUrl("../notifications/state_store.py"))
+            .replace(/^file:\/\//, ""))
+
     property bool expanded: false
+
+    function invokeLiveAction(identifier) {
+        if (!root.quickState
+                || typeof root.quickState.invokeLiveAction !== "function")
+            return;
+        root.quickState.invokeLiveAction(identifier);
+    }
+
+    function clearHistoryFile() {
+        clearHistoryProc.command = [
+            "python3", root.storeScript, "clear-history"
+        ];
+        clearHistoryProc.running = true;
+    }
 
     function relativeStamp(stamp) {
         const diff = Math.max(0, Date.now() - Number(stamp || 0));
@@ -54,6 +95,10 @@ Item {
         if (!root.quickState)
             return;
         root.quickState.doNotDisturb = !root.quickState.doNotDisturb;
+    }
+
+    Process {
+        id: clearHistoryProc
     }
 
     Rectangle {
@@ -304,6 +349,68 @@ Item {
                             if (root.model)
                                 root.model.clear();
                             root.expanded = false;
+                            root.clearHistoryFile();
+                        }
+                    }
+                }
+            }
+        }
+
+        Item {
+            id: liveActionRow
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: actionRow.top
+            anchors.bottomMargin: 8
+            visible: root.hasLiveActions
+            height: root.hasLiveActions ? 28 : 0
+
+            Row {
+                anchors.fill: parent
+                spacing: 6
+
+                Repeater {
+                    model: root.liveActions
+
+                    delegate: Rectangle {
+                        id: liveActionButton
+                        required property var modelData
+                        readonly property string actionId: String(
+                            modelData.identifier || modelData.text || "")
+                        readonly property string actionLabel: String(
+                            modelData.text || modelData.identifier || "Acción")
+                        width: (liveActionRow.width
+                                - (root.liveActions.length - 1) * 6)
+                            / Math.max(1, root.liveActions.length)
+                        height: 28
+                        radius: 12
+                        color: liveActionHover.hovered
+                            ? Theme.chipHover
+                            : Qt.alpha(Theme.chipHover, 0.72)
+
+                        Text {
+                            anchors.centerIn: parent
+                            width: parent.width - 12
+                            horizontalAlignment: Text.AlignHCenter
+                            text: liveActionButton.actionLabel
+                            color: Theme.text
+                            font.family: Theme.fontUI
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                            maximumLineCount: 1
+                        }
+
+                        HoverHandler {
+                            id: liveActionHover
+                            cursorShape: Qt.PointingHandCursor
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton
+                            onClicked: root.invokeLiveAction(
+                                liveActionButton.actionId)
                         }
                     }
                 }
@@ -314,7 +421,8 @@ Item {
             id: expandRow
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottom: actionRow.top
+            anchors.bottom: liveActionRow.visible
+                ? liveActionRow.top : actionRow.top
             anchors.bottomMargin: 8
             visible: root.hasMore
             height: root.hasMore ? 28 : 0
@@ -352,7 +460,9 @@ Item {
             anchors.right: parent.right
             anchors.top: volumeRow.bottom
             anchors.topMargin: 8
-            anchors.bottom: root.hasMore ? expandRow.top : actionRow.top
+            anchors.bottom: root.hasMore
+                ? expandRow.top
+                : (liveActionRow.visible ? liveActionRow.top : actionRow.top)
             anchors.bottomMargin: 8
 
             ListView {
@@ -379,6 +489,9 @@ Item {
                     readonly property string imageName:
                         (typeof image === "undefined" || !image)
                             ? "" : String(image)
+                    readonly property bool critical:
+                        typeof urgency !== "undefined"
+                        && String(urgency) === "critical"
                     readonly property string iconSource: {
                         const fromApp = IconResolver.resolved(appIcon);
                         if (fromApp.length > 0)
@@ -478,7 +591,7 @@ Item {
                             text: summary.length > 0
                                 ? summary
                                 : (body.length > 0 ? body : "Notificación")
-                            color: Theme.text
+                            color: entryItem.critical ? Theme.m3Error : Theme.text
                             font.family: Theme.fontUI
                             font.pixelSize: 11
                             font.weight: Font.DemiBold

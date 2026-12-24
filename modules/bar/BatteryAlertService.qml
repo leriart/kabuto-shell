@@ -66,7 +66,7 @@ Item {
         ].join("\n");
         Quickshell.execDetached([
             "sh", "-c", script, "caparazon-battery-alert",
-            "Caparazón",
+            "Kabuto",
             critical ? "critical" : "normal",
             icon,
             timeout,

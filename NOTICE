@@ -1,0 +1,36 @@
+Kabuto Shell (Kabuto-shell)
+Copyright (C) 2026 Kabuto-shell contributors
+
+Kabuto Shell is a fork of Caparazón Shell:
+  https://github.com/ezku100/caparazon-shell
+  Original project by ezku100 and contributors.
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See LICENSE for the complete GPL-3.0 text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+Modifications in this fork (branding, documentation and fork metadata) are
+released under the same GPL-3.0 terms as the upstream project. The project name
+Kabuto Shell and the stylized samurai-helmet logo (assets/kabuto-logo.svg) are
+specific to this fork; the original Caparazón Shell code and design remain
+credited to their authors.
+
+Bundled third-party assets:
+- assets/fonts/GreatVibes-Regular.ttf: Great Vibes, Copyright 2015 The Great
+  Vibes Pro Project Authors, licensed under the SIL Open Font License 1.1.
+  Full license text in assets/fonts/OFL.txt.
+- docs/screenshots/*: screenshots from the Caparazón Shell project, kept as
+  documentation of the inherited interface (GPL-3.0).
+
+Inspirations, ideas and external tools (Caparazón Shell, Ambxst, Ryoku,
+Material 3, matugen, accent-theme, Quickshell, KDE Plasma/KWin, niri,
+Tela Circle, Papirus and others) are credited in README.md and README.en.md.
+No code from Ambxst (AGPL-3.0) or Ryoku (GPL-3.0) has been copied into this
+repository; they are listed as UX/architecture inspiration only. External
+programs and icon themes are not bundled here and remain under their own
+licenses and trademarks.

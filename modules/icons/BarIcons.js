@@ -15,6 +15,7 @@
 var SESSION = {
     "lock": ["system-lock-screen"],
     "logout": ["system-log-out", "application-exit"],
+    "suspend": ["system-suspend", "system-suspend-hibernate", "system-shutdown"],
     "shutdown": ["system-shutdown"],
     "reboot": ["system-reboot"]
 };

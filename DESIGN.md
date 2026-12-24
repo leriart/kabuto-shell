@@ -1,6 +1,12 @@
-# DESIGN.md — Caparazón Shell
+# DESIGN.md — Kabuto Shell
 
 Estado: extraído del código existente el 2026-11-22. Este documento describe el sistema visual ya en uso; no propone un rediseño.
+
+Kabuto Shell es un fork de Caparazón Shell (GPL-3.0) que conserva su base
+visual y su arquitectura. Los identificadores técnicos del upstream
+(`caparazon-wm`, `caparazon-shell.service`, `~/.config/caparazon`, etc.) se
+mantienen por compatibilidad; el plan de rebranding está en
+[`docs/kabuto-branding.md`](docs/kabuto-branding.md).
 
 ## Principios
 
@@ -136,10 +142,10 @@ Archivo: `modules/secondmenu/StepperInput.qml`.
 - Raíz: `Flickable` con `clip: true`, `contentWidth: width`, `contentHeight: body.implicitHeight`, `boundsBehavior: Flickable.StopAtBounds` e `interactive: contentHeight > height`.
 - `Column id: body` con `width: root.width`, `spacing: 10`.
 - Cabecera: `Row id: header`, altura 22, texto 15 px `DemiBold`.
-- **Niri configs** usa un tablero 2×2 de tarjetas sin cabecera ni pie de categoría: Monitores y Ventanas a la izquierda (columna más ancha, ~66 %) y Teclado y Comportamiento a la derecha (~34 %). El alto de las tarjetas se deriva de todo el alto visible del submenú (`boardHeight`, `topRowHeight`, `bottomRowHeight`), como en Configs de Caparazón Shell, y los controles usan sus variantes compactas para que las cuatro tarjetas entren sin bajar por la categoría en el tamaño normal del submenú (700×514).
+- **Niri configs** usa un tablero 2×2 de tarjetas sin cabecera ni pie de categoría: Monitores y Ventanas a la izquierda (columna más ancha, ~66 %) y Teclado y Comportamiento a la derecha (~34 %). El alto de las tarjetas se deriva de todo el alto visible del submenú (`boardHeight`, `topRowHeight`, `bottomRowHeight`), como en Configs de Kabuto Shell, y los controles usan sus variantes compactas para que las cuatro tarjetas entren sin bajar por la categoría en el tamaño normal del submenú (700×514).
 - Las listas largas usan `Grid` + `Repeater` sin `GridView` interactivo.
 
-### Configs de Caparazón Shell
+### Configs de Kabuto Shell
 
 - La categoría usa el rail global del menú secundario; no añade otra barra
   lateral dentro del panel.

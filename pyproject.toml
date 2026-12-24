@@ -1,9 +1,14 @@
 [project]
-name = "caparazon-shell"
+name = "kabuto-shell"
 version = "0.1.0"
-description = "Shell de escritorio para KDE Plasma con paleta dinamica"
+description = "Kabuto Shell (Kabuto-shell), fork de Caparazón Shell: shell de escritorio Quickshell para KDE Plasma 6 Wayland y niri con paleta dinámica"
 requires-python = ">=3.11"
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/leriart/caparazon-shell-1"
+Source = "https://github.com/leriart/caparazon-shell-1"
+Upstream = "https://github.com/ezku100/caparazon-shell"
 
 [dependency-groups]
 dev = [

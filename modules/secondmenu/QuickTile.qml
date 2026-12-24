@@ -173,17 +173,35 @@ Rectangle {
     }
 
     MouseArea {
+        id: tileInput
         anchors.fill: parent
         enabled: root.enabled
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.activated()
+        property bool longPressHandled: false
+        onPressed: tileInput.longPressHandled = false
+        // Pulsación larga en táctil: en las tiles con submenú abre el
+        // desplegable en vez de conmutar la radio.
+        onPressAndHold: {
+            if (!root.expandable)
+                return;
+            tileInput.longPressHandled = true;
+            root.toggled();
+        }
+        onClicked: {
+            if (tileInput.longPressHandled) {
+                tileInput.longPressHandled = false;
+                return;
+            }
+            root.activated();
+        }
     }
 
     // Va después del MouseArea del cuerpo para quedar encima: el clic en el
     // chevron despliega las opciones y no dispara la acción de la tile.
     MouseArea {
         anchors.fill: chevron
-        anchors.margins: -6
+        // Área táctil de ~36 px centrada en el chevron.
+        anchors.margins: -11
         visible: root.expandable
         enabled: root.enabled
         cursorShape: Qt.PointingHandCursor

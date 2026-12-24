@@ -6,7 +6,7 @@ import "../../theme"
 import "../music"
 
 /*
-  Configs de Caparazón Shell — tablero de apariencia, disposición y escala.
+  Configs de Kabuto Shell — tablero de apariencia, disposición y escala.
 
   La propuesta exterior era una ventana independiente con su propia barra
   lateral. En Caparazón ya existe un rail global para las categorías del
