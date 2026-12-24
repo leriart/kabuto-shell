@@ -25,28 +25,22 @@ Kabuto Shell es una capa de interfaz QML para **KDE Plasma 6 sobre Wayland**. No
 ## Galería de capturas
 
 <div align="center">
-  <a href="docs/screenshots/01-escritorio.png"><img src="docs/screenshots/01-escritorio.png" alt="Escritorio completo en KDE Plasma con barra flotante y dock" width="100%"></a>
-  <br><sub><strong>Escritorio</strong> · barra flotante y dock</sub>
+  <a href="docs/screenshots/01-escritorio.png"><img src="docs/screenshots/01-escritorio.png" alt="Escritorio de Kabuto Shell con barra flotante, dock y visualizador de fondo" width="100%"></a>
+  <br><sub><strong>Escritorio</strong> · barra flotante, dock y visualizador</sub>
 </div>
 
 <div align="center">
   <a href="docs/screenshots/02-menu-central.png"><img src="docs/screenshots/02-menu-central.png" alt="Menú central de aplicaciones con buscador y categorías" width="32%"></a>
-  <a href="docs/screenshots/03-dock-contextual.png"><img src="docs/screenshots/03-dock-contextual.png" alt="Dock inteligente con menú contextual de una app agrupada" width="32%"></a>
+  <a href="docs/screenshots/03-escritorio-visualizador.png"><img src="docs/screenshots/03-escritorio-visualizador.png" alt="Escritorio con visualizador de audio de fondo" width="32%"></a>
   <a href="docs/screenshots/04-ajustes-rapidos.png"><img src="docs/screenshots/04-ajustes-rapidos.png" alt="Panel de Configs rápidas" width="32%"></a>
-  <br><sub>Menú central · Dock inteligente · Configs rápidas</sub>
+  <br><sub>Menú central · Visualizador de fondo · Configs rápidas</sub>
 </div>
 
 <div align="center">
   <a href="docs/screenshots/05-calendario.png"><img src="docs/screenshots/05-calendario.png" alt="Panel de calendario" width="32%"></a>
-  <a href="docs/screenshots/06-musica-compacto.png"><img src="docs/screenshots/06-musica-compacto.png" alt="Panel de música en modo compacto" width="32%"></a>
-  <a href="docs/screenshots/06-musica-normal.png"><img src="docs/screenshots/06-musica-normal.png" alt="Panel de música en modo normal" width="32%"></a>
-  <br><sub>Calendario · Música compacta · Música normal</sub>
-</div>
-
-<div align="center">
-  <a href="docs/screenshots/07-monitor-sistema.png"><img src="docs/screenshots/07-monitor-sistema.png" alt="Monitor del sistema con gráficas históricas" width="32%"></a>
-  <a href="docs/screenshots/08-configs.png"><img src="docs/screenshots/08-configs.png" alt="Panel de configuración de Kabuto Shell" width="32%"></a>
-  <br><sub>Monitor del sistema · Configs de Kabuto Shell</sub>
+  <a href="docs/screenshots/06-musica.png"><img src="docs/screenshots/06-musica.png" alt="Panel de música" width="32%"></a>
+  <a href="docs/screenshots/07-configs.png"><img src="docs/screenshots/07-configs.png" alt="Panel de configuración de barra y dock de Kabuto Shell" width="32%"></a>
+  <br><sub>Calendario · Música · Configs de Kabuto Shell</sub>
 </div>
 
 ## Características

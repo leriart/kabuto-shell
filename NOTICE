@@ -28,8 +28,7 @@ Bundled third-party assets:
   CJK JP Black, Copyright 2017-2024 Adobe (http://www.adobe.com/), Noto is a
   trademark of Google Inc., licensed under the SIL Open Font License 1.1
   (https://scripts.sil.org/OFL).
-- docs/screenshots/*: screenshots from the Caparazón Shell project, kept as
-  documentation of the inherited interface (GPL-3.0).
+- docs/screenshots/*: screenshots of Kabuto Shell (GPL-3.0).
 
 Inspirations, ideas and external tools (Caparazón Shell, Ambxst, Ryoku,
 Ax-Less/NothingLess, Material 3, matugen, accent-theme, Quickshell, KDE

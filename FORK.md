@@ -17,8 +17,7 @@ contribuidores y publicada bajo **GPL-3.0**.
   Ryoku.
 - **Licencia:** GPL-3.0, sin cambios. Ver [`LICENSE`](LICENSE) y
   [`NOTICE`](NOTICE).
-- **Capturas:** las de `docs/screenshots/` corresponden a la base heredada de
-  Caparazón Shell; se conservan como documentación de la base heredada.
+- **Capturas:** las de `docs/screenshots/` son capturas propias de Kabuto Shell.
 
 ## Nombres
 

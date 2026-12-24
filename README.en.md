@@ -25,28 +25,22 @@ Kabuto Shell is a QML interface layer for **KDE Plasma 6 on Wayland**. It does n
 ## Screenshot gallery
 
 <div align="center">
-  <a href="docs/screenshots/01-escritorio.png"><img src="docs/screenshots/01-escritorio.png" alt="Full desktop on KDE Plasma with floating bar and dock" width="100%"></a>
-  <br><sub><strong>Desktop</strong> · floating bar and dock</sub>
+  <a href="docs/screenshots/01-escritorio.png"><img src="docs/screenshots/01-escritorio.png" alt="Kabuto Shell desktop with floating bar, dock and background visualizer" width="100%"></a>
+  <br><sub><strong>Desktop</strong> · floating bar, dock and visualizer</sub>
 </div>
 
 <div align="center">
   <a href="docs/screenshots/02-menu-central.png"><img src="docs/screenshots/02-menu-central.png" alt="Central app menu with search and categories" width="32%"></a>
-  <a href="docs/screenshots/03-dock-contextual.png"><img src="docs/screenshots/03-dock-contextual.png" alt="Smart dock with grouped app context menu" width="32%"></a>
+  <a href="docs/screenshots/03-escritorio-visualizador.png"><img src="docs/screenshots/03-escritorio-visualizador.png" alt="Desktop with background audio visualizer" width="32%"></a>
   <a href="docs/screenshots/04-ajustes-rapidos.png"><img src="docs/screenshots/04-ajustes-rapidos.png" alt="Quick settings panel" width="32%"></a>
-  <br><sub>Central menu · Smart dock · Quick settings</sub>
+  <br><sub>Central menu · Background visualizer · Quick settings</sub>
 </div>
 
 <div align="center">
   <a href="docs/screenshots/05-calendario.png"><img src="docs/screenshots/05-calendario.png" alt="Calendar panel" width="32%"></a>
-  <a href="docs/screenshots/06-musica-compacto.png"><img src="docs/screenshots/06-musica-compacto.png" alt="Compact music panel" width="32%"></a>
-  <a href="docs/screenshots/06-musica-normal.png"><img src="docs/screenshots/06-musica-normal.png" alt="Full music panel" width="32%"></a>
-  <br><sub>Calendar · Compact music · Full music</sub>
-</div>
-
-<div align="center">
-  <a href="docs/screenshots/07-monitor-sistema.png"><img src="docs/screenshots/07-monitor-sistema.png" alt="System monitor with historical graphs" width="32%"></a>
-  <a href="docs/screenshots/08-configs.png"><img src="docs/screenshots/08-configs.png" alt="Kabuto Shell configuration panel" width="32%"></a>
-  <br><sub>System monitor · Kabuto Shell Configs</sub>
+  <a href="docs/screenshots/06-musica.png"><img src="docs/screenshots/06-musica.png" alt="Music panel" width="32%"></a>
+  <a href="docs/screenshots/07-configs.png"><img src="docs/screenshots/07-configs.png" alt="Kabuto Shell bar and dock configuration panel" width="32%"></a>
+  <br><sub>Calendar · Music · Kabuto Shell Configs</sub>
 </div>
 
 ## Features
