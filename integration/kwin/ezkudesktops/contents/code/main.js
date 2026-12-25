@@ -328,6 +328,11 @@ function deskIds(c) {
 }
 
 function watchClient(c) {
+    // Plasma 6 avisa con desktopsChanged, también al fijar en todos los
+    // escritorios; desktopChanged queda para versiones anteriores.
+    try {
+        if (c.desktopsChanged && c.desktopsChanged.connect) { c.desktopsChanged.connect(push); }
+    } catch (e) {}
     try {
         if (c.desktopChanged && c.desktopChanged.connect) { c.desktopChanged.connect(push); }
     } catch (e) {}

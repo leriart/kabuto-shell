@@ -121,3 +121,21 @@ def test_the_service_invokes_the_go_watcher() -> None:
     assert "kabuto-clipboard" in service
     assert "python3" not in service
     assert "clipboard-watch.py" not in service
+
+
+def test_the_watcher_ignores_sensitive_copies(
+    clipboard: Path, tmp_path: Path
+) -> None:
+    """wl-paste marca así lo que copia un gestor de contraseñas."""
+    env = _env(tmp_path)
+    target = tmp_path / "xdg-cache" / "kabuto" / "clipboard-history.json"
+
+    _run(clipboard, b"texto normal", env)
+    sensitive = dict(env, CLIPBOARD_STATE="sensitive")
+    _run(clipboard, b"clave secreta", sensitive)
+    _run(clipboard, b"otro normal", env)
+
+    assert [item["text"] for item in _history(target)] == [
+        "otro normal",
+        "texto normal",
+    ]

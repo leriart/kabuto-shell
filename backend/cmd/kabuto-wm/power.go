@@ -30,15 +30,22 @@ func (ppdPowerProfile) read() (string, []string) {
 	}
 	listing := kdeutil.Run(tool, "list")
 	choices := []string{}
+	profile := ""
 	for _, line := range strings.Split(listing.Stdout, "\n") {
-		if match := ppdProfileLine.FindStringSubmatch(strings.TrimSuffix(line, "\r")); match != nil {
+		clean := strings.TrimSuffix(line, "\r")
+		if match := ppdProfileLine.FindStringSubmatch(clean); match != nil {
 			choices = append(choices, match[1])
+			if strings.HasPrefix(strings.TrimSpace(clean), "*") {
+				profile = match[1]
+			}
 		}
 	}
-	active := kdeutil.Run(tool, "get")
-	profile := ""
-	if active.Code == 0 {
-		profile = strings.TrimSpace(active.Stdout)
+	// `list` ya marca el activo con '*': se evita otra llamada.
+	if profile == "" {
+		active := kdeutil.Run(tool, "get")
+		if active.Code == 0 {
+			profile = strings.TrimSpace(active.Stdout)
+		}
 	}
 	return profile, choices
 }
@@ -135,7 +142,7 @@ func (steamosPowerProfile) apply(profile string) bool {
 	return kdeutil.Run(tool, "set-performance-profile", profile).Code == 0
 }
 
-func powerProfileProviderFor() powerProfileProvider {
+func powerProfileReading() (powerProfileProvider, string, []string) {
 	providers := []powerProfileProvider{
 		solidPowerProfile{},
 		ppdPowerProfile{},
@@ -145,16 +152,16 @@ func powerProfileProviderFor() powerProfileProvider {
 		if !provider.available() {
 			continue
 		}
-		_, choices := provider.read()
+		profile, choices := provider.read()
 		if len(choices) > 0 {
-			return provider
+			return provider, profile, choices
 		}
 	}
-	return nil
+	return nil, "", nil
 }
 
 func powerProfileState() map[string]any {
-	provider := powerProfileProviderFor()
+	provider, profile, choices := powerProfileReading()
 	if provider == nil {
 		return map[string]any{
 			"profile": nil,
@@ -162,7 +169,6 @@ func powerProfileState() map[string]any {
 			"backend": "none",
 		}
 	}
-	profile, choices := provider.read()
 	var profileValue any = profile
 	if profile == "" {
 		profileValue = nil
@@ -178,12 +184,11 @@ func powerProfileState() map[string]any {
 }
 
 func powerProfileApply(profile string) int {
-	provider := powerProfileProviderFor()
+	provider, _, choices := powerProfileReading()
 	if provider == nil {
 		fmt.Fprintln(os.Stderr, "power-profile: no hay backend de perfil energético disponible")
 		return 1
 	}
-	_, choices := provider.read()
 	if len(choices) == 0 {
 		fmt.Fprintln(os.Stderr, "power-profile: no se pudo leer la lista de perfiles")
 		return 1

@@ -132,6 +132,10 @@ func truncateRunes(text string, limit int) string {
 }
 
 func main() {
+	// wl-paste marca así lo que copia un gestor de contraseñas.
+	if strings.EqualFold(strings.TrimSpace(os.Getenv("CLIPBOARD_STATE")), "sensitive") {
+		return
+	}
 	raw, err := io.ReadAll(os.Stdin)
 	if err != nil || len(raw) == 0 {
 		return

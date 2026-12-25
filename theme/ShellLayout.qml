@@ -2,6 +2,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "PopupOffset.js" as PopupOffset
 
 // Dónde vive la shell: qué monitores llevan barra y dock, y en qué borde
 // de la pantalla se anclan ("barra arriba/abajo", "dock abajo/arriba").
@@ -110,6 +111,20 @@ Item {
         repeat: false
         onTriggered: root.applyMareaSwitch()
     }
+    // Escala de la shell (Configs), la que recibe Qt al arrancar. No cuenta
+    // QT_SCREEN_SCALE_FACTORS ni QT_FONT_DPI, que nada del repo define: con
+    // ellos el globo vuelve a correrse en los monitores que no empiezan en 0.
+    readonly property real shellScale: Number(Quickshell.env("QT_SCALE_FACTOR")) || 1
+
+    // Corrimiento del ancla de un globo sobre `item`: ver PopupOffset.js.
+    function popupShiftX(item) {
+        return item ? PopupOffset.shift(item.Screen.virtualX, root.shellScale) : 0;
+    }
+
+    function popupShiftY(item) {
+        return item ? PopupOffset.shift(item.Screen.virtualY, root.shellScale) : 0;
+    }
+
     property bool loaded: false
     property bool syncing: false
 

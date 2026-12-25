@@ -78,6 +78,8 @@ MENU_SHORTCUT_KEYCODE=16777250
 LEGACY_SHORTCUT_ID="net.local.quickshell-2"
 MENU_SHORTCUT_SECTION="[services][${MENU_SHORTCUT_DESKTOP_ID}]"
 MENU_SHORTCUT_PATTERN="^\[services\]\[${MENU_SHORTCUT_ID//./\\.}\.desktop\]$"
+# Atajo que tenía el lanzador de Plasma antes de cederle Meta a Kabuto.
+PLASMA_LAUNCHER_BACKUP="$CONFIG_HOME/kabuto/plasma-launcher-shortcut"
 
 # Presentación sobria de la salida: secciones, pasos y avisos. Los colores
 # solo se activan en terminal y respetan NO_COLOR; las pruebas capturan
@@ -796,16 +798,18 @@ kglobalaccel_keys_from_shortcuts() {
 bind_shortcut_key() {
     # El atajo global lo gestiona KGlobalAccel de Plasma.
     local file="$CONFIG_HOME/kglobalshortcutsrc"
+    local had_menu=0
     mkdir -p "$CONFIG_HOME"
     touch "$file"
     if grep -qF "$MENU_SHORTCUT_SECTION" "$file"; then
+        had_menu=1
         sed -i "/$MENU_SHORTCUT_PATTERN/,/^\[/ s|^_launch=.*|_launch=$MENU_SHORTCUT_KEY|" \
             "$file"
     else
         printf '\n%s\n_launch=%s\n' "$MENU_SHORTCUT_SECTION" "$MENU_SHORTCUT_KEY" \
             >> "$file"
     fi
-    free_meta_for_kabuto "$file"
+    free_meta_for_kabuto "$file" "$had_menu"
 }
 
 # KGlobalAccel no dispara ninguna de las dos acciones cuando dos comparten el
@@ -814,11 +818,29 @@ bind_shortcut_key() {
 # menú de Kabuto Shell.
 free_meta_for_kabuto() {
     local file="$1"
-    local line value new_value new_line tmp changed=0
+    local had_menu="${2:-0}"
+    local line value current new_value new_line tmp changed=0
     local i ch escaped token keys_csv cleaned_raw
     local -a fields=() active_items=() filtered=()
     [ -f "$file" ] || return 0
     line="$(grep -m1 '^activate application launcher=' "$file" 2>/dev/null || true)"
+    current="${line#*=}"
+    current="${current%%,*}"
+    if [ -n "$current" ] && ! printf '%s' "$current" | grep -q "Meta"; then
+        if [ ! -e "$PLASMA_LAUNCHER_BACKUP" ]; then
+            # Una versión anterior ya le había quitado Meta sin guardar copia.
+            if [ "$had_menu" = "1" ] && [ "$current" = "Alt+F1" ]; then
+                current='Meta\tAlt+F1'
+            fi
+            mkdir -p "$(dirname "$PLASMA_LAUNCHER_BACKUP")"
+            printf '%s\n' "$current" > "$PLASMA_LAUNCHER_BACKUP"
+        fi
+        return 0
+    fi
+    # Se guarda para devolverlo al desinstalar. Sin línea manda el valor de
+    # fábrica de Plasma, Meta y Alt+F1.
+    mkdir -p "$(dirname "$PLASMA_LAUNCHER_BACKUP")"
+    printf '%s\n' "${current:-Meta\tAlt+F1}" > "$PLASMA_LAUNCHER_BACKUP"
     [ -n "$line" ] || return 0
     value="${line#*=}"
     # KGlobalAccel serializa cada acción como tres campos separados por comas
@@ -886,11 +908,17 @@ free_meta_for_kabuto() {
         fi
         rm -f "$tmp"
     fi
-    # Aplicarlo en caliente evita reiniciar KWin o cerrar la sesión.
+    # Aplicarlo en caliente evita reiniciar KWin o cerrar la sesión. Antes se
+    # guardan los códigos actuales para devolver los mismos al desinstalar.
     if command -v gdbus >/dev/null 2>&1; then
         local keys action_id
+        action_id="$(kglobalaccel_action_id "plasmashell" "activate application launcher" "" "")"
+        gdbus call --session \
+            --dest org.kde.kglobalaccel --object-path /kglobalaccel \
+            --method org.kde.KGlobalAccel.shortcutKeys "$action_id" 2>/dev/null \
+            | sed -n 's/^(\(\[.*\]\),)$/\1/p' \
+            > "$PLASMA_LAUNCHER_BACKUP.keys" || true
         if keys="$(kglobalaccel_keys_from_shortcuts "$keys_csv")"; then
-            action_id="$(kglobalaccel_action_id "plasmashell" "activate application launcher" "" "")"
             kglobalaccel_call setShortcutKeys "$action_id" "$keys" 4
         fi
     fi
@@ -937,8 +965,33 @@ remove_shortcut() {
     local file="$CONFIG_HOME/kglobalshortcutsrc"
     if [ -f "$file" ]; then
         sed -i "/$MENU_SHORTCUT_PATTERN/,/^\[/ s|^_launch=.*|_launch=none|" "$file"
+        restore_plasma_launcher "$file"
     fi
     clear_menu_shortcut_kglobalaccel
+}
+
+# Devuelve a Plasma el atajo que free_meta_for_kabuto le quitó.
+restore_plasma_launcher() {
+    local file="$1"
+    local previous escaped keys="" action_id
+    [ -f "$PLASMA_LAUNCHER_BACKUP" ] || return 0
+    previous="$(cat "$PLASMA_LAUNCHER_BACKUP")"
+    keys="$(cat "$PLASMA_LAUNCHER_BACKUP.keys" 2>/dev/null || true)"
+    rm -f "$PLASMA_LAUNCHER_BACKUP" "$PLASMA_LAUNCHER_BACKUP.keys"
+    # El archivo separa los atajos con \t literal: sed no debe interpretarlo.
+    escaped="$(printf '%s' "$previous" | sed 's/[\\&|]/\\&/g')"
+    sed -i "s|^\(activate application launcher=\)[^,]*|\1$escaped|" "$file"
+    # En caliente. Sin códigos guardados sólo se conocen los de fábrica.
+    if [ -z "$keys" ]; then
+        case "$previous" in
+            'Meta') keys="[([16777250,0,0,0],)]" ;;
+            'Meta\tAlt+F1') keys="[([16777250,0,0,0],),([150994992,0,0,0],)]" ;;
+        esac
+    fi
+    if [ -n "$keys" ] && command -v gdbus >/dev/null 2>&1; then
+        action_id="$(kglobalaccel_action_id "plasmashell" "activate application launcher" "" "")"
+        kglobalaccel_call setShortcutKeys "$action_id" "$keys" 4
+    fi
 }
 
 # Drop-ins de escala que instala este script. Sólo se borran los nuestros y

@@ -151,7 +151,7 @@ var (
 	ddcHeader     = regexp.MustCompile(`^\s*Display\s+\d+\s*$`)
 	ddcInvalid    = regexp.MustCompile(`^\s*Invalid display\s*$`)
 	ddcBus        = regexp.MustCompile(`^\s*I2C bus:\s*(\S+)`)
-	ddcConnector  = regexp.MustCompile(`^\s*DRM connector:\s*(\S+)`)
+	ddcConnector  = regexp.MustCompile(`^\s*DRM[ _]connector:\s*(\S+)`)
 	ddcModel      = regexp.MustCompile(`^\s*Model:\s*(.+?)\s*$`)
 	ddcBrightness = regexp.MustCompile(`current value\s*=\s*(\d+)\s*,\s*max value\s*=\s*(\d+)`)
 )
@@ -203,7 +203,16 @@ func ddcDisplays(raw string) []ddcDisplay {
 	return out
 }
 
-func firstDDCDisplay(tool string) (ddcDisplay, bool) {
+func connectorOutput(connector string) string {
+	if strings.HasPrefix(connector, "card") {
+		if index := strings.Index(connector, "-"); index > 0 {
+			return connector[index+1:]
+		}
+	}
+	return connector
+}
+
+func ddcDisplayForCurrent(tool string) (ddcDisplay, bool) {
 	res := kdeutil.Run(tool, "detect")
 	if res.Code != 0 {
 		return ddcDisplay{}, false
@@ -211,6 +220,15 @@ func firstDDCDisplay(tool string) (ddcDisplay, bool) {
 	displays := ddcDisplays(res.Stdout)
 	if len(displays) == 0 {
 		return ddcDisplay{}, false
+	}
+	if len(displays) > 1 {
+		if primary := primaryOutput(); primary != "" {
+			for _, display := range displays {
+				if connectorOutput(display.connector) == primary {
+					return display, true
+				}
+			}
+		}
 	}
 	return displays[0], true
 }
@@ -237,7 +255,7 @@ func brightnessState() brightnessStateDoc {
 	if tool == "" {
 		return brightnessUnavailable("ddcutil no está instalado", "", "ddcutil")
 	}
-	display, ok := firstDDCDisplay(tool)
+	display, ok := ddcDisplayForCurrent(tool)
 	if !ok {
 		return brightnessUnavailable("no hay un monitor DDC/CI válido", "", "ddcutil")
 	}
@@ -309,7 +327,7 @@ func brightnessApply(percentText string) int {
 		fmt.Fprintln(os.Stderr, "brightness: ddcutil no está instalado")
 		return 1
 	}
-	display, ok := firstDDCDisplay(tool)
+	display, ok := ddcDisplayForCurrent(tool)
 	if !ok {
 		fmt.Fprintln(os.Stderr, "brightness: no hay un monitor DDC/CI válido")
 		return 1

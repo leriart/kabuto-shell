@@ -1285,7 +1285,7 @@ Item {
 
     Process {
         id: recordStatus
-        command: ["kabuto-wm", "record", "status"]
+        command: ["sh", "-c", "[ -e \"${XDG_CACHE_HOME:-$HOME/.cache}/kabuto/record.json\" ] && exec kabuto-wm record status; echo '{\"recording\": false}'"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = String(text || "").trim();

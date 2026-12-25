@@ -13,7 +13,6 @@ import "../../components"
 Item {
     id: root
 
-    property string profile: ""
     property string displayProfile: ""
     property var choices: []
     property string backend: ""
@@ -47,11 +46,6 @@ Item {
     implicitHeight: 26
     opacity: root.supported ? 1.0 : 0.4
 
-    onProfileChanged: {
-        if (root.profile !== root.displayProfile)
-            root.displayProfile = root.profile;
-    }
-
     function applyState(doc) {
         if (!doc || typeof doc !== "object")
             return;
@@ -62,18 +56,21 @@ Item {
             if (doc.backend === "none")
                 console.log("kabuto: sin motor de perfil energético disponible");
         }
+        // Manda lo que dice el motor: si rechazó el perfil, el chip vuelve.
         if (typeof doc.profile === "string" && doc.profile.length > 0)
-            root.profile = doc.profile;
+            root.displayProfile = doc.profile;
     }
 
     function applyProfile(next) {
         if (!next || next === root.displayProfile || !root.supported)
             return;
         root.displayProfile = next;
-        Quickshell.execDetached(["kabuto-wm", "power-profile", "--set", next]);
-        // La lectura posterior es la que manda: si el motor rechazó el
-        // perfil, el chip vuelve al que realmente está activo.
-        refresh.restart();
+        // Una lectura en marcha traería el perfil anterior.
+        refresh.stop();
+        query.running = false;
+        setter.running = false;
+        setter.command = ["kabuto-wm", "power-profile", "--set", next];
+        setter.running = true;
     }
 
     function cycle(step) {
@@ -87,6 +84,15 @@ Item {
             (index + step + root.choices.length) % root.choices.length
         ];
         root.applyProfile(next);
+    }
+
+    // Se lee al terminar el cambio: leer es más rápido que cambiar.
+    Process {
+        id: setter
+        onExited: {
+            if (!setter.running)
+                refresh.restart();
+        }
     }
 
     Process {
