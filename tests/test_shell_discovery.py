@@ -160,7 +160,9 @@ def test_the_guardian_waits_and_never_duplicates_the_shell() -> None:
     contents = GUARDIAN.read_text(encoding="utf-8")
 
     assert "wait_for_shell" in contents
-    assert 'systemctl --user is-active "$SERVICE"' in contents
+    assert 'systemctl --user show --property=ActiveState --value' in contents
+    assert '"$service_state" = "active"' in contents
+    assert '"$service_state" = "activating"' in contents
     assert 'systemctl --user cat "$SERVICE"' in contents
 
 

@@ -1,4 +1,9 @@
-"""El guardián relanza una shell caída, no una que se detuvo a propósito."""
+"""El guardián relanza una shell caída, no una que se detuvo a propósito.
+
+También recupera el arranque cuando systemd no llegó a levantar el servicio
+al iniciar la sesión (por ejemplo tras un cambio de sesión o una unidad que
+quedó inactiva sin haber corrido).
+"""
 
 from __future__ import annotations
 
@@ -14,7 +19,7 @@ GUARDIAN = (
 )
 
 
-def restarts_when(tmp_path: Path, state: str) -> bool:
+def run_guardian(tmp_path: Path, state: str, active_polls: int = 0) -> bool:
     """Ejecuta el guardián sin esperas y mira si pidió reiniciar el servicio."""
     bash = shutil.which("bash")
     if bash is None:
@@ -22,11 +27,30 @@ def restarts_when(tmp_path: Path, state: str) -> bool:
     tools = tmp_path / "bin"
     tools.mkdir()
     log = tmp_path / "systemctl.log"
+    polls = tmp_path / "polls"
     stubs = {
         "systemctl": f'echo "$*" >> "{log}"\n'
-        f'case "$2" in is-active) echo {state}; exit 3 ;; is-failed) '
-        f"echo {state}; [ {state} = failed ] ;; esac",
-        "pgrep": "exit 1",
+        f'case "$2" in\n'
+        f'  show)\n'
+        f'    if [ "{active_polls}" -gt 0 ]; then\n'
+        f'      n="$(wc -l < "{polls}" 2>/dev/null || echo 0)"\n'
+        f'      if [ "$n" -lt "{active_polls}" ]; then\n'
+        f'        echo active\n'
+        f'      else\n'
+        f'        echo inactive\n'
+        f'      fi\n'
+        f'    else\n'
+        f'      echo {state}\n'
+        f'    fi\n'
+        f'    ;;\n'
+        f'  cat) exit 0 ;;\n'
+        f'esac',
+        "pgrep": f'echo x >> "{polls}"\n'
+        f'n="$(wc -l < "{polls}")"\n'
+        f'if [ "{active_polls}" -gt 0 ] && [ "$n" -le "{active_polls}" ]; then\n'
+        f'  echo 12345; exit 0\n'
+        f'fi\n'
+        f'exit 1',
         "kabuto-shell-path": f'echo "{tmp_path}"',
         # 40 vueltas instantáneas equivalen a 80 s reales; después se corta.
         "sleep": f'echo x >> "{tmp_path}/n"\n'
@@ -49,8 +73,14 @@ def restarts_when(tmp_path: Path, state: str) -> bool:
 
 
 def test_a_failed_shell_is_started_again(tmp_path: Path) -> None:
-    assert restarts_when(tmp_path, "failed")
+    assert run_guardian(tmp_path, "failed")
+
+
+def test_a_shell_that_never_started_at_login_is_started(tmp_path: Path) -> None:
+    """Si systemd no levantó la unidad al entrar, el guardián la arranca."""
+    assert run_guardian(tmp_path, "inactive")
 
 
 def test_a_shell_stopped_by_the_user_stays_stopped(tmp_path: Path) -> None:
-    assert not restarts_when(tmp_path, "inactive")
+    """Tras verla activa, quedar inactiva por `systemctl --user stop` se respeta."""
+    assert not run_guardian(tmp_path, "inactive", active_polls=2)

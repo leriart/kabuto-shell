@@ -47,27 +47,38 @@ fi
 current_log=""
 tail_pid=""
 missing_polls=0
-missing_limit=15
+missing_limit=3
+seen_active=0
 
 while true; do
     pid="$(pgrep -f "quickshell -p $SHELL_PATH" 2>/dev/null | head -n 1 || true)"
+    service_state="$(systemctl --user show --property=ActiveState --value \
+        "$SERVICE" 2>/dev/null | head -n 1 || true)"
 
-    # Arranque fallido (permisos, error de QML, unidad rota): sin shell no
-    # hay ni barra ni menús, así que si lleva ~30 s ausente se relanza.
+    # Arranque fallido, unidad que no llegó a iniciarse o sesión que no la
+    # levantó: sin shell no hay ni barra ni menús, así que si lleva ~6 s
+    # ausente se relanza. Si la unidad estuvo activa y quedó inactiva sin
+    # fallo, fue `systemctl --user stop` y se respeta.
     if [ -n "$pid" ]; then
+        seen_active=1
         missing_polls=0
-    elif systemctl --user is-active "$SERVICE" >/dev/null 2>&1; then
-        # systemd está levantando la shell: el proceso aún no aparece.
+    elif [ "$service_state" = "active" ] \
+        || [ "$service_state" = "activating" ] \
+        || [ "$service_state" = "reloading" ]; then
+        # systemd la está levantando o ya corre: no se duplica.
+        seen_active=1
         missing_polls=0
-    elif systemctl --user cat "$SERVICE" >/dev/null 2>&1 \
-        && ! systemctl --user is-failed "$SERVICE" >/dev/null 2>&1; then
-        # `systemctl --user stop`: la detuvo el usuario y así se queda.
+    elif [ "$service_state" = "inactive" ] && [ "$seen_active" = "1" ]; then
         missing_polls=0
     else
         missing_polls=$((missing_polls + 1))
         if [ "$missing_polls" -ge "$missing_limit" ]; then
             missing_polls=0
+            seen_active=0
             if systemctl --user cat "$SERVICE" >/dev/null 2>&1; then
+                if [ "$service_state" = "failed" ]; then
+                    systemctl --user reset-failed "$SERVICE" >/dev/null 2>&1 || true
+                fi
                 # La shell la trae el servicio: se reinicia, no se duplica.
                 systemctl --user restart "$SERVICE" 2>/dev/null || true
             else
