@@ -254,3 +254,91 @@ def test_the_launcher_recovers_xauthority_from_the_session(tmp_path: Path) -> No
     }
 
     assert launch(tmp_path, runtime, environment) == "/run/user/1000/xauth_test"
+
+
+def test_the_launcher_reads_the_session_env_once_while_waiting(
+    tmp_path: Path,
+) -> None:
+    """`wait_for_wayland` consulta systemd una vez y parsea sin `eval`."""
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    # Socket fuera del patrón wayland-*: obliga a esperar a systemd.
+    socket_path = runtime / "sess-socket"
+    bind_socket(socket_path)
+
+    bin_dir = stub_quickshell(
+        tmp_path,
+        '#!/bin/sh\nprintf "%s|%s\\n" "${WAYLAND_DISPLAY:-}" "${XAUTHORITY:-}"\n',
+    )
+    calls = tmp_path / "systemctl-calls"
+    systemctl = bin_dir / "systemctl"
+    systemctl.write_text(
+        "#!/bin/sh\n"
+        f'printf "x\\n" >> "{calls}"\n'
+        'if [ "${1:-}" = "--user" ] && [ "${2:-}" = "show-environment" ]; then\n'
+        f"  printf '%s\\n' 'WAYLAND_DISPLAY={socket_path}'\n"
+        "  printf '%s\\n' 'DISPLAY=:0'\n"
+        "  printf '%s\\n' 'XAUTHORITY=/tmp/xauth con espacio'\n"
+        "  printf '%s\\n' 'XDG_SESSION_TYPE=wayland'\n"
+        "  printf '%s\\n' 'XDG_CURRENT_DESKTOP=KDE'\n"
+        "  printf '%s\\n' 'KDE_SESSION_VERSION=6'\n"
+        "  exit 0\n"
+        "fi\n"
+        "exit 1\n",
+        encoding="utf-8",
+    )
+    systemctl.chmod(0o755)
+    environment = {
+        "PATH": f"{bin_dir}:/usr/bin:/bin",
+        "HOME": str(tmp_path),
+        "XDG_RUNTIME_DIR": str(runtime),
+    }
+
+    result = subprocess.run(  # noqa: S603
+        [str(LAUNCHER)],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == f"{socket_path}|/tmp/xauth con espacio"
+    assert calls.read_text(encoding="utf-8").splitlines() == ["x"]
+
+
+def test_the_launcher_respects_kabuto_no_systemctl(tmp_path: Path) -> None:
+    """Con KABUTO_NO_SYSTEMCTL=1 no se consulta el gestor de usuario."""
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+
+    bin_dir = stub_quickshell(tmp_path, "#!/bin/sh\nexit 0\n")
+    calls = tmp_path / "systemctl-calls"
+    systemctl = bin_dir / "systemctl"
+    systemctl.write_text(
+        f"#!/bin/sh\nprintf 'x\\n' >> \"{calls}\"\n"
+        "printf '%s\\n' 'WAYLAND_DISPLAY=wayland-1'\n",
+        encoding="utf-8",
+    )
+    systemctl.chmod(0o755)
+    environment = {
+        "PATH": f"{bin_dir}:/usr/bin:/bin",
+        "HOME": str(tmp_path),
+        "XDG_RUNTIME_DIR": str(runtime),
+        "KABUTO_NO_SYSTEMCTL": "1",
+        "KABUTO_WAYLAND_TIMEOUT": "1",
+    }
+
+    result = subprocess.run(  # noqa: S603
+        [str(LAUNCHER)],
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+
+    assert result.returncode == 1
+    assert not calls.exists()
+    assert "no se encontro el socket de Wayland" in result.stderr

@@ -25,6 +25,7 @@ Column {
     property var pendingNetwork: null
     property string pendingNetworkKey: ""
     property string passwordText: ""
+    property bool showPassword: false
 
     signal activated(var network)
     signal pskSubmitted(var network, string password)
@@ -57,6 +58,7 @@ Column {
         root.pendingNetwork = null;
         root.pendingNetworkKey = "";
         root.passwordText = "";
+        root.showPassword = false;
     }
 
     function handleActivated(network) {
@@ -75,6 +77,7 @@ Column {
             root.pendingNetwork = network;
             root.pendingNetworkKey = root.networkKey(network);
             root.passwordText = "";
+            root.showPassword = false;
             return;
         }
         root.clearPassword();
@@ -233,13 +236,21 @@ Column {
                         onClicked: {
                             if (!entry.confirmForget) {
                                 entry.confirmForget = true;
+                                confirmReset.restart();
                                 return;
                             }
                             entry.confirmForget = false;
+                            confirmReset.stop();
                             root.forgetRequested(entry.modelData);
                         }
                     }
                 }
+            }
+
+            Timer {
+                id: confirmReset
+                interval: 3000
+                onTriggered: entry.confirmForget = false
             }
 
             // Formulario táctil de contraseña para redes seguras nuevas.
@@ -259,6 +270,7 @@ Column {
                         passwordInput.forceActiveFocus();
                     } else {
                         passwordInput.text = "";
+                        root.showPassword = false;
                     }
                 }
 
@@ -291,9 +303,9 @@ Column {
                         TextInput {
                             id: passwordInput
                             anchors.left: parent.left
-                            anchors.right: parent.right
+                            anchors.right: passwordToggle.left
                             anchors.leftMargin: 10
-                            anchors.rightMargin: 10
+                            anchors.rightMargin: 8
                             anchors.verticalCenter: parent.verticalCenter
                             height: 36
                             clip: true
@@ -301,13 +313,42 @@ Column {
                             color: Theme.text
                             font.family: Theme.fontUI
                             font.pixelSize: 13
-                            echoMode: TextInput.Password
+                            echoMode: root.showPassword ? TextInput.Normal : TextInput.Password
                             passwordCharacter: "•"
                             inputMethodHints: Qt.ImhSensitiveData
                                 | Qt.ImhNoPredictiveText
                             selectByMouse: true
                             onTextEdited: root.passwordText = text
                             onAccepted: root.submitPassword()
+                        }
+
+                        Item {
+                            id: passwordToggle
+                            anchors.right: parent.right
+                            anchors.rightMargin: 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 36
+                            height: 36
+
+                            LineIcon {
+                                anchors.centerIn: parent
+                                name: root.showPassword ? "eye-off" : "eye"
+                                size: 18
+                                color: passwordToggleHover.hovered
+                                    ? Theme.iconTintHover
+                                    : Theme.iconTint
+                            }
+
+                            HoverHandler {
+                                id: passwordToggleHover
+                                cursorShape: Qt.PointingHandCursor
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.showPassword = !root.showPassword
+                            }
                         }
                     }
 

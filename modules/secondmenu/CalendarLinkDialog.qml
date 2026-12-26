@@ -13,6 +13,7 @@ Item {
     property var calendars: []
     property bool opened: false
     property string statusText: ""
+    property bool statusError: false
     property bool busy: false
 
     signal closed()
@@ -43,6 +44,7 @@ Item {
     function close() {
         root.opened = false;
         root.statusText = "";
+        root.statusError = false;
         root.pendingId = "";
         root.closed();
     }
@@ -50,6 +52,7 @@ Item {
     function runScript(args, message) {
         root.busy = true;
         root.statusText = "";
+        root.statusError = false;
         root.pendingMessage = message;
         runner.command = ["kabuto-gcal"].concat(args);
         runner.running = true;
@@ -57,6 +60,7 @@ Item {
 
     function saveNew() {
         if (urlField.text.length === 0) {
+            root.statusError = true;
             root.statusText = "Pega la dirección iCal de tu calendario";
             return;
         }
@@ -485,7 +489,7 @@ Item {
             Text {
                 width: parent.width
                 text: root.statusText
-                color: root.statusText.length > 0 ? Theme.m3Error : Theme.textDim
+                color: root.statusError ? Theme.m3Error : Theme.textDim
                 font.family: Theme.fontUI
                 font.pixelSize: 9
                 wrapMode: Text.WordWrap
@@ -525,21 +529,27 @@ Item {
             onStreamFinished: {
                 root.busy = false;
                 const raw = String(text || "").trim();
-                if (!raw)
+                if (!raw) {
+                    root.statusError = true;
+                    root.statusText = "No se pudo leer la respuesta del script";
                     return;
+                }
                 try {
                     const data = JSON.parse(raw);
                     if (data && data.ok) {
+                        root.statusError = false;
                         root.statusText = root.pendingMessage;
                         urlField.text = "";
                         nameField.text = "";
                         root.changed();
                     } else {
+                        root.statusError = true;
                         root.statusText = data && data.error
                             ? data.error
                             : "No se pudo completar la operación";
                     }
                 } catch (error) {
+                    root.statusError = true;
                     root.statusText = "No se pudo leer la respuesta del script";
                 }
             }

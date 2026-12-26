@@ -16,8 +16,12 @@ Item {
     id: root
     visible: false
 
-    readonly property string configPath:
-        Quickshell.env("HOME") + "/.config/kabuto/update.conf"
+    readonly property string configHome: {
+        const xdg = Quickshell.env("XDG_CONFIG_HOME");
+        return (xdg && xdg.length > 0)
+            ? xdg : Quickshell.env("HOME") + "/.config";
+    }
+    readonly property string configPath: root.configHome + "/kabuto/update.conf"
     readonly property string binDir: Quickshell.env("HOME") + "/.local/bin"
     readonly property string checkScript: binDir + "/kabuto-update-check.sh"
     readonly property string updateScript: binDir + "/kabuto-update.sh"

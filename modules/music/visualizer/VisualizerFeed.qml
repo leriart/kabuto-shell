@@ -28,6 +28,13 @@ Item {
     property bool waveSounding: false
     property bool waveReady: false
 
+    readonly property string cacheHome: {
+        const xdg = Quickshell.env("XDG_CACHE_HOME");
+        return (xdg && xdg.length > 0)
+            ? xdg : Quickshell.env("HOME") + "/.cache";
+    }
+    readonly property string dataDir: root.cacheHome + "/kabuto"
+
     function syncFeed() {
         if (root.active && !root.holdingFeed) {
             root.holdingFeed = true;
@@ -74,7 +81,7 @@ Item {
         blockAllReads: true
         blockWrites: true
         Component.onCompleted: data()
-        path: Quickshell.env("HOME") + "/.cache/kabuto/waves.json"
+        path: root.dataDir + "/waves.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -92,7 +99,7 @@ Item {
         running: root.active && root.wantWaveform
         command: [
             "kabuto-spectrumfeed", "--wave",
-            Quickshell.env("HOME") + "/.cache/kabuto"
+            root.dataDir
         ]
     }
 
@@ -102,7 +109,7 @@ Item {
         blockAllReads: true
         blockWrites: true
         Component.onCompleted: data()
-        path: Quickshell.env("HOME") + "/.cache/kabuto/wave.json"
+        path: root.dataDir + "/wave.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

@@ -37,6 +37,10 @@ export QT_SCALE_FACTOR="$scale"
 # El plazo se puede acortar en pruebas con KABUTO_WAYLAND_TIMEOUT (segundos).
 # Al caducar se devuelve error: lanzar quickshell sin compositor sólo
 # produciría un bucle de reinicios con el mismo fallo.
+systemctl_user_enabled() {
+    [ "${KABUTO_NO_SYSTEMCTL:-0}" != "1" ] && command -v systemctl >/dev/null 2>&1
+}
+
 wayland_runtime=""
 wayland_timeout=60
 wait_for_wayland() {
@@ -62,14 +66,64 @@ wait_for_wayland() {
                 fi
             done
         fi
-        # Releer del gestor de usuario si startplasma aún no lo sincronizó.
-        if command -v systemctl >/dev/null 2>&1; then
-            for var in WAYLAND_DISPLAY DISPLAY XAUTHORITY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP KDE_SESSION_VERSION; do
-                eval "current=\${$var:-}"
-                [ -n "$current" ] && continue
-                value="$(systemctl --user show-environment 2>/dev/null | sed -n "s/^$var=//p" | head -n 1)"
-                [ -n "$value" ] && eval "export $var=\$value"
-            done
+        # Releer del gestor de usuario si startplasma aún no lo sincronizó:
+        # una sola consulta por vuelta y parseo literal CLAVE=VALOR.
+        if systemctl_user_enabled; then
+            needs_env=0
+            if [ -z "${WAYLAND_DISPLAY:-}" ] || [ -z "${DISPLAY:-}" ] \
+                || [ -z "${XAUTHORITY:-}" ] || [ -z "${XDG_SESSION_TYPE:-}" ] \
+                || [ -z "${XDG_CURRENT_DESKTOP:-}" ] || [ -z "${KDE_SESSION_VERSION:-}" ]; then
+                needs_env=1
+            fi
+            if [ "$needs_env" = "1" ]; then
+                session_env="$(systemctl --user show-environment 2>/dev/null || true)"
+                while IFS= read -r entry; do
+                    [ -n "$entry" ] || continue
+                    key="${entry%%=*}"
+                    value="${entry#*=}"
+                    [ "$key" != "$entry" ] || continue
+                    case "$key" in
+                        WAYLAND_DISPLAY)
+                            if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -n "$value" ]; then
+                                WAYLAND_DISPLAY="$value"
+                                export WAYLAND_DISPLAY
+                            fi
+                            ;;
+                        DISPLAY)
+                            if [ -z "${DISPLAY:-}" ] && [ -n "$value" ]; then
+                                DISPLAY="$value"
+                                export DISPLAY
+                            fi
+                            ;;
+                        XAUTHORITY)
+                            if [ -z "${XAUTHORITY:-}" ] && [ -n "$value" ]; then
+                                XAUTHORITY="$value"
+                                export XAUTHORITY
+                            fi
+                            ;;
+                        XDG_SESSION_TYPE)
+                            if [ -z "${XDG_SESSION_TYPE:-}" ] && [ -n "$value" ]; then
+                                XDG_SESSION_TYPE="$value"
+                                export XDG_SESSION_TYPE
+                            fi
+                            ;;
+                        XDG_CURRENT_DESKTOP)
+                            if [ -z "${XDG_CURRENT_DESKTOP:-}" ] && [ -n "$value" ]; then
+                                XDG_CURRENT_DESKTOP="$value"
+                                export XDG_CURRENT_DESKTOP
+                            fi
+                            ;;
+                        KDE_SESSION_VERSION)
+                            if [ -z "${KDE_SESSION_VERSION:-}" ] && [ -n "$value" ]; then
+                                KDE_SESSION_VERSION="$value"
+                                export KDE_SESSION_VERSION
+                            fi
+                            ;;
+                    esac
+                done <<EOF
+$session_env
+EOF
+            fi
         fi
         sleep 0.2
     done
@@ -86,7 +140,7 @@ fi
 
 # Xwayland en Plasma puede usar un fichero de autoridad de sesión que el
 # servicio no hereda; las apps X11 (Steam, etc.) lo necesitan para abrir.
-if [ -z "${XAUTHORITY:-}" ] && command -v systemctl >/dev/null 2>&1; then
+if [ -z "${XAUTHORITY:-}" ] && systemctl_user_enabled; then
     xauth_value="$(systemctl --user show-environment 2>/dev/null \
         | sed -n 's/^XAUTHORITY=//p' | head -n 1)"
     if [ -n "$xauth_value" ]; then

@@ -163,16 +163,21 @@ Item {
             interval: 200
             repeat: true
             onTriggered: {
-                if (sampler.src.toString() === "")
+                if (sampler.src.toString() === "") {
+                    poll.stop();
                     return;
-                if (sampler.sampledSrc.toString() === sampler.src.toString())
+                }
+                if (sampler.sampledSrc.toString() === sampler.src.toString()) {
+                    poll.stop();
                     return;
+                }
                 if (sampler.isImageLoaded(sampler.src)) {
                     sampler.requestPaint();
                 } else {
                     sampler.attempts += 1;
-                    if (sampler.attempts > 50) {
+                    if (sampler.attempts > 25) {
                         root._target = root.fallbackColor;
+                        poll.stop();
                         return;
                     }
                     sampler.loadImage(sampler.src);

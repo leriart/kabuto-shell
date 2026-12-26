@@ -59,6 +59,10 @@ def test_the_dock_stays_while_a_menu_is_open() -> None:
     assert "menuOpen" in contents
     assert "onTriggered: if (!dock.menuOpen) dock.pointerOnDock = false" in contents
     assert "onMenuOpenChanged" in contents
+    # trayMenuState es un objeto de estado, no un contador: compararlo con 0
+    # dejaba siempre falso y el dock podía esconderse con el menú abierto.
+    assert "trayMenuState > 0" not in contents
+    assert "dock.secondMenuState !== null && dock.secondMenuState.opened" in contents
 
 
 def test_the_hover_detector_is_not_blocked_by_the_app_icons() -> None:

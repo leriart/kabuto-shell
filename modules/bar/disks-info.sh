@@ -102,7 +102,8 @@ if command -v df >/dev/null 2>&1; then
         disk_used["$source"]="$used"
         disk_avail["$source"]="$avail"
         disk_percent["$source"]="$percent"
-    done < <(df -B1 --output=source,fstype,size,used,avail,pcent,target 2>/dev/null || true)
+    # -l: sólo sistemas locales; evita que un montaje de red bloquee el muestreo.
+    done < <(df -B1 -l --output=source,fstype,size,used,avail,pcent,target 2>/dev/null || true)
 fi
 
 total_size=0

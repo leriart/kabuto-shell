@@ -42,9 +42,13 @@ def test_wifi_menu_asks_for_password_on_secure_new_networks() -> None:
     assert "signal pskSubmitted(var network, string password)" in menu
     assert "root.pskSubmitted(network, password)" in menu
 
-    # Campo táctil sin QtQuick.Controls, en modo contraseña.
+    # Campo táctil sin QtQuick.Controls, en modo contraseña y con botón para
+    # mostrarla u ocultarla.
     assert "TextInput {" in menu
-    assert "echoMode: TextInput.Password" in menu
+    assert "property bool showPassword: false" in menu
+    assert "echoMode: root.showPassword ? TextInput.Normal : TextInput.Password" in menu
+    assert "root.showPassword = false;" in menu
+    assert 'name: root.showPassword ? "eye-off" : "eye"' in menu
     assert 'passwordCharacter: "•"' in menu
     assert 'text: "Contraseña"' in menu
     assert 'text: "Conectar"' in menu
@@ -63,6 +67,14 @@ def test_wifi_forget_uses_network_forget_and_panel_wires_it() -> None:
     assert 'text: entry.confirmForget ? "¿Olvidar?" : "Olvidar"' in menu
     assert "signal forgetRequested(var network)" in menu
     assert "root.forgetRequested(entry.modelData)" in menu
+    # La confirmación de olvidar caduca a los 3 s, se reinicia al pulsar y se
+    # cancela al confirmar.
+    assert "Timer {" in menu
+    assert "id: confirmReset" in menu
+    assert "interval: 3000" in menu
+    assert "onTriggered: entry.confirmForget = false" in menu
+    assert "confirmReset.restart();" in menu
+    assert "confirmReset.stop();" in menu
 
     assert "function connectWifiNetwork(network, password)" in panel
     assert "network.connectWithPsk(psk)" in panel
@@ -81,8 +93,17 @@ def test_wifi_touch_targets_are_at_least_36px() -> None:
 
     assert re.search(r"id: row\s*\n\s*width: parent\.width\s*\n\s*height: 44", menu)
     assert "height: 40" in menu  # campo de contraseña
-    assert "height: 36" in menu  # botón olvidar y TextInput
+    assert "height: 36" in menu  # botón olvidar, TextInput y mostrar/ocultar
     assert "height: 38" in menu  # botones Cancelar/Conectar
+    # El ojo de mostrar/ocultar es un objetivo táctil de 36x36 con LineIcon.
+    assert re.search(
+        r"id: passwordToggle\b.*?width: 36\s*\n\s*height: 36",
+        menu,
+        re.DOTALL,
+    )
+    assert "LineIcon {" in menu
+    assert "size: 18" in menu
+    assert "anchors.right: passwordToggle.left" in menu
 
 
 def test_bluetooth_menu_forgets_pairs_and_shows_pairing_state() -> None:

@@ -15,7 +15,11 @@ Item {
     id: root
     visible: false
 
-    readonly property string settingsDir: Quickshell.env("HOME") + "/.cache/kabuto"
+    readonly property string settingsDir: {
+        const xdg = Quickshell.env("XDG_CACHE_HOME");
+        return (xdg && xdg.length > 0) ? xdg + "/kabuto"
+            : Quickshell.env("HOME") + "/.cache/kabuto";
+    }
     readonly property string settingsPath: settingsDir + "/secondmenu.json"
 
     property string view: "notifications"

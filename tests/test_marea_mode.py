@@ -272,3 +272,14 @@ def test_the_shared_sampler_restarts_if_it_dies_with_clients() -> None:
     assert "onExited:" in feed
     assert "if (root.clients > 0 && !rearmTimer.running)" in feed
     assert "rearmTimer.restart();" in feed
+    # Si muere al instante, el rearme espera cada vez más (1 s → 30 s).
+    assert "property int retryDelay: 1000" in feed
+    assert "Math.min(root.retryDelay * 2, 30000)" in feed
+
+
+def test_the_shared_sampler_does_not_kill_other_spectrum_feeds() -> None:
+    feed = contents(REPOSITORY_ROOT / "theme" / "SpectrumFeed.qml")
+
+    assert 'command: ["pkill", "-f", root.stopPattern]' in feed
+    assert '"kabuto-spectrumfeed " + root.escapeRegExp(root.dataDir) + "$"' in feed
+    assert 'Quickshell.env("XDG_CACHE_HOME")' in feed

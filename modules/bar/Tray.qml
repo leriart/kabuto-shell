@@ -29,7 +29,11 @@ Item {
     property bool barAtLeft: false
     property bool syncing: false
 
-    readonly property string configDir: Quickshell.env("HOME") + "/.config/kabuto"
+    readonly property string configDir: {
+        const xdg = Quickshell.env("XDG_CONFIG_HOME");
+        return (xdg && xdg.length > 0) ? xdg + "/kabuto"
+            : Quickshell.env("HOME") + "/.config/kabuto";
+    }
     readonly property string configPath: root.configDir + "/tray.json"
 
     function setCollapsed(value) {

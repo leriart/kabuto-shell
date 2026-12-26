@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -330,3 +331,224 @@ def test_curl_installer_detects_each_distro(
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == family, name
+
+
+def _curl_installer_env(
+    tmp_path: Path, dest: str | Path
+) -> tuple[dict[str, str], Path, Path, Path]:
+    """Entorno aislado con HOME falso y un git que simula clon/pull."""
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / "no-tocar.txt").write_text("home", encoding="utf-8")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    git_log = tmp_path / "git.log"
+    install_log = tmp_path / "install.log"
+    git = bin_dir / "git"
+    git.write_text(
+        "#!/bin/sh\n"
+        f'printf "%s\\n" "$*" >> "{git_log}"\n'
+        'if [ "${1:-}" = "clone" ]; then\n'
+        '  dest=""\n'
+        '  for arg in "$@"; do dest="$arg"; done\n'
+        '  mkdir -p "$dest/.git"\n'
+        '  printf "%s\\n" "// shell" > "$dest/shell.qml"\n'
+        '  cat > "$dest/install.sh" <<\'INSTALL_EOF\'\n'
+        "#!/bin/sh\n"
+        'printf "install\\n" >> "$KABUTO_TEST_INSTALL_LOG"\n'
+        "exit 0\n"
+        "INSTALL_EOF\n"
+        '  chmod 755 "$dest/install.sh"\n'
+        "fi\n"
+        "exit 0\n",
+        encoding="utf-8",
+    )
+    git.chmod(0o755)
+    os_release = tmp_path / "os-release"
+    os_release.write_text(
+        'NAME="Test"\nID=debian\nVERSION_ID="12"\n', encoding="utf-8"
+    )
+    env = {
+        "PATH": f"{bin_dir}:/usr/bin:/bin",
+        "HOME": str(home),
+        "KABUTO_HOME": str(dest),
+        "KABUTO_OS_RELEASE": str(os_release),
+        "KABUTO_REPO_URL": "https://example.invalid/kabuto-shell.git",
+        "KABUTO_TEST_INSTALL_LOG": str(install_log),
+        "GIT_LOG": str(git_log),
+    }
+    return env, home, git_log, install_log
+
+
+def _run_install_curl(env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603
+        ["sh", str(CURL_INSTALLER)],
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+
+def test_curl_installer_refuses_to_overwrite_an_unrelated_directory(
+    tmp_path: Path,
+) -> None:
+    """Un KABUTO_HOME mal puesto no debe borrar una carpeta ajena."""
+    dest = tmp_path / "mis-cosas"
+    dest.mkdir()
+    (dest / "importante.txt").write_text("no borrar", encoding="utf-8")
+    env, home, git_log, install_log = _curl_installer_env(tmp_path, dest)
+
+    result = _run_install_curl(env)
+
+    assert result.returncode != 0
+    assert "KABUTO_FORCE_CLONE=1" in result.stderr
+    assert (dest / "importante.txt").read_text(encoding="utf-8") == "no borrar"
+    assert (home / "no-tocar.txt").is_file()
+    assert not git_log.exists()
+    assert not install_log.exists()
+
+
+def test_curl_installer_force_clone_replaces_an_unrelated_directory(
+    tmp_path: Path,
+) -> None:
+    dest = tmp_path / "mis-cosas"
+    dest.mkdir()
+    (dest / "importante.txt").write_text("no borrar", encoding="utf-8")
+    env, home, git_log, install_log = _curl_installer_env(tmp_path, dest)
+    env["KABUTO_FORCE_CLONE"] = "1"
+
+    result = _run_install_curl(env)
+
+    assert result.returncode == 0, result.stderr
+    assert not (dest / "importante.txt").exists()
+    assert (dest / "shell.qml").is_file()
+    assert "clone" in git_log.read_text(encoding="utf-8")
+    assert install_log.is_file()
+    assert (home / "no-tocar.txt").is_file()
+
+
+@pytest.mark.parametrize("force", [None, "1"])
+def test_curl_installer_never_overwrites_root_or_home(
+    tmp_path: Path, force: str | None
+) -> None:
+    """Ni KABUTO_FORCE_CLONE autoriza borrar / o el directorio personal."""
+    env, home, git_log, install_log = _curl_installer_env(tmp_path, "/")
+    if force is not None:
+        env["KABUTO_FORCE_CLONE"] = force
+
+    for candidate in ("/", str(home), f"{home}/"):
+        env["KABUTO_HOME"] = candidate
+        result = _run_install_curl(env)
+        assert result.returncode != 0, candidate
+        assert "KABUTO_HOME no puede ser" in result.stderr
+        assert (home / "no-tocar.txt").read_text(encoding="utf-8") == "home"
+        assert not git_log.exists()
+        assert not install_log.exists()
+
+
+@pytest.mark.parametrize("empty_dir", [False, True])
+def test_curl_installer_clones_into_missing_or_empty_destination(
+    tmp_path: Path, empty_dir: bool
+) -> None:
+    dest = tmp_path / "kabuto-dest"
+    if empty_dir:
+        dest.mkdir()
+    env, home, git_log, install_log = _curl_installer_env(tmp_path, dest)
+
+    result = _run_install_curl(env)
+
+    assert result.returncode == 0, result.stderr
+    assert (dest / "shell.qml").is_file()
+    assert "clone" in git_log.read_text(encoding="utf-8")
+    assert "install" in install_log.read_text(encoding="utf-8")
+    assert (home / "no-tocar.txt").is_file()
+
+
+def test_curl_installer_updates_an_existing_kabuto_checkout(tmp_path: Path) -> None:
+    dest = tmp_path / "kabuto"
+    (dest / ".git").mkdir(parents=True)
+    (dest / "shell.qml").write_text("// shell\n", encoding="utf-8")
+    install = dest / "install.sh"
+    install.write_text(
+        '#!/bin/sh\nprintf "install\\n" >> "$KABUTO_TEST_INSTALL_LOG"\nexit 0\n',
+        encoding="utf-8",
+    )
+    install.chmod(0o755)
+    env, home, git_log, install_log = _curl_installer_env(tmp_path, dest)
+
+    result = _run_install_curl(env)
+
+    assert result.returncode == 0, result.stderr
+    calls = git_log.read_text(encoding="utf-8").splitlines()
+    assert any(" pull " in f" {call} " for call in calls), calls
+    assert not any(call.startswith("clone") for call in calls), calls
+    assert "install" in install_log.read_text(encoding="utf-8")
+    assert (home / "no-tocar.txt").is_file()
+
+
+def test_curl_installer_reuses_an_existing_non_git_copy(tmp_path: Path) -> None:
+    dest = tmp_path / "kabuto"
+    dest.mkdir()
+    (dest / "shell.qml").write_text("// shell\n", encoding="utf-8")
+    install = dest / "install.sh"
+    install.write_text(
+        '#!/bin/sh\nprintf "install\\n" >> "$KABUTO_TEST_INSTALL_LOG"\nexit 0\n',
+        encoding="utf-8",
+    )
+    install.chmod(0o755)
+    env, home, git_log, install_log = _curl_installer_env(tmp_path, dest)
+
+    result = _run_install_curl(env)
+
+    assert result.returncode == 0, result.stderr
+    assert not git_log.exists()
+    assert "install" in install_log.read_text(encoding="utf-8")
+    assert (home / "no-tocar.txt").is_file()
+
+
+def test_curl_installer_tarball_path_refuses_unrelated_directory(
+    tmp_path: Path,
+) -> None:
+    """Sin git, el tarball tampoco borra una carpeta que no es Kabuto."""
+    dest = tmp_path / "carpeta-ajena"
+    dest.mkdir()
+    (dest / "importante.txt").write_text("no borrar", encoding="utf-8")
+    home = tmp_path / "home"
+    home.mkdir()
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    # PATH mínimo sin git, con las utilidades que usa la detección y el guard.
+    for name in ("sed", "head", "tr", "readlink", "ls"):
+        source = shutil.which(name)
+        assert source is not None
+        (tools / name).symlink_to(source)
+    curl_called = tmp_path / "curl-called"
+    curl = tools / "curl"
+    curl.write_text(f"#!/bin/sh\ntouch '{curl_called}'\nexit 1\n", encoding="utf-8")
+    curl.chmod(0o755)
+    os_release = tmp_path / "os-release"
+    os_release.write_text('NAME="Test"\nID=debian\nVERSION_ID="12"\n', encoding="utf-8")
+    env = {
+        "PATH": str(tools),
+        "HOME": str(home),
+        "KABUTO_HOME": str(dest),
+        "KABUTO_OS_RELEASE": str(os_release),
+    }
+
+    result = subprocess.run(  # noqa: S603
+        ["/bin/sh", str(CURL_INSTALLER)],
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "KABUTO_FORCE_CLONE=1" in result.stderr
+    assert (dest / "importante.txt").read_text(encoding="utf-8") == "no borrar"
+    assert not curl_called.exists()

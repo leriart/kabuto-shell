@@ -22,7 +22,8 @@
 # recomendado: se pierde en el próximo update).
 #
 # La ruta por defecto es ~/.local/share/kabuto-shell; se puede cambiar
-# con KABUTO_HOME.
+# con KABUTO_HOME. Para reemplazar una carpeta no vacía que no sea una copia
+# de Kabuto hace falta KABUTO_FORCE_CLONE=1.
 #
 # Uso avanzado: pasa los mismos argumentos que install.sh, p.ej.
 #   curl -fsSL .../install-curl.sh | bash -s -- -y
@@ -95,11 +96,66 @@ if [ -e /run/ostree-booted ] || command -v rpm-ostree >/dev/null 2>&1; then
     fi
 fi
 
+# --- Proteger el destino antes de borrar o clonar ---------------------------
+# Un KABUTO_HOME mal puesto no debe terminar en `rm -rf $HOME` ni en la raíz.
+home_dir="${HOME:-}"
+dest_trimmed="${DEST%/}"
+home_trimmed="${home_dir%/}"
+case "$DEST" in
+    ""|/|//) die "KABUTO_HOME no puede ser la raíz del sistema." ;;
+esac
+if [ -z "$dest_trimmed" ]; then
+    die "KABUTO_HOME no puede ser la raíz del sistema."
+fi
+if [ -n "$home_trimmed" ] && [ "$dest_trimmed" = "$home_trimmed" ]; then
+    die "KABUTO_HOME no puede ser tu directorio personal ($home_dir)."
+fi
+if command -v readlink >/dev/null 2>&1; then
+    dest_real="$(readlink -f -- "$DEST" 2>/dev/null || true)"
+    home_real=""
+    if [ -n "$home_dir" ]; then
+        home_real="$(readlink -f -- "$home_dir" 2>/dev/null || true)"
+    fi
+    if [ -n "$dest_real" ]; then
+        case "$dest_real" in
+            /) die "KABUTO_HOME no puede ser la raíz del sistema." ;;
+        esac
+        if [ -n "$home_real" ] && [ "${dest_real%/}" = "${home_real%/}" ]; then
+            die "KABUTO_HOME no puede ser tu directorio personal ($home_dir)."
+        fi
+    fi
+fi
+
+FORCE_CLONE="${KABUTO_FORCE_CLONE:-0}"
+
+is_kabuto_dir() {
+    [ -f "$DEST/shell.qml" ]
+}
+
+# Sólo se reemplaza un destino inexistente, vacío o que ya sea Kabuto;
+# cualquier otra carpeta exige confirmación explícita.
+ensure_safe_target() {
+    if [ ! -e "$DEST" ]; then
+        return 0
+    fi
+    if [ -d "$DEST" ] && [ -z "$(ls -A "$DEST" 2>/dev/null)" ]; then
+        return 0
+    fi
+    if is_kabuto_dir; then
+        return 0
+    fi
+    if [ "$FORCE_CLONE" = "1" ]; then
+        warn "KABUTO_FORCE_CLONE=1: sobrescribo $DEST (no parecía una copia de Kabuto)."
+        return 0
+    fi
+    die "el destino $DEST existe, no está vacío y no parece una copia de Kabuto Shell; revisa KABUTO_HOME o repite con KABUTO_FORCE_CLONE=1 para sobrescribirlo."
+}
+
 # --- Descargar o actualizar el proyecto -------------------------------------
 # Con git: clon/pull. Sin git: tarball (luego install.sh pedirá git como
 # dependencia del gestor, no como condición para llegar hasta aquí).
 if command -v git >/dev/null 2>&1; then
-    if [ -d "$DEST/.git" ]; then
+    if [ -d "$DEST/.git" ] && is_kabuto_dir; then
         log "Actualizando Kabuto Shell en $DEST"
         if [ -n "$BRANCH" ]; then
             git -C "$DEST" pull --ff-only origin "$BRANCH" \
@@ -108,9 +164,10 @@ if command -v git >/dev/null 2>&1; then
             git -C "$DEST" pull --ff-only \
                 || warn "no pude actualizar $DEST (¿sin red o cambios locales?); sigo con lo local."
         fi
-    elif [ -e "$DEST/shell.qml" ]; then
+    elif is_kabuto_dir; then
         log "Reutilizo la copia existente en $DEST"
     else
+        ensure_safe_target
         log "Clonando Kabuto Shell en $DEST"
         mkdir -p "$(dirname "$DEST")"
         rm -rf "$DEST"
@@ -124,7 +181,8 @@ if command -v git >/dev/null 2>&1; then
     fi
 else
     warn "sin git en el PATH: descargo el tarball en lugar de clonar."
-    if [ ! -f "$DEST/shell.qml" ]; then
+    if ! is_kabuto_dir; then
+        ensure_safe_target
         command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 \
             || die "necesito git, curl o wget para descargar el proyecto."
         tmp="$(mktemp -d)"

@@ -77,6 +77,27 @@ def test_the_dashboard_uses_theme_tokens_instead_of_the_proposal_palette() -> No
         assert hard_coded_color not in contents
 
 
+def test_the_clipboard_card_uses_state_cli_and_privacy_note() -> None:
+    contents = PANEL.read_text(encoding="utf-8")
+
+    assert 'title: "Portapapeles"' in contents
+    assert 'label: "Historial del portapapeles"' in contents
+    assert 'text: "Borrar historial"' in contents
+    assert 'ThemeStyle.configDir + "/clipboard.json"' in contents
+    assert '"kabuto-state", "set"' in contents
+    assert '"enabled", enabled ? "true" : "false"' in contents
+    assert '["kabuto-clipboard", "clear"]' in contents
+    assert "wl-clipboard" in contents
+    assert "sensible" in contents
+    assert "clipboardPrefsFile" in contents
+    assert "JsonAdapter {" in contents
+    assert "watchChanges: true" in contents
+    assert "clipboardStatus" in contents
+    assert "Historial borrado." in contents
+    assert "QtQuick.Controls" not in contents
+    assert "python3" not in contents
+
+
 def test_the_new_components_are_small_and_reusable() -> None:
     for component in (CARD, ICON, TOGGLE, POSITION, SCALE):
         assert component.is_file()

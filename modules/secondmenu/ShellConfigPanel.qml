@@ -332,6 +332,33 @@ Flickable {
         soundPrefsWriter.running = true;
     }
 
+    // Historial del portapapeles: el interruptor vive en clipboard.json y lo
+    // lee ClipboardHistoryService; el borrado usa kabuto-clipboard para
+    // respetar el flock y la escritura atómica del historial.
+    readonly property bool clipboardEnabled: clipboardPrefsPanel.enabled
+    property string clipboardStatus: ""
+    property bool clipboardStatusIsError: false
+
+    function setClipboardEnabled(enabled) {
+        if (root.clipboardEnabled === enabled)
+            return;
+        clipboardPrefsWriter.command = [
+            "kabuto-state", "set",
+            ThemeStyle.configDir + "/clipboard.json",
+            "enabled", enabled ? "true" : "false"
+        ];
+        clipboardPrefsWriter.running = true;
+    }
+
+    function clearClipboardHistory() {
+        if (clipboardClearWriter.running)
+            return;
+        root.clipboardStatus = "";
+        root.clipboardStatusIsError = false;
+        clipboardClearWriter.command = ["kabuto-clipboard", "clear"];
+        clipboardClearWriter.running = true;
+    }
+
     function parseSoundTheme(text) {
         const lines = String(text).split("\n");
         let inSounds = false;
@@ -386,6 +413,22 @@ Flickable {
             label: "Avisos"
             value: BatterySettings.enabled
             onToggled: BatterySettings.setEnabled(!BatterySettings.enabled)
+        }
+    }
+
+    // Modo compacto de Música en el encabezado de su tarjeta.
+    Component {
+        id: musicCompactToggle
+
+        CompactToggle {
+            height: 44
+            label: "Compacto"
+            value: root.musicSettings ? root.musicSettings.compact : false
+            available: root.musicSettings !== null
+            onToggled: {
+                if (root.musicSettings)
+                    root.musicSettings.setCompact(!root.musicSettings.compact);
+            }
         }
     }
 
@@ -496,8 +539,10 @@ Flickable {
                     // recortar ningún ajuste.
                     height: implicitHeight
                     title: "Música"
-                    subtitle: "Vinilo o cassette en modo compacto"
+                    subtitle: "Visualizador y modo compacto"
                     iconKind: "music"
+                    headerAction: musicCompactToggle
+                    headerActionWidth: 104
 
                     ColumnLayout {
                         Layout.fillWidth: true
@@ -514,7 +559,7 @@ Flickable {
                                 Layout.preferredWidth: 72
                                 Layout.fillHeight: true
                                 verticalAlignment: Text.AlignVCenter
-                                text: "Compacto"
+                                text: "Estilo"
                                 color: Theme.textDim
                                 font.family: Theme.fontUI
                                 font.pixelSize: 9
@@ -982,6 +1027,88 @@ Flickable {
                             note: "Tema: " + root.soundTheme
                             value: root.soundsEnabled
                             onToggled: root.setSoundsEnabled(!root.soundsEnabled)
+                        }
+                    }
+                }
+
+                ConfigCard {
+                    id: clipboardCard
+                    width: parent.width
+                    height: implicitHeight
+                    title: "Portapapeles"
+                    subtitle: "Historial local y privacidad"
+                    iconKind: "clipboard"
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        SettingSwitch {
+                            Layout.fillWidth: true
+                            compact: true
+                            label: "Historial del portapapeles"
+                            note: root.clipboardEnabled
+                                ? "Guardando copias nuevas"
+                                : "En pausa; no guarda copias nuevas"
+                            value: root.clipboardEnabled
+                            onToggled: root.setClipboardEnabled(!root.clipboardEnabled)
+                        }
+
+                        StyledSurface {
+                            id: clipboardClearButton
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 36
+                            height: 36
+                            radius: 12
+                            variant: clipboardClearHover.hovered
+                                ? "focus" : "chip"
+                            showBorder: false
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Borrar historial"
+                                color: clipboardClearHover.hovered
+                                    ? Theme.m3Error
+                                    : Theme.text
+                                font.family: Theme.fontUI
+                                font.pixelSize: 12
+                                font.weight: Font.DemiBold
+                            }
+
+                            HoverHandler {
+                                id: clipboardClearHover
+                                cursorShape: Qt.PointingHandCursor
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                enabled: !clipboardClearWriter.running
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.clearClipboardHistory()
+                            }
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            visible: root.clipboardStatus.length > 0
+                            text: root.clipboardStatus
+                            color: root.clipboardStatusIsError
+                                ? Theme.m3Error
+                                : Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 10
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Con el historial desactivado no se guardan copias nuevas. Lo marcado como sensible por wl-clipboard no se guarda."
+                            color: Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 10
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideRight
                         }
                     }
                 }
@@ -2126,6 +2253,53 @@ Flickable {
     Process {
         id: soundPrefsWriter
         onExited: soundPrefsFile.reload()
+    }
+
+    FileView {
+        id: clipboardPrefsFile
+        preload: false
+        blockAllReads: true
+        blockWrites: true
+        Component.onCompleted: data()
+        path: ThemeStyle.configDir + "/clipboard.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoadFailed: clipboardPrefsPanel.enabled = true
+
+        JsonAdapter {
+            id: clipboardPrefsPanel
+            property bool enabled: true
+        }
+    }
+
+    Process {
+        id: clipboardPrefsWriter
+        onExited: clipboardPrefsFile.reload()
+    }
+
+    Process {
+        id: clipboardClearWriter
+        onExited: (exitCode) => {
+            if (exitCode === 0) {
+                root.clipboardStatus = "Historial borrado.";
+                root.clipboardStatusIsError = false;
+            } else {
+                root.clipboardStatus = "No se pudo borrar el historial.";
+                root.clipboardStatusIsError = true;
+            }
+            clipboardConfirmTimer.restart();
+        }
+    }
+
+    Timer {
+        id: clipboardConfirmTimer
+        interval: 2600
+        repeat: false
+        onTriggered: {
+            root.clipboardStatus = "";
+            root.clipboardStatusIsError = false;
+        }
     }
 
     FileView {

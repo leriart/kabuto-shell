@@ -29,6 +29,7 @@ Item {
     signal notificationActivated(string entry)
 
     readonly property var clockLocale: Qt.locale("es_MX")
+    readonly property bool use24h: ShellLayout.clock24h
 
     property int viewYear: new Date().getFullYear()
     property int viewMonth: new Date().getMonth() + 1
@@ -54,18 +55,31 @@ Item {
         root.clockLocale.toString(clock.date, "dddd d 'de' MMMM")
         + (root.activityLabel.length > 0 ? "  ·  " + root.activityLabel : "")
     readonly property string periodLabel: {
+        if (root.use24h)
+            return "";
         const raw = root.clockLocale.toString(clock.date, "ap")
             .replace(/[^A-Za-z]/g, "").toUpperCase();
         if (raw.length >= 2)
             return raw.charAt(0) + "." + raw.charAt(1) + ".";
         return raw;
     }
-    readonly property string clockSubtitle: root.periodLabel
-        + (root.activityLabel.length > 0 ? " · " + root.activityLabel : "")
+    readonly property string clockSubtitle: {
+        const parts = [];
+        if (root.periodLabel.length > 0)
+            parts.push(root.periodLabel);
+        if (root.activityLabel.length > 0)
+            parts.push(root.activityLabel);
+        return parts.join(" · ");
+    }
     readonly property string clockTime: {
+        const minute = clock.date.getMinutes();
+        if (root.use24h) {
+            const hour24 = clock.date.getHours();
+            return (hour24 < 10 ? "0" : "") + hour24 + ":"
+                + (minute < 10 ? "0" : "") + minute;
+        }
         const hour = clock.date.getHours() % 12;
         const hour12 = hour === 0 ? 12 : hour;
-        const minute = clock.date.getMinutes();
         return (hour12 < 10 ? "0" : "") + hour12 + ":"
             + (minute < 10 ? "0" : "") + minute;
     }

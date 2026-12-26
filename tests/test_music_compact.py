@@ -13,6 +13,9 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 MUSIC_PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "MusicPanel.qml"
 MUSIC_SETTINGS = REPOSITORY_ROOT / "modules" / "music" / "MusicSettings.qml"
 SPECTRUM = REPOSITORY_ROOT / "modules" / "music" / "Spectrum.qml"
+SHELL_CONFIG_PANEL = (
+    REPOSITORY_ROOT / "modules" / "secondmenu" / "ShellConfigPanel.qml"
+)
 
 
 def contents(path: Path) -> str:
@@ -80,6 +83,19 @@ def test_the_panel_toggles_through_set_compact() -> None:
 
     assert "function setCompact(" in settings
     assert "musicSettings.setCompact(" in panel
+
+
+def test_configs_toggles_compact_mode() -> None:
+    """La tarjeta Música de Configs ofrece el interruptor de modo compacto."""
+    configs = contents(SHELL_CONFIG_PANEL)
+    card = configs.split("id: musicCard", 1)[1].split("ConfigCard {", 1)[0]
+
+    assert 'title: "Música"' in card
+    assert "headerAction: musicCompactToggle" in card
+    assert "id: musicCompactToggle" in configs
+    assert "CompactToggle {" in configs
+    assert "value: root.musicSettings ? root.musicSettings.compact : false" in configs
+    assert "root.musicSettings.setCompact(!root.musicSettings.compact)" in configs
 
 
 def test_the_spectrum_component_exists() -> None:

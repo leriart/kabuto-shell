@@ -189,23 +189,13 @@ PanelWindow {
 
 
     function runAction(key) {
-        let command = null;
-        if (key === "lock") {
-            command = ["loginctl", "lock-session"];
-        } else if (key === "logout") {
-            command = ["kabuto-wm", "logout"];
-        } else if (key === "suspend") {
-            command = ["systemctl", "suspend"];
-        } else if (key === "shutdown") {
-            command = ["systemctl", "poweroff"];
-        } else if (key === "reboot") {
-            command = ["systemctl", "reboot"];
-        }
-        if (!command)
+        if (!farewellMessages[key])
             return;
 
         menuState.close();
-        Qt.callLater(function() { Quickshell.execDetached(command); });
+        Qt.callLater(function() {
+            Quickshell.execDetached(["kabuto-wm", "session", key]);
+        });
     }
 
     // La ventana vive solo mientras el menu esta abierto o cerrando (ver

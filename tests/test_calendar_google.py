@@ -129,6 +129,28 @@ def test_the_dialog_shows_the_message_of_the_script() -> None:
     assert "root.statusText" in dialog
 
 
+def test_the_dialog_distinguishes_success_from_error_status() -> None:
+    """Sólo los fallos se pintan en rojo; el éxito usa el tono secundario."""
+    dialog = contents(DIALOG)
+    assert "property bool statusError: false" in dialog
+    assert "color: root.statusError ? Theme.m3Error : Theme.textDim" in dialog
+
+    run_script = dialog.split("function runScript", 1)[1].split(
+        "function saveNew", 1
+    )[0]
+    save_new = dialog.split("function saveNew", 1)[1].split(
+        "function toggleEnabled", 1
+    )[0]
+    results = dialog.split("id: runner", 1)[1]
+
+    assert "root.statusError = false;" in run_script
+    assert "root.statusError = true;" in save_new
+    assert "root.statusError = false;" in results
+    # Error del script y JSON inválido marcan el estado como error.
+    assert results.count("root.statusError = true;") >= 2
+    assert "root.statusError = false;" in results.split("if (data && data.ok)", 1)[1]
+
+
 def test_the_column_switches_between_history_and_events() -> None:
     """Las flechitas cambian la vista y la etiqueta lo dice."""
     panel = contents(CALENDAR_PANEL)

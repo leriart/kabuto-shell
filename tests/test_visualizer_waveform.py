@@ -123,7 +123,8 @@ def test_line_requests_the_wave_stream_only_while_it_is_drawn() -> None:
     assert "property bool wantWaveform: false" in feed
     assert '"kabuto-spectrumfeed", "--wave"' in feed
     assert "running: root.active && root.wantWaveform" in feed
-    assert 'Quickshell.env("HOME") + "/.cache/kabuto/wave.json"' in feed
+    assert 'Quickshell.env("XDG_CACHE_HOME")' in feed
+    assert 'root.dataDir + "/wave.json"' in feed
     assert "property list<real> samples: []" in feed
     assert "property real ts: 0" in feed
     assert "root.waveSounding = waveAdapter.silent !== true" in feed

@@ -17,7 +17,8 @@ const usage = "uso: kabuto-wm {detect|active-output|primary-output|monitors|" +
 	"workspaces|watch-workspaces|windows|watch-windows|" +
 	"window-action|workspace-switch|power-profile|brightness|nightlight|screenshot|" +
 	"record|open|icon-theme|app-theme|cursor-theme|keyboard-layout|" +
-	"window-style|window-behavior|theme|kde-theme-sync|logout} [args]\n"
+	"window-style|window-behavior|theme|kde-theme-sync|session|logout} [args]\n" +
+	"     kabuto-wm session <lock|logout|suspend|shutdown|reboot>\n"
 
 func main() {
 	os.Exit(run(os.Args[1:]))
@@ -259,6 +260,8 @@ func run(args []string) int {
 		return 2
 	case "kde-theme-sync":
 		return kdeThemeSync()
+	case "session":
+		return sessionAction(rest)
 	case "logout":
 		return logout()
 	default:

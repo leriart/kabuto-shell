@@ -178,6 +178,23 @@ def test_the_gallery_has_empty_loading_error_and_retry_states() -> None:
     assert "WallpaperSettings.refresh()" in source
 
 
+def test_the_empty_gallery_points_to_the_fondos_panel() -> None:
+    source = contents(GALLERY)
+    empty = source[
+        source.index("Estados vacíos"):source.index("── Pie de estado")
+    ]
+
+    assert "signal settingsRequested()" in source
+    assert "Aún no hay carpetas de fondos configuradas." in source
+    assert "Añádelas en el panel «Fondos»." in source
+    assert "Ajustes → Fondos de pantalla" not in source
+    assert '"Abrir panel Fondos"' in empty
+    assert "visible: !root.hasFolders" in empty
+    assert "height: 36" in empty
+    assert 'variant: settingsHover.hovered ? "primaryFocus" : "primary"' in empty
+    assert "onClicked: root.settingsRequested()" in empty
+
+
 def test_the_gallery_is_a_single_vertical_scrolling_grid() -> None:
     source = contents(GALLERY)
 

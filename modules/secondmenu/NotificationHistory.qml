@@ -115,7 +115,7 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            height: 22
+            height: 32
 
             Text {
                 anchors.left: parent.left
@@ -136,12 +136,14 @@ Item {
                 StyledSurface {
                     id: volumeButton
                     visible: root.showVolumeControl
-                    width: 22
-                    height: 22
-                    radius: 11
+                    width: 32
+                    height: 32
+                    radius: 16
                     variant: root.volumeOpen ? "primary" : "focus"
                     showBorder: false
-                    opacity: root.volumeOpen || volumeHover.hovered ? 1 : 0
+                    // Objetivo táctil de 32 px y visible en reposo para que
+                    // el volumen se descubra sin depender del hover.
+                    opacity: root.volumeOpen || volumeHover.hovered ? 1 : 0.65
 
                     Behavior on opacity {
                         NumberAnimation {
@@ -152,7 +154,7 @@ Item {
 
                     IconImage {
                         anchors.centerIn: parent
-                        implicitSize: 13
+                        implicitSize: 15
                         source: IconResolver.firstOf(
                             root.volume <= 0 ? ["audio-volume-muted"]
                             : root.volume < 40 ? ["audio-volume-low"]
@@ -310,6 +312,15 @@ Item {
                     radius: 12
                     variant: clearHover.hovered ? "focus" : "chip"
                     showBorder: false
+                    enabled: root.count > 0
+                    opacity: root.count > 0 ? 1 : 0.45
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Theme.durFast
+                            easing.type: Easing.OutQuart
+                        }
+                    }
 
                     Row {
                         anchors.centerIn: parent
@@ -341,12 +352,14 @@ Item {
 
                     HoverHandler {
                         id: clearHover
+                        enabled: root.count > 0
                         cursorShape: Qt.PointingHandCursor
                     }
 
                     MouseArea {
                         anchors.fill: parent
                         acceptedButtons: Qt.LeftButton
+                        enabled: root.count > 0
                         onClicked: {
                             if (root.model)
                                 root.model.clear();

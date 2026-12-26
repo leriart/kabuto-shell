@@ -391,7 +391,9 @@ PanelWindow {
     }
 
     // Con un menú abierto el dock no se esconde, aunque el ratón salga de él.
-    readonly property bool menuOpen: appMenu.opened || dock.trayMenuState > 0 || secondMenuState.opened
+    // `secondMenuState` puede ser null (dock sin menú secundario cableado).
+    readonly property bool menuOpen: appMenu.opened
+        || (dock.secondMenuState !== null && dock.secondMenuState.opened)
 
     // En columna la tarjeta del reproductor se estira al pasar el puntero y
     // vuelve a su sitio al salir: el despliegue va dentro del cristal, así que

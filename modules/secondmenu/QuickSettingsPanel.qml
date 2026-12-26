@@ -51,8 +51,13 @@ Item {
     signal powerRequested()
 
     readonly property var clockLocale: Qt.locale("es_MX")
-    // Reloj siempre en 12 horas: "hh" de Qt sin ap devuelve 24 horas.
+    readonly property bool use24h: ShellLayout.clock24h
+    // "hh" de Qt sin ap devuelve 24 horas: la hora de 12 h se calcula a mano.
     readonly property string clockHourText: {
+        if (root.use24h) {
+            const hour24 = clock.date.getHours();
+            return hour24 < 10 ? "0" + hour24 : "" + hour24;
+        }
         const hour = clock.date.getHours() % 12;
         const hour12 = hour === 0 ? 12 : hour;
         return hour12 < 10 ? "0" + hour12 : "" + hour12;
@@ -1678,6 +1683,7 @@ Item {
 
                                 Text {
                                     id: clockMeridiem
+                                    visible: !root.use24h
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.bottom: parent.bottom

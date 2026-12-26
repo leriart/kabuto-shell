@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import os
 import shutil
+import signal
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -84,3 +86,168 @@ def test_a_shell_that_never_started_at_login_is_started(tmp_path: Path) -> None:
 def test_a_shell_stopped_by_the_user_stays_stopped(tmp_path: Path) -> None:
     """Tras verla activa, quedar inactiva por `systemctl --user stop` se respeta."""
     assert not run_guardian(tmp_path, "inactive", active_polls=2)
+
+
+def _write_tool(tools: Path, bash: str, name: str, body: str) -> None:
+    path = tools / name
+    path.write_text(f"#!{bash}\n{body}\n", encoding="utf-8")
+    path.chmod(0o755)
+
+
+def _run_guardian_script(
+    tmp_path: Path, tools: Path, extra_env: dict[str, str] | None = None
+) -> subprocess.CompletedProcess[str]:
+    bash = shutil.which("bash")
+    assert bash is not None
+    script = tmp_path / "kabuto-guardian.sh"
+    shutil.copy(GUARDIAN, script)
+    env = os.environ | {"PATH": f"{tools}:{os.environ['PATH']}"}
+    if extra_env:
+        env |= extra_env
+    return subprocess.run(  # noqa: S603
+        [bash, str(script)],
+        env=env,
+        capture_output=True,
+        timeout=20,
+        check=False,
+    )
+
+
+def test_guardian_skips_systemd_show_while_quickshell_pid_is_alive(
+    tmp_path: Path,
+) -> None:
+    """Con el PID vivo no se consulta `systemctl --user show` cada 2 s."""
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("bash no disponible")
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    systemctl_log = tmp_path / "systemctl.log"
+    loops = tmp_path / "loops"
+    _write_tool(
+        tools,
+        bash,
+        "systemctl",
+        f'printf "%s\\n" "$*" >> "{systemctl_log}"\n'
+        'case "$2" in show) echo active ;; cat) exit 0 ;; esac\nexit 0',
+    )
+    _write_tool(tools, bash, "pgrep", 'printf "12345\\n"\nexit 0')
+    _write_tool(
+        tools, bash, "kabuto-shell-path", f'printf "%s\\n" "{tmp_path}"'
+    )
+    _write_tool(
+        tools,
+        bash,
+        "sleep",
+        f'echo x >> "{loops}"\n'
+        f'n="$(wc -l < "{loops}")"\n'
+        f'[ "$n" -lt 10 ] || kill "$PPID"',
+    )
+
+    _run_guardian_script(
+        tmp_path, tools, {"XDG_RUNTIME_DIR": str(tmp_path / "runtime")}
+    )
+
+    assert loops.exists() and len(loops.read_text(encoding="utf-8").splitlines()) >= 10
+    calls = (
+        systemctl_log.read_text(encoding="utf-8").splitlines()
+        if systemctl_log.exists()
+        else []
+    )
+    assert not [line for line in calls if " show " in f" {line} "]
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _wait_pid_gone(pid: int, timeout: float = 2.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if not _pid_alive(pid):
+            return True
+        time.sleep(0.02)
+    return not _pid_alive(pid)
+
+
+def test_guardian_kills_previous_tail_when_the_log_changes(tmp_path: Path) -> None:
+    """Al cambiar de log muere el tail anterior y no quedan huérfanos."""
+    bash = shutil.which("bash")
+    real_sleep = shutil.which("sleep")
+    if bash is None or real_sleep is None:
+        pytest.skip("bash/sleep no disponibles")
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    runtime = tmp_path / "runtime"
+    for pid in (111, 222):
+        log_dir = runtime / "quickshell" / "by-pid" / str(pid)
+        log_dir.mkdir(parents=True)
+        (log_dir / "log.log").write_text("", encoding="utf-8")
+
+    pgrep_count = tmp_path / "pgrep-count"
+    tail_log = tmp_path / "tail.log"
+    loops = tmp_path / "loops"
+    _write_tool(
+        tools,
+        bash,
+        "pgrep",
+        f'echo x >> "{pgrep_count}"\n'
+        f'n="$(wc -l < "{pgrep_count}")"\n'
+        'if [ "$n" -le 2 ]; then echo 111; else echo 222; fi\nexit 0',
+    )
+    _write_tool(
+        tools, bash, "kabuto-shell-path", f'printf "%s\\n" "{tmp_path}"'
+    )
+    _write_tool(
+        tools,
+        bash,
+        "tail",
+        f'printf "%s %s\\n" "$$" "$*" >> "{tail_log}"\n'
+        f'exec "{real_sleep}" 300',
+    )
+    _write_tool(
+        tools,
+        bash,
+        "sleep",
+        f'echo x >> "{loops}"\n'
+        f'n="$(wc -l < "{loops}")"\n'
+        f'[ "$n" -lt 6 ] || kill "$PPID"',
+    )
+    _write_tool(
+        tools,
+        bash,
+        "systemctl",
+        'case "$2" in show) echo active ;; cat) exit 0 ;; esac\nexit 0',
+    )
+
+    pids: list[int] = []
+    try:
+        _run_guardian_script(
+            tmp_path, tools, {"XDG_RUNTIME_DIR": str(runtime)}
+        )
+        records = tail_log.read_text(encoding="utf-8").splitlines()
+        assert len(records) == 2, records
+        pids = [int(record.split()[0]) for record in records]
+        assert "111/log.log" in records[0]
+        assert "222/log.log" in records[1]
+        assert _wait_pid_gone(pids[0]), f"tail antiguo huérfano: {pids[0]}"
+        assert _wait_pid_gone(pids[1]), f"tail final huérfano: {pids[1]}"
+    finally:
+        if tail_log.exists():
+            for record in tail_log.read_text(encoding="utf-8").splitlines():
+                try:
+                    pids.append(int(record.split()[0]))
+                except (ValueError, IndexError):
+                    continue
+        for pid in set(pids):
+            if _pid_alive(pid):
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass

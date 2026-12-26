@@ -80,6 +80,12 @@ Item {
     readonly property int silenceTimeout: 4000
     property bool silenceHidden: false
 
+    readonly property string cacheHome: {
+        const xdg = Quickshell.env("XDG_CACHE_HOME");
+        return (xdg && xdg.length > 0)
+            ? xdg : Quickshell.env("HOME") + "/.cache";
+    }
+
     implicitHeight: 64
 
     // El sampler (kabuto-spectrumfeed) vive en
@@ -122,7 +128,7 @@ Item {
         blockAllReads: true
         blockWrites: true
         Component.onCompleted: data()
-        path: Quickshell.env("HOME") + "/.cache/kabuto/waves.json"
+        path: root.cacheHome + "/kabuto/waves.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

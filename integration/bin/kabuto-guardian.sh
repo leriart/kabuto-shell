@@ -46,43 +46,95 @@ fi
 
 current_log=""
 tail_pid=""
+reader_pid=""
 missing_polls=0
 missing_limit=3
 seen_active=0
 
+# Detiene el lector y el tail real. El `$!` de un pipeline apunta al subshell
+# del while, no a `tail -F`; guardamos el PID del proceso de sustitución para
+# que al cambiar de log no quede un tail huérfano.
+stop_tail() {
+    if [ -n "$tail_pid" ]; then
+        kill "$tail_pid" 2>/dev/null || true
+    fi
+    if [ -n "$reader_pid" ]; then
+        kill "$reader_pid" 2>/dev/null || true
+    fi
+    if [ -n "$tail_pid" ]; then
+        wait "$tail_pid" 2>/dev/null || true
+        tail_pid=""
+    fi
+    if [ -n "$reader_pid" ]; then
+        wait "$reader_pid" 2>/dev/null || true
+        reader_pid=""
+    fi
+}
+
+start_tail() {
+    local log="$1"
+    local fd
+    exec {fd}< <(tail -F -n 0 -- "$log" 2>/dev/null)
+    tail_pid=$!
+    (
+        while IFS= read -r line <&"$fd"; do
+            case "$line" in
+                *"Graphics device lost"*)
+                    systemctl --user restart "$SERVICE" || true
+                    # Deja respirar al arranque para no encadenar reinicios.
+                    sleep 5
+                    ;;
+            esac
+        done
+    ) &
+    reader_pid=$!
+    exec {fd}<&-
+}
+
+cleanup() {
+    stop_tail
+}
+trap cleanup EXIT
+trap 'exit 0' TERM INT HUP
+
 while true; do
     pid="$(pgrep -f "quickshell -p $SHELL_PATH" 2>/dev/null | head -n 1 || true)"
-    service_state="$(systemctl --user show --property=ActiveState --value \
-        "$SERVICE" 2>/dev/null | head -n 1 || true)"
+    service_state=""
 
     # Arranque fallido, unidad que no llegó a iniciarse o sesión que no la
     # levantó: sin shell no hay ni barra ni menús, así que si lleva ~6 s
     # ausente se relanza. Si la unidad estuvo activa y quedó inactiva sin
     # fallo, fue `systemctl --user stop` y se respeta.
     if [ -n "$pid" ]; then
+        # El proceso vivo ya confirma que la unidad está activa: no hace
+        # falta preguntar a systemd cada 2 s.
         seen_active=1
-        missing_polls=0
-    elif [ "$service_state" = "active" ] \
-        || [ "$service_state" = "activating" ] \
-        || [ "$service_state" = "reloading" ]; then
-        # systemd la está levantando o ya corre: no se duplica.
-        seen_active=1
-        missing_polls=0
-    elif [ "$service_state" = "inactive" ] && [ "$seen_active" = "1" ]; then
         missing_polls=0
     else
-        missing_polls=$((missing_polls + 1))
-        if [ "$missing_polls" -ge "$missing_limit" ]; then
+        service_state="$(systemctl --user show --property=ActiveState --value \
+            "$SERVICE" 2>/dev/null | head -n 1 || true)"
+        if [ "$service_state" = "active" ] \
+            || [ "$service_state" = "activating" ] \
+            || [ "$service_state" = "reloading" ]; then
+            # systemd la está levantando o ya corre: no se duplica.
+            seen_active=1
             missing_polls=0
-            seen_active=0
-            if systemctl --user cat "$SERVICE" >/dev/null 2>&1; then
-                if [ "$service_state" = "failed" ]; then
-                    systemctl --user reset-failed "$SERVICE" >/dev/null 2>&1 || true
+        elif [ "$service_state" = "inactive" ] && [ "$seen_active" = "1" ]; then
+            missing_polls=0
+        else
+            missing_polls=$((missing_polls + 1))
+            if [ "$missing_polls" -ge "$missing_limit" ]; then
+                missing_polls=0
+                seen_active=0
+                if systemctl --user cat "$SERVICE" >/dev/null 2>&1; then
+                    if [ "$service_state" = "failed" ]; then
+                        systemctl --user reset-failed "$SERVICE" >/dev/null 2>&1 || true
+                    fi
+                    # La shell la trae el servicio: se reinicia, no se duplica.
+                    systemctl --user restart "$SERVICE" 2>/dev/null || true
+                else
+                    setsid sh "$SHELL_PATH/scripts/kabuto-shell" >/dev/null 2>&1 &
                 fi
-                # La shell la trae el servicio: se reinicia, no se duplica.
-                systemctl --user restart "$SERVICE" 2>/dev/null || true
-            else
-                setsid sh "$SHELL_PATH/scripts/kabuto-shell" >/dev/null 2>&1 &
             fi
         fi
     fi
@@ -93,20 +145,9 @@ while true; do
     fi
 
     if [ -n "$log" ] && [ "$log" != "$current_log" ]; then
-        if [ -n "$tail_pid" ]; then
-            kill "$tail_pid" 2>/dev/null || true
-        fi
+        stop_tail
         current_log="$log"
-        tail -F -n 0 -- "$log" 2>/dev/null | while IFS= read -r line; do
-            case "$line" in
-                *"Graphics device lost"*)
-                    systemctl --user restart "$SERVICE" || true
-                    # Deja respirar al arranque para no encadenar reinicios.
-                    sleep 5
-                    ;;
-            esac
-        done &
-        tail_pid=$!
+        start_tail "$log"
     fi
 
     sleep 2

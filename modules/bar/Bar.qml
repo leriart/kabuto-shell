@@ -107,6 +107,8 @@ PanelWindow {
         closeTrayMenu();
         if (!secondMenuState)
             return;
+        if (appMenuState && appMenuState.opened)
+            appMenuState.close();
         if (secondMenuState.opened) {
             secondMenuState.close();
             return;
@@ -1932,6 +1934,7 @@ PanelWindow {
             menuScreen: bar.modelData
             menuState: bar.appMenuState
             clipboardHistory: bar.clipboardHistory
+            onWallpaperSettingsRequested: bar.openSecondMenu("fondos")
         }
     }
 

@@ -561,44 +561,54 @@ Item {
                         font.weight: Font.DemiBold
                     }
 
-                    StyledSurface {
-                        id: barButton
+                    // Área táctil de 36 px con la píldora visual pegada al
+                    // borde inferior derecho para no alterar la cabecera.
+                    Item {
+                        id: barButtonArea
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
-                        width: barButtonRow.implicitWidth + 22
-                        height: 24
-                        radius: 12
-                        variant: root.barMenuOpen
-                            ? "primary"
-                            : (barButtonHover.hovered ? "focus" : "chip")
-                        showBorder: false
+                        width: Math.max(36, barButtonRow.implicitWidth + 22)
+                        height: 36
 
-                        Row {
-                            id: barButtonRow
-                            anchors.centerIn: parent
-                            spacing: 5
+                        StyledSurface {
+                            id: barButton
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            width: barButtonRow.implicitWidth + 22
+                            height: 24
+                            radius: 12
+                            variant: root.barMenuOpen
+                                ? "primary"
+                                : (barButtonHover.hovered ? "focus" : "chip")
+                            showBorder: false
 
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "En la barra"
-                                color: root.barMenuOpen
-                                    ? Theme.surfaceItemColor("primary")
-                                    : Theme.textDim
-                                font.family: Theme.fontUI
-                                font.pixelSize: 9
-                                font.weight: Font.DemiBold
-                            }
+                            Row {
+                                id: barButtonRow
+                                anchors.centerIn: parent
+                                spacing: 5
 
-                            IconImage {
-                                anchors.verticalCenter: parent.verticalCenter
-                                implicitSize: 11
-                                source: IconResolver.firstOf(["pan-down", "go-down"])
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: root.barMenuOpen
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "En la barra"
+                                    color: root.barMenuOpen
                                         ? Theme.surfaceItemColor("primary")
-                                        : Theme.iconTintMuted
+                                        : Theme.textDim
+                                    font.family: Theme.fontUI
+                                    font.pixelSize: 9
+                                    font.weight: Font.DemiBold
+                                }
+
+                                IconImage {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    implicitSize: 11
+                                    source: IconResolver.firstOf(["pan-down", "go-down"])
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: root.barMenuOpen
+                                            ? Theme.surfaceItemColor("primary")
+                                            : Theme.iconTintMuted
+                                    }
                                 }
                             }
                         }
@@ -1215,6 +1225,38 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.toggleMeter(meterToggle.modelData.key)
                         }
+                    }
+                }
+
+                StyledSurface {
+                    id: restoreMetersButton
+                    visible: root.resources
+                        && root.resources.hiddenMeters
+                        && root.resources.hiddenMeters.length > 0
+                    width: parent.width
+                    height: 30
+                    radius: 10
+                    variant: restoreMetersHover.hovered ? "focus" : "chip"
+                    showBorder: false
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "Mostrar todas"
+                        color: Theme.m3Primary
+                        font.family: Theme.fontUI
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                    }
+
+                    HoverHandler {
+                        id: restoreMetersHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.resources.restoreMeters()
                     }
                 }
             }

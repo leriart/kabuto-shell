@@ -198,6 +198,15 @@ def test_panel_offers_a_manual_check() -> None:
     assert "UpdateStatus.loaded" in contents
 
 
+def test_update_status_reads_the_config_from_xdg_config_home() -> None:
+    """install.sh escribe update.conf en XDG_CONFIG_HOME; el chip debe leerlo ahí."""
+    contents = UPDATE_STATUS.read_text(encoding="utf-8")
+
+    assert 'Quickshell.env("XDG_CONFIG_HOME")' in contents
+    assert 'root.configHome + "/kabuto/update.conf"' in contents
+    assert '"/.config/kabuto/update.conf"' not in contents
+
+
 def test_installer_registers_the_updater() -> None:
     contents = INSTALLER.read_text(encoding="utf-8")
 

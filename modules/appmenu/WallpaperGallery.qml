@@ -26,6 +26,9 @@ Item {
     property int selectedIndex: 0
     property string statusMessage: ""
 
+    // El menú central escucha esta señal para abrir el panel «Fondos».
+    signal settingsRequested()
+
     readonly property var allWallpapers: WallpaperSettings.wallpapers || []
     readonly property bool hasFolders: (WallpaperSettings.folders || []).length > 0
     readonly property string currentPath: String(WallpaperSettings.current || "")
@@ -117,7 +120,7 @@ Item {
         if (WallpaperSettings.scanError !== "")
             return "No se pudieron leer los fondos: " + WallpaperSettings.scanError;
         if (!root.hasFolders)
-            return "Aún no hay carpetas de fondos configuradas.\nAñádelas en Ajustes → Fondos de pantalla.";
+            return "Aún no hay carpetas de fondos configuradas.\nAñádelas en el panel «Fondos».";
         if (root.allWallpapers.length === 0)
             return "No hay fondos en las carpetas configuradas.";
         if (String(root.query || "").trim().length > 0)
@@ -878,6 +881,43 @@ Item {
                 font.family: Theme.fontUI
                 font.pixelSize: 12
                 wrapMode: Text.WordWrap
+            }
+
+            Item {
+                width: parent.width
+                height: 36
+                visible: !root.hasFolders
+
+                StyledSurface {
+                    anchors.centerIn: parent
+                    width: openSettingsLabel.implicitWidth + 28
+                    height: 36
+                    radius: 18
+                    variant: settingsHover.hovered ? "primaryFocus" : "primary"
+                    showBorder: false
+
+                    Text {
+                        id: openSettingsLabel
+                        anchors.centerIn: parent
+                        text: "Abrir panel Fondos"
+                        color: Theme.surfaceItemColor("primary")
+                        font.family: Theme.fontUI
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                    }
+
+                    HoverHandler {
+                        id: settingsHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.settingsRequested()
+                    }
+                }
             }
 
             Item {

@@ -242,10 +242,22 @@ func windowAction(active string, candidates []string) int {
 	content = strings.ReplaceAll(content, "__ACTIVE__", active)
 	runtimeDir := os.Getenv("XDG_RUNTIME_DIR")
 	if runtimeDir == "" {
-		runtimeDir = "/tmp"
+		runtimeDir = os.TempDir()
 	}
-	tmp := filepath.Join(runtimeDir, fmt.Sprintf("kabuto-window-action-%d.js", os.Getpid()))
-	if err := os.WriteFile(tmp, []byte(content), 0o600); err != nil {
+	// Temporal único (0600) en el runtime del usuario: evita symlinks
+	// precreados y colisiones entre instancias.
+	tmpFile, err := os.CreateTemp(runtimeDir, "kabuto-window-action-*.js")
+	if err != nil {
+		return 1
+	}
+	tmp := tmpFile.Name()
+	if _, err := tmpFile.WriteString(content); err != nil {
+		_ = tmpFile.Close()
+		_ = os.Remove(tmp)
+		return 1
+	}
+	if err := tmpFile.Close(); err != nil {
+		_ = os.Remove(tmp)
 		return 1
 	}
 	defer os.Remove(tmp)
@@ -262,7 +274,10 @@ func windowAction(active string, candidates []string) int {
 			"--method", "org.kde.kwin.Scripting.start"},
 	}
 	for _, step := range steps {
-		kdeutil.Run(gdbus, step...)
+		res := kdeutil.Run(gdbus, step...)
+		if res.Code != 0 {
+			return 1
+		}
 	}
 	return 0
 }

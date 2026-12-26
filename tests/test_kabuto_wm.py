@@ -698,6 +698,16 @@ def test_window_action_kwin_uses_scripting_and_template(tmp_path: Path) -> None:
     assert "unloadScript" in calls
     assert "loadScript" in calls
     assert "kabuto-window-action" in calls
+    # El temporal es único y se borra al terminar.
+    assert "kabuto-window-action-" in calls
+
+
+def test_window_action_reports_gdbus_errors(tmp_path: Path) -> None:
+    result = _run_cli(
+        ["window-action", "kitty", "kitty|term"],
+        fake_bin={"gdbus": "#!/bin/sh\nexit 1\n", "niri": FAKE_NIRI_FAIL},
+    )
+    assert result.returncode != 0
 
 
 
@@ -2019,3 +2029,202 @@ def test_nightlight_status_on_kde_reads_kwinrc(tmp_path: Path) -> None:
     assert state["level"] == "medium"
     assert state["temperature"] == 3500
     assert state["backend"] == "kwin"
+
+
+# --- sesión -------------------------------------------------------------------
+
+
+def _session_call(
+    root: Path,
+    args: list[str],
+    *,
+    tools: set[str] | None = None,
+    enabled: bool = True,
+) -> tuple[subprocess.CompletedProcess[str], Path]:
+    """Ejecuta `kabuto-wm session` con un PATH aislado de herramientas falsas."""
+    root.mkdir(parents=True, exist_ok=True)
+    bindir = root / "bin"
+    bindir.mkdir(exist_ok=True)
+    log = root / "calls.log"
+    for name in tools or set():
+        _write_exec(
+            bindir / name,
+            f'#!/bin/sh\nprintf "%s %s\\n" "{name}" "$*" >> "{log}"\nexit 0\n',
+        )
+    env_extra = {
+        "HOME": str(root / "home"),
+        "XDG_BIN_HOME": str(root / "xdg-bin"),
+        "KABUTO_NO_SYSTEMCTL": "" if enabled else "1",
+    }
+    result = _run_cli(
+        ["session", *args],
+        env_extra=env_extra,
+        path=str(bindir),
+    )
+    return result, log
+
+
+def _session_calls(log: Path) -> list[str]:
+    if not log.exists():
+        return []
+    return log.read_text(encoding="utf-8").splitlines()
+
+
+def test_usage_lists_session() -> None:
+    result = _run_cli([])
+    assert "session" in result.stderr
+
+    helped = _run_cli(["session", "--help"])
+    assert helped.returncode == 0, helped.stderr
+    assert "session" in helped.stdout
+
+
+def test_session_lock_prefers_loginctl(tmp_path: Path) -> None:
+    result, log = _session_call(
+        tmp_path, ["lock"], tools={"loginctl", "qdbus6", "dbus-send"}
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert _session_calls(log) == ["loginctl lock-session"]
+
+
+def test_session_lock_falls_back_to_qdbus6_and_dbus_send(tmp_path: Path) -> None:
+    result, log = _session_call(tmp_path / "qdbus6", ["lock"], tools={"qdbus6"})
+    assert result.returncode == 0, result.stderr
+    assert _session_calls(log) == [
+        "qdbus6 org.kde.screensaver /ScreenSaver "
+        "org.freedesktop.ScreenSaver.Lock"
+    ]
+
+    result, log = _session_call(
+        tmp_path / "dbus-send", ["lock"], tools={"dbus-send"}
+    )
+    assert result.returncode == 0, result.stderr
+    assert _session_calls(log) == [
+        "dbus-send --session --print-reply --dest=org.kde.screensaver "
+        "/ScreenSaver org.freedesktop.ScreenSaver.Lock"
+    ]
+
+
+def test_session_suspend_prefers_systemctl(tmp_path: Path) -> None:
+    result, log = _session_call(
+        tmp_path, ["suspend"], tools={"systemctl", "loginctl", "dbus-send"}
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert _session_calls(log) == ["systemctl suspend"]
+
+
+def test_session_suspend_honours_no_systemctl(tmp_path: Path) -> None:
+    result, log = _session_call(
+        tmp_path,
+        ["suspend"],
+        tools={"systemctl", "loginctl"},
+        enabled=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert _session_calls(log) == ["loginctl suspend"]
+
+
+def test_session_suspend_falls_back_to_dbus_send(tmp_path: Path) -> None:
+    result, log = _session_call(
+        tmp_path, ["suspend"], tools={"dbus-send"}
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert _session_calls(log) == [
+        "dbus-send --system --print-reply --dest=org.freedesktop.login1 "
+        "/org/freedesktop/login1 "
+        "org.freedesktop.login1.Manager.Suspend boolean:true"
+    ]
+
+
+def test_session_shutdown_maps_to_poweroff(tmp_path: Path) -> None:
+    result, log = _session_call(
+        tmp_path, ["shutdown"], tools={"systemctl", "loginctl"}
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert _session_calls(log) == ["systemctl poweroff"]
+
+
+def test_session_shutdown_honours_no_systemctl(tmp_path: Path) -> None:
+    result, log = _session_call(
+        tmp_path,
+        ["shutdown"],
+        tools={"systemctl", "loginctl"},
+        enabled=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert _session_calls(log) == ["loginctl poweroff"]
+
+
+def test_session_reboot_prefers_systemctl(tmp_path: Path) -> None:
+    result, log = _session_call(
+        tmp_path, ["reboot"], tools={"systemctl", "loginctl"}
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert _session_calls(log) == ["systemctl reboot"]
+
+
+def test_session_reboot_falls_back_to_dbus_send(tmp_path: Path) -> None:
+    result, log = _session_call(tmp_path, ["reboot"], tools={"dbus-send"})
+
+    assert result.returncode == 0, result.stderr
+    assert _session_calls(log) == [
+        "dbus-send --system --print-reply --dest=org.freedesktop.login1 "
+        "/org/freedesktop/login1 "
+        "org.freedesktop.login1.Manager.Reboot boolean:true"
+    ]
+
+
+def test_session_logout_uses_kde_shutdown(tmp_path: Path) -> None:
+    result, log = _session_call(tmp_path, ["logout"], tools={"qdbus6"})
+
+    assert result.returncode == 0, result.stderr
+    assert _session_calls(log) == [
+        "qdbus6 org.kde.Shutdown /Shutdown org.kde.Shutdown.logout"
+    ]
+
+
+def test_session_rejects_unknown_or_missing_action(tmp_path: Path) -> None:
+    result, log = _session_call(
+        tmp_path / "unknown", ["hibernate"], tools={"systemctl"}
+    )
+    assert result.returncode == 2
+    assert "session" in result.stderr
+    assert _session_calls(log) == []
+
+    result, log = _session_call(tmp_path / "missing", [], tools={"systemctl"})
+    assert result.returncode == 2
+    assert "session" in result.stderr
+    assert _session_calls(log) == []
+
+
+def test_session_without_tools_fails_cleanly(tmp_path: Path) -> None:
+    for action in ("lock", "logout", "suspend", "shutdown", "reboot"):
+        result, log = _session_call(tmp_path / action, [action])
+        assert result.returncode == 1, action
+        assert _session_calls(log) == []
+
+
+def test_session_propagates_the_tool_exit_code(tmp_path: Path) -> None:
+    root = tmp_path / "failing"
+    bindir = root / "bin"
+    bindir.mkdir(parents=True)
+    _write_exec(bindir / "systemctl", "#!/bin/sh\nexit 7\n")
+
+    result = _run_cli(
+        ["session", "suspend"],
+        env_extra={
+            "HOME": str(root / "home"),
+            "XDG_BIN_HOME": str(root / "xdg-bin"),
+            "KABUTO_NO_SYSTEMCTL": "",
+        },
+        path=str(bindir),
+    )
+
+    assert result.returncode == 7

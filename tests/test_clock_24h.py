@@ -13,6 +13,8 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 LAYOUT = REPOSITORY_ROOT / "theme" / "ShellLayout.qml"
 CLOCK = REPOSITORY_ROOT / "modules" / "bar" / "Clock.qml"
 PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "BarDockPanel.qml"
+QUICK = REPOSITORY_ROOT / "modules" / "secondmenu" / "QuickSettingsPanel.qml"
+CALENDAR = REPOSITORY_ROOT / "modules" / "secondmenu" / "CalendarPanel.qml"
 
 
 def test_the_layout_persists_the_clock_format() -> None:
@@ -44,3 +46,25 @@ def test_the_panel_offers_the_switch() -> None:
     assert 'label: "Reloj 24 h"' in contents
     assert "value: ShellLayout.clock24h" in contents
     assert "onToggled: ShellLayout.setClock24h(!ShellLayout.clock24h)" in contents
+
+
+def test_quick_settings_uses_the_same_clock_format() -> None:
+    contents = QUICK.read_text(encoding="utf-8")
+
+    assert "readonly property bool use24h: ShellLayout.clock24h" in contents
+    assert "if (root.use24h)" in contents
+    assert "const hour24 = clock.date.getHours()" in contents
+    assert "visible: !root.use24h" in contents
+    # El formato de 12 h sigue disponible como alternativa.
+    assert "clock.date.getHours() % 12" in contents
+
+
+def test_calendar_uses_the_same_clock_format() -> None:
+    contents = CALENDAR.read_text(encoding="utf-8")
+
+    assert "readonly property bool use24h: ShellLayout.clock24h" in contents
+    assert "if (root.use24h)" in contents
+    assert "const hour24 = clock.date.getHours()" in contents
+    assert 'return "";' in contents
+    # El formato de 12 h sigue disponible como alternativa.
+    assert "clock.date.getHours() % 12" in contents

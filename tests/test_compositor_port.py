@@ -74,9 +74,13 @@ esac
 def test_power_menu_logout_goes_through_cli() -> None:
     contents = POWER.read_text(encoding="utf-8")
     assert "org.kde.Shutdown" not in contents
-    assert '"kabuto-wm"' in contents
-    assert '"logout"' in contents
-    assert 'key === "logout"' in contents
+    # Ninguna acción de sesión habla directo con systemd/loginctl.
+    assert '"systemctl"' not in contents
+    assert '"loginctl"' not in contents
+    assert '["kabuto-wm", "session", key]' in contents
+    for key in ("lock", "logout", "suspend", "shutdown", "reboot"):
+        assert f'key: "{key}"' in contents
+    assert "farewellMessages" in contents
 
 
 def test_shell_layout_probe_uses_cli_not_kscreen() -> None:

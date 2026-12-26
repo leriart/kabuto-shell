@@ -19,8 +19,7 @@ def test_power_menu_offers_suspend() -> None:
 
     assert 'key: "suspend"' in contents
     assert '"suspend": "おやすみ"' in contents
-    assert 'key === "suspend"' in contents
-    assert '["systemctl", "suspend"]' in contents
+    assert '["kabuto-wm", "session", key]' in contents
     # Conserva las acciones existentes y el farewell.
     for key in ("lock", "logout", "shutdown", "reboot"):
         assert f'key: "{key}"' in contents

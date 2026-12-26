@@ -50,6 +50,39 @@ def test_calendar_offers_a_hidden_notification_volume_slider() -> None:
     )
 
 
+def between(source: str, start: str, end: str) -> str:
+    begin = source.index(start)
+    finish = source.index(end, begin)
+    return source[begin:finish]
+
+
+def test_the_volume_button_is_touchable_and_discoverable() -> None:
+    history = HISTORY.read_text(encoding="utf-8")
+    title_row = between(history, "id: titleRow", "Row {")
+    button = between(history, "id: volumeButton", "id: volumeRow")
+
+    # Objetivo táctil de 32 px: la fila del título crece para alojarlo.
+    assert "height: 32" in title_row
+    assert "width: 32" in button
+    assert "height: 32" in button
+    assert "radius: 16" in button
+    # En reposo sigue visible (0.65) y se enciende al hover o al abrir.
+    assert "opacity: root.volumeOpen || volumeHover.hovered ? 1 : 0.65" in button
+    assert "Behavior on opacity" in button
+    # El deslizador sigue plegado por defecto.
+    assert "property bool volumeOpen: false" in history
+
+
+def test_clear_is_disabled_when_there_are_no_notifications() -> None:
+    history = HISTORY.read_text(encoding="utf-8")
+    clear = between(history, "id: clearButton", "id: liveActionRow")
+
+    assert "Limpiar" in clear
+    assert "enabled: root.count > 0" in clear
+    assert "opacity: root.count > 0 ? 1 : 0.45" in clear
+    assert "root.model.clear()" in clear
+
+
 def test_the_volume_lives_in_the_shared_sound_config() -> None:
     settings = SETTINGS.read_text(encoding="utf-8")
 

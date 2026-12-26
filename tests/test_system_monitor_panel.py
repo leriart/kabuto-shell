@@ -248,6 +248,36 @@ def test_the_bar_button_opens_a_floating_meter_menu() -> None:
     assert "onClicked: root.closeBarMenu()" in contents
 
 
+def test_the_bar_button_has_a_36px_touch_target() -> None:
+    """La píldora En la barra se envuelve en un área clicable de 36 px."""
+    contents = SYSTEM_PANEL.read_text(encoding="utf-8")
+    header = contents[
+        contents.index("id: chartHeader"):contents.index("id: chartArea")
+    ]
+    area = header[header.index("id: barButtonArea"):]
+
+    assert "height: 36" in area
+    assert "width: Math.max(36, barButtonRow.implicitWidth + 22)" in area
+    assert "id: barButton" in area
+    assert "height: 24" in area
+    assert "anchors.fill: parent" in area
+    assert "onClicked: root.barMenuOpen = !root.barMenuOpen" in area
+
+
+def test_the_meter_menu_can_restore_all_hidden_meters() -> None:
+    """Si hay medidores ocultos aparece Mostrar todas y restaura todos."""
+    contents = SYSTEM_PANEL.read_text(encoding="utf-8")
+    button = contents[contents.index("id: restoreMetersButton"):]
+
+    assert "Mostrar todas" in button
+    assert "visible: root.resources" in button
+    assert "root.resources.hiddenMeters" in button
+    assert "root.resources.hiddenMeters.length > 0" in button
+    assert "root.resources.restoreMeters()" in button
+    assert "onClicked: root.resources.restoreMeters()" in button
+    assert 'variant: restoreMetersHover.hovered ? "focus" : "chip"' in button
+
+
 def test_the_cpu_model_is_read_once_and_forwarded() -> None:
     """El servicio lee el modelo de /proc/cpuinfo y llega al panel."""
     service = RESOURCE_SERVICE.read_text(encoding="utf-8")

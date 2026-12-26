@@ -19,6 +19,10 @@ PanelWindow {
 
     required property var menuState
     property var clipboardHistory: null
+
+    // La galería de fondos pide abrir su panel de configuración (categoría
+    // Fondos del submenú) cuando todavía no hay carpetas.
+    signal wallpaperSettingsRequested()
     // Pantalla que instancia este menú (la de su barra). Se pasa como valor
     // plano: la propiedad `screen` de la ventana se re-resuelve al
     // mapearse y, si `visible` depende de ella, Qt avisa de un ciclo.
@@ -311,6 +315,15 @@ PanelWindow {
         JsonAdapter {
             id: usageAdapter
             property var launches: []
+            // Vista elegida (cuadrícula o lista): se recuerda entre aperturas.
+            property string appsView: "grid"
+        }
+    }
+
+    Connections {
+        target: usageFile
+        function onLoaded() {
+            root.appsView = usageAdapter.appsView === "list" ? "list" : "grid";
         }
     }
 
@@ -341,7 +354,7 @@ PanelWindow {
         running: true
         command: [
             "bash", "-c",
-            "mkdir -p \"$1\"; [ -f \"$2\" ] || printf '%s\\n' '{\"launches\":[]}' > \"$2\"",
+            "mkdir -p \"$1\"; [ -f \"$2\" ] || printf '%s\\n' '{\"launches\":[],\"appsView\":\"grid\"}' > \"$2\"",
             "bash",
             root.configHome + "/kabuto",
             root.usagePath
@@ -468,6 +481,15 @@ PanelWindow {
         usageAdapter.launches = list;
         usageFile.writeAdapter();
         root.usageStamp += 1;
+    }
+
+    function setAppsView(value) {
+        const next = value === "list" ? "list" : "grid";
+        if (root.appsView === next)
+            return;
+        root.appsView = next;
+        usageAdapter.appsView = next;
+        usageFile.writeAdapter();
     }
 
     function isPinned(entry) {
@@ -1303,6 +1325,41 @@ PanelWindow {
             root.clipboardHistory.clear();
     }
 
+    // filterClipboard devuelve las entradas originales en el mismo orden; si
+    // hay búsqueda, la posición visible ya no es la del historial. Esta ayuda
+    // recupera el índice original para borrar la entrada correcta.
+    function clipboardOriginalIndex(filteredIndex) {
+        const filtered = root.filteredClipboard;
+        const index = Number(filteredIndex);
+        if (!isFinite(index) || Math.floor(index) !== index
+                || index < 0 || index >= filtered.length)
+            return -1;
+        if (String(searchInput.text || "").trim().length === 0)
+            return index;
+        const item = filtered[index];
+        const source = root.clipboardItems;
+        for (let i = 0; i < source.length; ++i) {
+            if (source[i] === item)
+                return i;
+        }
+        for (let j = 0; j < source.length; ++j) {
+            const candidate = source[j];
+            if (candidate && item && candidate.text === item.text
+                    && candidate.ts === item.ts)
+                return j;
+        }
+        return -1;
+    }
+
+    function removeClipboard(filteredIndex) {
+        const original = root.clipboardOriginalIndex(filteredIndex);
+        if (original < 0)
+            return;
+        if (root.clipboardHistory
+                && typeof root.clipboardHistory.removeAt === "function")
+            root.clipboardHistory.removeAt(original);
+    }
+
     function filterApps(entries, filter, query) {
         const list = entries && typeof entries.length === "number" ? entries : [];
         const q = String(query || "").trim().toLowerCase();
@@ -2092,13 +2149,69 @@ PanelWindow {
                         acceptedButtons: Qt.LeftButton
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            root.appsView = root.appsView === "grid" ? "list" : "grid";
+                            root.setAppsView(root.appsView === "grid" ? "list" : "grid");
                             root.resetSelection();
                             Qt.callLater(function() {
                                 if (root.active)
                                     searchInput.forceActiveFocus();
                             });
                         }
+                    }
+                }
+
+                // Acceso táctil a las apps ocultas: Ctrl+H no existe en una
+                // pantalla táctil y sin esto no se podrían recuperar.
+                StyledSurface {
+                    id: hiddenToggle
+                    visible: root.mode === "apps" && !root.spotlightActive
+                        && root.hiddenApps.length > 0
+                    width: hiddenToggleRow.implicitWidth + 18
+                    height: 36
+                    y: (topControls.height - height) / 2
+                    radius: 18
+                    variant: root.showHidden
+                        ? "primary"
+                        : (hiddenToggleHover.hovered ? "focus" : "chip")
+                    showBorder: false
+
+                    Row {
+                        id: hiddenToggleRow
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        LineIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: root.showHidden ? "eye-off" : "eye"
+                            size: 15
+                            color: root.showHidden
+                                ? Theme.surfaceItemColor("primary")
+                                : Theme.iconTintMuted
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.showHidden
+                                ? "Ocultar"
+                                : root.hiddenApps.length + " ocultas"
+                            color: root.showHidden
+                                ? Theme.surfaceItemColor("primary")
+                                : Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
+                    }
+
+                    HoverHandler {
+                        id: hiddenToggleHover
+                        cursorShape: Qt.PointingHandCursor
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.toggleHidden()
                     }
                 }
 
@@ -3053,7 +3166,7 @@ PanelWindow {
                             }
 
                             width: clipboardList.width
-                            height: 140
+                            height: clipDelegate.imagePreview ? 80 : 58
 
                             // Dos capas: el chip se enciende con el hover y el
                             // contenido vive fuera de él para no heredar su
@@ -3101,8 +3214,8 @@ PanelWindow {
                                     left: clipDelegate.imagePreview
                                         ? clipImage.right : parent.left
                                     leftMargin: clipDelegate.imagePreview ? 12 : 14
-                                    right: parent.right
-                                    rightMargin: 14
+                                    right: clipRemove.left
+                                    rightMargin: 8
                                     verticalCenter: parent.verticalCenter
                                 }
                                 spacing: 2
@@ -3137,6 +3250,49 @@ PanelWindow {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: root.copyClipboard(modelData.text)
                             }
+
+                            // Borrar una entrada concreta: objetivo táctil
+                            // 36×36 siempre visible, sin depender del hover.
+                            Item {
+                                id: clipRemove
+                                anchors {
+                                    right: parent.right
+                                    rightMargin: 6
+                                    verticalCenter: parent.verticalCenter
+                                }
+                                width: 36
+                                height: 36
+
+                                StyledSurface {
+                                    anchors.fill: parent
+                                    variant: "focus"
+                                    radius: 18
+                                    showBorder: false
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "×"
+                                    color: clipRemoveHover.hovered
+                                        ? Theme.m3Error
+                                        : Theme.iconTintMuted
+                                    font.family: Theme.fontUI
+                                    font.pixelSize: 18
+                                    font.weight: Font.Medium
+                                }
+
+                                HoverHandler {
+                                    id: clipRemoveHover
+                                    cursorShape: Qt.PointingHandCursor
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.LeftButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.removeClipboard(index)
+                                }
+                            }
                         }
 
                         Keys.onEscapePressed: root.close()
@@ -3164,6 +3320,7 @@ PanelWindow {
                     anchors.fill: parent
                     visible: root.mode === "wallpapers"
                     query: root.mode === "wallpapers" ? searchInput.text : ""
+                    onSettingsRequested: root.wallpaperSettingsRequested()
                 }
 
                 Item {

@@ -97,6 +97,8 @@ PanelWindow {
           theme: ({ icon: "utilities-system-monitor" }), label: "Monitor del sistema" },
         { key: "escritorio", icon: "window",
           theme: ({ icon: "preferences-desktop-theme" }), label: "Escritorio KDE" },
+        { key: "atajos", icon: "keyboard",
+          theme: ({ icon: "preferences-desktop-keyboard" }), label: "Atajos y gestos" },
         { key: "configs", glyph: "兜", label: "Configs de Kabuto Shell" }
     ]
 
@@ -466,6 +468,8 @@ PanelWindow {
                         return wallpaperComponent;
                     if (root.category === "sistema")
                         return systemComponent;
+                    if (root.category === "atajos")
+                        return shortcutsComponent;
                     return calendarComponent;
                 }
             }
@@ -540,6 +544,13 @@ PanelWindow {
                     cpuModel: root.cpuModel
                     samples: root.metricSamples
                     resources: root.resources
+                }
+            }
+
+            Component {
+                id: shortcutsComponent
+                ShortcutPanel {
+                    anchors.fill: parent
                 }
             }
 
