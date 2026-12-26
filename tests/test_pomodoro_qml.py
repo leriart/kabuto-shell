@@ -57,6 +57,10 @@ def test_the_card_uses_theme_components_and_line_icons() -> None:
     assert 'import "../../theme"' in card
     assert 'import "../../components"' in card
     assert 'import "../icons"' in card
+    # PillButton vive en modules/appmenu: el import explícito es necesario
+    # para que Quickshell resuelva el tipo al cargar la tarjeta.
+    assert 'import "../appmenu"' in card
+    assert (REPOSITORY_ROOT / "modules" / "appmenu" / "PillButton.qml").is_file()
     assert "PomodoroTimer.timeText" in card
     assert "PomodoroTimer.toggle()" in card
     assert "PomodoroTimer.reset()" in card

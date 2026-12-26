@@ -2,6 +2,7 @@ import QtQuick
 import "../../theme"
 import "../../components"
 import "../icons"
+import "../appmenu"
 
 /*
   Temporizador Pomodoro compacto para Configs rápidas.
