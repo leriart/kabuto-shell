@@ -82,4 +82,11 @@ Item {
                 root.adapter.enabled = !root.adapter.enabled;
         }
     }
+
+    IconTooltip {
+        targetItem: root
+        text: root.active ? "Bluetooth: activo" : "Bluetooth: apagado"
+        hovered: hover.hovered
+        placement: ShellLayout.effectiveBarPosition
+    }
 }

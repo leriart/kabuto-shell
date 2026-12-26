@@ -200,6 +200,7 @@ Item {
             }
 
             Repeater {
+                id: dockRowRepeater
                 model: root.dockApps
 
                 delegate: Item {
@@ -212,7 +213,7 @@ Item {
                         anchors.centerIn: parent
                         scale: root.compactScale
                         transformOrigin: Item.Center
-                        dragEnabled: false
+                        dragEnabled: compactSlot.modelData.pinned === true
                         swipeEnabled: true
                         app: compactSlot.modelData
                         instanceCount: root.countFor(compactSlot.modelData)
@@ -220,6 +221,7 @@ Item {
                         placement: root.placement
                         recolorEnabled: root.recolorEnabled
                         recolorStrength: root.recolorStrength
+                        suppressTooltip: appMenu.opened
                         onActivated: function(newInstance) {
                             appMenu.close();
                             root.launch(compactSlot.modelData, newInstance);
@@ -229,6 +231,10 @@ Item {
                         }
                         onSwipeRequested: function(direction) {
                             root.swipeRequested(direction);
+                        }
+                        onDragFinished: function(sceneX, sceneY, canceled) {
+                            root.finishAppDrag(compactSlot.modelData, sceneX,
+                                sceneY, canceled);
                         }
                     }
                 }
@@ -264,6 +270,7 @@ Item {
             }
 
             Repeater {
+                id: dockColumnRepeater
                 model: root.dockApps
 
                 delegate: Item {
@@ -276,7 +283,7 @@ Item {
                         anchors.centerIn: parent
                         scale: root.compactScale
                         transformOrigin: Item.Center
-                        dragEnabled: false
+                        dragEnabled: compactVerticalSlot.modelData.pinned === true
                         swipeEnabled: true
                         app: compactVerticalSlot.modelData
                         instanceCount: root.countFor(compactVerticalSlot.modelData)
@@ -284,6 +291,7 @@ Item {
                         placement: root.placement
                         recolorEnabled: root.recolorEnabled
                         recolorStrength: root.recolorStrength
+                        suppressTooltip: appMenu.opened
                         onActivated: function(newInstance) {
                             appMenu.close();
                             root.launch(compactVerticalSlot.modelData, newInstance);
@@ -294,6 +302,10 @@ Item {
                         }
                         onSwipeRequested: function(direction) {
                             root.swipeRequested(direction);
+                        }
+                        onDragFinished: function(sceneX, sceneY, canceled) {
+                            root.finishAppDrag(compactVerticalSlot.modelData,
+                                sceneX, sceneY, canceled);
                         }
                     }
                 }
@@ -308,6 +320,8 @@ Item {
 
         onPinRequested: root.pinApp(appMenu.app)
         onUnpinRequested: root.unpinApp(appMenu.app)
+        onMovePrevRequested: root.movePinnedBy(appMenu.app, -1)
+        onMoveNextRequested: root.movePinnedBy(appMenu.app, 1)
         onNewWindowRequested: root.launch(appMenu.app, true)
     }
 
@@ -451,6 +465,74 @@ Item {
         pinsFile.writeAdapter();
     }
 
+    function pinnedIndexOf(app) {
+        const id = root.appId(app);
+        if (!id)
+            return -1;
+        for (let i = 0; i < root.pinnedApps.length; ++i) {
+            if (root.matchesApp(root.pinnedApps[i], id))
+                return i;
+        }
+        return -1;
+    }
+
+    function movePinnedApp(fromIndex, toIndex) {
+        const total = root.pinnedApps.length;
+        if (fromIndex < 0 || fromIndex >= total)
+            return;
+        const clamped = Math.max(0, Math.min(total - 1, toIndex));
+        if (fromIndex === clamped)
+            return;
+        const next = root.pinnedApps.slice();
+        const moved = next.splice(fromIndex, 1)[0];
+        next.splice(clamped, 0, moved);
+        root.savePinned(next);
+    }
+
+    function movePinnedBy(app, delta) {
+        const idx = root.pinnedIndexOf(app);
+        if (idx < 0)
+            return;
+        root.movePinnedApp(idx, idx + delta);
+    }
+
+    // Reordena las apps ancladas al soltar una arrastrada (también dentro de
+    // la barra unificada): se compara el puntero con el centro de cada icono.
+    function finishAppDrag(app, sceneX, sceneY, canceled) {
+        if (canceled || !app)
+            return;
+        let sourceIndex = root.pinnedApps.indexOf(app);
+        if (sourceIndex < 0)
+            sourceIndex = root.pinnedIndexOf(app);
+        if (sourceIndex < 0)
+            return;
+        const list = root.pinnedApps.slice();
+        const dragged = list.splice(sourceIndex, 1)[0];
+        const repeater = root.vertical
+            ? dockColumnRepeater : dockRowRepeater;
+        const container = root.vertical ? dockColumn : dockRow;
+        const point = container.mapFromItem(null, sceneX, sceneY);
+        const pointer = root.vertical ? point.y : point.x;
+        let target = 0;
+        for (let i = 0; i < root.pinnedApps.length; ++i) {
+            if (i === sourceIndex || !repeater)
+                continue;
+            const item = repeater.itemAt(i);
+            if (!item)
+                continue;
+            const center = root.vertical
+                ? item.y + item.height / 2
+                : item.x + item.width / 2;
+            if (pointer > center)
+                target++;
+        }
+        target = Math.max(0, Math.min(list.length, target));
+        if (target === sourceIndex)
+            return;
+        list.splice(target, 0, dragged);
+        root.savePinned(list);
+    }
+
     function pinApp(app) {
         if (!app || root.isPinned(app))
             return;
@@ -497,9 +579,12 @@ Item {
         }
         if (appMenu.opened)
             appMenu.close();
+        const idx = root.pinnedIndexOf(app);
         appMenu.app = app;
         appMenu.entry = root.desktopEntry(app);
-        appMenu.pinned = root.isPinned(app);
+        appMenu.pinned = idx >= 0;
+        appMenu.canMovePrev = idx > 0;
+        appMenu.canMoveNext = idx >= 0 && idx < root.pinnedApps.length - 1;
         appMenu.anchorItem = anchorItem;
         Qt.callLater(function() { appMenu.open(); });
     }

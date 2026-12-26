@@ -177,4 +177,15 @@ Item {
                 root.cycle(-1);
         }
     }
+
+    IconTooltip {
+        targetItem: root
+        text: root.displayProfile === "performance"
+            ? "Energía: Rendimiento"
+            : (root.displayProfile === "power-saver"
+                ? "Energía: Ahorro"
+                : "Energía: Equilibrado")
+        hovered: hover.hovered
+        placement: ShellLayout.effectiveBarPosition
+    }
 }

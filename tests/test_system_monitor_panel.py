@@ -38,11 +38,11 @@ def test_the_system_category_loads_its_panel() -> None:
     assert "SystemMonitorPanel {" in contents
 
 
-def test_the_panel_shows_the_six_metrics() -> None:
-    """El panel muestra CPU, RAM, GPU, Swap, red y temperatura."""
+def test_the_panel_shows_the_seven_metrics() -> None:
+    """El panel muestra CPU, RAM, GPU, Swap, red, temperatura y discos."""
     contents = SYSTEM_PANEL.read_text(encoding="utf-8")
 
-    for label in ("CPU", "RAM", "GPU", "Swap", "Red", "Temp"):
+    for label in ("CPU", "RAM", "GPU", "Swap", "Red", "Temp", "Discos"):
         assert f'label: "{label}"' in contents
 
 

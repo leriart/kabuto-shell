@@ -169,6 +169,47 @@ PanelWindow {
     property rect tileMenuAnchor: Qt.rect(0, 0, 0, 0)
     readonly property var tileMenuActions: root.quickActionsFor(root.tileMenuEntry)
 
+    // Categoría bajo el puntero. Se cuenta el movimiento desde que se abre el
+    // menú: la tarjeta crece al aparecer y puede quedar debajo del puntero sin
+    // que nadie haya señalado nada.
+    property string railHovered: ""
+    property var railStart: null
+    property bool railMoved: false
+    readonly property string railTarget: AppMenuLogic.railTarget(root.railHovered, {
+        enabled: ShellLayout.appMenuHover && root.active,
+        moved: root.railMoved,
+        mode: root.mode,
+        current: root.category,
+        text: searchInput.text,
+        menuOpen: root.tileMenuEntry !== null
+    })
+    onRailTargetChanged: {
+        if (root.railTarget !== "")
+            railTimer.restart();
+        else
+            railTimer.stop();
+    }
+
+    function noteRailPointer(position) {
+        if (root.railMoved)
+            return;
+        if (root.railStart === null)
+            root.railStart = Qt.point(position.x, position.y);
+        else if (Math.abs(position.x - root.railStart.x)
+                + Math.abs(position.y - root.railStart.y) >= 4)
+            root.railMoved = true;
+    }
+
+    // Espera corta: ir en diagonal hacia las apps cruza otras categorías.
+    Timer {
+        id: railTimer
+        interval: 120
+        onTriggered: {
+            if (root.railTarget !== "")
+                root.selectCategory(root.railTarget);
+        }
+    }
+
     // Apps ocultas de la cuadrícula: sus ids viven en
     // ~/.config/kabuto/hidden-apps.json. Ctrl+H con el menú abierto las
     // enseña otra vez, al final y atenuadas, para poder recuperarlas.
@@ -1471,6 +1512,8 @@ PanelWindow {
                 root.refreshWallpapers();
             root.resetSelection();
             root.selector = InputMode.transition(root.selector, { type: "open" });
+            root.railStart = null;
+            root.railMoved = false;
             emojiGrid.currentIndex = 0;
             root.appRevision += 1;
             Qt.callLater(function() {
@@ -1729,6 +1772,10 @@ PanelWindow {
             variant: "rail"
             radius: Theme.roundness === 0 ? 0 : Theme.radius + 2
 
+            HoverHandler {
+                onPointChanged: root.noteRailPointer(point.scenePosition)
+            }
+
             Column {
                 id: categoryColumn
                 anchors {
@@ -1746,6 +1793,12 @@ PanelWindow {
                         selected: root.mode === "apps"
                             && root.category === modelData.key
                         onActivated: root.selectCategory(modelData.key)
+                        onHoveredChanged: {
+                            if (hovered)
+                                root.railHovered = modelData.key;
+                            else if (root.railHovered === modelData.key)
+                                root.railHovered = "";
+                        }
                     }
                 }
             }
@@ -2336,8 +2389,10 @@ PanelWindow {
                                             entry: modelData
                                             selected: false
                                             dimmed: root.isHidden(modelData)
+                                            pinned: root.isPinned(modelData)
                                             onActivated: root.launchEntry(modelData)
                                             onContextRequested: root.openTileMenu(modelData, recentCell)
+                                            onPinToggled: root.togglePin(modelData)
                                         }
                                     }
                                 }
@@ -2439,10 +2494,12 @@ PanelWindow {
                                 entry: modelData
                                 selected: root.safeIndex === index
                                 dimmed: root.isHidden(modelData)
+                                pinned: root.isPinned(modelData)
                                 onActivated: root.launchEntry(modelData)
                                 onHoverEntered: root.noteHover(index)
                                 onHoverExited: root.noteHoverExit(index)
                                 onContextRequested: root.openTileMenu(modelData, gridCell)
+                                onPinToggled: root.togglePin(modelData)
                             }
                         }
 
@@ -2721,7 +2778,7 @@ PanelWindow {
 
                                     PillButton {
                                         label: root.isPinned(appDetail.entry)
-                                            ? "Desanclar" : "Anclar"
+                                            ? "Quitar del dock" : "Anclar al dock"
                                         icon: root.isPinned(appDetail.entry)
                                             ? "non-starred" : "starred"
                                         enabled: appDetail.entry !== null
@@ -3489,7 +3546,7 @@ PanelWindow {
 
                         TileMenuRow {
                             label: root.isPinned(root.tileMenuEntry)
-                                ? "Desanclar" : "Anclar"
+                                ? "Quitar del dock" : "Anclar al dock"
                             icon: root.isPinned(root.tileMenuEntry)
                                 ? "non-starred" : "starred"
                             onActivated: {

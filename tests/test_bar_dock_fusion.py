@@ -168,7 +168,9 @@ def test_integrated_dock_uses_real_dock_apps_and_single_line_layout() -> None:
     assert "onActivated: root.musicRequested()" in integrated
     assert "DockApp {" in integrated
     assert "scale: root.compactScale" in integrated
-    assert "dragEnabled: false" in integrated
+    # Las apps ancladas también se reordenan arrastrando dentro de la barra.
+    assert "dragEnabled: compactSlot.modelData.pinned === true" in integrated
+    assert "dragEnabled: compactVerticalSlot.modelData.pinned === true" in integrated
     assert "swipeEnabled: true" in integrated
     assert "swipeRequested" in integrated
     assert "fitRatio" in integrated

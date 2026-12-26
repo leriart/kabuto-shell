@@ -663,6 +663,8 @@ PanelWindow {
 
         onPinRequested: dock.pinApp(appMenu.app)
         onUnpinRequested: dock.unpinApp(appMenu.app)
+        onMovePrevRequested: dock.movePinnedBy(appMenu.app, -1)
+        onMoveNextRequested: dock.movePinnedBy(appMenu.app, 1)
         onNewWindowRequested: dock.launch(appMenu.app, true)
     }
 
@@ -935,6 +937,7 @@ PanelWindow {
                         placement: dock.position
                         recolorEnabled: dock.recolorEnabled
                         recolorStrength: dock.recolorStrength
+                        suppressTooltip: appMenu.opened
                         onActivated: function(newInstance) {
                             appMenu.close();
                             dock.launch(modelData, newInstance);
@@ -987,6 +990,7 @@ PanelWindow {
                         placement: dock.position
                         recolorEnabled: dock.recolorEnabled
                         recolorStrength: dock.recolorStrength
+                        suppressTooltip: appMenu.opened
                         onActivated: function(newInstance) {
                             appMenu.close();
                             dock.launch(modelData, newInstance);
@@ -1259,11 +1263,45 @@ PanelWindow {
 
         if (appMenu.opened)
             appMenu.close();
+        const idx = pinnedIndexOf(app);
         appMenu.app = app;
         appMenu.entry = desktopEntry(app);
-        appMenu.pinned = isPinned(app);
+        appMenu.pinned = idx >= 0;
+        appMenu.canMovePrev = idx > 0;
+        appMenu.canMoveNext = idx >= 0 && idx < dock.pinnedApps.length - 1;
         appMenu.anchorItem = anchorItem;
         Qt.callLater(function() { appMenu.open(); });
+    }
+
+    function pinnedIndexOf(app) {
+        const id = appId(app);
+        if (!id)
+            return -1;
+        for (let i = 0; i < dock.pinnedApps.length; ++i) {
+            if (matchesApp(dock.pinnedApps[i], id))
+                return i;
+        }
+        return -1;
+    }
+
+    function movePinnedApp(fromIndex, toIndex) {
+        const total = dock.pinnedApps.length;
+        if (fromIndex < 0 || fromIndex >= total)
+            return;
+        const clamped = Math.max(0, Math.min(total - 1, toIndex));
+        if (fromIndex === clamped)
+            return;
+        const next = dock.pinnedApps.slice();
+        const moved = next.splice(fromIndex, 1)[0];
+        next.splice(clamped, 0, moved);
+        savePinned(next);
+    }
+
+    function movePinnedBy(app, delta) {
+        const idx = pinnedIndexOf(app);
+        if (idx < 0)
+            return;
+        movePinnedApp(idx, idx + delta);
     }
 
     function countFor(app) {

@@ -106,4 +106,13 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onClicked: root.activated()
     }
+
+    IconTooltip {
+        targetItem: root
+        text: root.kind === "wired"
+            ? "Red: Ethernet"
+            : (root.kind === "wifi" ? "Red: Wi-Fi" : "Red: sin conexión")
+        hovered: hover.hovered
+        placement: ShellLayout.effectiveBarPosition
+    }
 }

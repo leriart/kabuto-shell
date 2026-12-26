@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
+import "../../components"
 import "../../theme"
 import "../icons"
 import "DockRecolor.js" as DockRecolor
@@ -23,6 +24,7 @@ Item {
     // "right". Coloca el punto de app abierta del lado exterior del icono,
     // hacia el filo del cristal.
     property string placement: "bottom"
+    property bool suppressTooltip: false
 
     readonly property bool atTop: placement === "top"
     readonly property bool atLeft: placement === "left"
@@ -386,8 +388,13 @@ Item {
             root.dragging = false;
             root.dragDeltaX = 0;
             root.dragDeltaY = 0;
+            // En el dock integrado los gestos táctiles mandan: el arrastre
+            // para reordenar se reserva al ratón (que ya está en hover); en
+            // táctil se reordena desde el menú contextual.
             root.dragCandidate = root.dragEnabled
-                && mouse.button === Qt.LeftButton && root.app && root.app.pinned === true;
+                && mouse.button === Qt.LeftButton && root.app
+                && root.app.pinned === true
+                && (!root.swipeEnabled || hover.hovered);
             const point = scenePoint(mouse);
             root.dragPressX = point.x;
             root.dragPressY = point.y;
@@ -464,6 +471,15 @@ Item {
             }
             root.activated(mouse.button === Qt.MiddleButton);
         }
+    }
+
+    IconTooltip {
+        targetItem: root
+        text: root.app && root.app.name ? String(root.app.name) : ""
+        hovered: hover.hovered
+        suppressed: root.suppressTooltip || root.dragging
+        placement: root.placement
+        edgeOffset: 0
     }
 
     HoverHandler {

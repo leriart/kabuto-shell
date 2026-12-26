@@ -506,6 +506,23 @@ Flickable {
                 onCommitted: (value) => ShellLayout.barWidth = value / 100
             }
 
+            CompactToggle {
+                visible: root.configuring === "bar"
+                Layout.fillWidth: true
+                label: "Reloj 24 h"
+                description: "Mostrar la hora en formato de 24 horas"
+                value: ShellLayout.clock24h
+                onToggled: ShellLayout.setClock24h(!ShellLayout.clock24h)
+            }
+
+            CompactToggle {
+                Layout.fillWidth: true
+                label: "Categorías sin clic"
+                description: "En el menú de aplicaciones, basta con pasar el ratón"
+                value: ShellLayout.appMenuHover
+                onToggled: ShellLayout.setAppMenuHover(!ShellLayout.appMenuHover)
+            }
+
             Text {
                 visible: ShellLayout.mareaActive
                 Layout.fillWidth: true

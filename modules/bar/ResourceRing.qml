@@ -31,13 +31,17 @@ Item {
     // Unidad del globo de ayuda: los medidores de uso van en %, la
     // temperatura en grados.
     property string unit: "%"
+    // Texto personalizado para el globo (p. ej. tasas de red o discos).
+    property string customTipText: ""
 
     signal wheelUp()
     signal wheelDown()
 
-    readonly property string tipText: root.label !== ""
-        ? root.label + " " + Math.round(root.value) + root.unit
-        : ""
+    readonly property string tipText: root.customTipText !== ""
+        ? root.customTipText
+        : (root.label !== ""
+            ? root.label + " " + Math.round(root.value) + root.unit
+            : "")
 
     readonly property string resolvedIconSource: root.iconSource !== ""
         ? root.iconSource
@@ -143,7 +147,10 @@ Item {
     }
 
     readonly property int tooltipWidth: Math.max(96,
-        Math.ceil(tooltipMetrics.width) + 28)
+        Math.ceil(Math.max(tooltipMetrics.width,
+            tooltipMetrics.boundingRect.width)) + 28)
+    readonly property int tooltipHeight: Math.max(36,
+        Math.ceil(tooltipMetrics.boundingRect.height) + 18)
 
     Loader {
         active: root.tipText !== ""
@@ -155,7 +162,7 @@ Item {
             vertical: root.vertical
             barAtLeft: root.barAtLeft
             cardWidth: root.tooltipWidth
-            cardHeight: 36
+            cardHeight: root.tooltipHeight
 
             contentComponent: Component {
                 Item {
@@ -195,6 +202,9 @@ Item {
                         font.family: Theme.fontUI
                         font.pixelSize: 13
                         font.weight: Font.Medium
+                        horizontalAlignment: root.tipText.indexOf("\n") >= 0
+                            ? Text.AlignLeft : Text.AlignHCenter
+                        lineHeight: 1.25
                         wrapMode: Text.NoWrap
                         elide: Text.ElideNone
                         textFormat: Text.PlainText
