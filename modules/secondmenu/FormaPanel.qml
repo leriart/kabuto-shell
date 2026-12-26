@@ -35,7 +35,7 @@ ColumnLayout {
 
     readonly property var notchOptions: [
         { key: "auto", label: "Del estilo", note: "Respeta la forma de la barra activa: labio, contenida o píldora." },
-        { key: "lip", label: "Labio", note: "Notch pegado al borde con labio cóncavo, como la barra clásica." },
+        { key: "lip", label: "Labio", note: "Notch pegado al borde, con las esquinas interiores redondeadas." },
         { key: "contained", label: "Contenida", note: "Notch separado del filo, con superficie y esquinas suaves." },
         { key: "pill", label: "Píldora", note: "Notch flotante con forma de cápsula totalmente redondeada." }
     ]

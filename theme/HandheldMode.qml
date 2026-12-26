@@ -50,7 +50,7 @@ Item {
     // Tamaños de referencia del notch con la barra (40) y el dock (52) por
     // defecto. WindowNotch los recalcula con notchMetrics() usando las
     // métricas reales de Theme y la escala elegida para el dock.
-    readonly property int notchWidth: 60
+    readonly property int notchWidth: 68
     readonly property int notchButtonSize: 52
     // Escala del dock leída de dock.json (80–120 %); el notch la acompaña
     // para que ambos controles tengan el mismo peso visual.
@@ -83,8 +83,8 @@ Item {
         const scale = normalizeDockScale(dockScale);
         const button = Math.max(40, Math.min(64,
             Math.round(Math.max(bar, dock) * scale)));
-        const width = Math.max(button + 8,
-            Math.round(button + Math.max(8, Math.round(bar * 0.2))));
+        const sidePadding = Math.max(8, Math.round(button * 0.16));
+        const width = button + 2 * sidePadding;
         const gap = Math.max(6, Math.min(10, Math.round(button * 0.15)));
         const iconSize = Math.max(18, Math.min(28, Math.round(button * 0.46)));
         const hotEdge = Math.max(16, Math.min(24, Math.round(button * 0.32)));

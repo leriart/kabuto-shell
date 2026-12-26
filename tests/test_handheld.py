@@ -423,8 +423,9 @@ def test_window_notch_is_a_side_overlay_with_large_buttons() -> None:
     assert "width: hitArea.open ? (root.notchWidth + root.lift) : root.hotEdge" in notch
     assert "visible: root.available && !root.shown" in notch
     assert 'variant: "dock"' in notch
-    assert 'lip: root.notchShape === "lip"' in notch
-    assert "lipSide: root.side" in notch
+    assert 'flushSide: root.notchShape === "lip" ? root.side : ""' in notch
+    assert 'lip: root.notchShape === "lip"' not in notch
+    assert "verticalPadding" in notch
     assert 'icon: "window"' in notch
     assert 'icon: "minimize"' in notch
     assert 'icon: root.maximized ? "restore" : "maximize"' in notch

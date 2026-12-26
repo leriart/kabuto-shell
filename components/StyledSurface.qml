@@ -59,6 +59,9 @@ Item {
     // que no usan GlassPath (degradados/halftones). lipSide: top/bottom/left/right.
     property bool lip: false
     property string lipSide: "top"
+    // Lado pegado a la pantalla con esquinas rectas y sólo las interiores
+    // redondeadas (notch lateral). "left"/"right"; vacío = las cuatro iguales.
+    property string flushSide: ""
     // Receta continua compartida por barra y dock cuando comparten borde.
     property bool fused: false
     property real fusedX: 0
@@ -117,6 +120,7 @@ Item {
     onBorderColorChanged: canvas.requestPaint()
     onLipChanged: canvas.requestPaint()
     onLipSideChanged: canvas.requestPaint()
+    onFlushSideChanged: canvas.requestPaint()
     onFusedChanged: canvas.requestPaint()
     onFusedXChanged: canvas.requestPaint()
     onFusedYChanged: canvas.requestPaint()
@@ -221,11 +225,38 @@ Item {
         ctx.closePath();
     }
 
+    // Rectángulo con un lado recto pegado al filo (notch lateral): las dos
+    // esquinas de ese lado quedan a 90° y las del lado interior redondeadas.
+    function flushPath(ctx, x, y, w, h, radius, side) {
+        const rr = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+        const tl = side === "left" ? 0 : rr;
+        const bl = side === "left" ? 0 : rr;
+        const tr = side === "right" ? 0 : rr;
+        const br = side === "right" ? 0 : rr;
+        ctx.beginPath();
+        ctx.moveTo(x + tl, y);
+        ctx.lineTo(x + w - tr, y);
+        if (tr > 0.01)
+            ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+        ctx.lineTo(x + w, y + h - br);
+        if (br > 0.01)
+            ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+        ctx.lineTo(x + bl, y + h);
+        if (bl > 0.01)
+            ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+        ctx.lineTo(x, y + tl);
+        if (tl > 0.01)
+            ctx.quadraticCurveTo(x, y, x + tl, y);
+        ctx.closePath();
+    }
+
     function outlinePath(ctx, x, y, w, h, radius, cut) {
         if (root.cutCorners)
             root.chamferPath(ctx, x, y, w, h, cut);
         else if (root.lip)
             root.lipPath(ctx, x, y, w, h, radius);
+        else if (root.flushSide === "left" || root.flushSide === "right")
+            root.flushPath(ctx, x, y, w, h, radius, root.flushSide);
         else
             root.roundedPath(ctx, x, y, w, h, radius);
     }

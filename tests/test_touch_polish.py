@@ -145,15 +145,28 @@ def test_notch_uses_theme_tokens_and_material_dock_surface() -> None:
     assert 'color: "white"' not in notch
 
     # La superficie y las formas se comparten con barra/dock: labio,
-    # contenida o píldora, con el perfil visual activo.
+    # contenida o píldora, con el perfil visual activo. El lado pegado usa
+    # flushSide (esquinas exteriores rectas) en vez del labio cóncavo, que en
+    # una columna estrecha recortaba los botones de los extremos.
     assert 'variant: "dock"' in notch
     assert "showBorder: true" in notch
     assert "radius: root.surfaceRadius" in notch
-    assert 'lip: root.notchShape === "lip"' in notch
-    assert "lipSide: root.side" in notch
+    assert 'flushSide: root.notchShape === "lip" ? root.side : ""' in notch
+    assert 'lip: root.notchShape === "lip"' not in notch
+    assert "readonly property int verticalPadding: root.notchShape === \"pill\"" in notch
+    assert "notchColumn.implicitHeight + root.verticalPadding * 2" in notch
     assert "readonly property string notchShape: Theme.notchShape" in notch
     assert "HandheldMode.notchMetrics(" in notch
     assert "Theme.barHeight, Theme.dockHeight, HandheldMode.dockScale" in notch
+
+    surface = (REPOSITORY_ROOT / "components" / "StyledSurface.qml").read_text(
+        encoding="utf-8"
+    )
+    assert 'property string flushSide: ""' in surface
+    assert "function flushPath(ctx, x, y, w, h, radius, side)" in surface
+    assert 'side === "left" ? 0 : rr' in surface
+    assert 'side === "right" ? 0 : rr' in surface
+    assert 'root.flushSide === "left" || root.flushSide === "right"' in surface
 
     # Botones táctiles escalados con barra/dock e iconos lineales centrados.
     assert "width: root.buttonSize" in notch
@@ -217,7 +230,7 @@ def test_handheld_mode_keeps_public_api_and_pure_helpers() -> None:
     assert 'property string lastError: ""' in mode
     assert "readonly property bool notchLeft: root.side === \"left\"" in mode
     assert "readonly property bool notchRight: !root.notchLeft" in mode
-    assert "readonly property int notchWidth: 60" in mode
+    assert "readonly property int notchWidth: 68" in mode
     assert "readonly property int notchButtonSize: 52" in mode
     assert "property real dockScale: 1.0" in mode
     assert 'path: root.configDir + "/dock.json"' in mode
@@ -335,25 +348,25 @@ process.stdout.write(JSON.stringify(cases));
 
     assert payload["defaults"] == {
         "buttonSize": 52,
-        "width": 60,
+        "width": 68,
         "gap": 8,
         "iconSize": 24,
         "hotEdge": 17,
         "handleLength": 65,
     }
     assert payload["compact"]["buttonSize"] == 42
-    assert payload["compact"]["width"] == 50
+    assert payload["compact"]["width"] == 58
     assert payload["compact"]["iconSize"] == 19
     assert payload["compact"]["hotEdge"] == 16
     assert payload["compact"]["handleLength"] == 53
     assert payload["large"]["buttonSize"] == 64
-    assert payload["large"]["width"] == 74
+    assert payload["large"]["width"] == 84
     assert payload["large"]["iconSize"] == 28
     assert payload["large"]["hotEdge"] == 20
     assert payload["large"]["handleLength"] == 72
     assert payload["invalid"] == payload["defaults"]
     assert payload["lowClamp"]["buttonSize"] == 40
-    assert payload["lowClamp"]["width"] == 48
+    assert payload["lowClamp"]["width"] == 56
 
 
 def test_handheld_mode_serializes_writes_and_avoids_redundancy() -> None:

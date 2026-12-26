@@ -118,7 +118,13 @@ PanelWindow {
     readonly property bool available: root.active && root.onActiveScreen
         && !root.fullScreen && !root.suppressed
     readonly property bool shown: root.available && root.revealed
-    readonly property int contentHeight: notchColumn.implicitHeight + 16
+    // Aire vertical: la píldora necesita que las esquinas redondeadas no
+    // recorten los botones de los extremos; el resto usa 8 px.
+    readonly property int verticalPadding: root.notchShape === "pill"
+        ? Math.max(16, Math.ceil(root.notchWidth * 0.30))
+        : (Theme.cutCorners ? Math.max(8, Theme.chamfer) : 8)
+    readonly property int contentHeight:
+        notchColumn.implicitHeight + root.verticalPadding * 2
     readonly property int windowWidth:
         root.notchWidth + root.lift + root.innerMargin
 
@@ -415,8 +421,10 @@ PanelWindow {
             variant: "dock"
             radius: root.surfaceRadius
             showBorder: true
-            lip: root.notchShape === "lip"
-            lipSide: root.side
+            // El labio del notch va pegado al filo con las esquinas
+            // interiores redondeadas; no usa el labio cóncavo de la barra
+            // porque en una columna estrecha recortaría los botones.
+            flushSide: root.notchShape === "lip" ? root.side : ""
         }
 
         // Se tragan los clics en el relleno y se recoge deslizando hacia el
