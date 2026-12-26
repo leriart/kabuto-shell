@@ -31,6 +31,7 @@ if [ -z "${XDG_BIN_HOME:-}" ]; then
 fi
 UPDATE_CONF="$CONFIG_HOME/kabuto/update.conf"
 KWIN_DIR="$DATA_HOME/kwin/scripts/ezkudesktops/contents/code"
+KWIN_HANDHELD_DIR="$DATA_HOME/kwin/scripts/kabutohandheld"
 APP_THEME_SOURCE_DIR="$REPO/integration/theme/app-theme"
 APP_THEME_CONFIG_DIR="$CONFIG_HOME/kabuto/app-theme"
 KDE_THEME_SOURCE="$REPO/integration/kde"
@@ -388,6 +389,16 @@ install_bridge() {
     install -m644 \
         "$REPO/integration/kwin/ezkudesktops/contents/code/main.js" \
         "$KWIN_DIR/main.js"
+    # Paquete KWin del modo touch/handheld y mosaico automático: kabuto-wm
+    # handheld lo carga con los interruptores del estado guardado.
+    rm -rf "$KWIN_HANDHELD_DIR"
+    mkdir -p "$KWIN_HANDHELD_DIR/contents/code"
+    install -m644 \
+        "$REPO/integration/kwin/kabutohandheld/metadata.json" \
+        "$KWIN_HANDHELD_DIR/metadata.json"
+    install -m644 \
+        "$REPO/integration/kwin/kabutohandheld/contents/code/main.js" \
+        "$KWIN_HANDHELD_DIR/contents/code/main.js"
 }
 
 install_app_theme_assets() {
@@ -1254,7 +1265,8 @@ uninstall() {
     rm -f "$CONFIG_HOME/systemd/user/kabuto-shell.service"
     rm -f "$BIN_DIR/niri-solo-maximize"
     rm -f "$UPDATE_CONF"
-    rm -rf "$DATA_HOME/kwin/scripts/ezkudesktops"
+    rm -rf "$DATA_HOME/kwin/scripts/ezkudesktops" \
+        "$DATA_HOME/kwin/scripts/kabutohandheld"
     rm -f "$CONFIG_HOME/plasma-workspace/env/10-kabuto-path.sh"
     remove_shortcut
     uninstall_theme

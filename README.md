@@ -50,6 +50,7 @@ Kabuto Shell es una capa de interfaz QML para **KDE Plasma 6 sobre Wayland**. No
 | **Barra y dock** | Barra configurable con módulos de escritorios, ventana activa, multimedia, sistema, red, sonido, batería y bandeja. Dock con apps ancladas, auto-ocultado, modo anclado, tamaño ajustable y recoloreado de iconos por proyección a la paleta activa (estilo AmBXST) desde **Configs de Kabuto Shell**. Esquina activa opcional para abrir el menú central. |
 | **Menús y sesión** | Menú central con búsqueda y acciones del sistema (prefijo `:`: capturas, luz nocturna, color, bloqueo), lanzador de apps, galería de fondos accesible con clic derecho en el lanzador, calendario, música, monitor del sistema, configuraciones, Pomodoro de enfoque persistente en Configs rápidas y menú de energía. |
 | **Apariencia** | Tarjeta única con pestañas **Forma**, **Estilo visual** y **Paleta**: perfiles visuales, paletas claras/oscuras, esquinas, sombras coherentes y animaciones con las curvas de AmBXST (`OutQuart`, `OutBack`). |
+| **Modo touch/handheld** | Interfaz táctil activable con notch lateral (izquierda o derecha) para Apps, Configs rápidas y controles de la ventana activa (minimizar, maximizar/restaurar, cerrar); menús más grandes y mosaico automático dwindle estilo Hyprland, con interruptores en Configs. |
 | **Iconos lineales** | Familia propia de iconos SVG lineales inspirados en trazos de kanji, teñidos siempre desde el tema. |
 | **Fondos** | Motor QML de fondos fijos, GIF y vídeo con transiciones solapadas, extractor de paleta y sincronización con el fondo de KDE. |
 | **Música** | Panel con vinilo o cassette compacto, carátula, letra sincronizada, controles MPRIS y visualizador de audio de fondo con 17 estilos (incluido Rayos) y ajustes completos. |
@@ -118,6 +119,7 @@ Casi todo se ajusta desde **Configs de Kabuto Shell** (menú secundario, icono �
 - **Apariencia → Forma / Estilo visual / Paleta:** barra, dock, esquinas redondeadas, perfil visual y paleta.
 - **Configs de Kabuto Shell → Barra y dock:** módulos y colocación de la barra, modo de aparición (oculto, anclado o auto-ocultado), dock, apps y esquina activa del lanzador.
 - **Configs rápidas → Pomodoro:** temporizador de enfoque y descanso (25/5 min por defecto, ajustables) que sigue activo con el menú cerrado y avisa al cambiar de fase.
+- **Configs de Kabuto Shell → Modo touch / handheld:** activa o desactiva la UI táctil, elige el lado del notch y el mosaico automático estilo Hyprland (`kabuto-wm handheld --set enabled=true side=right tiling=true`).
 - **Configs de Kabuto Shell → Visualizador de audio:** tarjeta propia a ancho completo con los 17 estilos (incluido Rayos), colocación por pantalla, color, forma, reproducción y campo aura.
 - **Configs de Kabuto Shell → Shell:** sonidos de eventos, estado de actualizaciones y diagnóstico.
 - **Fondos:** galería de fondos, esquema de color, transición y extracción de paleta. Los fondos animados usan un único motor QML; KDE recibe una imagen fija de respaldo para no duplicar decodificadores.
@@ -138,6 +140,10 @@ kabuto style source wallpaper     # paleta desde el fondo
 kabuto-wm windows              # ventanas públicas
 kabuto-shell-ipc menu toggle   # abrir menú central (también abrir/cerrar/alternar)
 kabuto-shell-ipc menu2 open configs
+kabuto handheld status         # estado del modo touch/handheld y mosaico
+kabuto handheld on             # activar la UI touch (off para desactivarla)
+kabuto handheld side left      # notch a la izquierda o derecha
+kabuto handheld tiling off     # desactivar el mosaico automático
 ```
 
 Más comandos con `kabuto --help` y `kabuto-wm --help`.

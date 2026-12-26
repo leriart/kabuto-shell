@@ -71,11 +71,17 @@ PanelWindow {
     // Lenguaje unificado de apertura/cierre (ver tests/test_menus_animacion.py).
     readonly property int animOpen: 260
     readonly property int animClose: 170
-    readonly property int cardWidth: Math.min(800,
-        Math.max(620, Math.round((screen ? screen.width : 1920) * 0.55)))
-    readonly property int cardHeight: Math.min(550,
-        Math.max(430, Math.round((screen ? screen.height : 1080) * 0.70)))
-    readonly property int railWidth: 60
+    readonly property int cardWidth: HandheldMode.enabled
+        ? Math.min((screen ? screen.width : 1920) - 16,
+            Math.max(620, Math.round((screen ? screen.width : 1920) * 0.94)))
+        : Math.min(800,
+            Math.max(620, Math.round((screen ? screen.width : 1920) * 0.55)))
+    readonly property int cardHeight: HandheldMode.enabled
+        ? Math.min((screen ? screen.height : 1080) - 16,
+            Math.max(430, Math.round((screen ? screen.height : 1080) * 0.92)))
+        : Math.min(550,
+            Math.max(430, Math.round((screen ? screen.height : 1080) * 0.70)))
+    readonly property int railWidth: HandheldMode.enabled ? 84 : 60
     readonly property int railInset: 8
     // Radio de la tarjeta: 24 en kabuto (16 + 8), 22 en Liquid Glass
     // (14 + 8) y 0 en los perfiles rectos (Dotsquared, Retro).
@@ -393,7 +399,7 @@ PanelWindow {
                     topMargin: 12
                     horizontalCenter: parent.horizontalCenter
                 }
-                spacing: 3
+                spacing: HandheldMode.enabled ? 6 : 3
 
                 Repeater {
                     model: root.categories

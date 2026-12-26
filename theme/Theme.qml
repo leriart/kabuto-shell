@@ -213,8 +213,9 @@ QtObject {
     readonly property int dockHotEdge: 16   // franja sensible en el borde inferior
     readonly property int barHotEdge: 16    // franja sensible de la barra dinámica
     // Margen alrededor de la barra/dock para ocultarse cuando una ventana
-    // abierta o en movimiento se acerca a su zona. Cero: primero tiene que
-    // tocar/invadir la zona visible; antes se ocultaba en cuanto se acercaba.
+    // normal visible de esa pantalla/escritorio se acerca a su zona. Cero:
+    // tiene que tocar o invadir la zona visible; antes se ocultaba en cuanto
+    // se acercaba (y también sin geometría por windowAppIds).
     readonly property int smartHideMargin: 0
     readonly property int radius:    theme.roundness  // radio inferior (convexo)
     readonly property int radiusTop: theme.roundness === 0 ? 0 : theme.roundness + 2

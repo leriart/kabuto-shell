@@ -532,6 +532,79 @@ Flickable {
                 }
 
                 ConfigCard {
+                    id: handheldCard
+                    width: parent.width
+                    height: implicitHeight
+                    title: "Modo touch / handheld"
+                    subtitle: HandheldMode.enabled
+                        ? "Activo · notch a la "
+                            + (HandheldMode.notchLeft
+                                ? "izquierda" : "derecha")
+                            + (HandheldMode.tiling ? " · mosaico" : "")
+                        : "Interfaz táctil desactivada"
+                    iconKind: "handheld"
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        SettingSwitch {
+                            Layout.fillWidth: true
+                            label: "Modo touch/handheld"
+                            note: "Botones grandes, notch lateral y ventanas sin barra de título"
+                            value: HandheldMode.enabled
+                            available: HandheldMode.loaded
+                            onToggled: HandheldMode.setEnabled(!HandheldMode.enabled)
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            visible: HandheldMode.enabled
+                            spacing: 8
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Lado del notch"
+                                color: Theme.textDim
+                                font.family: Theme.fontUI
+                                font.pixelSize: 11
+                                elide: Text.ElideRight
+                            }
+
+                            SegmentedChoice {
+                                Layout.preferredWidth: 210
+                                options: [
+                                    { key: "left", label: "Izquierda" },
+                                    { key: "right", label: "Derecha" }
+                                ]
+                                value: HandheldMode.side
+                                onPicked: (key) => HandheldMode.setSide(key)
+                            }
+                        }
+
+                        SettingSwitch {
+                            Layout.fillWidth: true
+                            label: "Mosaico automático"
+                            note: "Organiza las ventanas como Hyprland: cada nueva divide el espacio libre"
+                            value: HandheldMode.tiling
+                            available: HandheldMode.loaded
+                            onToggled: HandheldMode.setTiling(!HandheldMode.tiling)
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            visible: HandheldMode.lastError.length > 0
+                            text: HandheldMode.lastError
+                            color: Theme.m3Error
+                            font.family: Theme.fontUI
+                            font.pixelSize: 10
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+
+                ConfigCard {
                     id: musicCard
                     width: parent.width
                     // La tarjeta crece con su contenido: el único

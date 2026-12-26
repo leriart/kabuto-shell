@@ -75,6 +75,11 @@ Sesión y escritorio
   colorpicker                Abre el selector de color de KDE
   run <comando>              Abre menús, panel, captura o bloqueo
   toggle <menú|panel|power>  Alterna un menú de la shell
+  handheld [status|--json]   Estado del modo touch/handheld
+  handheld on|off|toggle     Activa, desactiva o alterna el modo touch
+  handheld side left|right   Cambia el lado del notch (izquierda/derecha)
+  handheld tiling on|off     Activa o desactiva el mosaico
+  handheld apply             Aplica el estado a KWin
 
 Menús, IPC y compositor
   menu [toggle|open|close]   Controla el menú central (por defecto toggle)
@@ -190,6 +195,8 @@ func dispatch(args []string) error {
 		return cmdRun(rest)
 	case "toggle":
 		return cmdToggle(rest)
+	case "handheld":
+		return cmdHandheld(rest)
 	case "menu":
 		return cmdMenu(rest)
 	case "panel":

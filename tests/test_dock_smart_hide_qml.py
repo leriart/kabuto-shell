@@ -89,6 +89,18 @@ def test_the_dock_uses_the_anchored_state() -> None:
     assert "DockSmartHide.exclusiveZone(dock.dockPinned, dock.metrics)" in contents
 
 
+def test_the_dock_does_not_hide_just_because_an_app_is_open() -> None:
+    """Sin geometría de ventana cercana el dock no se oculta por windowAppIds."""
+    contents = DOCK.read_text(encoding="utf-8")
+    start = contents.index("readonly property bool windowNear:")
+    block = contents[start:contents.index("readonly property", start + 1)]
+
+    assert "DockSmartHide.anyWindowNear(dock.proximityMetrics, dock.windows," in block
+    assert "Theme.smartHideMargin" in block
+    assert "windowAppIds" not in block
+    assert "windows.length === 0" not in block
+
+
 def test_the_readme_documents_the_auto_hide_and_the_anchor() -> None:
     """El README explica el auto-ocultado y el modo anclado desde configs."""
     contents = README.read_text(encoding="utf-8").lower()

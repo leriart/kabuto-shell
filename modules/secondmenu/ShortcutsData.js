@@ -117,6 +117,12 @@ var SECTIONS = [
                 keys: ["Pulsación larga"],
                 label: "Abrir Configs rápidas desde el volumen o el micrófono",
                 keywords: ["pulsacion", "larga", "mantener", "volumen", "microfono", "altavoz"]
+            },
+            {
+                id: "touch-handheld",
+                keys: ["Notch"],
+                label: "Controlar la ventana activa desde el borde en modo handheld",
+                keywords: ["handheld", "touch", "notch", "minimizar", "maximizar", "cerrar", "borde"]
             }
         ]
     },

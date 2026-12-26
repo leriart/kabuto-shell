@@ -8,3 +8,4 @@ singleton BarLayout 1.0 BarLayout.qml
 singleton BatterySettings 1.0 BatterySettings.qml
 singleton WallpaperSettings 1.0 WallpaperSettings.qml
 singleton PomodoroTimer 1.0 PomodoroTimer.qml
+singleton HandheldMode 1.0 HandheldMode.qml

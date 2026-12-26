@@ -83,6 +83,18 @@ def test_the_bar_only_appears_when_it_should() -> None:
     assert 'bar.shown && (bar.anchored || bar.smartState === "revealed")' in contents
 
 
+def test_the_bar_does_not_hide_just_because_an_app_is_open() -> None:
+    """Sin geometría de ventana cercana la barra no se oculta por windowAppIds."""
+    contents = BAR.read_text(encoding="utf-8")
+    start = contents.index("readonly property bool windowNear:")
+    block = contents[start:contents.index("readonly property", start + 1)]
+
+    assert "BarSmartHide.anyWindowNear(bar.proximityMetrics, bar.windows," in block
+    assert "Theme.smartHideMargin" in block
+    assert "windowAppIds" not in block
+    assert "windows.length === 0" not in block
+
+
 def test_the_bar_uses_the_dock_style_slide_show_hide() -> None:
     """La barra se desliza fuera de pantalla con fundido, igual que el dock."""
     contents = BAR.read_text(encoding="utf-8")

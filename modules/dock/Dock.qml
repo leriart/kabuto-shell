@@ -441,9 +441,10 @@ PanelWindow {
         dockThickness: Theme.dockHeight + dock.floatingLift,
         shadowPad: Theme.shadowPad
     })
+    // Sólo cuenta la geometría real publicada: windowAppIds también incluye
+    // apps minimizadas o sin geometría y no debe ocultar el dock por sí solo.
     readonly property bool windowNear:
         DockSmartHide.anyWindowNear(dock.proximityMetrics, dock.windows, Theme.smartHideMargin)
-            || (dock.windows.length === 0 && dock.windowAppIds.length > 0)
     readonly property string smartState:
         DockSmartHide.smartStateFor(dock.dockPinned, dock.pointerOnDock, dock.windowNear)
 

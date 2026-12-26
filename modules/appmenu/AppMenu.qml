@@ -43,14 +43,20 @@ PanelWindow {
     // abrir y cerrar en fundido con OutQuart; sin deslizamiento desde abajo.
     readonly property int animOpen: 260
     readonly property int animClose: 170
-    readonly property int cardWidth: Math.min(860,
-        Math.max(640, Math.round((screen ? screen.width : 1920) * 0.60)))
-    readonly property int cardHeight: Math.min(620,
-        Math.max(460, Math.round((screen ? screen.height : 1080) * 0.62)))
+    readonly property int cardWidth: HandheldMode.enabled
+        ? Math.min((screen ? screen.width : 1920) - 16,
+            Math.max(640, Math.round((screen ? screen.width : 1920) * 0.94)))
+        : Math.min(860,
+            Math.max(640, Math.round((screen ? screen.width : 1920) * 0.60)))
+    readonly property int cardHeight: HandheldMode.enabled
+        ? Math.min((screen ? screen.height : 1080) - 16,
+            Math.max(460, Math.round((screen ? screen.height : 1080) * 0.92)))
+        : Math.min(620,
+            Math.max(460, Math.round((screen ? screen.height : 1080) * 0.62)))
     // Columna reservada para el rail (margen + barra). La barra mide
     // railWidth - 2 * railInset de ancho; baja railInset para pegarla más al
     // borde del menú o sube railWidth para hacerla más ancha.
-    readonly property int railWidth: 60
+    readonly property int railWidth: HandheldMode.enabled ? 84 : 60
     readonly property int railInset: 8
     // Radio de la tarjeta: 24 en kabuto (16 + 8), 22 en Liquid Glass
     // (14 + 8) y 0 en los perfiles rectos (Dotsquared, Retro).
@@ -63,6 +69,14 @@ PanelWindow {
         "distributor-logo", "start-here"
     ])
     readonly property int contentWidth: root.cardWidth - root.railWidth - 40
+    // En modo touch/handheld los controles de la cabecera y las filas del
+    // spotlight crecen para pulsarse con el pulgar; el resto del shell sigue
+    // igual cuando el modo está apagado.
+    readonly property int topBarHeight: HandheldMode.enabled ? 56 : 46
+    readonly property int topButtonSize: HandheldMode.enabled ? 44 : 38
+    readonly property int modeTabHeight: HandheldMode.enabled ? 46 : 38
+    readonly property int spotlightRowHeight: HandheldMode.enabled ? 58 : 48
+    readonly property int spotlightBestHeight: HandheldMode.enabled ? 74 : 64
     // Script que resuelve el .desktop y lo lanza. Vive en el módulo de la
     // segunda barra, pero sirve a todos: el menú de apps lo usa para abrir
     // la entrada elegida.
@@ -117,11 +131,11 @@ PanelWindow {
         Math.floor(root.appsAreaWidth / 142))
     readonly property int appCellWidth: Math.floor(
         root.appsAreaWidth / root.appColumns)
-    readonly property int appCellHeight: 108
+    readonly property int appCellHeight: HandheldMode.enabled ? 124 : 108
     readonly property int emojiColumns: Math.max(4,
-        Math.floor(root.contentWidth / 54))
+        Math.floor(root.contentWidth / (HandheldMode.enabled ? 62 : 54)))
     readonly property int emojiCellWidth: Math.floor(root.contentWidth / root.emojiColumns)
-    readonly property int emojiCellHeight: 52
+    readonly property int emojiCellHeight: HandheldMode.enabled ? 60 : 52
 
     readonly property var categories: [
         { key: "all",         icon: "apps",       label: "Todas" },
@@ -1884,7 +1898,7 @@ PanelWindow {
                     topMargin: 12
                     horizontalCenter: parent.horizontalCenter
                 }
-                spacing: 3
+                spacing: HandheldMode.enabled ? 6 : 3
 
                 Repeater {
                     model: root.categories
@@ -1926,7 +1940,7 @@ PanelWindow {
                     rightMargin: 12
                     top: parent.top
                 }
-                height: 46
+                height: root.topBarHeight
                 variant: "chip"
                 radius: Theme.roundness === 0 ? 0 : height / 2
 
@@ -2143,22 +2157,22 @@ PanelWindow {
                     top: parent.top
                 }
                 width: implicitWidth
-                height: 46
+                height: root.topBarHeight
                 spacing: 8
 
                 Rectangle {
                     id: viewToggle
                     visible: root.mode === "apps" && !root.spotlightActive
-                    width: 38
-                    height: 38
+                    width: root.topButtonSize
+                    height: root.topButtonSize
                     y: (topControls.height - height) / 2
-                    radius: 19
+                    radius: width / 2
                     color: "transparent"
 
                     StyledSurface {
                         anchors.fill: parent
                         variant: viewToggleHover.hovered ? "focus" : "chip"
-                        radius: 19
+                        radius: width / 2
                         showBorder: false
                     }
 
@@ -2166,14 +2180,14 @@ PanelWindow {
                         id: viewToggleLineIcon
                         anchors.centerIn: parent
                         name: root.appsView === "grid" ? "list" : "grid"
-                        size: 17
+                        size: HandheldMode.enabled ? 20 : 17
                         color: Theme.iconTintMuted
                     }
 
                     IconImage {
                         anchors.centerIn: parent
                         visible: !viewToggleLineIcon.available
-                        implicitSize: 17
+                        implicitSize: HandheldMode.enabled ? 20 : 17
                         source: IconResolver.source(root.appsView === "grid"
                             ? "view-list" : "view-grid", "view-list")
                         layer.enabled: true
@@ -2210,9 +2224,9 @@ PanelWindow {
                     visible: root.mode === "apps" && !root.spotlightActive
                         && root.hiddenApps.length > 0
                     width: hiddenToggleRow.implicitWidth + 18
-                    height: 36
+                    height: HandheldMode.enabled ? 40 : 36
                     y: (topControls.height - height) / 2
-                    radius: 18
+                    radius: height / 2
                     variant: root.showHidden
                         ? "primary"
                         : (hiddenToggleHover.hovered ? "focus" : "chip")
@@ -2262,7 +2276,7 @@ PanelWindow {
                 StyledSurface {
                     id: modeTabsBox
                     width: modeTabsRow.implicitWidth + 8
-                    height: 46
+                    height: root.topBarHeight
                     y: (topControls.height - height) / 2
                     variant: "chip"
                     radius: Theme.roundness === 0 ? 0 : height / 2
@@ -2278,8 +2292,8 @@ PanelWindow {
                             delegate: Rectangle {
                                 id: modeTab
                                 width: modeTabRow.implicitWidth + 18
-                                height: 38
-                                radius: 19
+                                height: root.modeTabHeight
+                                radius: height / 2
                                 color: "transparent"
 
                                 StyledSurface {
@@ -2287,7 +2301,7 @@ PanelWindow {
                                     variant: root.mode === modelData.key
                                             && modeTabHover.hovered
                                         ? "primaryFocus" : "primary"
-                                    radius: 19
+                                    radius: height / 2
                                     showBorder: false
                                     opacity: root.mode === modelData.key ? 1 : 0
 
@@ -2302,7 +2316,7 @@ PanelWindow {
                                 StyledSurface {
                                     anchors.fill: parent
                                     variant: "focus"
-                                    radius: 19
+                                    radius: height / 2
                                     showBorder: false
                                     opacity: root.mode !== modelData.key
                                         && modeTabHover.hovered ? 1 : 0
@@ -3412,7 +3426,9 @@ PanelWindow {
                             id: spotlightRow
                             readonly property bool isBest: modelData.best === true
                             width: spotlightList.width
-                            height: spotlightRow.isBest ? 64 : 48
+                            height: spotlightRow.isBest
+                                ? root.spotlightBestHeight
+                                : root.spotlightRowHeight
                             radius: 14
                             color: "transparent"
 

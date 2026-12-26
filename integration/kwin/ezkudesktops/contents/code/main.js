@@ -187,6 +187,13 @@ function windowRecords() {
         try { outputName = c.output ? String(c.output.name || "") : ""; } catch (e3) {}
         var minimized = false;
         try { minimized = c.minimized === true; } catch (e4) {}
+        var maximized = false;
+        try {
+            maximized = c.maximizeMode === 3 || c.maximizeMode === 1
+                || c.maximizeMode === 2 || c.maximized === true;
+        } catch (e6) {}
+        var fullScreen = false;
+        try { fullScreen = c.fullScreen === true; } catch (e7) {}
         var title = "";
         try { title = String(c.caption || ""); } catch (e5) {}
         records.push({
@@ -199,6 +206,8 @@ function windowRecords() {
             height: geom.height,
             output: outputName,
             minimized: minimized,
+            maximized: maximized,
+            fullScreen: fullScreen,
             visible: windowVisibleOnCurrentDesktop(c),
             active: active === c
         });
@@ -358,6 +367,8 @@ function watchClient(c) {
     onConnect(c, "geometryChanged", scheduleGeometryPush);
     onConnect(c, "moveResizedChanged", scheduleGeometryPush);
     onConnect(c, "minimizedChanged", push);
+    onConnect(c, "maximizedChanged", push);
+    onConnect(c, "fullScreenChanged", push);
 }
 
 function onConnect(obj, name, fn) {

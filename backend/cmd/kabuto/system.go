@@ -237,6 +237,7 @@ func directUninstall() error {
 		filepath.Join(cfgHome, "plasma-workspace", "env", "10-kabuto-path.sh"),
 		filepath.Join(cfgHome, "systemd", "user", "accent-theme.service.d", "10-generate-on-start.conf"),
 		filepath.Join(kdeutil.DataHome(), "kwin", "scripts", "ezkudesktops"),
+		filepath.Join(kdeutil.DataHome(), "kwin", "scripts", "kabutohandheld"),
 		filepath.Join(kdeutil.DataHome(), "applications", "steamos-gaming-mode.desktop"),
 	}
 	for _, variant := range []string{"kabuto-shell", "kabuto-shell-oled", "kabuto-shell-perla", "kabuto-shell-ghost", "kabuto-shell-mamba-negra"} {

@@ -28,6 +28,7 @@ INTEGRATED_DOCK = REPOSITORY_ROOT / "modules" / "dock" / "IntegratedDock.qml"
 SECOND_MENU = REPOSITORY_ROOT / "modules" / "secondmenu" / "SecondMenu.qml"
 APP_MENU = REPOSITORY_ROOT / "modules" / "appmenu" / "AppMenu.qml"
 CORNER_TRIGGER = REPOSITORY_ROOT / "modules" / "appmenu" / "CornerTrigger.qml"
+WINDOW_NOTCH = REPOSITORY_ROOT / "modules" / "touch" / "WindowNotch.qml"
 CORNERS = REPOSITORY_ROOT / "modules" / "corners" / "ScreenCorners.qml"
 POWER_MENU = REPOSITORY_ROOT / "modules" / "bar" / "PowerMenu.qml"
 VISUALIZER = REPOSITORY_ROOT / "modules" / "music" / "DesktopVisualizer.qml"
@@ -168,8 +169,8 @@ def test_every_panel_window_in_repository_has_a_scope() -> None:
     files = panel_window_files()
     expected = {
         BAR, DOCK, INTEGRATED_DOCK, SECOND_MENU, APP_MENU, CORNER_TRIGGER,
-        CORNERS, POWER_MENU, VISUALIZER, WALLPAPER_LAYER, SHELL, TRAY_MENU,
-        BAR_POPUP, CLOCK,
+        WINDOW_NOTCH, CORNERS, POWER_MENU, VISUALIZER, WALLPAPER_LAYER, SHELL,
+        TRAY_MENU, BAR_POPUP, CLOCK,
     }
     assert set(files) == expected, (
         "hay PanelWindow nuevos o eliminados; actualiza el contrato de scopes: "
@@ -197,6 +198,7 @@ def test_shell_chrome_uses_kwin_recognized_scopes() -> None:
         SECOND_MENU: ["utility"],
         APP_MENU: ["utility"],
         CORNER_TRIGGER: ["utility"],
+        WINDOW_NOTCH: ["utility"],
         CORNERS: ["utility"],
         POWER_MENU: ["utility"],
         VISUALIZER: ["utility"],

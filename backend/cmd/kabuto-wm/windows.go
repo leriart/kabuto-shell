@@ -100,7 +100,7 @@ func bridgeWindowGeometry(entry map[string]any) map[string]any {
 	if value, ok := entry["visible"].(bool); ok {
 		visible = value
 	}
-	return map[string]any{
+	row := map[string]any{
 		"appId":     appID,
 		"title":     title,
 		"x":         int(roundFloat(x)),
@@ -112,6 +112,13 @@ func bridgeWindowGeometry(entry map[string]any) map[string]any {
 		"visible":   visible,
 		"active":    active,
 	}
+	if maximized, ok := entry["maximized"].(bool); ok {
+		row["maximized"] = maximized
+	}
+	if fullScreen, ok := entry["fullScreen"].(bool); ok {
+		row["fullScreen"] = fullScreen
+	}
+	return row
 }
 
 func numberValue(value any) (float64, bool) {

@@ -92,6 +92,20 @@ def test_bar_and_dock_use_the_proximity_calculation() -> None:
     ) in dock
 
 
+def test_bar_and_dock_do_not_hide_without_real_window_geometry() -> None:
+    """windowAppIds no sustituye a la geometría real de una ventana cercana."""
+    for path in (BAR, DOCK):
+        contents = path.read_text(encoding="utf-8")
+        start = contents.index("readonly property bool windowNear:")
+        end = contents.index("readonly property", start + 1)
+        block = contents[start:end]
+
+        assert "anyWindowNear(" in block
+        assert "windowAppIds" not in block
+        assert "windows.length === 0" not in block
+        assert "windows.length > 0" not in block
+
+
 def test_kwin_bridge_publishes_window_records_while_moving() -> None:
     contents = BRIDGE.read_text(encoding="utf-8")
     assert "frameGeometry" in contents

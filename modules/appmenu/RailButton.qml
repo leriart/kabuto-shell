@@ -30,8 +30,10 @@ Item {
     readonly property color iconColor:
         hover.hovered ? Theme.iconTintHover : Theme.iconTintMuted
 
-    implicitWidth: 36
-    implicitHeight: 32
+    // En el modo touch/handheld los botones del raíl crecen a 48 px para que
+    // se pulsen con el pulgar sin apuntar; los iconos conservan su tamaño.
+    implicitWidth: HandheldMode.enabled ? 48 : 36
+    implicitHeight: HandheldMode.enabled ? 48 : 32
 
     // La selección y el hover se pintan con las superficies de control del
     // perfil en dos capas (la selección usa variant "primary", antes

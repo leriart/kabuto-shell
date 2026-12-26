@@ -137,6 +137,19 @@ const nearTop = {
     minimized: false,
     visible: true,
 };
+// El cuerpo del dock ocupa y=1028..1080 en este monitor de 1080.
+const touchingDock = {
+    appId: "app",
+    x: 800,
+    y: 928,
+    width: 200,
+    height: 100,
+    output: "DP-2",
+    minimized: false,
+    visible: true,
+};
+// Un píxel por encima del borde superior del dock ya no lo toca.
+const onePxAboveDock = Object.assign({}, touchingDock, { y: 927 });
 
 const cases = [
     {
@@ -266,6 +279,36 @@ const cases = [
         expected: "anchored",
     },
     {
+        id: "inteligente-sin-ventanas-con-apps",
+        detail: "sin geometrías de ventanas no se oculta aunque windowAppIds no esté vacío",
+        run: () => smartStateFor(
+            false,
+            false,
+            anyWindowNear(smartMetrics, [], 0)
+        ),
+        expected: "revealed",
+    },
+    {
+        id: "inteligente-ventana-lejos",
+        detail: "una ventana lejos deja el dock visible",
+        run: () => smartStateFor(
+            false,
+            false,
+            anyWindowNear(smartMetrics, [farCorner], 0)
+        ),
+        expected: "revealed",
+    },
+    {
+        id: "inteligente-ventana-pegada",
+        detail: "una ventana pegada o solapando el dock lo oculta",
+        run: () => smartStateFor(
+            false,
+            false,
+            anyWindowNear(smartMetrics, [touchingDock], 0)
+        ),
+        expected: "hidden",
+    },
+    {
         id: "cuerpo-abajo",
         detail: "el dock se centra en el borde inferior",
         run: () => bodyRect(smartMetrics),
@@ -274,31 +317,109 @@ const cases = [
     {
         id: "ventana-pantalla-completa",
         detail: "una ventana maximizada tapa la zona del dock",
-        run: () => windowNear(smartMetrics, fullScreen, 24),
+        run: () => windowNear(smartMetrics, fullScreen, 0),
         expected: true,
     },
     {
         id: "ventana-cerca-abajo-centro",
         detail: "una ventana que se acerca al dock por el centro lo oculta",
-        run: () => windowNear(smartMetrics, nearDock, 24),
+        run: () => windowNear(smartMetrics, nearDock, 0),
+        expected: true,
+    },
+    {
+        id: "ventana-pegada-borde",
+        detail: "con margen 0 el borde exacto del dock cuenta como contacto",
+        run: () => windowNear(smartMetrics, touchingDock, 0),
+        expected: true,
+    },
+    {
+        id: "ventana-a-un-pixel",
+        detail: "un píxel de separación ya no oculta el dock con margen 0",
+        run: () => windowNear(smartMetrics, onePxAboveDock, 0),
+        expected: false,
+    },
+    {
+        id: "ventana-margen-explicito",
+        detail: "un margen explícito mayor amplía la zona sólo si se pide",
+        run: () => windowNear(smartMetrics, onePxAboveDock, 24),
         expected: true,
     },
     {
         id: "ventana-abajo-lejos",
         detail: "una ventana en la esquina inferior izquierda no toca el dock",
-        run: () => windowNear(smartMetrics, farCorner, 24),
+        run: () => windowNear(smartMetrics, farCorner, 0),
         expected: false,
     },
     {
         id: "ventana-cerca-arriba",
         detail: "una ventana pegada arriba no oculta el dock de abajo",
-        run: () => windowNear(smartMetrics, nearTop, 24),
+        run: () => windowNear(smartMetrics, nearTop, 0),
+        expected: false,
+    },
+    {
+        id: "ventana-otra-pantalla",
+        detail: "una ventana de otro monitor no oculta este dock",
+        run: () => windowNear(
+            smartMetrics,
+            Object.assign({}, nearDock, { output: "eDP-1" }),
+            0
+        ),
+        expected: false,
+    },
+    {
+        id: "ventana-sin-salida",
+        detail: "sin salida publicada no se puede asegurar que sea de esta pantalla",
+        run: () => windowNear(
+            smartMetrics,
+            Object.assign({}, nearDock, { output: "" }),
+            0
+        ),
+        expected: false,
+    },
+    {
+        id: "ventana-minimizada",
+        detail: "una ventana minimizada no oculta el dock",
+        run: () => windowNear(
+            smartMetrics,
+            Object.assign({}, nearDock, { minimized: true }),
+            0
+        ),
+        expected: false,
+    },
+    {
+        id: "ventana-otro-escritorio",
+        detail: "una ventana de otro escritorio no oculta el dock",
+        run: () => windowNear(
+            smartMetrics,
+            Object.assign({}, nearDock, { visible: false }),
+            0
+        ),
+        expected: false,
+    },
+    {
+        id: "ventana-no-normal",
+        detail: "una ventana que no es normal (dock, skipTaskbar...) no oculta",
+        run: () => windowNear(
+            smartMetrics,
+            Object.assign({}, nearDock, { skipTaskbar: true }),
+            0
+        ),
+        expected: false,
+    },
+    {
+        id: "ventana-geometria-vacia",
+        detail: "una ventana sin tamaño válido no oculta el dock",
+        run: () => windowNear(
+            smartMetrics,
+            Object.assign({}, nearDock, { width: 0, height: 0 }),
+            0
+        ),
         expected: false,
     },
     {
         id: "cualquier-ventana-cerca",
         detail: "basta una ventana cercana entre varias para ocultar el dock",
-        run: () => anyWindowNear(smartMetrics, [farCorner, nearDock], 24),
+        run: () => anyWindowNear(smartMetrics, [farCorner, nearDock], 0),
         expected: true,
     },
 ];

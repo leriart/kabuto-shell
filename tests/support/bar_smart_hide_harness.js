@@ -110,6 +110,19 @@ const farWindow = {
     minimized: false,
     visible: true,
 };
+// La barra visible termina en y=40: este borde exacto ya está pegado.
+const touchingTop = {
+    appId: "app",
+    x: 400,
+    y: 40,
+    width: 800,
+    height: 200,
+    output: "DP-2",
+    minimized: false,
+    visible: true,
+};
+// Un píxel más abajo ya no toca la barra con margen 0.
+const onePxBelowTop = Object.assign({}, touchingTop, { y: 41 });
 
 const cases = [
     {
@@ -262,6 +275,36 @@ const cases = [
         expected: "anchored",
     },
     {
+        id: "inteligente-sin-ventanas-con-apps",
+        detail: "sin geometrías de ventanas no se oculta aunque windowAppIds no esté vacío",
+        run: () => smartStateFor(
+            false,
+            false,
+            anyWindowNear(smartMetrics, [], 0)
+        ),
+        expected: "revealed",
+    },
+    {
+        id: "inteligente-ventana-lejos",
+        detail: "una ventana lejos deja la barra visible",
+        run: () => smartStateFor(
+            false,
+            false,
+            anyWindowNear(smartMetrics, [farWindow], 0)
+        ),
+        expected: "revealed",
+    },
+    {
+        id: "inteligente-ventana-pegada",
+        detail: "una ventana pegada o solapando la barra la oculta",
+        run: () => smartStateFor(
+            false,
+            false,
+            anyWindowNear(smartMetrics, [touchingTop], 0)
+        ),
+        expected: "hidden",
+    },
+    {
         id: "cuerpo-arriba",
         detail: "la barra horizontal flota centrada con su ancho efectivo",
         run: () => bodyRect(smartMetrics),
@@ -269,15 +312,33 @@ const cases = [
     },
     {
         id: "ventana-cerca-arriba",
-        detail: "una ventana que toca el borde superior está cerca de la barra",
-        run: () => windowNear(smartMetrics, nearTop, 24),
+        detail: "una ventana que solapa la barra está cerca",
+        run: () => windowNear(smartMetrics, nearTop, 0),
         expected: true,
     },
     {
         id: "ventana-lejos",
         detail: "una ventana en el centro no molesta a la barra",
-        run: () => windowNear(smartMetrics, farWindow, 24),
+        run: () => windowNear(smartMetrics, farWindow, 0),
         expected: false,
+    },
+    {
+        id: "ventana-pegada-borde",
+        detail: "con margen 0 el borde exacto de la barra cuenta como contacto",
+        run: () => windowNear(smartMetrics, touchingTop, 0),
+        expected: true,
+    },
+    {
+        id: "ventana-a-un-pixel",
+        detail: "un píxel de separación ya no oculta la barra con margen 0",
+        run: () => windowNear(smartMetrics, onePxBelowTop, 0),
+        expected: false,
+    },
+    {
+        id: "ventana-margen-explicito",
+        detail: "un margen explícito mayor amplía la zona sólo si se pide",
+        run: () => windowNear(smartMetrics, onePxBelowTop, 24),
+        expected: true,
     },
     {
         id: "ventana-se-mueve-cerca",
@@ -285,7 +346,7 @@ const cases = [
         run: () => windowNear(
             smartMetrics,
             Object.assign({}, farWindow, { y: 10, height: 120 }),
-            24
+            0
         ),
         expected: true,
     },
@@ -295,7 +356,17 @@ const cases = [
         run: () => windowNear(
             smartMetrics,
             Object.assign({}, nearTop, { output: "eDP-1" }),
-            24
+            0
+        ),
+        expected: false,
+    },
+    {
+        id: "ventana-sin-salida",
+        detail: "sin salida publicada no se puede asegurar que sea de esta pantalla",
+        run: () => windowNear(
+            smartMetrics,
+            Object.assign({}, nearTop, { output: "" }),
+            0
         ),
         expected: false,
     },
@@ -305,7 +376,7 @@ const cases = [
         run: () => windowNear(
             smartMetrics,
             Object.assign({}, nearTop, { minimized: true }),
-            24
+            0
         ),
         expected: false,
     },
@@ -315,14 +386,34 @@ const cases = [
         run: () => windowNear(
             smartMetrics,
             Object.assign({}, nearTop, { visible: false }),
-            24
+            0
+        ),
+        expected: false,
+    },
+    {
+        id: "ventana-no-normal",
+        detail: "una ventana que no es normal (dock, skipTaskbar...) no oculta",
+        run: () => windowNear(
+            smartMetrics,
+            Object.assign({}, nearTop, { normalWindow: false }),
+            0
+        ),
+        expected: false,
+    },
+    {
+        id: "ventana-geometria-vacia",
+        detail: "una ventana sin tamaño válido no oculta la barra",
+        run: () => windowNear(
+            smartMetrics,
+            Object.assign({}, nearTop, { width: 0, height: 0 }),
+            0
         ),
         expected: false,
     },
     {
         id: "cualquier-ventana-cerca",
         detail: "basta una ventana cercana entre varias para ocultar",
-        run: () => anyWindowNear(smartMetrics, [farWindow, nearTop], 24),
+        run: () => anyWindowNear(smartMetrics, [farWindow, nearTop], 0),
         expected: true,
     },
 ];

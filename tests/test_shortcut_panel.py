@@ -154,6 +154,7 @@ def test_shortcuts_data_includes_the_documented_shortcuts() -> None:
         "Tocar el filo",
         "menú contextual",
         "volumen o el micrófono",
+        "modo handheld",
         "Alt",
         "F1",
         "Tab",
@@ -176,6 +177,7 @@ def test_shortcuts_data_includes_the_documented_shortcuts() -> None:
         "touch-filo",
         "touch-app-menu",
         "touch-volumen",
+        "touch-handheld",
         "kde-launcher",
         "kde-alt-tab",
         "kde-alt-f4",
@@ -193,9 +195,10 @@ def test_filter_sections_is_case_and_accent_insensitive() -> None:
     assert payload["upperHasMetaMenu"] is True
     assert payload["accentIdsLower"] == payload["accentIdsUpper"]
     assert "touch-volumen" in payload["accentIdsLower"]
+    assert "touch-handheld" in payload["allIds"]
     assert payload["accentHasMicrophone"] is True
     assert payload["sectionAccentTitles"] == ["Táctil"]
-    assert payload["sectionAccentCount"] == 6
+    assert payload["sectionAccentCount"] == 7
 
 
 def test_filter_sections_matches_keys_combinations_and_prefixes() -> None:

@@ -62,6 +62,15 @@ def test_the_bar_follows_its_smart_hide_states(case_id: str) -> None:
     )
 
 
+def test_the_smart_bar_only_hides_for_a_near_visible_window() -> None:
+    """Sin geometría o con la ventana lejos/separada la barra sigue visible."""
+    assert CASES["inteligente-sin-ventanas-con-apps"]["value"] == "revealed"
+    assert CASES["inteligente-ventana-lejos"]["value"] == "revealed"
+    assert CASES["inteligente-ventana-pegada"]["value"] == "hidden"
+    assert CASES["ventana-a-un-pixel"]["value"] is False
+    assert CASES["ventana-pegada-borde"]["value"] is True
+
+
 def test_the_dynamic_bar_keeps_a_hot_edge_on_every_border() -> None:
     """Apartada, la barra deja una franja con la que se puede volver a llamar."""
     assert CASES["mascara-oculta-arriba"]["value"] == {

@@ -14,6 +14,7 @@ import "modules/corners"
 import "modules/dock"
 import "modules/icons"
 import "modules/music"
+import "modules/touch"
 import "modules/wallpaper"
 import "theme"
 
@@ -873,6 +874,50 @@ ShellRoot {
     Process {
         id: quickStateWriter
         onExited: shellRoot.flushQuickStateWrite()
+    }
+
+    // Notch lateral del modo touch/handheld: controles grandes de la ventana
+    // activa (minimizar, maximizar/restaurar, cerrar) más accesos a Apps y
+    // Configs rápidas. Vive en el borde izquierdo o derecho elegido en
+    // Configs; el script KWin kabuto-handheld oculta la barra de título.
+    function windowControl(action) {
+        const allowed = ["minimize", "maximize", "close"];
+        if (allowed.indexOf(String(action)) === -1)
+            return;
+        windowControlProc.running = false;
+        windowControlProc.command = [
+            "kabuto-wm", "window-control", String(action)
+        ];
+        windowControlProc.running = true;
+    }
+
+    Process {
+        id: windowControlProc
+        command: ["kabuto-wm", "window-control", "minimize"]
+    }
+
+    Variants {
+        model: Quickshell.screens
+        delegate: WindowNotch {
+            screen: modelData
+            side: HandheldMode.side
+            hasWindow: activeWindowService.hasWindow
+            maximized: activeWindowService.activeWindowMaximized
+            fullScreen: activeWindowService.activeWindowFullScreen
+            suppressed: shellRoot.appMenuState.opened
+                || shellRoot.appMenuState.closing
+                || shellRoot.secondMenuState.opened
+                || shellRoot.secondMenuState.closing
+                || shellRoot.powerMenuState.opened
+                || shellRoot.powerMenuState.closing
+                || shellRoot.trayMenuState.active !== null
+                || shellRoot.isCaptureApp(activeWindowService.appId,
+                    activeWindowService.title)
+            onAppsRequested: shellRoot.appMenuState.open(modelData)
+            onQuickSettingsRequested:
+                shellRoot.secondMenuState.open(modelData, "rapidas")
+            onControlRequested: (action) => shellRoot.windowControl(action)
+        }
     }
 
     // Esquina activa del lanzador (opcional, apagada por defecto): una

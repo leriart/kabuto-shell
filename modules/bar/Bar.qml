@@ -348,9 +348,10 @@ PanelWindow {
         barThickness: Theme.barHeight,
         barWidthFrac: bar.touchBarWidthFrac
     })
+    // Sólo cuenta la geometría real publicada: windowAppIds también incluye
+    // apps minimizadas o sin geometría y no debe ocultar la barra por sí solo.
     readonly property bool windowNear:
         BarSmartHide.anyWindowNear(bar.proximityMetrics, bar.windows, Theme.smartHideMargin)
-            || (bar.windows.length === 0 && bar.windowAppIds.length > 0)
     // Con una notificación activa la barra se muestra aunque el auto-ocultado
     // la hubiera retirado: el chip de aviso vive en ella y así se ve al
     // instante (y se puede tocar para descartarlo). No molestar la respeta.

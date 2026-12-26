@@ -15,9 +15,9 @@ import (
 
 const usage = "uso: kabuto-wm {detect|active-output|primary-output|monitors|" +
 	"workspaces|watch-workspaces|windows|watch-windows|" +
-	"window-action|workspace-switch|power-profile|brightness|nightlight|screenshot|" +
+	"window-action|window-control|workspace-switch|power-profile|brightness|nightlight|screenshot|" +
 	"record|open|icon-theme|app-theme|cursor-theme|keyboard-layout|" +
-	"window-style|window-behavior|theme|kde-theme-sync|session|logout} [args]\n" +
+	"window-style|window-behavior|handheld|theme|kde-theme-sync|session|logout} [args]\n" +
 	"     kabuto-wm session <lock|logout|suspend|shutdown|reboot>\n"
 
 func main() {
@@ -70,6 +70,14 @@ func run(args []string) int {
 			return 2
 		}
 		return windowAction(rest[0], rest[1:])
+	case "window-control":
+		if len(rest) != 1 {
+			fmt.Fprintln(os.Stderr, "uso: kabuto-wm window-control <minimize|maximize|close>")
+			return 2
+		}
+		return windowControl(rest[0])
+	case "handheld":
+		return handheldCommand(rest)
 	case "workspace-switch":
 		if len(rest) < 1 {
 			fmt.Fprintln(os.Stderr, "uso: kabuto-wm workspace-switch <indice-1-based>")

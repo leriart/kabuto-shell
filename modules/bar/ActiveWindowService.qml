@@ -14,6 +14,24 @@ Item {
     // Geometría y estado de cada ventana normal (KWin): permite a la barra y
     // al dock apartarse de forma inteligente cuando una ventana se acerca.
     property var windows: []
+    // Fila de la ventana activa con su estado (maximizada, pantalla completa)
+    // para el notch del modo touch/handheld.
+    readonly property var activeWindowInfo: {
+        const list = root.windows || [];
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && list[i].active === true)
+                return list[i];
+        }
+        return null;
+    }
+    readonly property bool activeWindowMaximized:
+        root.activeWindowInfo !== null
+            && root.activeWindowInfo.maximized === true
+    readonly property bool activeWindowFullScreen:
+        root.activeWindowInfo !== null
+            && root.activeWindowInfo.fullScreen === true
+    readonly property bool hasWindow:
+        root.appId.length > 0 && root.appId !== "plasmashell"
 
     // El watcher es un proceso largo: si muere se relanza con backoff suave.
     property int watcherRetryDelay: 1000

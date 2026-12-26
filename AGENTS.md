@@ -47,7 +47,8 @@ esta guía y los tokens reales de `theme/`.
 
 - Entrada: `shell.qml`. Módulos: `modules/bar`, `modules/secondmenu`,
   `modules/appmenu`, `modules/dock`, `modules/notifications`, `modules/music`,
-  `modules/icons`, `modules/wallpaper`, `modules/corners`; tema y disposición
+  `modules/icons`, `modules/wallpaper`, `modules/corners`, `modules/touch`;
+  tema y disposición
   en `theme/`; componentes reutilizables en `components/`; backend Go en
   `backend/`; recursos de KDE y scripts de apoyo en `integration/`, `scripts/`,
   `packaging/` y `assets/`.
@@ -385,7 +386,11 @@ Overview y no lo capturan `slidingnotifications` ni `fadingpopups`.
   grupos se centran en `barCenterY`, no en el frame con sombra. Botones
   28×26 con círculo 26×26 centrado, icono 15; `Workspaces` pastillas 26×26
   con halo `m3Primary` en el activo; el reloj se centra en la caja de la barra
-  y no lo desplazan notificaciones ni módulos.
+  y no lo desplazan notificaciones ni módulos. El auto-ocultado de barra y
+  dock (`BarSmartHide.js`/`DockSmartHide.js`) sólo mira la geometría real de
+  una ventana normal visible de la misma salida y escritorio que toque o
+  invada su superficie (`smartHideMargin: 0`); `windowAppIds` o ventanas sin
+  geometría nunca los ocultan.
 - **Dock (`modules/dock/Dock.qml`)**: `PanelWindow` en los cuatro bordes;
   variantes `default` (labio), `floating` (superficie separada con lift
   `clamp(margin+2, 6, 10)` y radio `min(dockHeight/2, radius+4)`) e
@@ -419,6 +424,17 @@ Overview y no lo capturan `slidingnotifications` ni `fadingpopups`.
   contra marca de tiempo para sobrevivir suspensión/reinicio). `shell.qml`
   reproduce `phaseFinished` con `playEventSound`; la píldora de Configs
   rápidas comparte `pomodoroMenuOpen` con los demás flotantes del panel.
+- **Modo touch/handheld (`theme/HandheldMode.qml`, `modules/touch/WindowNotch.qml`)**:
+  singleton persistente en `~/.config/kabuto/handheld.json` vía
+  `kabuto-wm handheld` (`enabled`, `side`, `tiling`; mosaico activo por
+  defecto). En modo touch, `WindowNotch` pinta por pantalla un notch de 60 px
+  pegado al borde izquierdo o derecho con botones de 52 px: Apps, Configs
+  rápidas, minimizar, maximizar/restaurar y cerrar (estos tres últimos solo
+  con ventana activa; se oculta en pantalla completa y con menús abiertos).
+  `AppMenu` y `SecondMenu` crecen al 94 % de la pantalla con raíl de 84 px y
+  `RailButton` pasa a 48×48. El interruptor y el lado del notch viven en
+  Configs de Kabuto Shell → «Modo touch / handheld». El CLI unificado expone
+  `kabuto handheld [status|--json|on|off|toggle|side left|right|tiling on|off|apply]`.
 - **Buscador del menú central**: prefijos `<` emojis, `=` calculadora, `>`
   portapapeles, `/` archivos y `:` acciones del sistema. El catálogo cerrado
   vive en `modules/appmenu/LauncherActions.js` (sólo `kabuto-wm`/`kabuto`,
@@ -446,10 +462,11 @@ del protocolo es `WlrLayershell.namespace` en Quickshell. Valores reconocidos
 en KWin 6.7:
 
 - `dock`: barra y dock; `Dock` nativo, fuera del `WindowHeap`.
-- `utility`: menús, overlays, esquinas, `CornerTrigger.qml`, `PowerMenu.qml`,
-  `BarPopup.qml`, `TrayMenu.qml`, opciones de `Clock.qml`, ventana
-  `keepAwakeWindow` de `shell.qml`, visualizador y capa de fondo. Máscara 0 en
-  el `WindowHeap`, fuera de `slidingnotifications` y de `fadingpopups`.
+- `utility`: menús, overlays, esquinas, `CornerTrigger.qml`,
+  `WindowNotch.qml`, `PowerMenu.qml`, `BarPopup.qml`, `TrayMenu.qml`,
+  opciones de `Clock.qml`, ventana `keepAwakeWindow` de `shell.qml`,
+  visualizador y capa de fondo. Máscara 0 en el `WindowHeap`, fuera de
+  `slidingnotifications` y de `fadingpopups`.
 - `notification` / `crititical-notification` (sic en KWin): **no usar**;
   KWin 6.7 activa `slidingnotifications` por defecto y las desliza con un
   muelle al mapearlas/desmapearlas.
@@ -561,6 +578,18 @@ en el heap ni disparar `slidingnotifications`.
   archivo: imagen original, GIF con `ForceImageAnimation=true` o primer
   fotograma cacheadode vídeo; `--print-script`/`--dry-run` no escriben. Sin el
   plugin cae a `org.kde.image` con el primer fotograma cacheado (fallback).
+- **Modo handheld y mosaico KWin**: `integration/kwin/kabutohandheld/` se
+  instala en `$XDG_DATA_HOME/kwin/scripts/kabutohandheld/`; `kabuto-wm
+  handheld --set` escribe `handheld.json`, sustituye `__TOUCH_MODE__` y
+  `__TILING_ENABLED__` en una copia temporal y carga el script
+  «kabuto-handheld» por D-Bus (`loadScript`/`start`). Con modo touch pone
+  `noBorder` a las ventanas normales (los controles quedan sólo en el notch)
+  y las restaura al apagarlo; con mosaico reparte las ventanas visibles por
+  monitor/escritorio con un árbol dwindle (cada ventana nueva divide la
+  enfocada por su lado más largo, huecos de 8 px) y recoloca al cerrar,
+  minimizar, maximizar o cambiar de escritorio. `kabuto-wm window-control
+  <minimize|maximize|close>` carga `modules/bar/KWinActiveWindowAction.js`
+  para el notch; el puente de ventanas publica `maximized` y `fullScreen`.
 - **Variables de entorno de diagnóstico**: `KABUTO_NO_SYSTEMCTL=1`,
   `KABUTO_NO_KDE_WALLPAPER=1`, `KABUTO_KDE_ICON_THEME`,
   `KABUTO_KDE_CURSOR_THEME`, `KABUTO_KDE_SOUND_THEME`, `KABUTO_KDE_SOURCE`.
@@ -665,7 +694,8 @@ en el heap ni disparar `slidingnotifications`.
 ### Backend y CLI
 
 - Binarios en `backend/cmd/`: `kabuto-wm` (compositor/ventanas/monitores/
-  energía/brillo/iconos/cursor/ventanas/teclado/sesión), `kabuto` (CLI
+  energía/brillo/iconos/cursor/ventanas/teclado/sesión, `handheld` y
+  `window-control`), `kabuto` (CLI
   unificado: `status`, `doctor`, `path`, `install`, `uninstall`, `update`,
   `repair`, servicio, menús/IPC, `style`, `wallpaper`), `kabuto-state`
   (notificaciones y estado rápido), `kabuto-kde-theme`, `kabuto-kde-wallpaper`,
@@ -824,7 +854,8 @@ detalle fino. En `PowerMenu` los iconos de sesión escalan al slot grande
 
 5. Actualiza los tests de iconos/barra: `EXPECTED_ICONS`/alias/escenarios en
    `tests/test_line_icons.py`, `test_bar_icon_wiring.py`, `test_icon_tint.py`,
-   etc.
+   etc. Los controles del notch usan `minimize`, `maximize`, `restore`,
+   `close` y la tarjeta handheld `handheld`.
 
 ### Cuándo usar LineIcon y cuándo icono de tema/app
 

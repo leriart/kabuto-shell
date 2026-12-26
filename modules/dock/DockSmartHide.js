@@ -60,20 +60,33 @@ function bodyRect(metrics) {
     };
 }
 
-// ¿La ventana pertenece a esta pantalla y está visible (no minimizada ni en
-// otro escritorio)?
+// ¿La ventana es normal, está visible en el escritorio actual y pertenece a
+// esta pantalla? Sin salida publicada no se puede asegurar que la geometría
+// local corresponda a este monitor, así que no cuenta para ocultar.
 function windowMatches(metrics, win) {
     if (!win || typeof win !== "object") {
         return false;
     }
-    if (win.minimized === true || win.visible === false) {
+    if (win.minimized === true || win.visible === false || win.hidden === true) {
         return false;
     }
-    var screenName = String(metrics.screenName || "");
+    if (win.normal === false || win.normalWindow === false
+            || win.skipTaskbar === true || win.dock === true
+            || win.desktopWindow === true || win.deleted === true
+            || win.onCurrentDesktop === false) {
+        return false;
+    }
+    var screenName = String(metrics && metrics.screenName
+        ? metrics.screenName : "");
+    if (!screenName) {
+        return true;
+    }
     var winOutput = String(win.output || "");
-    return !screenName || !winOutput || winOutput === screenName;
+    return winOutput === screenName;
 }
 
+// Proximidad estricta: con margen 0 la ventana tiene que tocar o invadir el
+// rectángulo visible del dock. El borde exacto cuenta como contacto.
 function windowNear(metrics, win, margin) {
     if (!windowMatches(metrics, win)) {
         return false;
@@ -89,15 +102,15 @@ function windowNear(metrics, win, margin) {
         return false;
     }
 
-    var pad = margin === undefined ? 24 : Number(margin);
-    if (!isFinite(pad)) {
+    var pad = margin === undefined ? 0 : Number(margin);
+    if (!isFinite(pad) || pad < 0) {
         pad = 0;
     }
     var rect = bodyRect(metrics);
-    return x < rect.x + rect.width + pad
-        && x + width > rect.x - pad
-        && y < rect.y + rect.height + pad
-        && y + height > rect.y - pad;
+    return x <= rect.x + rect.width + pad
+        && x + width >= rect.x - pad
+        && y <= rect.y + rect.height + pad
+        && y + height >= rect.y - pad;
 }
 
 function anyWindowNear(metrics, windows, margin) {

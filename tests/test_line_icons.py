@@ -124,6 +124,11 @@ EXPECTED_ICONS = {
     "layout",
     "timer",
     "pause",
+    "minimize",
+    "maximize",
+    "restore",
+    "close",
+    "handheld",
     # Tarjetas de Configs y paneles de niri.
     "scale",
     "vinyl",
