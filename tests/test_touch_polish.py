@@ -182,6 +182,11 @@ def test_notch_uses_theme_tokens_and_material_dock_surface() -> None:
     assert 'icon: root.maximized ? "restore" : "maximize"' in notch
     assert 'icon: "close"' in notch
 
+    # Botón dedicado para ocultar el panel (no una muesca/asa dibujada).
+    assert "collapseGrip" not in notch
+    assert 'icon: root.rightSide ? "chevron-right" : "chevron-left"' in notch
+    assert "root.hide();" in notch
+
     # Separador tonal entre accesos y controles de ventana.
     assert "color: Theme.hairline" in notch
     assert "color: Theme.m3Primary" in notch
@@ -230,8 +235,8 @@ def test_handheld_mode_keeps_public_api_and_pure_helpers() -> None:
     assert 'property string lastError: ""' in mode
     assert "readonly property bool notchLeft: root.side === \"left\"" in mode
     assert "readonly property bool notchRight: !root.notchLeft" in mode
-    assert "readonly property int notchWidth: 68" in mode
-    assert "readonly property int notchButtonSize: 52" in mode
+    assert "readonly property int notchWidth: 52" in mode
+    assert "readonly property int notchButtonSize: 42" in mode
     assert "property real dockScale: 1.0" in mode
     assert 'path: root.configDir + "/dock.json"' in mode
     assert "function normalizeDockScale(value)" in mode
@@ -347,26 +352,28 @@ process.stdout.write(JSON.stringify(cases));
     payload = json.loads(result.stdout)
 
     assert payload["defaults"] == {
-        "buttonSize": 52,
-        "width": 68,
-        "gap": 8,
-        "iconSize": 24,
+        "buttonSize": 42,
+        "width": 52,
+        "gap": 6,
+        "iconSize": 19,
         "hotEdge": 17,
         "handleLength": 65,
     }
-    assert payload["compact"]["buttonSize"] == 42
-    assert payload["compact"]["width"] == 58
-    assert payload["compact"]["iconSize"] == 19
+    # El grosor coincide con el dock (52) y el botón deja aire lateral.
+    assert payload["defaults"]["width"] == 52
+    assert payload["compact"]["buttonSize"] == 36
+    assert payload["compact"]["width"] == 44
+    assert payload["compact"]["iconSize"] == 17
     assert payload["compact"]["hotEdge"] == 16
-    assert payload["compact"]["handleLength"] == 53
-    assert payload["large"]["buttonSize"] == 64
-    assert payload["large"]["width"] == 84
-    assert payload["large"]["iconSize"] == 28
+    assert payload["compact"]["handleLength"] == 55
+    assert payload["large"]["buttonSize"] == 52
+    assert payload["large"]["width"] == 64
+    assert payload["large"]["iconSize"] == 24
     assert payload["large"]["hotEdge"] == 20
     assert payload["large"]["handleLength"] == 72
     assert payload["invalid"] == payload["defaults"]
-    assert payload["lowClamp"]["buttonSize"] == 40
-    assert payload["lowClamp"]["width"] == 56
+    assert payload["lowClamp"]["buttonSize"] == 36
+    assert payload["lowClamp"]["width"] == 44
 
 
 def test_handheld_mode_serializes_writes_and_avoids_redundancy() -> None:
@@ -414,7 +421,7 @@ def test_handheld_mode_serializes_writes_and_avoids_redundancy() -> None:
 
 def test_touch_icons_are_present_for_the_notch() -> None:
     for name in ("window", "minimize", "maximize", "restore", "close",
-            "handheld"):
+            "handheld", "chevron-left", "chevron-right"):
         svg = ICONS_DIR / f"{name}.svg"
         assert svg.is_file(), name
         text = contents(svg)

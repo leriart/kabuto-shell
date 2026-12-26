@@ -25,6 +25,8 @@ var ICONS = {
     "calendar": "calendar.svg",
     "cassette": "cassette.svg",
     "chevron-down": "chevron-down.svg",
+    "chevron-left": "chevron-left.svg",
+    "chevron-right": "chevron-right.svg",
     "chevron-up": "chevron-up.svg",
     "clipboard": "clipboard.svg",
     "close": "close.svg",

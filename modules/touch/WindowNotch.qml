@@ -18,7 +18,8 @@ import "../../theme/TouchGestures.js" as TouchGestures
   Se comporta como un panel lateral de móvil: en reposo sólo asoma un asa
   fina en el borde sobre la pantalla donde hay ventana activa; deslizando
   hacia dentro (o tocando el asa) se despliega, y se recoge deslizando hacia
-  el borde, tocando el asa superior o al cabo de unos segundos sin uso. La
+  el borde, con su botón dedicado de ocultar o al cabo de unos segundos sin
+  uso. La
   superficie ocupa sólo la pantalla de la ventana activa: nunca aparece en
   monitores vacíos ni cuando la ventana está a pantalla completa o hay un
   menú abierto.
@@ -470,32 +471,13 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: root.gap
 
-            // Asa compacta para recoger el panel con un toque.
-            Item {
-                id: collapseGrip
-
-                width: root.buttonSize
-                height: Math.max(36, Math.round(root.buttonSize * 0.62))
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: Math.max(20, Math.round(root.buttonSize * 0.46))
-                    height: 3
-                    radius: 1.5
-                    color: collapseGripHover.hovered
-                        ? Theme.m3Primary : Theme.hairline
-                }
-
-                HoverHandler {
-                    id: collapseGripHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.LeftButton
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.hide()
+            // Botón dedicado para recoger el panel (la flecha apunta al
+            // borde donde vive el notch).
+            NotchButton {
+                icon: root.rightSide ? "chevron-right" : "chevron-left"
+                onActivated: {
+                    root.noteInteraction();
+                    root.hide();
                 }
             }
 

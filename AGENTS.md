@@ -432,12 +432,13 @@ Overview y no lo capturan `slidingnotifications` ni `fadingpopups`.
   ventana activa (`activeOutput`/`windows`; nunca en monitores vacíos ni con
   el escritorio enfocado) y se comporta como panel lateral de móvil: en
   reposo deja un asa fina en el borde; tocarla o deslizar hacia dentro lo
-  despliega, y se recoge deslizando hacia fuera, con el asa superior o tras
-  `touchRevealHold`. Los botones táctiles se derivan de `Theme.barHeight`,
-  `Theme.dockHeight` y la escala de `dock.json` (`notchMetrics`): ventanas
-  abiertas (abre `WindowSwitcher`, que enfoca la ventana exacta vía
-  `kabuto-wm window-focus <uuid>`), minimizar, maximizar/restaurar y cerrar
-  (`kabuto-wm window-control`). No lleva botones de lanzador ni de Configs; se
+  despliega, y se recoge deslizando hacia fuera, con su botón dedicado de
+  ocultar o tras `touchRevealHold`. El grosor del notch coincide con el mayor
+  de barra/dock (escala de `dock.json` incluida) y los botones táctiles se
+  derivan de ahí (`notchMetrics`): ventanas abiertas (abre `WindowSwitcher`,
+  que enfoca la ventana exacta vía `kabuto-wm window-focus <uuid>`),
+  minimizar, maximizar/restaurar y cerrar (`kabuto-wm window-control`). No
+  lleva botones de lanzador ni de Configs; se
   oculta en pantalla completa y con menús abiertos. Su superficie usa la
   variante `dock` del perfil y las formas de Apariencia → Forma → «Notch
   táctil» (labio, contenida o píldora; `shapeNotch` en `style.json`, `auto`

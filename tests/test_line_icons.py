@@ -95,6 +95,8 @@ EXPECTED_ICONS = {
     "workspaces",
     "active-window",
     "chevron-down",
+    "chevron-left",
+    "chevron-right",
     "chevron-up",
     "update",
     "refresh",
