@@ -2,8 +2,9 @@
 
 El visualizador ocupa el monitor completo en una capa layer-shell por encima
 del wallpaper y por debajo de ventanas, barra y dock: transparente,
-click-through y sin zona exclusiva, para que los 16 estilos del port de Ryoku
-(``modules/music/visualizer``) no se recorten en una franja artificial. Se
+click-through y sin zona exclusiva, para que los 17 estilos del port de Ryoku
+más Rayos (``modules/music/visualizer``) no se recorten en una franja
+artificial. Se
 elige y configura en Configs -> Música, persiste todas sus perillas en
 ``~/.cache/kabuto/music-panel.json`` y comparte el sampler de cava con el
 modo compacto y Marea.
@@ -42,6 +43,7 @@ def test_the_visualizer_engine_files_exist() -> None:
         "VisualizerFeed.qml",
         "SpectrumField.qml",
         "AuraField.qml",
+        "LightningField.qml",
         "VizItem.qml",
         "VizHexField.qml",
         "qmldir",
@@ -139,14 +141,14 @@ def test_the_settings_persist_the_background_visualizer_and_legacy_styles() -> N
     assert 'desktopVisualizer\\":false' in settings
 
 
-def test_configs_offer_the_16_styles_and_all_visualizer_controls() -> None:
+def test_configs_offer_the_17_styles_and_all_visualizer_controls() -> None:
     panel = contents(PANEL)
     catalog = contents(VIZ_CATALOG)
 
-    # Los 16 estilos canónicos están en el catálogo y la UI los pinta desde él.
+    # Los 17 estilos canónicos están en el catálogo y la UI los pinta desde él.
     for key in ("bars", "split", "dots", "segments", "wave", "ribbon",
                 "curtain", "line", "helix", "sparks", "frame", "radial",
-                "orb", "spiral", "petals", "aura"):
+                "orb", "spiral", "petals", "aura", "lightning"):
         assert f'key: "{key}"' in catalog
     assert "readonly property var desktopVisualizerRows: Viz.styles" in panel
     assert "model: root.desktopVisualizerRows" in panel

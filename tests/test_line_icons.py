@@ -122,6 +122,8 @@ EXPECTED_ICONS = {
     "recent",
     "sliders",
     "layout",
+    "timer",
+    "pause",
     # Tarjetas de Configs y paneles de niri.
     "scale",
     "vinyl",
@@ -873,6 +875,26 @@ BAR_INTEGRATION = {
         "IconResolver.firstOf(",
     ],
 }
+
+
+def test_performance_profile_keeps_the_theme_speedometer() -> None:
+    """Rendimiento usa el velocímetro del tema, como antes de los lineales."""
+    contents = (BAR_DIR / "PowerProfile.qml").read_text(encoding="utf-8")
+    tile = (REPOSITORY_ROOT / "modules" / "secondmenu" / "QuickMiniTile.qml").read_text(
+        encoding="utf-8"
+    )
+    panel = (REPOSITORY_ROOT / "modules" / "secondmenu" / "QuickSettingsPanel.qml").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'readonly property bool useThemePerformance:' in contents
+    assert 'root.displayProfile === "performance"' in contents
+    assert 'IconResolver.resolved("power-profile-performance-symbolic")' in contents
+    assert "visible: !root.useThemePerformance && lineIcon.available" in contents
+    assert "visible: !lineIcon.available || root.useThemePerformance" in contents
+    assert "property string lineIconName: \"\"" in tile
+    assert "LineIcon {" in tile
+    assert "lineIconName: BarIcons.powerProfileLineName(root.powerProfile)" in panel
 
 
 @pytest.mark.parametrize(

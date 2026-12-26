@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Effects
 import "../../theme"
 import "../../components"
+import "../icons"
 
 // Tile compacto de Configs rápidas: un rectángulo pequeño con el icono, el
 // nombre y el estado. Las que llevan desplegable o slider no caben así y
@@ -11,6 +12,8 @@ StyledSurface {
     id: root
 
     property string iconSource: ""
+    // Si se indica, el icono lineal propio tiene prioridad con respaldo del tema.
+    property string lineIconName: ""
     property string title: ""
     property string stateText: ""
     property bool active: false
@@ -75,12 +78,23 @@ StyledSurface {
             width: parent.width
             height: 18
 
+            LineIcon {
+                id: lineIcon
+                anchors.centerIn: parent
+                visible: root.lineIconName.length > 0 && lineIcon.available
+                name: root.lineIconName
+                size: 18
+                color: root.iconColor
+            }
+
             IconImage {
                 id: icon
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 implicitSize: 18
                 source: root.iconSource
+                visible: root.lineIconName.length === 0
+                    || !lineIcon.available
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization: 1.0

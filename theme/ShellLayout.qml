@@ -30,6 +30,9 @@ Item {
     property bool clock24h: false
     // Categorías sin clic en el menú de aplicaciones: basta señalar el raíl.
     property bool appMenuHover: false
+    // Esquina inferior izquierda activa el lanzador tras una breve pausa.
+    // Apagada por defecto para no abrir menús accidentales.
+    property bool hotCorner: false
 
     // ── Modo Marea ───────────────────────────────────────────────────────
     // Barra arriba a todo el ancho, anclada (nunca dinámica) y el
@@ -235,6 +238,13 @@ Item {
         root.appMenuHover = target;
     }
 
+    function setHotCorner(value) {
+        const target = value === true;
+        if (root.hotCorner === target)
+            return;
+        root.hotCorner = target;
+    }
+
     function setBarOnPrimary(value) {
         if (root.barOnPrimary === value)
             return;
@@ -297,6 +307,7 @@ Item {
     onBarAnchoredChanged: if (!root.syncing) root.save()
     onClock24hChanged: if (!root.syncing) root.save()
     onAppMenuHoverChanged: if (!root.syncing) root.save()
+    onHotCornerChanged: if (!root.syncing) root.save()
     onDockPositionChanged: if (!root.syncing) root.save()
     onBarWidthChanged: if (!root.syncing) root.save()
     onMareaActiveChanged: if (!root.syncing) root.save()
@@ -317,6 +328,7 @@ Item {
                 + ",\"barAnchored\":" + (root.barAnchored ? "true" : "false")
                 + ",\"clock24h\":" + (root.clock24h ? "true" : "false")
                 + ",\"appMenuHover\":" + (root.appMenuHover ? "true" : "false")
+                + ",\"hotCorner\":" + (root.hotCorner ? "true" : "false")
                 + ",\"barWidth\":" + root.barWidth
                 + ",\"mareaActive\":" + (root.mareaActive ? "true" : "false")
                 + ",\"savedBarPosition\":\"" + root.savedBarPosition + "\""
@@ -354,6 +366,7 @@ Item {
                 + "\"dockPrimary\":true,\"dockSecondary\":true,"
                 + "\"barPosition\":\"top\",\"dockPosition\":\"bottom\","
                 + "\"clock24h\":false,\"appMenuHover\":false,"
+                + "\"hotCorner\":false,"
                 + "\"barWidth\":0.88,\"mareaActive\":false,"
                 + "\"savedBarPosition\":\"top\",\"savedDockPosition\":\"bottom\","
                 + "\"savedBarWidth\":0.88}' > \"$2\"",
@@ -387,6 +400,7 @@ Item {
             property bool barAnchored: true
             property bool clock24h: false
             property bool appMenuHover: false
+            property bool hotCorner: false
             property real barWidth: 0.88
             property bool mareaActive: false
             property string savedBarPosition: "top"
@@ -415,6 +429,7 @@ Item {
             root.barAnchored = adapter.barAnchored !== false;
             root.clock24h = adapter.clock24h === true;
             root.appMenuHover = adapter.appMenuHover === true;
+            root.hotCorner = adapter.hotCorner === true;
             root.barWidth = (typeof adapter.barWidth === "number"
                 && adapter.barWidth >= 0.4 && adapter.barWidth <= 1.0)
                 ? adapter.barWidth : 0.88;

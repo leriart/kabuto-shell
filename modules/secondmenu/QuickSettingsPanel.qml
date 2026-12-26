@@ -392,6 +392,8 @@ Item {
     })
     property bool recordOptionsOpen: false
     property bool recordAvailable: false
+    // Menú flotante del Pomodoro (el temporizador vive en PomodoroTimer).
+    property bool pomodoroMenuOpen: false
 
     // Último mensaje de la última acción.
     property string statusMessage: ""
@@ -1272,7 +1274,7 @@ Item {
     // empujarlo, así que la rejilla conserva siempre su tamaño.
     readonly property bool anyMenuOpen: root.showSinks || root.showSources
         || root.bluetoothMenuOpen || root.networkMenuOpen
-        || root.recordOptionsOpen
+        || root.recordOptionsOpen || root.pomodoroMenuOpen
 
     function closeMenus() {
         root.showSinks = false;
@@ -1280,6 +1282,7 @@ Item {
         root.bluetoothMenuOpen = false;
         root.networkMenuOpen = false;
         root.recordOptionsOpen = false;
+        root.pomodoroMenuOpen = false;
     }
 
     function toggleMenu(name) {
@@ -1287,6 +1290,7 @@ Item {
             : name === "sources" ? root.showSources
             : name === "bluetooth" ? root.bluetoothMenuOpen
             : name === "network" ? root.networkMenuOpen
+            : name === "pomodoro" ? root.pomodoroMenuOpen
             : root.recordOptionsOpen;
         root.closeMenus();
         if (wasOpen)
@@ -1302,6 +1306,8 @@ Item {
             root.scanBluetooth();
         } else if (name === "network") {
             root.networkMenuOpen = true;
+        } else if (name === "pomodoro") {
+            root.pomodoroMenuOpen = true;
         } else {
             root.recordOptionsOpen = true;
         }
@@ -2275,6 +2281,15 @@ Item {
                         anchors.margins: 12
                         height: 36
 
+                        PomodoroCard {
+                            anchors {
+                                left: parent.left
+                                bottom: parent.bottom
+                            }
+                            menuOpen: root.pomodoroMenuOpen
+                            onMenuRequested: root.toggleMenu("pomodoro")
+                        }
+
                         Rectangle {
                             id: recordPill
                             anchors.right: parent.right
@@ -2752,6 +2767,7 @@ Item {
                             Layout.fillHeight: true
                             Layout.minimumHeight: 56
                             available: root.powerChoices.length > 0
+                            lineIconName: BarIcons.powerProfileLineName(root.powerProfile)
                             iconSource: IconResolver.firstOf(
                                 BarIcons.powerProfileNames(root.powerProfile))
                             title: "Energía"

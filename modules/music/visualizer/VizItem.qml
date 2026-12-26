@@ -29,14 +29,15 @@ QtObject {
 
     readonly property string instanceId: "" + item.val("id", "")
 
-    // Los 16 estilos del catálogo de Ryoku; `aura` es el campo de borde que
-    // pinta su propio shader y el resto los pinta SpectrumField.
+    // Los 16 estilos del catálogo de Ryoku más Rayos (lightning); `aura` pinta
+    // su propio shader, `lightning` su Canvas y el resto SpectrumField.
     readonly property var knownStyles: Viz.knownStyles
 
     readonly property string rawStyle: "" + item.val("style", "bars")
     readonly property string styleId: Viz.normalizeStyle(item.rawStyle)
     readonly property bool isPolar: Viz.isPolar(item.styleId)
     readonly property bool isAura: Viz.isAura(item.styleId)
+    readonly property bool isLightning: Viz.isLightning(item.styleId)
     readonly property bool isFrame: item.styleId === "frame"
     readonly property bool peaksApply: Viz.peaksApply(item.styleId)
     readonly property bool mirrorApplies: Viz.mirrorApplies(item.styleId)

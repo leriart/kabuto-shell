@@ -27,6 +27,7 @@ DOCK = REPOSITORY_ROOT / "modules" / "dock" / "Dock.qml"
 INTEGRATED_DOCK = REPOSITORY_ROOT / "modules" / "dock" / "IntegratedDock.qml"
 SECOND_MENU = REPOSITORY_ROOT / "modules" / "secondmenu" / "SecondMenu.qml"
 APP_MENU = REPOSITORY_ROOT / "modules" / "appmenu" / "AppMenu.qml"
+CORNER_TRIGGER = REPOSITORY_ROOT / "modules" / "appmenu" / "CornerTrigger.qml"
 CORNERS = REPOSITORY_ROOT / "modules" / "corners" / "ScreenCorners.qml"
 POWER_MENU = REPOSITORY_ROOT / "modules" / "bar" / "PowerMenu.qml"
 VISUALIZER = REPOSITORY_ROOT / "modules" / "music" / "DesktopVisualizer.qml"
@@ -166,8 +167,8 @@ def test_every_panel_window_in_repository_has_a_scope() -> None:
     """Un PanelWindow sin namespace usa "quickshell" -> Normal en KWin."""
     files = panel_window_files()
     expected = {
-        BAR, DOCK, INTEGRATED_DOCK, SECOND_MENU, APP_MENU, CORNERS,
-        POWER_MENU, VISUALIZER, WALLPAPER_LAYER, SHELL, TRAY_MENU,
+        BAR, DOCK, INTEGRATED_DOCK, SECOND_MENU, APP_MENU, CORNER_TRIGGER,
+        CORNERS, POWER_MENU, VISUALIZER, WALLPAPER_LAYER, SHELL, TRAY_MENU,
         BAR_POPUP, CLOCK,
     }
     assert set(files) == expected, (
@@ -195,6 +196,7 @@ def test_shell_chrome_uses_kwin_recognized_scopes() -> None:
         INTEGRATED_DOCK: ["utility"],
         SECOND_MENU: ["utility"],
         APP_MENU: ["utility"],
+        CORNER_TRIGGER: ["utility"],
         CORNERS: ["utility"],
         POWER_MENU: ["utility"],
         VISUALIZER: ["utility"],

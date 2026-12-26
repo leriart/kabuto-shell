@@ -406,6 +406,25 @@ Overview y no lo capturan `slidingnotifications` ni `fadingpopups`.
   128×128, `Row spacing 36`; icono `iconTintMuted` en reposo y `m3Primary` en
   hover; sin círculo de fondo; despedida en serif CJK JP con retención y
   fundido.
+- **Esquina activa (`modules/appmenu/CornerTrigger.qml`)**: overlay de
+  12×12 px en la esquina inferior izquierda de cada monitor, capa `Overlay`,
+  `namespace: "utility"`, sin foco ni teclado; 160 ms de permanencia o toque
+  emiten `triggered` (con rearme al salir del área). Apagada por defecto en
+  `ShellLayout.hotCorner` (`display.json`); `shell.qml` la desactiva con
+  menús abiertos o apps de captura y abre `appMenuState` en esa pantalla.
+- **Pomodoro (`theme/PomodoroTimer.qml`, `modules/secondmenu/PomodoroCard.qml`)**:
+  singleton persistente en `~/.config/kabuto/pomodoro.json` mediante
+  `kabuto-state merge`; la matemática pura vive en `theme/PomodoroMath.js`
+  (fases Enfoque/Descanso encadenadas, 25/5 min por defecto, tiempo calculado
+  contra marca de tiempo para sobrevivir suspensión/reinicio). `shell.qml`
+  reproduce `phaseFinished` con `playEventSound`; la píldora de Configs
+  rápidas comparte `pomodoroMenuOpen` con los demás flotantes del panel.
+- **Buscador del menú central**: prefijos `<` emojis, `=` calculadora, `>`
+  portapapeles, `/` archivos y `:` acciones del sistema. El catálogo cerrado
+  vive en `modules/appmenu/LauncherActions.js` (sólo `kabuto-wm`/`kabuto`,
+  sin `sudo` ni comandos destructivos); las capturas cierran los overlays y
+  esperan 0.25 s antes de lanzar `kabuto-wm screenshot`; los resultados
+  `kind: "system"` pintan `LineIcon`.
 - **Notificaciones**: `NotificationChip` en barra (`StyledSurface` `chip`,
   radio 9 horizontal / círculo 26 vertical, `width: active ? min(260,
   content.implicitWidth + 16) : 0`, entrada 280 ms `OutBack` / salida 150 ms,
@@ -427,10 +446,10 @@ del protocolo es `WlrLayershell.namespace` en Quickshell. Valores reconocidos
 en KWin 6.7:
 
 - `dock`: barra y dock; `Dock` nativo, fuera del `WindowHeap`.
-- `utility`: menús, overlays, esquinas, `PowerMenu.qml`, `BarPopup.qml`,
-  `TrayMenu.qml`, opciones de `Clock.qml`, ventana `keepAwakeWindow` de
-  `shell.qml`, visualizador y capa de fondo. Máscara 0 en el `WindowHeap`,
-  fuera de `slidingnotifications` y de `fadingpopups`.
+- `utility`: menús, overlays, esquinas, `CornerTrigger.qml`, `PowerMenu.qml`,
+  `BarPopup.qml`, `TrayMenu.qml`, opciones de `Clock.qml`, ventana
+  `keepAwakeWindow` de `shell.qml`, visualizador y capa de fondo. Máscara 0 en
+  el `WindowHeap`, fuera de `slidingnotifications` y de `fadingpopups`.
 - `notification` / `crititical-notification` (sic en KWin): **no usar**;
   KWin 6.7 activa `slidingnotifications` por defecto y las desliza con un
   muelle al mapearlas/desmapearlas.
@@ -573,20 +592,24 @@ en el heap ni disparar `slidingnotifications`.
 
 ## 6. Visualizador de audio, cava y espectro
 
-### Visualizador de 16 estilos
+### Visualizador de 17 estilos
 
 - El visualizador de fondo de Kabuto (`modules/music/visualizer/`,
   `modules/music/DesktopVisualizer.qml`, `modules/music/MusicSettings.qml` y
   la tarjeta Configs → Visualizador de audio) adapta el visualizador de
   escritorio de **Ryoku** (GPL-3.0) y su shader `aura`, portado a su vez del
-  visualizador orgánico de bordes de **iNiR** (GPL-3.0). Mantener la
-  atribución GPL-3.0 en los encabezados y la documentación de procedencia.
-- Hay **16** estilos: `bars`, `split`, `dots`, `segments`, `wave`, `ribbon`,
+  visualizador orgánico de bordes de **iNiR** (GPL-3.0). **Rayos**
+  (`lightning`) adapta al estilo de Kabuto el visualizador de Caparazón Shell
+  (GPL-3.0, mismo linaje), con la rampa de color del tema y `LightningField`
+  como Canvas independiente. Mantener la atribución GPL-3.0 en los
+  encabezados y la documentación de procedencia.
+- Hay **17** estilos: `bars`, `split`, `dots`, `segments`, `wave`, `ribbon`,
   `curtain`, `line`, `helix`, `sparks`, `frame`, `radial`, `orb`, `spiral`,
-  `petals` y `aura`. `SpectrumField` pinta 15 en un pase
+  `petals`, `aura` y `lightning` (Rayos). `SpectrumField` pinta 15 en un pase
   (`shaders/spectrum.frag` + `spectrum.frag.qsb`); `AuraField` pinta `aura`
-  en `shaders/aura.frag` + `aura.frag.qsb`. Si se edita un `.frag`, se
-  recompila con `qsb --qt6` y se mantiene el `.qsb`.
+  en `shaders/aura.frag` + `aura.frag.qsb`; `LightningField` pinta
+  `lightning` con Canvas. Si se edita un `.frag`, se recompila con
+  `qsb --qt6` y se mantiene el `.qsb`.
 - El catálogo y reglas de aplicabilidad viven en `lib/viz.js` (`Viz.styles`,
   `knownStyles`, alias `waves→wave`, `solid→bars`, `circle→orb`); la
   normalización en `VizItem.qml`; la matemática pura en `lib/spectrum.js`,
@@ -598,8 +621,8 @@ en el heap ni disparar `slidingnotifications`.
   atómica y conserva compatibilidad con `compact`, `visualizer`,
   `desktopVisualizer`, `desktopVisualizerStyle`. El visualizador ocupa el
   monitor completo en capa `Bottom`/`namespace: "utility"`, sin foco, clic ni
-  zona exclusiva. Los estilos heredados (`waves`/`solid`) y `lightning`
-  pueden seguir aceptándose como alias, pero el catálogo canónico son los 16.
+  zona exclusiva. Los estilos heredados (`waves`/`solid`) se aceptan como
+  alias; el catálogo canónico son los 17.
 
 ### Cava, sampler y espectro
 
@@ -849,13 +872,15 @@ falta el SVG lineal.
   terceros; sólo se referencia el tema instalado por el usuario.
 - **Great Vibes** (SIL OFL 1.1): fuente en `assets/fonts/` con `OFL.txt`.
 - **Ryoku** (GPL-3.0): referencia de estilo y adaptación del visualizador de
-  audio (16 estilos, `spectrum.frag`/`aura.frag` y utilidades puras); su
-  shader `aura` procede de **iNiR** (GPL-3.0). Mantener los encabezados de
-  atribución en los archivos adaptados.
-- **Ambxst** (AGPL-3.0): inspiración de patrones de UX/estilos de superficie;
-  no se copia código ni assets AGPL a Kabuto. **Ax-Less/NothingLess** se
-  citan en la documentación histórica como inspiración de transiciones, sin
-  copia literal.
+  audio (16 estilos, `spectrum.frag`/`aura.frag` y utilidades puras), además
+  de la idea de la esquina activa del lanzador (reimplementada en
+  `CornerTrigger.qml`); su shader `aura` procede de **iNiR** (GPL-3.0).
+  Mantener los encabezados de atribución en los archivos adaptados.
+- **Ambxst** (AGPL-3.0): inspiración de patrones de UX/estilos de superficie
+  (incluidas las ideas del Pomodoro de enfoque y de las acciones del sistema
+  en el lanzador, reimplementadas desde cero); no se copia código ni assets
+  AGPL a Kabuto. **Ax-Less/NothingLess** se citan en la documentación
+  histórica como inspiración de transiciones, sin copia literal.
 - Los assets nuevos propios deben ser originales; si se adapta código o arte
   de terceros, la licencia debe ser compatible con GPL-3.0 y quedar
   documentada. No se incluye documentación de análisis externo en el repo; las

@@ -2,7 +2,7 @@
 
 Mezcla dos capas: ejecuta con node la matemática pura (``lib/*.js``) con
 cualquier relación de aspecto, cajas 0,04..1, valores no finitos y una
-simulación de los 16 estilos con datos reales de ``levelsFromBytes``; y fija
+simulación de los 17 estilos con datos reales de ``levelsFromBytes``; y fija
 el contrato estático de los arreglos de calibración en QML (colores
 normalizados, idleWave en silencio, movimiento/dt seguros, controles que no
 aplican ocultos y sampler/timers multi-pantalla sin estado mutable compartido).
@@ -50,9 +50,9 @@ const Viz = require(paths.viz);
 const finite = (v) => typeof v === "number" && Number.isFinite(v);
 const styles = ["bars", "split", "dots", "segments", "wave", "ribbon",
     "curtain", "line", "helix", "sparks", "frame", "radial", "orb",
-    "spiral", "petals", "aura"];
+    "spiral", "petals", "aura", "lightning"];
 
-// 1. Catálogo: 16 estilos, alias y reglas de aplicabilidad.
+// 1. Catálogo: 17 estilos, alias y reglas de aplicabilidad.
 assert.deepEqual(Viz.knownStyles, styles);
 for (const s of styles) {
     assert.equal(Viz.normalizeStyle(s), s);
@@ -422,7 +422,7 @@ def calibrated() -> str:
     return result.stdout
 
 
-def test_calibration_node_math_and_16_style_simulation(calibrated: str) -> None:
+def test_calibration_node_math_and_17_style_simulation(calibrated: str) -> None:
     assert calibrated == "ok"
 
 

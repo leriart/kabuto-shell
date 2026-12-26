@@ -41,6 +41,7 @@ Item {
 
     readonly property string style: root.cfg ? root.cfg.styleId : "bars"
     readonly property bool aura: root.style === "aura"
+    readonly property bool lightning: root.style === "lightning"
     readonly property bool polar: field.polar
     readonly property int govTier: root.aura ? auraMotion.govTier : motion.govTier
 
@@ -171,7 +172,7 @@ Item {
     SpectrumField {
         id: field
         anchors.fill: parent
-        visible: root.active && root.visible && !root.aura
+        visible: root.active && root.visible && !root.aura && !root.lightning
 
         levels: motion.levels
         peaks: motion.peaks
@@ -249,5 +250,31 @@ Item {
         tertiaryColor: root.toColor(root.auraTriad[2])
         opacity: (root.cfg ? root.cfg.auraOpacity : 1.0) * auraMotion.fade
             * root.silenceFade
+    }
+
+    // Rayos: colocado en la misma caja que el resto de estilos, con la rampa
+    // del tema (o los colores propios) y la intensidad del brillo.
+    Item {
+        id: lightningLayer
+
+        x: field.boxRect.x
+        y: field.boxRect.y
+        width: field.boxRect.width
+        height: field.boxRect.height
+        visible: root.active && root.visible && root.lightning
+        opacity: motion.fade * root.silenceFade
+
+        LightningField {
+            anchors.fill: parent
+            active: lightningLayer.visible && root.active && root.visible
+            playing: motion.sounding || motion.demoing
+            levels: motion.levels
+            barCount: motion.bands
+            fps: Math.min(30, motion.fpsCap)
+            intensity: root.cfg ? root.cfg.bloom : 0.7
+            colorLow: root.toColor(root.ramp[0])
+            colorMid: root.toColor(root.ramp[3])
+            colorHigh: root.toColor(root.ramp[7])
+        }
     }
 }

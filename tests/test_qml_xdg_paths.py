@@ -18,6 +18,7 @@ XDG_FILES = {
     "modules/music/Spectrum.qml": 'Quickshell.env("XDG_CACHE_HOME")',
     "modules/music/visualizer/VisualizerFeed.qml": 'Quickshell.env("XDG_CACHE_HOME")',
     "modules/secondmenu/PanelSettings.qml": 'Quickshell.env("XDG_CACHE_HOME")',
+    "theme/PomodoroTimer.qml": 'Quickshell.env("XDG_CONFIG_HOME")',
     "modules/bar/Tray.qml": 'Quickshell.env("XDG_CONFIG_HOME")',
 }
 

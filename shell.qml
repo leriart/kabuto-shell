@@ -89,6 +89,9 @@ ShellRoot {
             model: Quickshell.screens
             delegate: DesktopVisualizer {
                 enabled: musicSettingsStore.desktopVisualizer
+                    && (musicSettingsStore.desktopVisualizerSecondary
+                        || (ShellLayout.primaryScreen !== null
+                            && modelData.name === ShellLayout.primaryScreen.name))
                 visualizerStyle: musicSettingsStore.desktopVisualizerStyle
                 settings: musicSettingsStore
                 screen: modelData
@@ -216,6 +219,16 @@ ShellRoot {
         function onStateChanged() {
             if (UpdateStatus.state === "error")
                 shellRoot.playEventSound("dialog-error");
+        }
+    }
+
+    // Pomodoro: al terminar una fase suena el aviso del tema activo aunque
+    // el menú esté cerrado. El temporizador vive en PomodoroTimer (singleton).
+    Connections {
+        target: PomodoroTimer
+        function onPhaseFinished(phase) {
+            shellRoot.playEventSound(phase === "work"
+                ? "completion-success" : "dialog-information");
         }
     }
 
@@ -860,6 +873,26 @@ ShellRoot {
     Process {
         id: quickStateWriter
         onExited: shellRoot.flushQuickStateWrite()
+    }
+
+    // Esquina activa del lanzador (opcional, apagada por defecto): una
+    // superficie mínima por monitor que abre el menú de apps en esa pantalla
+    // tras una pausa breve. Se desactiva con menús abiertos o apps de captura.
+    Variants {
+        model: Quickshell.screens
+        delegate: CornerTrigger {
+            screen: modelData
+            enabled: ShellLayout.hotCorner
+                && !shellRoot.appMenuState.opened
+                && !shellRoot.secondMenuState.opened
+                && !shellRoot.powerMenuState.opened
+                && !shellRoot.isCaptureApp(activeWindowService.appId,
+                    activeWindowService.title)
+            onTriggered: {
+                if (modelData)
+                    shellRoot.appMenuState.open(modelData);
+            }
+        }
     }
 
     // Ventana auxiliar de 1×1 px para el inhibidor de inactividad. El

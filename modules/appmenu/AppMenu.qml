@@ -11,6 +11,7 @@ import "EmojiData.js" as EmojiData
 import "InputMode.js" as InputMode
 import "Calculator.js" as Calculator
 import "AppMenuLogic.js" as AppMenuLogic
+import "LauncherActions.js" as LauncherActions
 
 // Menú central de aplicaciones. La tarjeta vive en una capa overlay para que
 // la búsqueda reciba el teclado sin pelearse con la barra ni con el dock.
@@ -145,13 +146,15 @@ PanelWindow {
         { key: "apps",      label: "Apps" },
         { key: "emoji",     label: "Emojis" },
         { key: "clipboard", label: "Portapapeles" },
-        { key: "files",     label: "Archivos" }
+        { key: "files",     label: "Archivos" },
+        { key: "actions",   label: "Acciones" }
     ]
     readonly property var searchHints: [
         { key: "<", label: "emojis" },
         { key: "=", label: "calcular" },
         { key: ">", label: "portapapeles" },
-        { key: "/", label: "archivos" }
+        { key: "/", label: "archivos" },
+        { key: ":", label: "acciones" }
     ]
 
     // Vista de la pestaña Apps: la cuadrícula de la imagen de diseño o la
@@ -847,6 +850,8 @@ PanelWindow {
             return "Insertar";
         if (item.kind === "clipboard")
             return "Copiar";
+        if (item.kind === "system")
+            return "Ejecutar";
         return "Abrir";
     }
 
@@ -874,8 +879,26 @@ PanelWindow {
         const info = root.queryInfo;
         const q = info.query;
         const scope = info.scope !== "" ? info.scope : root.spotlightScope;
-        if (!q)
+        if (!q && scope !== "actions")
             return [];
+
+        const systemItems = [];
+        if (scope === "all" || scope === "actions") {
+            const matches = LauncherActions.search(q,
+                scope === "actions" ? 12 : 3);
+            for (let i = 0; i < matches.length; ++i) {
+                const action = matches[i];
+                systemItems.push({
+                    kind: "system",
+                    section: "SISTEMA",
+                    title: action.label,
+                    subtitle: action.subtitle,
+                    icon: action.icon,
+                    systemAction: action,
+                    best: false
+                });
+            }
+        }
 
         if (scope === "calculator") {
             const calc = Calculator.compute(q);
@@ -992,6 +1015,8 @@ PanelWindow {
             best = clipItems[0];
         else if (fileItems.length > 0)
             best = fileItems[0];
+        else if (systemItems.length > 0)
+            best = systemItems[0];
 
         const result = [];
         if (best) {
@@ -1015,6 +1040,8 @@ PanelWindow {
         appendSection("EMOJIS", emojiItems);
         appendSection("PORTAPAPELES", clipItems);
         appendSection("ARCHIVOS", fileItems);
+        appendSection(scope === "actions" ? "ACCIONES" : "SISTEMA",
+            systemItems);
         appendSection("ACCIONES", actionItems);
         return result;
     }
@@ -1028,7 +1055,22 @@ PanelWindow {
                 return "Buscando archivos…";
             return "No hay archivos que coincidan";
         }
+        if (info.scope === "actions")
+            return "No hay acciones que coincidan";
         return "Sin resultados";
+    }
+
+    function launchSystemAction(action) {
+        if (!action || !action.command || action.command.length === 0)
+            return;
+        root.close();
+        if (action.overlayClose === true) {
+            Quickshell.execDetached(
+                ["kabuto-shell-ipc", "overlays", "close"]);
+        }
+        Quickshell.execDetached(
+            ["systemd-run", "--user", "--scope", "--collect"]
+                .concat(action.command));
     }
 
     function activateSpotlight(index) {
@@ -1049,7 +1091,9 @@ PanelWindow {
         else if (item.kind === "calc") {
             Quickshell.clipboardText = String(item.result);
             root.close();
-        } else if (item.kind === "action")
+        } else if (item.kind === "system")
+            root.launchSystemAction(item.systemAction);
+        else if (item.kind === "action")
             root.openUrl(item.url);
     }
 
@@ -3412,8 +3456,19 @@ PanelWindow {
                                         font.pixelSize: spotlightRow.isBest ? 28 : 20
                                     }
 
+                                    LineIcon {
+                                        visible: modelData.kind === "system"
+                                        anchors.centerIn: parent
+                                        name: modelData.icon || "settings"
+                                        size: spotlightRow.isBest ? 30 : 22
+                                        color: spotlightRow.isBest
+                                            ? Theme.surfaceItemColor("primary")
+                                            : Theme.iconTint
+                                    }
+
                                     IconImage {
                                         visible: modelData.kind !== "emoji"
+                                            && modelData.kind !== "system"
                                         anchors.centerIn: parent
                                         implicitSize: spotlightRow.isBest ? 34 : 24
                                         source: root.spotlightIconSource(modelData)

@@ -10,7 +10,8 @@ import "visualizer/lib/viz.js" as Viz
 
   El fichero es un JSON que crece sobre el contrato anterior:
   {"compact": true, "visualizer": "vinyl", "desktopVisualizer": false,
-   "desktopVisualizerStyle": "bars", ...todos los ajustes del visualizador...}.
+   "desktopVisualizerStyle": "bars", "desktopVisualizerSecondary": true,
+   ...todos los ajustes del visualizador...}.
   Vive en la caché de Kabuto y se escribe de forma atómica (a un .tmp y
   renombrando), como el resto de estado del repo.
 
@@ -42,10 +43,14 @@ Item {
     // Configs > Visualizador de audio.
     property bool desktopVisualizer: false
 
+    // Mostrar el visualizador también en monitores secundarios; apagado
+    // queda sólo en el monitor principal.
+    property bool desktopVisualizerSecondary: true
+
     // Estilo del visualizador de fondo: los 16 de Ryoku (bars, split, dots,
     // segments, wave, ribbon, curtain, line, helix, sparks, frame, radial, orb,
-    // spiral, petals, aura). Los valores viejos waves/solid se aceptan como
-    // alias.
+    // spiral, petals, aura) más Rayos (lightning). Los valores viejos
+    // waves/solid/circle se aceptan como alias.
     property string desktopVisualizerStyle: "bars"
 
     // ── Ajustes del visualizador de fondo (instancia única) ───────────────
@@ -203,6 +208,7 @@ Item {
     onVisualizerChanged: save()
     onDesktopVisualizerChanged: save()
     onDesktopVisualizerStyleChanged: save()
+    onDesktopVisualizerSecondaryChanged: save()
 
     // Los deslizadores cambian muchos ajustes seguidos: los ajustes nuevos se
     // agrupan 120 ms antes de escribir, manteniendo el mismo writeAdapter
@@ -247,6 +253,14 @@ Item {
         root.desktopVisualizer = value;
     }
 
+    // Decide si el fondo también se dibuja en monitores secundarios.
+    function setDesktopVisualizerSecondary(value) {
+        if (root.desktopVisualizerSecondary === value)
+            return;
+
+        root.desktopVisualizerSecondary = value;
+    }
+
     function canonicalStyle(value) {
         if (value === "waves")
             return "wave";
@@ -257,8 +271,8 @@ Item {
         return Viz.knownStyles.indexOf("" + value) >= 0 ? ("" + value) : "";
     }
 
-    // Cambia la forma del visualizador de fondo: los 16 estilos de Ryoku y
-    // alias antiguos de Kabuto/Ryoku.
+    // Cambia la forma del visualizador de fondo: los 16 estilos de Ryoku,
+    // Rayos (lightning) y alias antiguos de Kabuto/Ryoku.
     function setDesktopVisualizerStyle(value) {
         var style = root.canonicalStyle(value);
         if (style === "")
@@ -676,6 +690,7 @@ Item {
         adapter.visualizer = root.visualizer;
         adapter.desktopVisualizer = root.desktopVisualizer;
         adapter.desktopVisualizerStyle = root.desktopVisualizerStyle;
+        adapter.desktopVisualizerSecondary = root.desktopVisualizerSecondary;
         adapter.vizShape = root.vizShape;
         adapter.vizBars = root.vizBars;
         adapter.vizThickness = root.vizThickness;
@@ -746,7 +761,7 @@ Item {
         running: true
         command: [
             "bash", "-c",
-            "mkdir -p \"$1\"; [ -f \"$2\" ] || printf '%s\\n' '{\"compact\":false,\"visualizer\":\"vinyl\",\"desktopVisualizer\":false,\"desktopVisualizerStyle\":\"bars\"}' > \"$2\"",
+            "mkdir -p \"$1\"; [ -f \"$2\" ] || printf '%s\\n' '{\"compact\":false,\"visualizer\":\"vinyl\",\"desktopVisualizer\":false,\"desktopVisualizerStyle\":\"bars\",\"desktopVisualizerSecondary\":true}' > \"$2\"",
             "bash",
             root.settingsDir,
             root.settingsPath
@@ -771,6 +786,7 @@ Item {
             property string visualizer: "vinyl"
             property bool desktopVisualizer: false
             property string desktopVisualizerStyle: "bars"
+            property bool desktopVisualizerSecondary: true
             property string vizShape: "rounded"
             property int vizBars: 64
             property real vizThickness: 0.58
@@ -850,6 +866,8 @@ Item {
             root.desktopVisualizer = adapter.desktopVisualizer === true;
             root.desktopVisualizerStyle = root.canonicalStyle(
                 adapter.desktopVisualizerStyle) || "bars";
+            root.desktopVisualizerSecondary =
+                adapter.desktopVisualizerSecondary !== false;
             root.setVizSetting("shape", adapter.vizShape);
             root.setVizSetting("bars", adapter.vizBars);
             root.setVizSetting("thickness", adapter.vizThickness);

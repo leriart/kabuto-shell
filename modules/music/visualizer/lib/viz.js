@@ -1,10 +1,11 @@
 // Catálogo y reglas puras del visualizador de audio de fondo de Kabuto.
 //
-// Los 16 estilos y qué controles aplican a cada uno vienen del catálogo de
-// Ryoku (ui/Singletons/VizStyles.qml, VisualizerOptions.qml y VizItem.qml,
-// GPL-3.0; ver AGENTS.md). Aquí se traducen al español y se
-// centralizan para que la UI, la persistencia y los tests lean la misma
-// verdad. Sin colores fijos ni imports de QML: se prueba con node.
+// Los 16 estilos de Ryoku (ui/Singletons/VizStyles.qml,
+// VisualizerOptions.qml y VizItem.qml, GPL-3.0; ver AGENTS.md) más Rayos
+// (lightning), adaptado al estilo de Kabuto desde el visualizador de
+// Caparazón Shell (GPL-3.0). Aquí se traducen al español y se centralizan
+// para que la UI, la persistencia y los tests lean la misma verdad. Sin
+// colores fijos ni imports de QML: se prueba con node.
 
 var styles = [
     { key: "bars", label: "Barras", kind: "edge",
@@ -38,7 +39,9 @@ var styles = [
     { key: "petals", label: "Pétalos", kind: "polar",
       note: "Pétalos en estrella en capas brotando alrededor de un núcleo que pulsa." },
     { key: "aura", label: "Aura", kind: "field",
-      note: "Corriente orgánica de luz fluyendo por los bordes de la pantalla." }
+      note: "Corriente orgánica de luz fluyendo por los bordes de la pantalla." },
+    { key: "lightning", label: "Rayos", kind: "lightning",
+      note: "Rayos temblorosos con halo, picos que caen y partículas al picar." }
 ];
 
 var knownStyles = styles.map(function (s) { return s.key; });
@@ -70,6 +73,7 @@ function noteOf(key) { return styleEntry(key).note; }
 function kindOf(key) { return styleEntry(key).kind; }
 function isPolar(key) { return kindOf(key) === "polar"; }
 function isAura(key) { return normalizeStyle(key) === "aura"; }
+function isLightning(key) { return normalizeStyle(key) === "lightning"; }
 
 // Qué controles aplican a cada estilo, con las mismas familias que Ryoku:
 // las filas que no aplican se ocultan en la UI, no se quedan apagadas.
@@ -111,7 +115,7 @@ function peaksApply(key) {
 
 function mirrorApplies(key) {
     var id = normalizeStyle(key);
-    return !isPolar(id) && id !== "aura" && id !== "frame";
+    return !isPolar(id) && id !== "aura" && id !== "frame" && id !== "lightning";
 }
 
 function spinApplies(key) { return isPolar(key); }
@@ -255,6 +259,7 @@ if (typeof module !== "undefined" && module.exports) {
     module.exports = {
         styles, knownStyles, styleAliases,
         normalizeStyle, styleEntry, labelOf, noteOf, kindOf, isPolar, isAura,
+        isLightning,
         shapeApplies, thicknessApplies, growApplies, polarApplies, bloomApplies, segmentsApply,
         reflectionApplies, peaksApply, mirrorApplies, spinApplies,
         clampNumber, clampInt, clampBars, clampSegments, clampGain,

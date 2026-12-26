@@ -61,8 +61,8 @@ Flickable {
         }
     ]
 
-    // Los 16 estilos del port del visualizador de Ryoku; las claves y las
-    // descripciones salen de lib/viz.js para que UI y motor no se separen.
+    // Los 16 estilos del port del visualizador de Ryoku más Rayos; las claves
+    // y las descripciones salen de lib/viz.js para que UI y motor no se separen.
     readonly property var desktopVisualizerRows: Viz.styles
 
     readonly property var vizShapeOptions: root.vizOptionRows(
@@ -1123,7 +1123,7 @@ Flickable {
             width: parent.width
             height: implicitHeight
             title: "Visualizador de audio"
-            subtitle: "16 estilos, colocación por pantalla, color, forma y campo aura"
+            subtitle: "17 estilos, colocación por pantalla, color, forma y campo aura"
             iconKind: "multimedia"
 
             ColumnLayout {
@@ -1131,7 +1131,7 @@ Flickable {
                 spacing: 6
 
                 // Visualizador de fondo: interruptor maestro y los
-                // 16 estilos y ajustes del port de Ryoku.
+                // 17 estilos y ajustes del port de Ryoku + Rayos.
                 Text {
                     Layout.fillWidth: true
                     Layout.topMargin: 2
@@ -1155,6 +1155,29 @@ Flickable {
                         if (root.musicSettings) {
                             root.musicSettings.setDesktopVisualizer(
                                 !root.musicSettings.desktopVisualizer);
+                        }
+                    }
+                }
+
+                SettingSwitch {
+                    Layout.fillWidth: true
+                    compact: true
+                    visible: root.musicSettings
+                        && root.musicSettings.desktopVisualizer
+                    label: "Monitores secundarios"
+                    note: ShellLayout.screens.length <= 1
+                        ? "Sólo hay un monitor conectado"
+                        : (root.musicSettings
+                            && root.musicSettings.desktopVisualizerSecondary
+                            ? "También en los monitores secundarios"
+                            : "Sólo en el monitor principal")
+                    value: root.musicSettings
+                        ? root.musicSettings.desktopVisualizerSecondary : true
+                    available: ShellLayout.screens.length > 1
+                    onToggled: {
+                        if (root.musicSettings) {
+                            root.musicSettings.setDesktopVisualizerSecondary(
+                                !root.musicSettings.desktopVisualizerSecondary);
                         }
                     }
                 }

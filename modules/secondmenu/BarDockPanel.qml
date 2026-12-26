@@ -523,6 +523,14 @@ Flickable {
                 onToggled: ShellLayout.setAppMenuHover(!ShellLayout.appMenuHover)
             }
 
+            CompactToggle {
+                Layout.fillWidth: true
+                label: "Esquina de aplicaciones"
+                description: "Abre el menú al dejar el puntero abajo a la izquierda"
+                value: ShellLayout.hotCorner
+                onToggled: ShellLayout.setHotCorner(!ShellLayout.hotCorner)
+            }
+
             Text {
                 visible: ShellLayout.mareaActive
                 Layout.fillWidth: true

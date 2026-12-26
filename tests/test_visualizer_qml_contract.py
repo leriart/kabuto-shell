@@ -1,7 +1,8 @@
 """Contrato estático del port del visualizador de Ryoku a Kabuto Shell.
 
-Comprueba sin levantar la shell que los 16 estilos, los shaders, todos los
-ajustes de SpectrumField/AuraField/VisualizerOptions, la colocación sin
+Comprueba sin levantar la shell que los 17 estilos (16 de Ryoku más Rayos),
+los shaders, todos los ajustes de SpectrumField/AuraField/LightningField,
+la colocación sin
 recortes, la fuente de audio compartida, la persistencia y la UI están
 cableados; y que el código adaptado (GPL-3.0) no arrastra singletons de Ryoku,
 colores fijos ni QtQuick.Controls.
@@ -75,27 +76,32 @@ def viz_name(key: str) -> str:
     return "viz" + key[0].upper() + key[1:]
 
 
-def test_the_16_styles_live_in_the_engine_and_shaders() -> None:
+def test_the_17_styles_live_in_the_engine_and_shaders() -> None:
     catalog = contents(CATALOG)
     field = contents(FIELD)
     audio_field = contents(AURA_FIELD)
     view = contents(VIEW)
+    lightning_field = contents(ENGINE / "LightningField.qml")
     shader = contents(ENGINE / "shaders" / "spectrum.frag")
     aura_shader = contents(ENGINE / "shaders" / "aura.frag")
 
     expected = ["bars", "split", "dots", "segments", "wave", "ribbon",
                 "curtain", "line", "helix", "sparks", "frame", "radial",
-                "orb", "spiral", "petals", "aura"]
+                "orb", "spiral", "petals", "aura", "lightning"]
     for key in expected:
         assert f'key: "{key}"' in catalog
-    # SpectrumField conoce los 15 estilos del shader SDF; aura va aparte.
-    for key in expected[:-1]:
+    # SpectrumField conoce los 15 estilos del shader SDF; aura y Rayos van
+    # aparte (shader propio y Canvas propio respectivamente).
+    for key in expected[:15]:
         assert f'"{key}"' in field
     assert "styles: [\"bars\", \"split\", \"dots\", \"segments\", \"wave\"," in field
     assert "shaders/spectrum.frag.qsb" in field
     assert "shaders/aura.frag.qsb" in audio_field
+    assert "Canvas {" in lightning_field
     assert "readonly property bool aura: root.style === \"aura\"" in view
+    assert "readonly property bool lightning: root.style === \"lightning\"" in view
     assert "SpectrumField {" in view and "AuraField {" in view
+    assert "LightningField {" in view
 
     assert "#version 440" in shader
     assert "st == 0 || st == 1" in shader
@@ -279,8 +285,8 @@ def test_the_panel_exposes_every_control_with_ryoku_visibility() -> None:
     assert "height: implicitHeight" in panel
     assert "contentHeight: body.implicitHeight" in panel
     assert "Flickable {" in panel
-    # El catálogo sigue teniendo exactamente los 16 estilos esperados.
-    assert catalog.count("{ key:") == 16
+    # El catálogo sigue teniendo exactamente los 17 estilos esperados.
+    assert catalog.count("{ key:") == 17
 
 
 def test_layout_is_full_screen_with_placement_box_and_glow_margin() -> None:
@@ -444,5 +450,5 @@ def test_attribution_and_documentation_exist() -> None:
     doc = contents(DOC)
     assert "Ryoku" in doc and "GPL-3.0" in doc
     assert "iNiR" in doc
-    assert "16" in doc
+    assert "17" in doc
     assert "spectrum.frag" in doc and "aura.frag" in doc

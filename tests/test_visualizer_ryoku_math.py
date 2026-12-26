@@ -1,7 +1,7 @@
 """Lógica pura del visualizador portado de Ryoku, ejecutada con node.
 
 Cubre spectrum.js, place.js, aura.js (los tres adaptados de Ryoku, GPL-3.0) y
-las utilidades propias de Kabuto color.js y viz.js (catálogo de 16 estilos,
+las utilidades propias de Kabuto color.js y viz.js (catálogo de 17 estilos,
 límites, caja de colocación y bordes de aura).
 """
 
@@ -222,11 +222,11 @@ def test_color_math_normalizes_mixes_and_walks() -> None:
     assert color["hex"] == "#ff0000"
 
 
-def test_viz_catalog_and_rules_cover_all_16_styles() -> None:
+def test_viz_catalog_and_rules_cover_all_17_styles() -> None:
     viz = _payload()["viz"]
     expected = ["bars", "split", "dots", "segments", "wave", "ribbon",
                 "curtain", "line", "helix", "sparks", "frame", "radial",
-                "orb", "spiral", "petals", "aura"]
+                "orb", "spiral", "petals", "aura", "lightning"]
     assert viz["keys"] == expected
     assert viz["labelsOk"]
     assert viz["aliases"] == ["wave", "bars", "orb", "bars"]

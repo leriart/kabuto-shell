@@ -47,12 +47,12 @@ Kabuto Shell is a QML interface layer for **KDE Plasma 6 on Wayland**. It does n
 
 | Area | What you get |
 | --- | --- |
-| **Bar and dock** | Configurable bar with workspaces, active window, media, system, network, audio, battery and tray modules. Dock with pinned apps, auto-hide, anchored mode, size controls and icon recoloring by projection onto the active palette (AmBXST style) from **Kabuto Shell Configs**. |
-| **Menus and session** | Central searchable menu, app launcher, wallpaper gallery accessible by right-clicking the launcher, calendar, music, system monitor, configs and power menu. |
+| **Bar and dock** | Configurable bar with workspaces, active window, media, system, network, audio, battery and tray modules. Dock with pinned apps, auto-hide, anchored mode, size controls and icon recoloring by projection onto the active palette (AmBXST style) from **Kabuto Shell Configs**. Optional hot corner to open the central menu. |
+| **Menus and session** | Central menu with search and system actions (prefix `:`: screenshots, night light, color, lock), app launcher, wallpaper gallery accessible by right-clicking the launcher, calendar, music, system monitor, configs, persistent focus Pomodoro in Quick Settings and power menu. |
 | **Appearance** | Single card with **Shape**, **Visual style** and **Palette** tabs: visual profiles, light/dark palettes, corners, consistent shadows and animations using AmBXST curves (`OutQuart`, `OutBack`). |
 | **Line icons** | Original family of SVG line icons inspired by kanji strokes, always tinted from the theme. |
 | **Wallpapers** | QML engine for still images, GIFs and video with overlapping transitions, palette extraction and KDE wallpaper sync. |
-| **Music** | Panel with vinyl or compact cassette, cover art, synchronized lyrics, MPRIS controls and a background audio visualizer with 16 styles and full settings. |
+| **Music** | Panel with vinyl or compact cassette, cover art, synchronized lyrics, MPRIS controls and a background audio visualizer with 17 styles (including Lightning) and full settings. |
 | **Battery and power** | `UPower`-based battery indicator, configurable low/critical battery alerts and power profiles. |
 | **KDE theme** | `Kabuto` global theme with light and Perla variants, rounded decoration, dynamic color scheme, custom splash and sync with the latest wallpaper. |
 | **CLI** | `kabuto` and `kabuto-wm` for status, diagnostics, wallpapers, style, panels, IPC shortcuts and maintenance. |
@@ -116,8 +116,9 @@ systemctl --user restart kabuto-shell.service
 Most settings live in **Kabuto Shell Configs** (secondary menu, 猫 icon). Configuration is stored in `~/.config/kabuto/` as readable JSON and cache in `~/.cache/kabuto/`.
 
 - **Appearance → Shape / Visual style / Palette:** bar, dock, rounded corners, visual profile and palette.
-- **Kabuto Shell Configs → Bar and dock:** bar modules and placement, visibility mode (hidden, anchored or auto-hide), dock and apps.
-- **Kabuto Shell Configs → Audio visualizer:** dedicated full-width card with all 16 styles, per-screen placement, color, shape, playback and aura field settings.
+- **Kabuto Shell Configs → Bar and dock:** bar modules and placement, visibility mode (hidden, anchored or auto-hide), dock, apps and launcher hot corner.
+- **Quick Settings → Pomodoro:** focus and break timer (25/5 min by default, adjustable) that keeps running with the menu closed and alerts on phase changes.
+- **Kabuto Shell Configs → Audio visualizer:** dedicated full-width card with all 17 styles (including Lightning), per-screen placement, color, shape, playback and aura field settings.
 - **Kabuto Shell Configs → Shell:** event sounds, update status and diagnostics.
 - **Wallpapers:** gallery, color scheme, transition and palette extraction. Animated wallpapers use a single QML engine; KDE receives a still fallback image to avoid duplicate decoders.
 - **Battery:** low and critical battery thresholds and `UPower` charging status.
