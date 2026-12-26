@@ -1,0 +1,18 @@
+[Unit]
+Description=Kabuto Guardian (reinicia Kabuto Shell si se pierde el contexto gráfico)
+# Igual que kabuto-shell.service: se levanta con la sesión de systemd aunque
+# Plasma no active graphical-session.target.
+PartOf=graphical-session.target
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=@BIN_DIR@/kabuto-guardian.sh
+Environment=PATH=@BIN_DIR@:/usr/local/bin:/usr/bin:/bin
+Restart=on-failure
+RestartSec=5
+Slice=session.slice
+
+[Install]
+WantedBy=default.target graphical-session.target

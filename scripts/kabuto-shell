@@ -220,6 +220,22 @@ if [ -z "${XDG_CURRENT_DESKTOP:-}" ]; then
     export XDG_CURRENT_DESKTOP
 fi
 
+if [ -z "${KDE_SESSION_VERSION:-}" ]; then
+    KDE_SESSION_VERSION="6"
+    export KDE_SESSION_VERSION
+fi
+
+# Al arrancar en default.target el bus de sesión puede no estar exportado:
+# sin DBUS_SESSION_BUS_ADDRESS Quickshell no registra notificaciones, bandeja
+# ni MPRIS. El socket lo crea systemd en XDG_RUNTIME_DIR/bus.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    bus_runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    if [ -S "$bus_runtime/bus" ]; then
+        DBUS_SESSION_BUS_ADDRESS="unix:path=$bus_runtime/bus"
+        export DBUS_SESSION_BUS_ADDRESS
+    fi
+fi
+
 # KDE fija el tema de iconos y de Qt; no forzamos overrides externos.
 unset QS_ICON_THEME KABUTO_ICON_THEME
 

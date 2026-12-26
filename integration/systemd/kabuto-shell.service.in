@@ -1,6 +1,8 @@
 [Unit]
 Description=Kabuto Shell (fork de Kabuto; shell de escritorio)
-After=graphical-session.target
+# Arranca con default.target para no depender de que Plasma active
+# graphical-session.target (en SteamOS/SDDM no siempre ocurre). El lanzador
+# espera el socket de Wayland antes de arrancar Quickshell.
 PartOf=graphical-session.target
 StartLimitIntervalSec=60s
 StartLimitBurst=5
@@ -17,4 +19,4 @@ Slice=session.slice
 
 [Install]
 Alias=kabuto-shell.service
-WantedBy=graphical-session.target
+WantedBy=default.target graphical-session.target

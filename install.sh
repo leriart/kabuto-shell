@@ -278,6 +278,10 @@ install_shell() {
     mkdir -p "$SHELL_DIR/integration"
     rm -rf "$SHELL_DIR/integration/kde"
     cp -R "$KDE_THEME_SOURCE" "$SHELL_DIR/integration/kde"
+    # Plantillas de systemd para que `kabuto repair` funcione desde la copia
+    # instalada (antes solo existían en el repo).
+    rm -rf "$SHELL_DIR/integration/systemd"
+    cp -R "$REPO/integration/systemd" "$SHELL_DIR/integration/systemd"
     # Restos de versiones anteriores: los presets/escenas y el backend Python
     # se retiraron; no deben quedar copiados en la shell instalada.
     rm -f "$SHELL_DIR/scripts/presets.py" \
@@ -475,9 +479,34 @@ install_autostart() {
     sed -e "s|@HOME@|$HOME|g" \
         "$REPO/integration/autostart/ezku-desktops-bridge.desktop.in" \
         > "$AUTOSTART_DIR/ezku-desktops-bridge.desktop"
-    sed -e "s|@HOME@|$HOME|g" \
-        "$REPO/integration/autostart/kabuto-guardian.desktop.in" \
-        > "$AUTOSTART_DIR/kabuto-guardian.desktop"
+    # El guardián ya no depende del autostart XDG (que no siempre se ejecuta
+    # en Plasma/SteamOS): va como servicio systemd con el resto de la sesión.
+    rm -f "$AUTOSTART_DIR/kabuto-guardian.desktop"
+}
+
+install_guardian_service() {
+    info "Instalando el servicio de usuario kabuto-guardian.service"
+    local unit_dir="$CONFIG_HOME/systemd/user"
+    local unit_path="$unit_dir/kabuto-guardian.service"
+    mkdir -p "$unit_dir"
+    sed -e "s|@BIN_DIR@|$BIN_DIR|g" \
+        "$REPO/integration/systemd/kabuto-guardian.service.in" \
+        > "$unit_path"
+    chmod 644 "$unit_path"
+    systemctl --user daemon-reload \
+        || warn "no se pudo recargar systemd --user"
+    systemctl --user reset-failed kabuto-guardian.service >/dev/null 2>&1 \
+        || true
+    if ! systemctl --user enable kabuto-guardian.service; then
+        warn "no se pudo habilitar kabuto-guardian.service"
+        mkdir -p "$unit_dir/default.target.wants"
+        ln -sfn "$unit_path" \
+            "$unit_dir/default.target.wants/kabuto-guardian.service"
+        systemctl --user daemon-reload 2>/dev/null || true
+    fi
+    # restart lo arranca si no corría y recarga el script si ya estaba vivo.
+    systemctl --user restart kabuto-guardian.service >/dev/null 2>&1 \
+        || warn "no se pudo iniciar kabuto-guardian.service"
 }
 
 stop_stale_app_units() {
@@ -527,11 +556,18 @@ install_shell_service() {
     if systemctl --user is-active --quiet kabuto-shell.service 2>/dev/null; then
         was_active=1
     fi
-    # Limpia enlaces viejos de default.target antes de recrear los de
-    # graphical-session.target.
+    # El servicio arranca con default.target (fiable en SteamOS/Plasma aunque
+    # graphical-session.target no se active) y también con la sesión gráfica.
     systemctl --user disable kabuto-shell.service >/dev/null 2>&1 || true
-    systemctl --user enable --now kabuto-shell.service \
-        || warn "no se pudo habilitar kabuto-shell.service"
+    if ! systemctl --user enable --now kabuto-shell.service; then
+        warn "no se pudo habilitar kabuto-shell.service"
+        mkdir -p "$unit_dir/default.target.wants"
+        ln -sfn "$unit_path" \
+            "$unit_dir/default.target.wants/kabuto-shell.service"
+        systemctl --user daemon-reload 2>/dev/null || true
+        systemctl --user start kabuto-shell.service 2>/dev/null \
+            || true
+    fi
     # El escáner QML de Quickshell cachea la lista de tipos por carpeta; tras
     # quitar/renombrar archivos (p. ej. PresetsPanel) una caché vieja puede
     # dejar tipos nuevos como "not a type". Es caché regenerable: se limpia
@@ -1190,7 +1226,13 @@ uninstall() {
     banner
     section "Desinstalando Kabuto Shell"
     systemctl --user disable --now kabuto-shell.service >/dev/null 2>&1 || true
+    systemctl --user disable --now kabuto-guardian.service >/dev/null 2>&1 || true
     rm -f "$CONFIG_HOME/systemd/user/kabuto-shell.service"
+    rm -f "$CONFIG_HOME/systemd/user/kabuto-guardian.service"
+    rm -f "$CONFIG_HOME/systemd/user/default.target.wants/kabuto-shell.service" \
+        "$CONFIG_HOME/systemd/user/graphical-session.target.wants/kabuto-shell.service" \
+        "$CONFIG_HOME/systemd/user/default.target.wants/kabuto-guardian.service" \
+        "$CONFIG_HOME/systemd/user/graphical-session.target.wants/kabuto-guardian.service"
     remove_scale_dropins
     rm -rf "$SHELL_DIR"
     rm -f "$AUTOSTART_DIR/kabuto.desktop"
@@ -1276,6 +1318,7 @@ case "$COMMAND" in
 
         section "Servicio y atajos"
         install_shell_service "$ACTIVE_SHELL_DIR"
+        install_guardian_service
         install_cli_aliases "$ACTIVE_SHELL_DIR"
         install_scale
         install_shortcut "$ACTIVE_SHELL_DIR"

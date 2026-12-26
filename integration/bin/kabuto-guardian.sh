@@ -17,11 +17,33 @@ set -u
 SERVICE="${KABUTO_SERVICE:-kabuto-shell.service}"
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
-# La ruta de la shell la dice la unit que la arranca.
+# La ruta de la shell la dice la unit que la arranca. Al arrancar como
+# servicio systemd el PATH incluye ~/.local/bin; si se lanza desde un
+# autostart antiguo con PATH mínimo, busca también junto a este script.
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-HELPER="$SELF/kabuto-shell-path.sh"
+HELPER="$(command -v kabuto-shell-path 2>/dev/null || true)"
 if [ ! -x "$HELPER" ]; then
-    HELPER="$(command -v kabuto-shell-path 2>/dev/null || true)"
+    for candidate in \
+        "$SELF/kabuto-shell-path" \
+        "$SELF/kabuto-shell-path.sh" \
+        "${HOME:-}/.local/bin/kabuto-shell-path" \
+        "${HOME:-}/.local/bin/kabuto-shell-path.sh"; do
+        if [ -x "$candidate" ]; then
+            HELPER="$candidate"
+            break
+        fi
+    done
+fi
+
+# Una sola instancia por sesión: durante una actualización podría convivir
+# con el autostart antiguo. Si flock no está disponible, sigue sin bloqueo.
+if command -v flock >/dev/null 2>&1; then
+    lock_file="${KABUTO_GUARDIAN_LOCK:-$RUNTIME_DIR/kabuto-guardian.lock}"
+    if exec 9>"$lock_file" 2>/dev/null; then
+        if ! flock -n 9; then
+            exit 0
+        fi
+    fi
 fi
 
 # Al inicio de sesión la shell puede tardar en aparecer: el guardián espera

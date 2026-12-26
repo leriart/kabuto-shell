@@ -25,9 +25,22 @@ def test_the_unit_template_is_a_user_service() -> None:
     assert "Type=exec" in contents
     assert "ExecStart=@SHELL_LAUNCHER@" in contents
     assert "Restart=on-failure" in contents
-    assert "WantedBy=default.target" not in contents
-    assert "WantedBy=graphical-session.target" in contents
+    install = contents[contents.index("[Install]"):]
+    # default.target siempre se inicia con la sesión de systemd; en
+    # SteamOS/Plasma graphical-session.target no siempre se activa.
+    assert "WantedBy=default.target graphical-session.target" in install
+    # El lanzador espera a Wayland: no debe quedar bloqueado por After= si el
+    # target gráfico nunca arranca.
+    assert "After=graphical-session.target" not in contents
+    assert "PartOf=graphical-session.target" in contents
     assert "StartLimitBurst=5" in contents
+
+
+def test_the_installer_has_a_default_target_fallback_link() -> None:
+    contents = INSTALLER.read_text(encoding="utf-8")
+
+    assert "default.target.wants" in contents
+    assert 'ln -sfn "$unit_path"' in contents
 
 
 def test_the_unit_carries_the_qt_platform_theme() -> None:
@@ -50,6 +63,12 @@ def test_the_installer_drops_the_autostart_desktop() -> None:
 
     assert 'rm -f "$AUTOSTART_DIR/kabuto.desktop"' in contents
     assert "app-kabuto@autostart.service" in contents
+
+
+def test_the_installer_copies_the_systemd_templates_to_the_shell() -> None:
+    contents = INSTALLER.read_text(encoding="utf-8")
+
+    assert 'cp -R "$REPO/integration/systemd" "$SHELL_DIR/integration/systemd"' in contents
 
 
 def test_the_installer_stops_writing_the_autostart_desktop() -> None:

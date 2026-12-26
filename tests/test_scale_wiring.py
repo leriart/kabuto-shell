@@ -122,6 +122,12 @@ def test_the_repair_script_fixes_the_launch() -> None:
     assert "rewrite_service" in contents
     assert "daemon-reload" in contents
     assert "quickshell -p" in contents
+    # Unidad atómica, con plantilla instalada o respaldo embebido, y escaping
+    # de rutas con &/| para sed; además asegura el enable de sesión.
+    assert "fallback_unit" in contents
+    assert "mktemp" in contents
+    assert 'systemctl --user enable "$SERVICE"' in contents
+    assert "escape_sed" in contents
 
 
 def test_the_guardian_relaunches_a_missing_shell() -> None:

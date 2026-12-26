@@ -12,8 +12,8 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 GUARDIAN = REPOSITORY_ROOT / "integration" / "bin" / "kabuto-guardian.sh"
-GUARDIAN_DESKTOP = (
-    REPOSITORY_ROOT / "integration" / "autostart" / "kabuto-guardian.desktop.in"
+GUARDIAN_UNIT = (
+    REPOSITORY_ROOT / "integration" / "systemd" / "kabuto-guardian.service.in"
 )
 INSTALL = REPOSITORY_ROOT / "install.sh"
 
@@ -40,20 +40,34 @@ def test_the_guardian_is_executable() -> None:
     assert GUARDIAN.stat().st_mode & 0o111
 
 
-def test_the_guardian_desktop_entry_runs_the_script() -> None:
-    contents = GUARDIAN_DESKTOP.read_text(encoding="utf-8")
+def test_the_guardian_service_runs_the_script_in_the_session() -> None:
+    contents = GUARDIAN_UNIT.read_text(encoding="utf-8")
 
-    assert "Exec=@HOME@/.local/bin/kabuto-guardian.sh" in contents
-    # Hidden=true desactiva el autostart XDG en KDE/Plasma: el guardián nunca
-    # llegaba a arrancar.
-    assert "Hidden=true" not in contents
-    assert "X-GNOME-Autostart-enabled=true" in contents
+    assert "ExecStart=@BIN_DIR@/kabuto-guardian.sh" in contents
+    assert "Restart=on-failure" in contents
+    assert "WantedBy=default.target graphical-session.target" in contents
+    # El servicio systemd no depende de que Plasma active el target gráfico.
+    assert "After=graphical-session.target" not in contents
+
+
+def test_the_guardian_finds_its_helper_with_a_minimal_path() -> None:
+    """Instalado como service, PATH incluye ~/.local/bin; también busca junto
+    a sí mismo sin exigir la extensión .sh del repo."""
+    contents = GUARDIAN.read_text(encoding="utf-8")
+
+    assert '"$SELF/kabuto-shell-path"' in contents
+    assert '"$SELF/kabuto-shell-path.sh"' in contents
+    assert "KABUTO_GUARDIAN_LOCK" in contents
 
 
 def test_the_installer_registers_and_removes_the_guardian() -> None:
     contents = INSTALL.read_text(encoding="utf-8")
 
     assert "integration/bin/kabuto-guardian.sh" in contents
-    assert "integration/autostart/kabuto-guardian.desktop.in" in contents
+    assert "integration/systemd/kabuto-guardian.service.in" in contents
+    assert "install_guardian_service" in contents
+    assert 'install_guardian_service' in contents
+    assert "kabuto-guardian.service" in contents
     assert '"$BIN_DIR/kabuto-guardian.sh"' in contents
-    assert '"$AUTOSTART_DIR/kabuto-guardian.desktop"' in contents
+    # Retira el autostart XDG antiguo para no duplicar el guardián.
+    assert 'rm -f "$AUTOSTART_DIR/kabuto-guardian.desktop"' in contents

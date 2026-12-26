@@ -213,6 +213,28 @@ def test_the_launcher_keeps_existing_xauthority(tmp_path: Path) -> None:
     assert launch(tmp_path, runtime, environment) == "/tmp/custom-xauth"
 
 
+def test_the_launcher_exports_the_session_bus_address(tmp_path: Path) -> None:
+    """Al arrancar en default.target el bus puede no venir en el entorno."""
+    runtime = tmp_path / "runtime"
+    runtime.mkdir()
+    bind_socket(runtime / "wayland-1")
+    bind_socket(runtime / "bus")
+
+    bin_dir = stub_quickshell(
+        tmp_path, '#!/bin/sh\nprintf "%s\\n" "${DBUS_SESSION_BUS_ADDRESS:-}"\n'
+    )
+    environment = {
+        "PATH": f"{bin_dir}:/usr/bin:/bin",
+        "HOME": str(tmp_path),
+        "XDG_RUNTIME_DIR": str(runtime),
+        "WAYLAND_DISPLAY": "wayland-1",
+    }
+
+    assert launch(tmp_path, runtime, environment) == (
+        f"unix:path={runtime}/bus"
+    )
+
+
 def test_the_launcher_uses_the_basic_render_loop(tmp_path: Path) -> None:
     """El bucle básico evita el hilo de render por ventana sin perder OpenGL."""
     runtime = tmp_path / "runtime"

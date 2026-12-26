@@ -20,11 +20,52 @@ say() {
     printf '%s\n' "$*"
 }
 
+escape_sed() {
+    printf '%s' "$1" | sed 's/[\\&|]/\\&/g'
+}
+
+fallback_unit() {
+    cat <<EOF
+[Unit]
+Description=Kabuto Shell (fork de Kabuto; shell de escritorio)
+PartOf=graphical-session.target
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=$launcher
+Environment=PATH=$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=QT_QPA_PLATFORMTHEME=kde
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=10
+Slice=session.slice
+
+[Install]
+Alias=kabuto-shell.service
+WantedBy=default.target graphical-session.target
+EOF
+}
+
 rewrite_service() {
-    mkdir -p "$SYSTEMD_DIR"
-    sed -e "s|@SHELL_LAUNCHER@|$launcher|g" \
-        -e "s|@BIN_DIR@|$HOME/.local/bin|g" \
-        "$shell_dir/integration/systemd/kabuto-shell.service.in" > "$UNIT"
+    mkdir -p "$SYSTEMD_DIR" || return 1
+    local template tmp
+    template="$shell_dir/integration/systemd/kabuto-shell.service.in"
+    tmp="$(mktemp "$UNIT.XXXXXX")" || return 1
+    if [ -f "$template" ]; then
+        if ! sed -e "s|@SHELL_LAUNCHER@|$(escape_sed "$launcher")|g" \
+            -e "s|@BIN_DIR@|$(escape_sed "$HOME/.local/bin")|g" \
+            "$template" > "$tmp"; then
+            rm -f "$tmp"
+            return 1
+        fi
+    else
+        # Copias instaladas antes de incluir integration/systemd en la shell.
+        fallback_unit > "$tmp" || { rm -f "$tmp"; return 1; }
+    fi
+    chmod 644 "$tmp" || { rm -f "$tmp"; return 1; }
+    mv "$tmp" "$UNIT" || { rm -f "$tmp"; return 1; }
 }
 
 say "== Kabuto: reparacion =="
@@ -53,6 +94,8 @@ else
 fi
 
 systemctl --user daemon-reload 2>/dev/null || true
+# Asegura el enlace de arranque de sesión además de reiniciar ahora.
+systemctl --user enable "$SERVICE" >/dev/null 2>&1 || true
 say "Reiniciando la shell..."
 
 started=0

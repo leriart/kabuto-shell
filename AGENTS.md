@@ -659,12 +659,16 @@ en el heap ni disparar `slidingnotifications`.
   `KABUTO_NO_KDE_WALLPAPER=1` para pruebas; `--json`, `--dry-run` y
   `--print-script` deben seguir siendo seguros sin efectos laterales.
 - `kabuto-shell.service` usa `Type=exec`, `ExecStart=@SHELL_LAUNCHER@`,
-  `After/PartOf=graphical-session.target` y sólo
-  `WantedBy=graphical-session.target` (no `default.target`). El lanzador
-  `scripts/kabuto-shell` aplica escala, espera Wayland, recupera `DISPLAY`
-  por Xwayland y `XAUTHORITY` desde `systemctl --user show-environment`, fija
-  `QT_QPA_PLATFORMTHEME`, y se mantiene en primer plano bajo systemd
-  (`INVOCATION_ID`).
+  `PartOf=graphical-session.target` y `WantedBy=default.target graphical-session.target`:
+  arranca con la sesión de systemd aunque Plasma/SteamOS no active
+  `graphical-session.target` (sin `After=` que lo bloquee). El lanzador
+  `scripts/kabuto-shell` aplica escala, espera el socket de Wayland,
+  recupera `DISPLAY` por Xwayland, `XAUTHORITY` y el entorno de sesión,
+  exporta `DBUS_SESSION_BUS_ADDRESS` si falta, fija `QT_QPA_PLATFORMTHEME`,
+  y se mantiene en primer plano bajo systemd (`INVOCATION_ID`).
+  `kabuto-guardian.service` instala el vigilante como servicio user de
+  `default.target`/`graphical-session.target` (el autostart XDG antiguo se
+  retira) y `scripts/kabuto-repair` reescribe la unit de forma atómica.
 
 ### Instalador y packaging
 
