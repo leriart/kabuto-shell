@@ -19,10 +19,12 @@ QtObject {
     readonly property string shapeBarPreference: ThemeStyle.shapeBar || "auto"
     readonly property string shapeDockPreference: ThemeStyle.shapeDock || "auto"
     readonly property string shapeCornersPreference: ThemeStyle.shapeCorners || "auto"
+    readonly property string shapeNotchPreference: ThemeStyle.shapeNotch || "auto"
     readonly property var shapeOverrides: ({
         bar: theme.shapeBarPreference,
         dock: theme.shapeDockPreference,
-        corners: theme.shapeCornersPreference
+        corners: theme.shapeCornersPreference,
+        notch: theme.shapeNotchPreference
     })
     readonly property var styleProfile: StyleProfiles.applyShape(
         StyleProfiles.profile(theme.profileId),
@@ -204,6 +206,16 @@ QtObject {
     readonly property var dockStyle: theme.styleProfile.dock
     readonly property string barShape: theme.barStyle.shape
     readonly property string dockVariant: theme.dockStyle.variant
+    // Forma del notch lateral de modo touch/handheld: comparte las siluetas
+    // de la barra (labio, contenida o píldora). "Del estilo" sigue a la barra
+    // activa para que ambos cromos cambien juntos con el perfil visual.
+    readonly property string notchShape: {
+        const preference = String(theme.shapeNotchPreference || "auto");
+        if (preference === "lip" || preference === "contained"
+                || preference === "pill")
+            return preference;
+        return theme.barShape;
+    }
 
     // ── Métricas ─────────────────────────────────────────────────────────
     readonly property int barHeight: 40     // alto de la barra visible

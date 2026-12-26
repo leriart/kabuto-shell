@@ -107,13 +107,18 @@ def test_theme_resolves_effective_profile_with_shape_overrides() -> None:
     assert 'readonly property string shapeBarPreference: ThemeStyle.shapeBar || "auto"' in theme
     assert 'readonly property string shapeDockPreference: ThemeStyle.shapeDock || "auto"' in theme
     assert 'readonly property string shapeCornersPreference: ThemeStyle.shapeCorners || "auto"' in theme
+    assert 'readonly property string shapeNotchPreference: ThemeStyle.shapeNotch || "auto"' in theme
     assert "bar: theme.shapeBarPreference" in theme
     assert "dock: theme.shapeDockPreference" in theme
     assert "corners: theme.shapeCornersPreference" in theme
+    assert "notch: theme.shapeNotchPreference" in theme
     assert "StyleProfiles.applyShape(" in theme
     assert "StyleProfiles.profile(theme.profileId)" in theme
     assert "readonly property string barShape: theme.barStyle.shape" in theme
     assert "readonly property string dockVariant: theme.dockStyle.variant" in theme
+    assert "readonly property string notchShape:" in theme
+    assert 'if (preference === "lip" || preference === "contained"' in theme
+    assert "return theme.barShape;" in theme
     assert "StyleProfiles.roundnessOf(theme.styleProfile)" in theme
     assert "StyleProfiles.cornersOf(theme.styleProfile)" in theme
 
@@ -125,20 +130,26 @@ def test_theme_style_persists_shape_independently_from_profile_and_palette() -> 
         'property string shapeBar: "auto"',
         'property string shapeDock: "auto"',
         'property string shapeCorners: "auto"',
+        'property string shapeNotch: "auto"',
+        'readonly property var shapeNotchOptions: ["auto", "lip", "contained", "pill"]',
         "function setShapeBar(value)",
         "function setShapeDock(value)",
         "function setShapeCorners(value)",
+        "function setShapeNotch(value)",
         "function setShape(bar, dock, corners)",
         "root.shapeBarOptions.indexOf(adapter.shapeBar)",
         'const adapterDock = adapter.shapeDock === "island"',
         "root.shapeDockOptions.indexOf(adapterDock)",
         "root.shapeCornerOptions.indexOf(adapter.shapeCorners)",
+        "root.shapeNotchOptions.indexOf(adapter.shapeNotch)",
         "onShapeBarChanged: if (!root.syncing) root.save()",
         "onShapeDockChanged: if (!root.syncing) root.save()",
         "onShapeCornersChanged: if (!root.syncing) root.save()",
+        "onShapeNotchChanged: if (!root.syncing) root.save()",
         '\\"shapeBar\\":',
         '\\"shapeDock\\":',
         '\\"shapeCorners\\":',
+        '\\"shapeNotch\\":',
     ):
         assert token in contents, token
 
@@ -161,7 +172,14 @@ def test_forma_panel_offers_independent_shape_controls() -> None:
         "ThemeStyle.setShapeBar(key)",
         "ThemeStyle.setShapeDock(key)",
         "ThemeStyle.setShapeCorners(key)",
+        "ThemeStyle.setShapeNotch(key)",
+        'text: "Notch táctil"',
+        "model: shapePanel.notchOptions",
+        "kind: \"notch\"",
+        "selected: ThemeStyle.shapeNotch === modelData.key",
+        "onPicked: (key) => shapePanel.pickNotch(key)",
         'ThemeStyle.setShape("auto", "auto", "auto")',
+        'ThemeStyle.setShapeNotch("auto")',
         "Theme.surfaceItemColor(",
         "component ShapePreviewCard: StyledSurface {",
         "Canvas {",

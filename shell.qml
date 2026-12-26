@@ -616,6 +616,8 @@ ShellRoot {
         property var lastScreen: null
 
         function open(screen) {
+            if (windowSwitcherState.opened)
+                windowSwitcherState.close();
             activeScreen = screen;
             lastScreen = screen;
             closing = false;
@@ -652,6 +654,8 @@ ShellRoot {
         function open(screen, wantedMode) {
             if (secondMenuState.opened)
                 secondMenuState.close();
+            if (windowSwitcherState.opened)
+                windowSwitcherState.close();
             activeScreen = screen;
             lastScreen = screen;
             closing = false;
@@ -691,6 +695,8 @@ ShellRoot {
         function open(screen, wantedCategory) {
             if (appMenuState.opened)
                 appMenuState.close();
+            if (windowSwitcherState.opened)
+                windowSwitcherState.close();
             activeScreen = screen;
             lastScreen = screen;
             if (wantedCategory)
@@ -704,6 +710,38 @@ ShellRoot {
                 return;
             // Primero `closing`: el Loader conserva la ventana mientras dura
             // el fundido de salida.
+            closing = true;
+            opened = false;
+        }
+
+        function finishClose() {
+            closing = false;
+            activeScreen = null;
+        }
+    }
+
+    // Selector de ventanas abiertas del notch lateral: una sola tarjeta en
+    // la pantalla donde se abrió; abre desde el botón «ventanas».
+    property QtObject windowSwitcherState: QtObject {
+        property bool opened: false
+        property bool closing: false
+        property var activeScreen: null
+        property var lastScreen: null
+
+        function open(screen) {
+            if (appMenuState.opened)
+                appMenuState.close();
+            if (secondMenuState.opened)
+                secondMenuState.close();
+            activeScreen = screen;
+            lastScreen = screen;
+            closing = false;
+            opened = true;
+        }
+
+        function close() {
+            if (!opened)
+                return;
             closing = true;
             opened = false;
         }
@@ -902,20 +940,23 @@ ShellRoot {
             screen: modelData
             side: HandheldMode.side
             hasWindow: activeWindowService.hasWindow
+            activeOutput: activeWindowService.activeWindowOutput
+            windows: activeWindowService.windows
             maximized: activeWindowService.activeWindowMaximized
             fullScreen: activeWindowService.activeWindowFullScreen
             suppressed: shellRoot.appMenuState.opened
                 || shellRoot.appMenuState.closing
                 || shellRoot.secondMenuState.opened
                 || shellRoot.secondMenuState.closing
+                || shellRoot.windowSwitcherState.opened
+                || shellRoot.windowSwitcherState.closing
                 || shellRoot.powerMenuState.opened
                 || shellRoot.powerMenuState.closing
                 || shellRoot.trayMenuState.active !== null
                 || shellRoot.isCaptureApp(activeWindowService.appId,
                     activeWindowService.title)
-            onAppsRequested: shellRoot.appMenuState.open(modelData)
-            onQuickSettingsRequested:
-                shellRoot.secondMenuState.open(modelData, "rapidas")
+            onWindowsRequested:
+                shellRoot.windowSwitcherState.open(modelData)
             onControlRequested: (action) => shellRoot.windowControl(action)
         }
     }
@@ -1135,7 +1176,8 @@ ShellRoot {
     // cierre) para que la interfaz de Spectacle no quede dibujada detrás de
     // ellos. Los Loader de las barras los desmontan al vaciar activeScreen.
     function closeOverlaysForCapture() {
-        const states = [appMenuState, secondMenuState, powerMenuState];
+        const states = [appMenuState, secondMenuState, windowSwitcherState,
+            powerMenuState];
         for (let i = 0; i < states.length; ++i) {
             const state = states[i];
             if (!state)
@@ -1178,6 +1220,7 @@ ShellRoot {
             powerMenuState: shellRoot.powerMenuState
             appMenuState: shellRoot.appMenuState
             secondMenuState: shellRoot.secondMenuState
+            windowSwitcherState: shellRoot.windowSwitcherState
             quickState: shellRoot.quickState
             clipboardHistory: clipboardHistoryService
             notificationHistory: notificationHistoryModel

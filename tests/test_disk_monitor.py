@@ -36,7 +36,10 @@ def test_the_disk_helper_lists_real_mounts_deduplicated(tmp_path: Path) -> None:
         "Filesystem Type 1B-blocks Used Available Use% Mounted on\n"
         "/dev/nvme0n1p1 btrfs 1000000 400000 600000 40% /\n"
         "/dev/nvme0n1p1 btrfs 1000000 400000 600000 40% /home\n"
+        "/dev/nvme0n1p1 btrfs 1000000 400000 600000 40% /var\n"
         "/dev/nvme0n1p2 vfat 500000 100000 400000 20% /boot/efi\n"
+        "/dev/nvme0n1p3 vfat 100000 10000 90000 10% /esp\n"
+        "/dev/nvme0n1p4 btrfs 100000 10000 90000 10% /run/host/fonts\n"
         "/dev/sda1 ext4 2000000 1500000 500000 75% /mnt/media\n"
         "/dev/loop0 squashfs 100 50 50 50% /snap/foo\n"
         "tmpfs tmpfs 1000 0 1000 0% /run\n"
@@ -110,6 +113,30 @@ def test_the_bar_has_network_tips_and_a_disks_ring() -> None:
     assert "tooltipHeight" in ring
     assert "lineHeight: 1.25" in ring
     assert 'horizontalAlignment: root.tipText.indexOf("\\n") >= 0' in ring
+
+    # El globo multilínea se mide con el mismo lineHeight que dibuja el texto
+    # (TextMetrics no aplica lineHeight) y se limita al ancho de la pantalla.
+    assert "id: tooltipIntrinsic" in ring
+    assert "id: tooltipMeasure" in ring
+    assert "Math.ceil(tooltipMeasure.implicitHeight) + 18" in ring
+    assert "root.tooltipContentWidth" in ring
+    assert "tooltipMaxWidth" in ring
+    assert "Text.WrapAtWordBoundaryOrAnywhere" in ring
+    assert "cardWidth: root.tooltipWidth" in ring
+    assert "cardHeight: root.tooltipHeight" in ring
+
+
+def test_the_disk_tip_is_a_bounded_summary() -> None:
+    service = SERVICE.read_text(encoding="utf-8")
+    tip = service[
+        service.index("function disksSummaryTip()"):service.index(
+            '// "AMD Ryzen 5 5600G', service.index("function disksSummaryTip()"))
+    ]
+
+    assert "const maxTipDisks = 6;" in tip
+    assert 'lines.push("… y " + (list.length - shown) + " más")' in tip
+    assert 'replace(/\\s+/g, " ")' in tip
+    assert "Number(d.percent) || 0" in tip
 
 
 def test_the_system_panel_shows_rates_disks_and_their_switches() -> None:

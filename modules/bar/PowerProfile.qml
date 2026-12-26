@@ -37,18 +37,11 @@ Item {
     readonly property color iconColor: root.tone >= 1.0
         ? Theme.surfaceItemColor("primary")
         : Theme.iconTint
-    // El icono lineal es el preferido; la cadena de tema de BarIcons.js queda
-    // como respaldo. En Rendimiento se conserva el velocímetro del tema, como
-    // estaba antes de los iconos lineales.
+    // El icono lineal es el preferido en todos los perfiles: en Rendimiento
+    // performance.svg dibuja siempre el velocímetro, sin depender del tema de
+    // iconos activo. La cadena de tema de BarIcons.js sólo es respaldo.
     readonly property string lineIconName:
         BarIcons.powerProfileLineName(root.displayProfile)
-    // Velocímetro del tema activo: en temas que no lo traen (p. ej. ciertas
-    // variantes de Papirus) se cae al icono lineal para no quedar genérico.
-    readonly property string performanceThemeIcon:
-        IconResolver.resolved("power-profile-performance-symbolic")
-    readonly property bool useThemePerformance:
-        root.displayProfile === "performance"
-            && root.performanceThemeIcon.length > 0
 
     implicitWidth: 28
     implicitHeight: 26
@@ -152,16 +145,14 @@ Item {
         name: root.lineIconName
         size: 16
         color: root.iconColor
-        visible: !root.useThemePerformance && lineIcon.available
     }
 
-    // Respaldo temático si algún día falta el SVG lineal. En Rendimiento se
-    // usa siempre el velocímetro del tema activo (como antes).
+    // Respaldo temático si algún día falta el SVG lineal.
     IconImage {
         anchors.centerIn: parent
         implicitSize: 16
         source: IconResolver.firstOf(BarIcons.powerProfileNames(root.displayProfile))
-        visible: !lineIcon.available || root.useThemePerformance
+        visible: !lineIcon.available
         layer.enabled: true
         layer.effect: MultiEffect {
             colorization: 1.0

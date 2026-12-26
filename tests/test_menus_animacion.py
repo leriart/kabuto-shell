@@ -28,6 +28,7 @@ SECONDMENU = Path("modules/secondmenu/SecondMenu.qml")
 QUICKSETTINGS = Path("modules/secondmenu/QuickSettingsPanel.qml")
 DROPDOWN = Path("modules/secondmenu/DropdownChoice.qml")
 POWERMENU = Path("modules/bar/PowerMenu.qml")
+WINDOW_SWITCHER = Path("modules/touch/WindowSwitcher.qml")
 BAR = Path("modules/bar/Bar.qml")
 
 
@@ -343,15 +344,15 @@ def test_los_tres_menus_solo_se_montan_mientras_estan_abiertos() -> None:
 
 
 def test_los_menus_solo_se_mapean_en_la_pantalla_que_abrio() -> None:
-    for path in (APPMENU, SECONDMENU, POWERMENU):
+    for path in (APPMENU, SECONDMENU, POWERMENU, WINDOW_SWITCHER):
         assert "root.menuState.activeScreen === root.menuScreen" in source(path), (
             f"{path}: el menu debe mapearse solo en su pantalla"
         )
     # La pantalla llega como valor plano (menuScreen): leer `screen` dentro
     # del menu re-resuelve la ventana y el binding de `visible` cyclicalia.
     bar = source(BAR)
-    assert bar.count("menuScreen: bar.modelData") == 3, (
-        "la barra debe pasar su pantalla a los tres menus"
+    assert bar.count("menuScreen: bar.modelData") == 4, (
+        "la barra debe pasar su pantalla a los cuatro menus"
     )
 
 

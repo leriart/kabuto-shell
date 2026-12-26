@@ -24,6 +24,12 @@ Item {
         }
         return null;
     }
+    readonly property string activeWindowOutput:
+        root.activeWindowInfo !== null
+            ? String(root.activeWindowInfo.output || "") : ""
+    readonly property string activeWindowId:
+        root.activeWindowInfo !== null
+            ? String(root.activeWindowInfo.uuid || "") : ""
     readonly property bool activeWindowMaximized:
         root.activeWindowInfo !== null
             && root.activeWindowInfo.maximized === true

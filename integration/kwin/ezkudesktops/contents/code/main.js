@@ -196,9 +196,12 @@ function windowRecords() {
         try { fullScreen = c.fullScreen === true; } catch (e7) {}
         var title = "";
         try { title = String(c.caption || ""); } catch (e5) {}
+        var uuid = "";
+        try { uuid = String(c.internalId || ""); } catch (e8) {}
         records.push({
             class: appId,
             appId: appId,
+            uuid: uuid,
             title: title,
             x: geom.x,
             y: geom.y,

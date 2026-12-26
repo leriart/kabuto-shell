@@ -882,8 +882,12 @@ BAR_INTEGRATION = {
 }
 
 
-def test_performance_profile_keeps_the_theme_speedometer() -> None:
-    """Rendimiento usa el velocímetro del tema, como antes de los lineales."""
+def test_performance_profile_uses_the_line_speedometer() -> None:
+    """Rendimiento pinta siempre el velocímetro lineal, sin depender del tema.
+
+    El perfil activo (fondo primary) tiñe el icono con la tinta de la
+    superficie para mantener el contraste en todos los estilos visuales.
+    """
     contents = (BAR_DIR / "PowerProfile.qml").read_text(encoding="utf-8")
     tile = (REPOSITORY_ROOT / "modules" / "secondmenu" / "QuickMiniTile.qml").read_text(
         encoding="utf-8"
@@ -892,11 +896,18 @@ def test_performance_profile_keeps_the_theme_speedometer() -> None:
         encoding="utf-8"
     )
 
-    assert 'readonly property bool useThemePerformance:' in contents
-    assert 'root.displayProfile === "performance"' in contents
-    assert 'IconResolver.resolved("power-profile-performance-symbolic")' in contents
-    assert "visible: !root.useThemePerformance && lineIcon.available" in contents
-    assert "visible: !lineIcon.available || root.useThemePerformance" in contents
+    assert "useThemePerformance" not in contents
+    assert "performanceThemeIcon" not in contents
+    assert 'IconResolver.resolved("power-profile-performance-symbolic")' not in contents
+    assert "readonly property string lineIconName:" in contents
+    assert "BarIcons.powerProfileLineName(root.displayProfile)" in contents
+    assert "color: root.iconColor" in contents
+    assert "colorizationColor: root.iconColor" in contents
+    assert 'Theme.surfaceItemColor("primary")' in contents
+    assert "visible: !lineIcon.available" in contents
+    assert (ICONS_DIR / "performance.svg").is_file()
+    manifest = LINE_ICONS_JS.read_text(encoding="utf-8")
+    assert '"performance": "performance.svg"' in manifest
     assert "property string lineIconName: \"\"" in tile
     assert "LineIcon {" in tile
     assert "lineIconName: BarIcons.powerProfileLineName(root.powerProfile)" in panel

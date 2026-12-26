@@ -64,9 +64,9 @@ def test_active_window_service_publishes_window_geometry() -> None:
 
 def test_shell_passes_windows_to_bar_and_dock() -> None:
     contents = SHELL.read_text(encoding="utf-8")
-    # Barra, dock y capa de esquinas de pantalla (que las usa para ocultarse
-    # en fullscreen) reciben la misma lista de ventanas.
-    assert contents.count("windows: activeWindowService.windows") == 3
+    # Barra, dock, capa de esquinas y notch (que decide en qué pantalla vive
+    # la ventana activa) reciben la misma lista de ventanas.
+    assert contents.count("windows: activeWindowService.windows") == 4
     assert "ScreenCorners {" in contents
 
 

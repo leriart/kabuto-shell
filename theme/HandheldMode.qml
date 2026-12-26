@@ -47,11 +47,57 @@ Item {
 
     readonly property bool notchLeft: root.side === "left"
     readonly property bool notchRight: !root.notchLeft
+    // Tamaños de referencia del notch con la barra (40) y el dock (52) por
+    // defecto. WindowNotch los recalcula con notchMetrics() usando las
+    // métricas reales de Theme y la escala elegida para el dock.
     readonly property int notchWidth: 60
     readonly property int notchButtonSize: 52
+    // Escala del dock leída de dock.json (80–120 %); el notch la acompaña
+    // para que ambos controles tengan el mismo peso visual.
+    property real dockScale: 1.0
+    readonly property string configDir: {
+        const xdg = Quickshell.env("XDG_CONFIG_HOME");
+        const base = (xdg && xdg.length > 0)
+            ? xdg : Quickshell.env("HOME") + "/.config";
+        return base + "/kabuto";
+    }
     readonly property string sideLabel: root.notchLeft ? "Izquierda" : "Derecha"
     readonly property bool pending: root.loaded
         && root.savedKey !== root.currentKey()
+
+    function normalizeDockScale(value) {
+        const scale = Number(value);
+        return isFinite(scale) && scale >= 0.75 && scale <= 1.25 ? scale : 1.0;
+    }
+
+    // Métricas derivadas de la barra, el dock y su escala:
+    // - el botón táctil acompaña al mayor de barra/dock, sin bajar de 40 px;
+    // - el ancho suma el aire equivalente al de la barra/dock;
+    // - el icono y la franja sensible se escalan con el botón;
+    // - el asa del borde conserva un largo cómodo para deslizar con el pulgar.
+    function notchMetrics(barHeight, dockHeight, dockScale) {
+        const barNumber = Number(barHeight);
+        const dockNumber = Number(dockHeight);
+        const bar = isFinite(barNumber) && barNumber > 0 ? barNumber : 40;
+        const dock = isFinite(dockNumber) && dockNumber > 0 ? dockNumber : 52;
+        const scale = normalizeDockScale(dockScale);
+        const button = Math.max(40, Math.min(64,
+            Math.round(Math.max(bar, dock) * scale)));
+        const width = Math.max(button + 8,
+            Math.round(button + Math.max(8, Math.round(bar * 0.2))));
+        const gap = Math.max(6, Math.min(10, Math.round(button * 0.15)));
+        const iconSize = Math.max(18, Math.min(28, Math.round(button * 0.46)));
+        const hotEdge = Math.max(16, Math.min(24, Math.round(button * 0.32)));
+        const handleLength = Math.max(48, Math.min(72, Math.round(button * 1.25)));
+        return {
+            buttonSize: button,
+            width: width,
+            gap: gap,
+            iconSize: iconSize,
+            hotEdge: hotEdge,
+            handleLength: handleLength
+        };
+    }
 
     function normalizeSide(value) {
         const text = String(value === undefined || value === null
@@ -276,5 +322,28 @@ Item {
     Process {
         id: applier
         command: ["kabuto-wm", "handheld", "--apply"]
+    }
+
+    // dock.json cambia desde Barra y dock (escala 80–120 %); se relee en
+    // caliente para que el notch ajuste su tamaño al instante.
+    FileView {
+        id: dockPrefs
+        preload: false
+        blockAllReads: true
+        blockWrites: true
+        Component.onCompleted: data()
+        path: root.configDir + "/dock.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            root.dockScale = root.normalizeDockScale(
+                dockAdapter.dockScale);
+        }
+
+        JsonAdapter {
+            id: dockAdapter
+            property real dockScale: 1.0
+        }
     }
 }

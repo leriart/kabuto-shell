@@ -144,10 +144,19 @@ Grid {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Quickshell.execDetached([
-                    "kabuto-wm", "workspace-switch",
-                    String(pill.modelData.pos + 1)
-                ])
+                onClicked: {
+                    const target = pill.modelData.pos + 1;
+                    if (root.service
+                            && typeof root.service.noteOptimisticTarget === "function")
+                        root.service.noteOptimisticTarget(root.screenName, target);
+                    const command = [
+                        "kabuto-wm", "workspace-switch",
+                        String(target)
+                    ];
+                    if (root.screenName.length > 0)
+                        command.push(root.screenName);
+                    Quickshell.execDetached(command);
+                }
             }
         }
     }

@@ -10,6 +10,7 @@ import "../appmenu"
 import "../secondmenu"
 import "../music"
 import "../dock"
+import "../touch"
 import "BarSmartHide.js" as BarSmartHide
 import "BarConfig.js" as BarConfig
 import "../../theme/BarDockFusion.js" as BarDockFusion
@@ -26,6 +27,7 @@ PanelWindow {
     property var powerMenuState: null
     property var appMenuState: null
     property var secondMenuState: null
+    property var windowSwitcherState: null
     property var clipboardHistory: null
     property var notificationHistory: null
     property var trayMenuState: null
@@ -85,6 +87,8 @@ PanelWindow {
         closeTrayMenu();
         if (!appMenuState)
             return;
+        if (windowSwitcherState && windowSwitcherState.opened)
+            windowSwitcherState.close();
         if (secondMenuState && secondMenuState.opened)
             secondMenuState.close();
         const wanted = mode ? String(mode) : "apps";
@@ -107,6 +111,8 @@ PanelWindow {
         closeTrayMenu();
         if (!secondMenuState)
             return;
+        if (windowSwitcherState && windowSwitcherState.opened)
+            windowSwitcherState.close();
         if (appMenuState && appMenuState.opened)
             appMenuState.close();
         if (secondMenuState.opened) {
@@ -118,6 +124,8 @@ PanelWindow {
 
     function openPowerMenu() {
         closeTrayMenu();
+        if (windowSwitcherState && windowSwitcherState.opened)
+            windowSwitcherState.close();
         if (appMenuState && appMenuState.opened)
             appMenuState.close();
         if (powerMenuState)
@@ -309,6 +317,7 @@ PanelWindow {
     readonly property bool menuOpen: (secondMenuState && secondMenuState.opened)
         || (powerMenuState && powerMenuState.opened)
         || (appMenuState && appMenuState.opened)
+        || (windowSwitcherState && windowSwitcherState.opened)
         || bar.activeTrayMenu !== null
 
     // El modo edición de la barra (marcos redondeados para arrastrar los
@@ -1960,6 +1969,19 @@ PanelWindow {
             metricSamples: bar.resources ? bar.resources.samples : []
             resources: bar.resources
             onPowerRequested: bar.openPowerMenu()
+        }
+    }
+
+    Loader {
+        active: bar.windowSwitcherState !== null
+            && (bar.windowSwitcherState.opened
+                || bar.windowSwitcherState.closing)
+            && bar.windowSwitcherState.activeScreen === bar.modelData
+        sourceComponent: WindowSwitcher {
+            screen: bar.screen
+            menuScreen: bar.modelData
+            menuState: bar.windowSwitcherState
+            windows: bar.windows
         }
     }
     // Componentes reutilizables para los carriles configurables de la barra

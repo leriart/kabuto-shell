@@ -10,7 +10,7 @@ import "StyleProfiles.js" as StyleProfiles
   Se guarda en ~/.config/kabuto/style.json como
   {"style":"oled","auto":false,"profile":"kabuto","paletteSource":"accent",
   "shapeBar":"auto","shapeDock":"auto","shapeCorners":"auto",
-  "screenCorners":true} y
+  "shapeNotch":"auto","screenCorners":true} y
   se escribe de forma atómica (a un .tmp y renombrando). MatugenPalette lee
   la paleta que corresponde al estilo y la fuente activa (los colores del
   sistema o los extraídos de un wallpaper) y Theme resuelve las superficies
@@ -61,9 +61,13 @@ Item {
     readonly property var shapeBarOptions: ["auto", "lip", "contained", "pill"]
     readonly property var shapeDockOptions: ["auto", "default", "floating", "integrated"]
     readonly property var shapeCornerOptions: ["auto", "round", "square", "cut"]
+    readonly property var shapeNotchOptions: ["auto", "lip", "contained", "pill"]
     property string shapeBar: "auto"
     property string shapeDock: "auto"
     property string shapeCorners: "auto"
+    // Forma del notch lateral de modo touch/handheld: mismas siluetas que la
+    // barra (labio, contenida o píldora) y "auto" sigue a la barra activa.
+    property string shapeNotch: "auto"
     // Esquinas redondeadas de pantalla (capas overlay en las cuatro
     // esquinas del monitor, como enableCorners de Ambxst).
     property bool screenCorners: true
@@ -163,6 +167,15 @@ Item {
         return true;
     }
 
+    function setShapeNotch(value) {
+        if (root.shapeNotchOptions.indexOf(value) === -1)
+            return false;
+        if (root.shapeNotch === value)
+            return true;
+        root.shapeNotch = value;
+        return true;
+    }
+
     function setScreenCorners(value) {
         const wanted = value === true;
         if (root.screenCorners === wanted)
@@ -245,6 +258,7 @@ Item {
                 + "\",\"shapeBar\":\"" + root.shapeBar
                 + "\",\"shapeDock\":\"" + root.shapeDock
                 + "\",\"shapeCorners\":\"" + root.shapeCorners
+                + "\",\"shapeNotch\":\"" + root.shapeNotch
                 + "\",\"screenCorners\":" + (root.screenCorners ? "true" : "false")
                 + "}",
             root.configPath
@@ -259,6 +273,7 @@ Item {
     onShapeBarChanged: if (!root.syncing) root.save()
     onShapeDockChanged: if (!root.syncing) root.save()
     onShapeCornersChanged: if (!root.syncing) root.save()
+    onShapeNotchChanged: if (!root.syncing) root.save()
     onScreenCornersChanged: if (!root.syncing) root.save()
 
     Timer {
@@ -301,6 +316,7 @@ Item {
             property string shapeBar: "auto"
             property string shapeDock: "auto"
             property string shapeCorners: "auto"
+            property string shapeNotch: "auto"
             property bool screenCorners: true
         }
     }
@@ -331,6 +347,8 @@ Item {
                 ? "auto" : adapterDock;
             root.shapeCorners = root.shapeCornerOptions.indexOf(adapter.shapeCorners) === -1
                 ? "auto" : adapter.shapeCorners;
+            root.shapeNotch = root.shapeNotchOptions.indexOf(adapter.shapeNotch) === -1
+                ? "auto" : adapter.shapeNotch;
             root.screenCorners = adapter.screenCorners !== false;
             root.syncing = false;
             root.loaded = true;

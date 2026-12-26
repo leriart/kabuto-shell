@@ -551,10 +551,20 @@ Flickable {
                         SettingSwitch {
                             Layout.fillWidth: true
                             label: "Modo touch/handheld"
-                            note: "Botones grandes, notch lateral y ventanas sin barra de título"
+                            note: "Botones grandes, notch lateral deslizable y ventanas sin barra de título"
                             value: HandheldMode.enabled
                             available: HandheldMode.loaded
                             onToggled: HandheldMode.setEnabled(!HandheldMode.enabled)
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            visible: HandheldMode.enabled
+                            text: "Desliza el asa del borde para desplegar el notch; su forma (labio, contenida o píldora) se elige en Apariencia → Forma → Notch táctil."
+                            color: Theme.textDim
+                            font.family: Theme.fontUI
+                            font.pixelSize: 10
+                            wrapMode: Text.WordWrap
                         }
 
                         RowLayout {

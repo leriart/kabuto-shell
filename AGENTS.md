@@ -207,7 +207,7 @@ opciones que nunca deben degradarla.
 | Eje | Archivo / estado | Qué puede cambiar | Qué NO puede cambiar |
 |---|---|---|---|
 | **Paleta** | `ThemeStyle.style` (`material`, `oled`, `perla`, `ghost`, `mamba-negra`), `ThemeStyle.paletteSource` | Los 17 roles M3 de `MatugenPalette` (`surface*`, `fg*`, `outline*`, `primary`, `error`…) | Forma, perfil visual, opacidad base |
-| **Forma** | `ThemeStyle.shapeBar/shapeDock/shapeCorners` + `ThemeStyle.screenCorners` | Geometría de barra (`lip`/`contained`/`pill`), dock (`default`/`floating`/`integrated`), esquinas (`round`/`square`/`cut`) y cuñas de esquina de pantalla (`screenCorners`, sólo con radio > 0 y sin `cut`) | Colores, superficies, tipografía |
+| **Forma** | `ThemeStyle.shapeBar/shapeDock/shapeCorners/shapeNotch` + `ThemeStyle.screenCorners` | Geometría de barra (`lip`/`contained`/`pill`), dock (`default`/`floating`/`integrated`), notch táctil (`lip`/`contained`/`pill`; `auto` sigue a la barra), esquinas (`round`/`square`/`cut`) y cuñas de esquina de pantalla (`screenCorners`, sólo con radio > 0 y sin `cut`) | Colores, superficies, tipografía |
 | **Estilo visual** | `ThemeStyle.profile` + `theme/StyleProfiles.js` (12 perfiles) | Superficies (`solid/linear/radial/halftone`), opacidad de fondo, bordes, sombra, tipografía, forma por defecto de barra/dock | La paleta elegida (salvo perfiles con paleta propia declarada), la Forma sobrescrita, los datos/CLI |
 
 **Regla de oro:** `profileId == "kabuto"` (por defecto) es la base canónica.
@@ -424,16 +424,27 @@ Overview y no lo capturan `slidingnotifications` ni `fadingpopups`.
   contra marca de tiempo para sobrevivir suspensión/reinicio). `shell.qml`
   reproduce `phaseFinished` con `playEventSound`; la píldora de Configs
   rápidas comparte `pomodoroMenuOpen` con los demás flotantes del panel.
-- **Modo touch/handheld (`theme/HandheldMode.qml`, `modules/touch/WindowNotch.qml`)**:
+- **Modo touch/handheld (`theme/HandheldMode.qml`, `modules/touch/WindowNotch.qml`,
+  `modules/touch/WindowSwitcher.qml`)**:
   singleton persistente en `~/.config/kabuto/handheld.json` vía
   `kabuto-wm handheld` (`enabled`, `side`, `tiling`; mosaico activo por
-  defecto). En modo touch, `WindowNotch` pinta por pantalla un notch de 60 px
-  pegado al borde izquierdo o derecho con botones de 52 px: Apps, Configs
-  rápidas, minimizar, maximizar/restaurar y cerrar (estos tres últimos solo
-  con ventana activa; se oculta en pantalla completa y con menús abiertos).
-  `AppMenu` y `SecondMenu` crecen al 94 % de la pantalla con raíl de 84 px y
-  `RailButton` pasa a 48×48. El interruptor y el lado del notch viven en
-  Configs de Kabuto Shell → «Modo touch / handheld». El CLI unificado expone
+  defecto). En modo touch, `WindowNotch` sólo se mapea en la pantalla de la
+  ventana activa (`activeOutput`/`windows`; nunca en monitores vacíos ni con
+  el escritorio enfocado) y se comporta como panel lateral de móvil: en
+  reposo deja un asa fina en el borde; tocarla o deslizar hacia dentro lo
+  despliega, y se recoge deslizando hacia fuera, con el asa superior o tras
+  `touchRevealHold`. Los botones táctiles se derivan de `Theme.barHeight`,
+  `Theme.dockHeight` y la escala de `dock.json` (`notchMetrics`): ventanas
+  abiertas (abre `WindowSwitcher`, que enfoca la ventana exacta vía
+  `kabuto-wm window-focus <uuid>`), minimizar, maximizar/restaurar y cerrar
+  (`kabuto-wm window-control`). No lleva botones de lanzador ni de Configs; se
+  oculta en pantalla completa y con menús abiertos. Su superficie usa la
+  variante `dock` del perfil y las formas de Apariencia → Forma → «Notch
+  táctil» (labio, contenida o píldora; `shapeNotch` en `style.json`, `auto`
+  sigue a la barra). `AppMenu` y `SecondMenu` crecen al 94 % de la pantalla
+  con raíl de 84 px y `RailButton` pasa a 48×48. El interruptor y el lado del
+  notch viven en Configs de Kabuto Shell → «Modo touch / handheld». El CLI
+  unificado expone
   `kabuto handheld [status|--json|on|off|toggle|side left|right|tiling on|off|apply]`.
 - **Buscador del menú central**: prefijos `<` emojis, `=` calculadora, `>`
   portapapeles, `/` archivos y `:` acciones del sistema. El catálogo cerrado
@@ -463,7 +474,7 @@ en KWin 6.7:
 
 - `dock`: barra y dock; `Dock` nativo, fuera del `WindowHeap`.
 - `utility`: menús, overlays, esquinas, `CornerTrigger.qml`,
-  `WindowNotch.qml`, `PowerMenu.qml`, `BarPopup.qml`, `TrayMenu.qml`,
+  `WindowNotch.qml`, `WindowSwitcher.qml`, `PowerMenu.qml`, `BarPopup.qml`, `TrayMenu.qml`,
   opciones de `Clock.qml`, ventana `keepAwakeWindow` de `shell.qml`,
   visualizador y capa de fondo. Máscara 0 en el `WindowHeap`, fuera de
   `slidingnotifications` y de `fadingpopups`.
@@ -589,7 +600,10 @@ en el heap ni disparar `slidingnotifications`.
   enfocada por su lado más largo, huecos de 8 px) y recoloca al cerrar,
   minimizar, maximizar o cambiar de escritorio. `kabuto-wm window-control
   <minimize|maximize|close>` carga `modules/bar/KWinActiveWindowAction.js`
-  para el notch; el puente de ventanas publica `maximized` y `fullScreen`.
+  para el notch; el puente de ventanas publica `uuid`, `maximized` y
+  `fullScreen`. `kabuto-wm window-control <minimize|maximize|close>` actúa
+  sobre la ventana activa y `kabuto-wm window-focus <uuid>` enfoca (y
+  restaura si estaba minimizada) una ventana concreta desde el selector.
 - **Variables de entorno de diagnóstico**: `KABUTO_NO_SYSTEMCTL=1`,
   `KABUTO_NO_KDE_WALLPAPER=1`, `KABUTO_KDE_ICON_THEME`,
   `KABUTO_KDE_CURSOR_THEME`, `KABUTO_KDE_SOUND_THEME`, `KABUTO_KDE_SOURCE`.

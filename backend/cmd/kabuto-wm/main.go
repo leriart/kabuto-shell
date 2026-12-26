@@ -15,7 +15,7 @@ import (
 
 const usage = "uso: kabuto-wm {detect|active-output|primary-output|monitors|" +
 	"workspaces|watch-workspaces|windows|watch-windows|" +
-	"window-action|window-control|workspace-switch|power-profile|brightness|nightlight|screenshot|" +
+	"window-action|window-control|window-focus|workspace-switch|power-profile|brightness|nightlight|screenshot|" +
 	"record|open|icon-theme|app-theme|cursor-theme|keyboard-layout|" +
 	"window-style|window-behavior|handheld|theme|kde-theme-sync|session|logout} [args]\n" +
 	"     kabuto-wm session <lock|logout|suspend|shutdown|reboot>\n"
@@ -76,11 +76,17 @@ func run(args []string) int {
 			return 2
 		}
 		return windowControl(rest[0])
+	case "window-focus":
+		if len(rest) != 1 {
+			fmt.Fprintln(os.Stderr, "uso: kabuto-wm window-focus <uuid>")
+			return 2
+		}
+		return windowFocus(rest[0])
 	case "handheld":
 		return handheldCommand(rest)
 	case "workspace-switch":
-		if len(rest) < 1 {
-			fmt.Fprintln(os.Stderr, "uso: kabuto-wm workspace-switch <indice-1-based>")
+		if len(rest) < 1 || len(rest) > 2 {
+			fmt.Fprintln(os.Stderr, "uso: kabuto-wm workspace-switch <indice-1-based> [salida]")
 			return 2
 		}
 		index, err := strconv.Atoi(rest[0])
@@ -88,7 +94,11 @@ func run(args []string) int {
 			fmt.Fprintln(os.Stderr, "workspace-switch: índice inválido")
 			return 2
 		}
-		return workspaceSwitch(index)
+		output := ""
+		if len(rest) == 2 {
+			output = rest[1]
+		}
+		return workspaceSwitch(index, output)
 	case "power-profile":
 		if len(rest) == 0 {
 			kdeutil.PrintJSON(powerProfileState())

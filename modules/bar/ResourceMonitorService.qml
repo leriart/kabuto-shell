@@ -75,18 +75,27 @@ Item {
     }
 
     function disksSummaryTip() {
-        const list = root.disks || [];
+        const list = (root.disks || []).filter(function(d) { return !!d; });
         if (list.length === 0)
             return "Discos " + root.diskUsage + "%";
+        // El globo es un resumen: si hay muchos montajes se listan los seis
+        // primeros y se avisa del resto (la lista completa vive en el panel).
+        const maxTipDisks = 6;
         const lines = [];
-        for (let i = 0; i < list.length; i++) {
+        const shown = Math.min(list.length, maxTipDisks);
+        for (let i = 0; i < shown; i++) {
             const d = list[i];
-            if (!d)
-                continue;
-            lines.push(d.label + "  " + d.percent + "% · "
+            const rawLabel = d.label !== undefined && d.label !== null && String(d.label) !== ""
+                ? String(d.label)
+                : String(d.mount || "Disco");
+            const label = rawLabel.replace(/\s+/g, " ").trim() || "Disco";
+            const pct = Math.max(0, Math.min(100, Number(d.percent) || 0));
+            lines.push(label + "  " + pct + "% · "
                 + root.formatBytes(d.used) + " usados · "
                 + root.formatBytes(d.avail) + " libres");
         }
+        if (list.length > shown)
+            lines.push("… y " + (list.length - shown) + " más");
         return lines.join("\n");
     }
 

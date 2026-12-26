@@ -138,19 +138,52 @@ Item {
         }
     }
 
-    TextMetrics {
-        id: tooltipMetrics
+    // El globo puede llevar varias líneas (p. ej. un disco por línea). Se mide
+    // con el mismo Text que lo dibuja para contar lineHeight y saltos de línea;
+    // TextMetrics no aplica el lineHeight 1.25 y dejaba el globo corto.
+    Text {
+        id: tooltipIntrinsic
+        visible: false
+        text: root.tipText
         font.family: Theme.fontUI
         font.pixelSize: 13
         font.weight: Font.Medium
+        lineHeight: 1.25
+        wrapMode: Text.NoWrap
+        textFormat: Text.PlainText
+    }
+
+    // BarPopup deja 12 px a cada lado de la pantalla: el globo no debe salirse
+    // ni siquiera con etiquetas de disco largas. Si no cabe, se parte en líneas.
+    readonly property real tooltipMaxWidth: {
+        const screenWidth = root.barScreen && root.barScreen.width > 0
+            ? Number(root.barScreen.width) : 1280;
+        return Math.max(96, Math.min(548, screenWidth - 24));
+    }
+    readonly property int tooltipContentWidth: Math.max(48, Math.min(
+        Math.ceil(tooltipIntrinsic.implicitWidth),
+        root.tooltipMaxWidth - 28))
+    readonly property bool tooltipWraps:
+        Math.ceil(tooltipIntrinsic.implicitWidth) > root.tooltipContentWidth
+
+    Text {
+        id: tooltipMeasure
+        visible: false
+        width: root.tooltipContentWidth
         text: root.tipText
+        font.family: Theme.fontUI
+        font.pixelSize: 13
+        font.weight: Font.Medium
+        lineHeight: 1.25
+        wrapMode: root.tooltipWraps
+            ? Text.WrapAtWordBoundaryOrAnywhere : Text.NoWrap
+        textFormat: Text.PlainText
     }
 
     readonly property int tooltipWidth: Math.max(96,
-        Math.ceil(Math.max(tooltipMetrics.width,
-            tooltipMetrics.boundingRect.width)) + 28)
+        root.tooltipContentWidth + 28)
     readonly property int tooltipHeight: Math.max(36,
-        Math.ceil(tooltipMetrics.boundingRect.height) + 18)
+        Math.ceil(tooltipMeasure.implicitHeight) + 18)
 
     Loader {
         active: root.tipText !== ""
@@ -197,15 +230,18 @@ Item {
                     Text {
                         id: tipText
                         anchors.centerIn: parent
+                        width: root.tooltipContentWidth
                         text: root.tipText
                         color: Theme.m3OnSurface
                         font.family: Theme.fontUI
                         font.pixelSize: 13
                         font.weight: Font.Medium
                         horizontalAlignment: root.tipText.indexOf("\n") >= 0
+                            || root.tooltipWraps
                             ? Text.AlignLeft : Text.AlignHCenter
                         lineHeight: 1.25
-                        wrapMode: Text.NoWrap
+                        wrapMode: root.tooltipWraps
+                            ? Text.WrapAtWordBoundaryOrAnywhere : Text.NoWrap
                         elide: Text.ElideNone
                         textFormat: Text.PlainText
                     }

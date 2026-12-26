@@ -189,6 +189,15 @@ func kwinActiveWindowControlScript() string {
 	return firstExistingFile(candidates)
 }
 
+func kwinFocusWindowScript() string {
+	var candidates []string
+	for _, root := range repoSearchRoots() {
+		candidates = append(candidates,
+			filepath.Join(root, "modules", "bar", "KWinFocusWindowAction.js"))
+	}
+	return firstExistingFile(candidates)
+}
+
 func localKWinScriptFile(scriptPath, scriptName, tempPrefix string, replacements map[string]string) int {
 	content := kdeutil.ReadFile(scriptPath)
 	if content == "" {
@@ -309,6 +318,25 @@ func windowControl(action string) int {
 	}
 	if localKWinScriptFile(script, "kabuto-window-control", "kabuto-window-control", map[string]string{
 		"__ACTION__": normalized,
+	}) != 0 {
+		return 1
+	}
+	return 0
+}
+
+func windowFocus(windowID string) int {
+	id := strings.TrimSpace(windowID)
+	if id == "" || !safeWindowID.MatchString(id) {
+		fmt.Fprintln(os.Stderr, "window-focus: identificador de ventana inválido")
+		return 2
+	}
+	script := kwinFocusWindowScript()
+	if script == "" {
+		fmt.Fprintln(os.Stderr, "kabuto-wm: no encuentro KWinFocusWindowAction.js")
+		return 1
+	}
+	if localKWinScriptFile(script, "kabuto-window-focus", "kabuto-window-focus", map[string]string{
+		"__WINDOW_ID__": id,
 	}) != 0 {
 		return 1
 	}

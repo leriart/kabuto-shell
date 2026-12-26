@@ -69,11 +69,15 @@ def test_notch_keeps_public_contract_and_layer_shell_safety() -> None:
     assert "required property var modelData" in notch
     assert 'property string side: "right"' in notch
     assert "property bool hasWindow: false" in notch
+    assert 'property string activeOutput: ""' in notch
+    assert "property var windows: []" in notch
     assert "property bool maximized: false" in notch
     assert "property bool fullScreen: false" in notch
     assert "property bool suppressed: false" in notch
-    assert "signal appsRequested()" in notch
-    assert "signal quickSettingsRequested()" in notch
+    assert "property bool revealed: false" in notch
+    assert "signal windowsRequested()" in notch
+    assert "signal appsRequested()" not in notch
+    assert "signal quickSettingsRequested()" not in notch
     assert "signal controlRequested(string action)" in notch
 
     # Superficie overlay no interactiva fuera del notch.
@@ -83,37 +87,53 @@ def test_notch_keeps_public_contract_and_layer_shell_safety() -> None:
     assert 'WlrLayershell.namespace: "utility"' in notch
     assert "exclusiveZone: -2" in notch
     assert "focusable: false" in notch
-    assert "mask: Region { item: notch }" in notch
+    assert "mask: Region { item: hitArea }" in notch
 
     # Anclado al borde elegido y a alto completo en cualquier escala.
     assert "top: true" in notch
     assert "bottom: true" in notch
     assert "left: !root.rightSide" in notch
     assert "right: root.rightSide" in notch
-    assert "implicitWidth: root.notchWidth + root.innerMargin" in notch
+    assert "implicitWidth: root.windowWidth" in notch
     assert "implicitHeight: root.screen ? root.screen.height : 1080" in notch
     assert "readonly property bool rightSide: root.side !== \"left\"" in notch
 
-    # La máscara cubre sólo el notch mientras está visible; al ocultarse
-    # (menú abierto, pantalla completa, desactivado) colapsa a 0×0.
-    assert "mask: Region { item: notch }" in notch
-    assert "width: root.shown ? root.notchWidth : 0" in notch
-    assert "height: root.shown ? root.contentHeight : 0" in notch
-    assert "x: root.rightSide ? parent.width - width : 0" in notch
-    assert notch.count("x: root.rightSide ? parent.width - width : 0") >= 2
+    # La máscara es el asa plegada o el notch desplegado; nunca una franja
+    # que tape la ventana cuando está oculto.
+    assert "readonly property bool open: root.shown" in notch
+    assert "width: hitArea.open ? (root.notchWidth + root.lift) : root.hotEdge" in notch
+    assert "height: hitArea.open ? root.contentHeight : root.handleHitHeight" in notch
+    assert "x: !hitArea.open" in notch
+    assert "y: hitArea.open" in notch
 
-    # El modo activo mantiene la superficie mapeada aunque esté oculta por
-    # supresión o pantalla completa; sólo se desmapea al salir del modo.
+    # Sólo aparece en la pantalla donde vive la ventana activa y se desmapea
+    # cuando no hay ventana, está a pantalla completa o hay un menú abierto.
+    assert "readonly property bool onActiveScreen:" in notch
+    assert "if (!root.hasWindow)" in notch
+    assert "return output === root.screenName;" in notch
     assert "readonly property bool active: HandheldMode.enabled && HandheldMode.loaded" in notch
-    assert "readonly property bool shown: root.active" in notch
+    assert "readonly property bool available: root.active && root.onActiveScreen" in notch
     assert "&& !root.fullScreen && !root.suppressed" in notch
-    assert "visible: root.active && (root.shown || notchBody.opacity > 0)" in notch
+    assert "readonly property bool shown: root.available && root.revealed" in notch
+    assert "visible: root.available" in notch
+
+    # Asa deslizable tipo móvil y auto-recogido.
+    assert "function reveal()" in notch
+    assert "function hide()" in notch
+    assert "function toggle()" in notch
+    assert "TouchGestures.direction(" in notch
+    assert "handleMouse.gestureHandled = true;" in notch
+    assert "root.reveal();" in notch
+    assert "id: autoHide" in notch
+    assert "interval: Theme.touchRevealHold" in notch
+    assert "root.hide();" in notch
+    assert "bodyDrag.swiped = true;" in notch
 
 
 # ── WindowNotch: estética, tokens y feedback táctil ────────────────────────
 
 
-def test_notch_uses_theme_tokens_and_material_popup_surface() -> None:
+def test_notch_uses_theme_tokens_and_material_dock_surface() -> None:
     notch = contents(NOTCH)
 
     assert "QtQuick.Controls" not in notch
@@ -124,29 +144,37 @@ def test_notch_uses_theme_tokens_and_material_popup_surface() -> None:
     assert 'color: "black"' not in notch
     assert 'color: "white"' not in notch
 
-    # Fondo popup con borde y radio del tema.
-    assert 'variant: "popup"' in notch
+    # La superficie y las formas se comparten con barra/dock: labio,
+    # contenida o píldora, con el perfil visual activo.
+    assert 'variant: "dock"' in notch
     assert "showBorder: true" in notch
-    assert "radius: Theme.radiusLarge" in notch
+    assert "radius: root.surfaceRadius" in notch
+    assert 'lip: root.notchShape === "lip"' in notch
+    assert "lipSide: root.side" in notch
+    assert "readonly property string notchShape: Theme.notchShape" in notch
+    assert "HandheldMode.notchMetrics(" in notch
+    assert "Theme.barHeight, Theme.dockHeight, HandheldMode.dockScale" in notch
 
-    # Botones táctiles (52 px en HandheldMode) con iconos lineales centrados.
+    # Botones táctiles escalados con barra/dock e iconos lineales centrados.
     assert "width: root.buttonSize" in notch
     assert "height: root.buttonSize" in notch
     assert "LineIcon {" in notch
     assert "anchors.centerIn: parent" in notch
-    assert "size: 24" in notch
+    assert "size: root.iconSize" in notch
     assert "IconImage" not in notch
-    assert 'icon: "apps"' in notch
-    assert 'icon: "sliders"' in notch
+    assert 'icon: "window"' in notch
+    assert 'icon: "apps"' not in notch
+    assert 'icon: "sliders"' not in notch
     assert 'icon: "minimize"' in notch
     assert 'icon: root.maximized ? "restore" : "maximize"' in notch
     assert 'icon: "close"' in notch
 
     # Separador tonal entre accesos y controles de ventana.
     assert "color: Theme.hairline" in notch
+    assert "color: Theme.m3Primary" in notch
 
     # Hover/pulsado en dos capas opacas y con los tiempos del tema.
-    assert notch.count("StyledSurface {") >= 3
+    assert notch.count("StyledSurface {") >= 4
     assert 'variant: "chip"' in notch
     assert 'variant: "focus"' in notch
     assert "opacity: buttonHover.hovered || button.pressed ? 1 : 0" in notch
@@ -191,6 +219,10 @@ def test_handheld_mode_keeps_public_api_and_pure_helpers() -> None:
     assert "readonly property bool notchRight: !root.notchLeft" in mode
     assert "readonly property int notchWidth: 60" in mode
     assert "readonly property int notchButtonSize: 52" in mode
+    assert "property real dockScale: 1.0" in mode
+    assert 'path: root.configDir + "/dock.json"' in mode
+    assert "function normalizeDockScale(value)" in mode
+    assert "function notchMetrics(barHeight, dockHeight, dockScale)" in mode
     assert "function setEnabled(value)" in mode
     assert "function setSide(value)" in mode
     assert "function setTiling(value)" in mode
@@ -271,6 +303,59 @@ process.stdout.write(JSON.stringify(cases));
 # ── HandheldMode: cola de escrituras y tolerancia a fallos ─────────────────
 
 
+def test_notch_metrics_follow_bar_dock_and_dock_scale_with_node() -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node no disponible")
+
+    source = contents(HANDHELD)
+    functions = "\n".join(
+        extract_function(source, name)
+        for name in ("normalizeDockScale", "notchMetrics")
+    )
+    harness = """
+const cases = {
+    defaults: notchMetrics(40, 52, 1),
+    compact: notchMetrics(40, 52, 0.8),
+    large: notchMetrics(48, 64, 1.2),
+    invalid: notchMetrics(-1, "x", 9),
+    lowClamp: notchMetrics(20, 20, 0.75)
+};
+process.stdout.write(JSON.stringify(cases));
+"""
+    result = subprocess.run(
+        [node, "-e", functions + harness],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    payload = json.loads(result.stdout)
+
+    assert payload["defaults"] == {
+        "buttonSize": 52,
+        "width": 60,
+        "gap": 8,
+        "iconSize": 24,
+        "hotEdge": 17,
+        "handleLength": 65,
+    }
+    assert payload["compact"]["buttonSize"] == 42
+    assert payload["compact"]["width"] == 50
+    assert payload["compact"]["iconSize"] == 19
+    assert payload["compact"]["hotEdge"] == 16
+    assert payload["compact"]["handleLength"] == 53
+    assert payload["large"]["buttonSize"] == 64
+    assert payload["large"]["width"] == 74
+    assert payload["large"]["iconSize"] == 28
+    assert payload["large"]["hotEdge"] == 20
+    assert payload["large"]["handleLength"] == 72
+    assert payload["invalid"] == payload["defaults"]
+    assert payload["lowClamp"]["buttonSize"] == 40
+    assert payload["lowClamp"]["width"] == 48
+
+
 def test_handheld_mode_serializes_writes_and_avoids_redundancy() -> None:
     mode = contents(HANDHELD)
 
@@ -315,7 +400,8 @@ def test_handheld_mode_serializes_writes_and_avoids_redundancy() -> None:
 
 
 def test_touch_icons_are_present_for_the_notch() -> None:
-    for name in ("minimize", "maximize", "restore", "close", "handheld"):
+    for name in ("window", "minimize", "maximize", "restore", "close",
+            "handheld"):
         svg = ICONS_DIR / f"{name}.svg"
         assert svg.is_file(), name
         text = contents(svg)

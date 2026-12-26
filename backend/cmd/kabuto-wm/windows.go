@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -112,6 +113,9 @@ func bridgeWindowGeometry(entry map[string]any) map[string]any {
 		"visible":   visible,
 		"active":    active,
 	}
+	if uuid, ok := entry["uuid"].(string); ok && uuid != "" {
+		row["uuid"] = uuid
+	}
 	if maximized, ok := entry["maximized"].(bool); ok {
 		row["maximized"] = maximized
 	}
@@ -170,8 +174,10 @@ func watchWindows() int {
 }
 
 var (
-	safeTarget = regexp.MustCompile(`^[A-Za-z0-9._|-]*$`)
-	safeActive = regexp.MustCompile(`^[A-Za-z0-9._-]*$`)
+	safeTarget   = regexp.MustCompile(`^[A-Za-z0-9._|-]*$`)
+	safeActive   = regexp.MustCompile(`^[A-Za-z0-9._-]*$`)
+	safeWindowID = regexp.MustCompile(`^[A-Za-z0-9_{}:.-]+$`)
+	safeOutput   = regexp.MustCompile(`^[A-Za-z0-9_.-]+$`)
 )
 
 func shellRootCandidates() []string {
@@ -289,10 +295,48 @@ func windowAction(active string, candidates []string) int {
 	return 0
 }
 
-func workspaceSwitch(index int) int {
+func kwinWorkspaceActionScript() string {
+	var candidates []string
+	for _, env := range []string{"KABUTO_REPO"} {
+		if root := strings.TrimSpace(os.Getenv(env)); root != "" {
+			candidates = append(candidates, filepath.Join(kdeutil.ExpandHome(root), "modules", "bar", "KWinWorkspaceAction.js"))
+		}
+	}
+	if root := repoRootFromExecutable(); root != "" {
+		candidates = append(candidates, filepath.Join(root, "modules", "bar", "KWinWorkspaceAction.js"))
+	}
+	for _, root := range shellRootCandidates() {
+		candidates = append(candidates, filepath.Join(root, "modules", "bar", "KWinWorkspaceAction.js"))
+	}
+	candidates = append(candidates, filepath.Join(kdeutil.Home(), ".local", "share", "kabuto-shell", "modules", "bar", "KWinWorkspaceAction.js"))
+	for _, path := range candidates {
+		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+			return path
+		}
+	}
+	return ""
+}
+
+func workspaceSwitch(index int, output string) int {
 	if index < 1 {
 		return 1
 	}
+	output = strings.TrimSpace(output)
+	if output != "" && !safeOutput.MatchString(output) {
+		fmt.Fprintln(os.Stderr, "workspace-switch: salida inválida")
+		return 2
+	}
+	if script := kwinWorkspaceActionScript(); script != "" {
+		if localKWinScriptFile(script, "kabuto-workspace-switch",
+			"kabuto-workspace-switch", map[string]string{
+				"__INDEX__":  strconv.Itoa(index),
+				"__OUTPUT__": output,
+			}) == 0 {
+			return 0
+		}
+	}
+	// Respaldo por D-Bus si no se pudo cargar el script de KWin (p. ej. sin
+	// gdbus): cambia el escritorio global/activo.
 	qdbus := kdeutil.Which("qdbus6")
 	if qdbus == "" {
 		return 1

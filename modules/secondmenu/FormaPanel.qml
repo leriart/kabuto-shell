@@ -33,6 +33,13 @@ ColumnLayout {
         { key: "integrated", label: "Integrado", note: "Dock pegado al borde, sin labio ni margen flotante." }
     ]
 
+    readonly property var notchOptions: [
+        { key: "auto", label: "Del estilo", note: "Respeta la forma de la barra activa: labio, contenida o píldora." },
+        { key: "lip", label: "Labio", note: "Notch pegado al borde con labio cóncavo, como la barra clásica." },
+        { key: "contained", label: "Contenida", note: "Notch separado del filo, con superficie y esquinas suaves." },
+        { key: "pill", label: "Píldora", note: "Notch flotante con forma de cápsula totalmente redondeada." }
+    ]
+
     readonly property var cornerOptions: [
         { key: "auto", label: "Del estilo", note: "Respeta las esquinas del perfil visual." },
         { key: "round", label: "Redondeadas", note: "Esquinas redondeadas con el radio del perfil." },
@@ -44,6 +51,7 @@ ColumnLayout {
         ThemeStyle.shapeBar !== "auto"
             || ThemeStyle.shapeDock !== "auto"
             || ThemeStyle.shapeCorners !== "auto"
+            || ThemeStyle.shapeNotch !== "auto"
 
     readonly property real shapeCardWidth: Math.max(72,
         (shapePanel.width - 3 * 8) / 4)
@@ -74,6 +82,10 @@ ColumnLayout {
 
     function pickCorners(key) {
         ThemeStyle.setShapeCorners(key);
+    }
+
+    function pickNotch(key) {
+        ThemeStyle.setShapeNotch(key);
     }
 
     // ── Dibujo de las vistas previas (Canvas, sin imágenes externas) ────
@@ -191,10 +203,40 @@ ColumnLayout {
         ctx.fill();
     }
 
+    // El notch vive en el borde derecho en la vista previa: labio pegado al
+    // filo, contenida separada con esquinas suaves y píldora como cápsula.
+    function drawNotchShape(ctx, w, h, key, ink, edge) {
+        const effective = key === "auto" ? Theme.notchShape : key;
+        ctx.save();
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(w - 2, 2);
+        ctx.lineTo(w - 2, h - 2);
+        ctx.stroke();
+
+        ctx.fillStyle = ink;
+        if (effective === "contained") {
+            ctx.globalAlpha = 0.3;
+            rootRoundedFill(ctx, w - 26, 8, 14, h - 16, 5);
+            ctx.globalAlpha = 0.9;
+            rootRoundedFill(ctx, w - 23, 11, 10, h - 22, 4);
+        } else if (effective === "pill") {
+            ctx.globalAlpha = 0.92;
+            rootRoundedFill(ctx, w - 25, 8, 11, h - 16, 5.5);
+        } else {
+            ctx.globalAlpha = 0.92;
+            rootRoundedFill(ctx, w - 16, 7, 13, h - 14, 4);
+        }
+        ctx.restore();
+    }
+
     function paintPreview(ctx, w, h, kind, key, ink, edge) {
         ctx.clearRect(0, 0, w, h);
         if (kind === "dock")
             drawDockShape(ctx, w, h, key, ink, edge);
+        else if (kind === "notch")
+            drawNotchShape(ctx, w, h, key, ink, edge);
         else
             drawBarShape(ctx, w, h, key, ink, edge);
     }
@@ -223,6 +265,7 @@ ColumnLayout {
         // repinta si el perfil cambia de barra o de dock.
         readonly property string previewBarShape: Theme.barShape
         readonly property string previewDockVariant: Theme.dockVariant
+        readonly property string previewNotchShape: Theme.notchShape
 
         signal picked(string key)
 
@@ -283,6 +326,7 @@ ColumnLayout {
         onOptionKeyChanged: preview.requestPaint()
         onPreviewBarShapeChanged: preview.requestPaint()
         onPreviewDockVariantChanged: preview.requestPaint()
+        onPreviewNotchShapeChanged: preview.requestPaint()
 
         HoverHandler {
             id: cardHover
@@ -301,6 +345,7 @@ ColumnLayout {
         Layout.fillWidth: true
         text: "Ahora: barra " + shapePanel.labelFor(shapePanel.barOptions, ThemeStyle.shapeBar).toLowerCase()
             + " · dock " + shapePanel.labelFor(shapePanel.dockOptions, ThemeStyle.shapeDock).toLowerCase()
+            + " · notch " + shapePanel.labelFor(shapePanel.notchOptions, ThemeStyle.shapeNotch).toLowerCase()
             + " · esquinas " + shapePanel.currentCornersLabel.toLowerCase()
         color: Theme.textDim
         font.family: Theme.fontUI
@@ -399,6 +444,48 @@ ColumnLayout {
         spacing: 4
 
         Text {
+            text: "Notch táctil"
+            color: Theme.text
+            font.family: Theme.fontUI
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+        }
+
+        Row {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Repeater {
+                model: shapePanel.notchOptions
+
+                delegate: ShapePreviewCard {
+                    required property var modelData
+
+                    width: shapePanel.shapeCardWidth
+                    optionData: modelData
+                    kind: "notch"
+                    selected: ThemeStyle.shapeNotch === modelData.key
+                    onPicked: (key) => shapePanel.pickNotch(key)
+                }
+            }
+        }
+
+        Text {
+            Layout.fillWidth: true
+            text: shapePanel.noteFor(shapePanel.notchOptions, ThemeStyle.shapeNotch)
+            color: Theme.textDim
+            font.family: Theme.fontUI
+            font.pixelSize: 10
+            wrapMode: Text.WordWrap
+            elide: Text.ElideRight
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 4
+
+        Text {
             text: "Esquinas"
             color: Theme.text
             font.family: Theme.fontUI
@@ -458,7 +545,10 @@ ColumnLayout {
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: ThemeStyle.setShape("auto", "auto", "auto")
+            onClicked: {
+                ThemeStyle.setShape("auto", "auto", "auto");
+                ThemeStyle.setShapeNotch("auto");
+            }
         }
     }
 }

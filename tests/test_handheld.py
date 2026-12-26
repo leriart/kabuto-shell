@@ -44,6 +44,9 @@ BRIDGE = (
 HANDHELD_QML = REPOSITORY_ROOT / "theme" / "HandheldMode.qml"
 QMLLDIR = REPOSITORY_ROOT / "theme" / "qmldir"
 NOTCH = REPOSITORY_ROOT / "modules" / "touch" / "WindowNotch.qml"
+SWITCHER = REPOSITORY_ROOT / "modules" / "touch" / "WindowSwitcher.qml"
+FOCUS_JS = REPOSITORY_ROOT / "modules" / "bar" / "KWinFocusWindowAction.js"
+BAR_QML = REPOSITORY_ROOT / "modules" / "bar" / "Bar.qml"
 SHELL = REPOSITORY_ROOT / "shell.qml"
 PANEL = REPOSITORY_ROOT / "modules" / "secondmenu" / "ShellConfigPanel.qml"
 APP_MENU = REPOSITORY_ROOT / "modules" / "appmenu" / "AppMenu.qml"
@@ -345,6 +348,22 @@ def test_window_control_cli_loads_the_template(tmp_path: Path) -> None:
     assert result.returncode == 2
 
 
+def test_window_focus_cli_loads_the_target_window(tmp_path: Path) -> None:
+    result, log, script_out = _run_cli(["window-focus", "w1"], tmp_path)
+    assert result.returncode == 0, result.stderr
+    calls = log.read_text(encoding="utf-8")
+    assert "kabuto-window-focus" in calls
+    assert "unloadScript" in calls
+    loaded = script_out.read_text(encoding="utf-8")
+    assert 'var windowId = "w1";' in loaded
+    assert "workspace.activeWindow = win" in loaded
+
+    result, _, _ = _run_cli(["window-focus", "no valido"], tmp_path)
+    assert result.returncode == 2
+    result, _, _ = _run_cli(["window-focus"], tmp_path)
+    assert result.returncode == 2
+
+
 # ── Contratos QML y documentación ──────────────────────────────────────────
 
 
@@ -373,52 +392,120 @@ def test_window_notch_is_a_side_overlay_with_large_buttons() -> None:
     assert "required property var modelData" in notch
     assert 'property string side: "right"' in notch
     assert "property bool hasWindow: false" in notch
+    assert 'property string activeOutput: ""' in notch
+    assert "property var windows: []" in notch
     assert "property bool maximized: false" in notch
     assert "property bool fullScreen: false" in notch
     assert "property bool suppressed: false" in notch
-    assert "signal appsRequested()" in notch
-    assert "signal quickSettingsRequested()" in notch
+    assert "property bool revealed: false" in notch
+    assert "signal windowsRequested()" in notch
+    assert "signal appsRequested()" not in notch
+    assert "signal quickSettingsRequested()" not in notch
     assert 'signal controlRequested(string action)' in notch
     assert "HandheldMode.enabled" in notch
-    assert "HandheldMode.notchButtonSize" in notch
-    assert "HandheldMode.notchWidth" in notch
+    assert "HandheldMode.notchMetrics(" in notch
+    assert "Theme.barHeight, Theme.dockHeight, HandheldMode.dockScale" in notch
+    assert "readonly property string notchShape: Theme.notchShape" in notch
+    assert "function reveal()" in notch
+    assert "function hide()" in notch
+    assert "function toggle()" in notch
+    assert "TouchGestures.direction(" in notch
+    assert "id: autoHide" in notch
+    assert "interval: Theme.touchRevealHold" in notch
+    assert "readonly property bool onActiveScreen:" in notch
+    assert "visible: root.available" in notch
     assert "WlrLayershell.layer: WlrLayer.Overlay" in notch
     assert "WlrLayershell.keyboardFocus: WlrKeyboardFocus.None" in notch
     assert 'WlrLayershell.namespace: "utility"' in notch
     assert "exclusiveZone: -2" in notch
     assert "focusable: false" in notch
-    assert "mask: Region { item: notch }" in notch
+    assert "mask: Region { item: hitArea }" in notch
+    assert "width: hitArea.open ? (root.notchWidth + root.lift) : root.hotEdge" in notch
+    assert "visible: root.available && !root.shown" in notch
+    assert 'variant: "dock"' in notch
+    assert 'lip: root.notchShape === "lip"' in notch
+    assert "lipSide: root.side" in notch
+    assert 'icon: "window"' in notch
     assert 'icon: "minimize"' in notch
     assert 'icon: root.maximized ? "restore" : "maximize"' in notch
     assert 'icon: "close"' in notch
+    assert 'icon: "apps"' not in notch
+    assert 'icon: "sliders"' not in notch
     assert "Theme.m3Error" in notch
+    assert "Theme.m3Primary" in notch
     assert "QtQuick.Controls" not in notch
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b", notch)
+
+
+def test_window_switcher_lists_and_focuses_open_windows() -> None:
+    switcher = contents(SWITCHER)
+    focus = contents(FOCUS_JS)
+    bar = contents(BAR_QML)
+    windows_go = contents(CLI_SRC / "windows.go")
+    handheld_go = contents(CLI_SRC / "handheld.go")
+
+    assert "PanelWindow {" in switcher
+    assert 'WlrLayershell.namespace: "utility"' in switcher
+    assert "WlrLayershell.layer: WlrLayer.Overlay" in switcher
+    assert "required property var menuState" in switcher
+    assert "property var windows: []" in switcher
+    assert "function activate(row)" in switcher
+    assert '"kabuto-wm", "window-focus", id' in switcher
+    assert "IconResolver.appIcon(" in switcher
+    assert 'text: "Ventanas abiertas"' in switcher
+    assert "model: root.windowList" in switcher
+    assert "onClicked: root.activate(windowRow.modelData)" in switcher
+    assert "onClicked: root.close()" in switcher
+    assert 'sequence: "Escape"' in switcher
+    assert "QtQuick.Controls" not in switcher
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b", switcher)
+
+    assert "__WINDOW_ID__" in focus
+    assert "win.minimized = false" in focus
+    assert "workspace.activeWindow = win" in focus
+    assert "KABUTO_WINDOW_FOCUS" in focus
+    assert "sourceComponent: WindowSwitcher {" in bar
+    assert "windows: bar.windows" in bar
+    assert "windowSwitcherState: shellRoot.windowSwitcherState" in contents(SHELL)
+    assert "window-focus" in handheld_go
+    assert "windowFocus(" in handheld_go
+    assert 'row["uuid"] = uuid' in windows_go
 
 
 def test_shell_mounts_the_notch_and_controls_the_active_window() -> None:
     shell = contents(SHELL)
     service = contents(SERVICE)
+    bar = contents(BAR_QML)
 
     assert 'import "modules/touch"' in shell
     assert "delegate: WindowNotch {" in shell
     assert "side: HandheldMode.side" in shell
     assert "hasWindow: activeWindowService.hasWindow" in shell
+    assert "activeOutput: activeWindowService.activeWindowOutput" in shell
+    assert "windows: activeWindowService.windows" in shell
     assert "maximized: activeWindowService.activeWindowMaximized" in shell
     assert "fullScreen: activeWindowService.activeWindowFullScreen" in shell
     assert "suppressed: shellRoot.appMenuState.opened" in shell
     assert "|| shellRoot.appMenuState.closing" in shell
     assert "|| shellRoot.secondMenuState.closing" in shell
+    assert "|| shellRoot.windowSwitcherState.opened" in shell
+    assert "|| shellRoot.windowSwitcherState.closing" in shell
     assert "|| shellRoot.powerMenuState.closing" in shell
     assert "|| shellRoot.trayMenuState.active !== null" in shell
-    assert "onAppsRequested: shellRoot.appMenuState.open(modelData)" in shell
-    assert 'onQuickSettingsRequested:' in shell
-    assert 'shellRoot.secondMenuState.open(modelData, "rapidas")' in shell
+    assert "onAppsRequested" not in shell
+    assert "onQuickSettingsRequested" not in shell
+    assert "onWindowsRequested:" in shell
+    assert "shellRoot.windowSwitcherState.open(modelData)" in shell
+    assert "property QtObject windowSwitcherState: QtObject {" in shell
+    assert "windowSwitcherState: shellRoot.windowSwitcherState" in shell
+    assert "activeScreen === bar.modelData" in bar
     assert "onControlRequested: (action) => shellRoot.windowControl(action)" in shell
     assert "function windowControl(action)" in shell
     assert '"kabuto-wm", "window-control", String(action)' in shell
 
     assert "readonly property var activeWindowInfo:" in service
+    assert "readonly property string activeWindowOutput:" in service
+    assert "readonly property string activeWindowId:" in service
     assert "readonly property bool activeWindowMaximized:" in service
     assert "readonly property bool activeWindowFullScreen:" in service
     assert "readonly property bool hasWindow:" in service
@@ -456,6 +543,8 @@ def test_configs_expose_the_handheld_switches_and_notch_side() -> None:
     assert 'label: "Mosaico automático"' in panel
     assert "HandheldMode.setTiling(!HandheldMode.tiling)" in panel
     assert "HandheldMode.lastError" in panel
+    assert "Apariencia → Forma → Notch táctil" in panel
+    assert "Desliza el asa" in panel
 
 
 def test_bridge_and_windows_cli_publish_maximized_state() -> None:
@@ -464,10 +553,12 @@ def test_bridge_and_windows_cli_publish_maximized_state() -> None:
 
     assert "maximized: maximized" in bridge
     assert "fullScreen: fullScreen" in bridge
+    assert "uuid: uuid" in bridge
     assert 'onConnect(c, "maximizedChanged", push)' in bridge
     assert 'onConnect(c, "fullScreenChanged", push)' in bridge
     assert 'row["maximized"] = maximized' in windows_go
     assert 'row["fullScreen"] = fullScreen' in windows_go
+    assert 'row["uuid"] = uuid' in windows_go
 
 
 def test_installer_ships_and_removes_the_handheld_kwin_package() -> None:

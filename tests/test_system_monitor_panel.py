@@ -364,3 +364,59 @@ def test_the_grid_paints_behind_the_curve() -> None:
     shape = chart.index("Shape {")
 
     assert grid < shape
+
+
+def test_the_disk_rows_grow_with_their_content() -> None:
+    """Las filas de discos no usan alto fijo: el detalle puede ocupar dos líneas."""
+    contents = SYSTEM_PANEL.read_text(encoding="utf-8")
+    disks = contents[
+        contents.index("id: disksFlick"):contents.index("// Marcas del eje vertical")
+    ]
+
+    assert "height: 62" not in disks
+    assert "id: diskBody" in disks
+    assert "height: diskBody.implicitHeight + 16" in disks
+    assert "diskTitle.implicitHeight" in disks
+    assert "pctLabel.implicitHeight" in disks
+    assert "width: parent.width" in disks
+    assert "wrapMode: Text.WordWrap" in disks
+    assert "textFormat: Text.PlainText" in disks
+    # Ocupado, libre y total van en un solo Text que se reparte en líneas:
+    # antes el texto de la izquierda y el total a la derecha se solapaban.
+    assert 'text: "Ocupado: " + root.formatBytes(diskRow.modelData.used)' in disks
+    assert '+ "  ·  Libre: " + root.formatBytes(diskRow.modelData.avail)' in disks
+    assert '+ "  ·  Total: " + root.formatBytes(diskRow.modelData.size)' in disks
+    assert disks.count('text: "Total: "') == 0
+
+
+def test_the_disk_list_is_the_only_scroll_and_scrolls_vertically() -> None:
+    """La pestaña Discos conserva un único Flickable, con desplazamiento vertical."""
+    contents = SYSTEM_PANEL.read_text(encoding="utf-8")
+    disks = contents[
+        contents.index("id: disksFlick"):contents.index("// Marcas del eje vertical")
+    ]
+
+    assert contents.count("Flickable {") == 1
+    assert "visible: root.isDisks" in disks
+    assert "clip: true" in disks
+    assert "contentWidth: width" in disks
+    assert "contentHeight: disksCol.implicitHeight" in disks
+    assert "boundsBehavior: Flickable.StopAtBounds" in disks
+    assert "interactive: contentHeight > height" in disks
+    assert "flickableDirection: Flickable.VerticalFlick" in disks
+
+
+def test_disk_stats_and_header_elide_in_narrow_panels() -> None:
+    """Las tarjetas de estadísticas y la cabecera recortan sin desbordar."""
+    contents = SYSTEM_PANEL.read_text(encoding="utf-8")
+    stats = contents[
+        contents.index("id: statsRow"):contents.index("// Capa del menú")
+    ]
+    header = contents[
+        contents.index("id: chartHeader"):contents.index("id: chartArea")
+    ]
+
+    assert "width: Math.max(0, parent.width - 12)" in stats
+    assert stats.count("elide: Text.ElideRight") >= 2
+    assert stats.count("textFormat: Text.PlainText") >= 2
+    assert "textFormat: Text.PlainText" in header

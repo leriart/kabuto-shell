@@ -23,6 +23,11 @@ json_escape() {
     local value="$1"
     value="${value//\\/\\\\}"
     value="${value//\"/\\\"}"
+    value="${value//$'\n'/\\n}"
+    value="${value//$'\r'/\\r}"
+    value="${value//$'\t'/\\t}"
+    value="${value//$'\b'/\\b}"
+    value="${value//$'\f'/\\f}"
     printf '%s' "$value"
 }
 
@@ -52,8 +57,10 @@ if command -v df >/dev/null 2>&1; then
                 continue
                 ;;
         esac
+        # ESP/arranque y montajes de host de contenedores/Flatpak: no son
+        # discos de usuario y ensuciaban la lista con particiones del sistema.
         case "$target" in
-            /boot|/boot/efi|/efi) continue ;;
+            /boot|/boot/*|/efi|/esp|/run/host|/run/host/*) continue ;;
         esac
         [[ "$size_s" =~ ^[0-9]+$ ]] || continue
         [[ "$used_s" =~ ^[0-9]+$ ]] || continue

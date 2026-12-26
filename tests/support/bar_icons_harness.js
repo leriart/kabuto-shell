@@ -35,6 +35,7 @@ const sessionNames = context.sessionNames;
 const powerButtonNames = context.powerButtonNames;
 const volumeNames = context.volumeNames;
 const powerProfileNames = context.powerProfileNames;
+const powerProfileLineName = context.powerProfileLineName;
 const batteryNames = context.batteryNames;
 
 const THEMES = [
@@ -341,55 +342,77 @@ const cases = [
     },
     {
         id: "profile_saver",
-        name: "Ahorro usa el perfil de energia del tema",
-        run: () => powerProfileNames("power-saver"),
+        name: "Ahorro usa el icono lineal saver y el perfil del tema como respaldo",
+        run: () => ({
+            theme: powerProfileNames("power-saver"),
+            line: powerProfileLineName("power-saver"),
+        }),
         expect: (value) =>
             check(
-                first(value) === "power-profile-power-saver-symbolic" &&
-                    value.indexOf("battery-profile-powersave") !== -1,
-                `obtenido [${String(value)}]`,
+                value.line === "saver" &&
+                    first(value.theme) === "power-profile-power-saver-symbolic" &&
+                    value.theme.indexOf("battery-profile-powersave") !== -1,
+                `linea=${String(value.line)}, tema=[${String(value.theme)}]`,
             ),
     },
     {
         id: "profile_low_power",
-        name: "SteamOS low-power usa el icono de ahorro",
-        run: () => powerProfileNames("low-power"),
+        name: "SteamOS low-power usa el icono lineal de ahorro",
+        run: () => ({
+            theme: powerProfileNames("low-power"),
+            line: powerProfileLineName("low-power"),
+        }),
         expect: (value) =>
             check(
-                sameList(value, powerProfileNames("power-saver")),
-                sameListDetail(value, powerProfileNames("power-saver")),
+                value.line === powerProfileLineName("power-saver") &&
+                    sameList(value.theme, powerProfileNames("power-saver")),
+                `linea=${String(value.line)}, ` +
+                    sameListDetail(value.theme, powerProfileNames("power-saver")),
             ),
     },
     {
         id: "profile_balanced",
-        name: "Equilibrado usa el perfil del tema y conserva la alternativa",
-        run: () => powerProfileNames("balanced"),
+        name: "Equilibrado usa el icono lineal balanced y conserva la alternativa del tema",
+        run: () => ({
+            theme: powerProfileNames("balanced"),
+            line: powerProfileLineName("balanced"),
+        }),
         expect: (value) =>
             check(
-                first(value) === "power-profile-balanced-symbolic" &&
-                    value.indexOf("battery-profile-balanced") !== -1,
-                `obtenido [${String(value)}]`,
+                value.line === "balanced" &&
+                    first(value.theme) === "power-profile-balanced-symbolic" &&
+                    value.theme.indexOf("battery-profile-balanced") !== -1,
+                `linea=${String(value.line)}, tema=[${String(value.theme)}]`,
             ),
     },
     {
         id: "profile_performance",
-        name: "Rendimiento usa el perfil del tema",
-        run: () => powerProfileNames("performance"),
+        name: "Rendimiento usa el velocimetro lineal performance y el tema como respaldo",
+        run: () => ({
+            theme: powerProfileNames("performance"),
+            line: powerProfileLineName("performance"),
+        }),
         expect: (value) =>
             check(
-                first(value) === "power-profile-performance-symbolic" &&
-                    value.indexOf("battery-profile-performance") !== -1,
-                `obtenido [${String(value)}]`,
+                value.line === "performance" &&
+                    first(value.theme) === "power-profile-performance-symbolic" &&
+                    value.theme.indexOf("battery-profile-performance") !== -1,
+                `linea=${String(value.line)}, tema=[${String(value.theme)}]`,
             ),
     },
     {
         id: "profile_unknown_is_balanced",
         name: "Un perfil desconocido se dibuja como equilibrado",
-        run: () => powerProfileNames("turbo"),
+        run: () => ({
+            theme: powerProfileNames("turbo"),
+            line: powerProfileLineName("turbo"),
+        }),
         expect: (value) =>
             check(
-                sameList(value, powerProfileNames("balanced")),
-                `obtenido [${String(value)}]`,
+                value.line === powerProfileLineName("balanced") &&
+                    sameList(value.theme, powerProfileNames("balanced")),
+                `linea=${String(value.line)}, ` +
+                    sameListDetail(value.theme, powerProfileNames("balanced")),
             ),
     },
     {

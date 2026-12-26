@@ -144,7 +144,9 @@ def test_workspaces_service_and_shell_wire_touch_actions() -> None:
     workspaces = WORKSPACES_SERVICE.read_text(encoding="utf-8")
     assert "function stepWorkspace(screenName, step)" in workspaces
     assert '"kabuto-wm", "workspace-switch"' in workspaces
-    assert "Quickshell.execDetached([" in workspaces
+    assert "function workspaceCommand(screenName, targetIndex)" in workspaces
+    assert "Quickshell.execDetached(" in workspaces
+    assert "function noteOptimisticTarget(screenName, targetIndex)" in workspaces
 
     shell = SHELL.read_text(encoding="utf-8")
     assert "appMenuState: shellRoot.appMenuState" in shell

@@ -4,21 +4,30 @@ import QtQuick
 import "../../theme"
 import "../../components"
 import "../icons"
+import "../../theme/TouchGestures.js" as TouchGestures
 
 /*
   Notch lateral del modo touch/handheld.
 
   Sustituye a los botones de la barra de título de KDE (que el script KWin
-  kabuto-handheld oculta con noBorder) por una columna de botones táctiles de
-  52 px pegada al borde izquierdo o derecho del monitor: aplicaciones, Configs
-  rápidas, minimizar, maximizar/restaurar y cerrar la ventana activa.
+  kabuto-handheld oculta con noBorder) por una columna de botones táctiles
+  pegada al borde izquierdo o derecho del monitor:
+  - un botón para ver las ventanas/programas abiertos;
+  - minimizar, maximizar/restaurar y cerrar la ventana activa.
+
+  Se comporta como un panel lateral de móvil: en reposo sólo asoma un asa
+  fina en el borde sobre la pantalla donde hay ventana activa; deslizando
+  hacia dentro (o tocando el asa) se despliega, y se recoge deslizando hacia
+  el borde, tocando el asa superior o al cabo de unos segundos sin uso. La
+  superficie ocupa sólo la pantalla de la ventana activa: nunca aparece en
+  monitores vacíos ni cuando la ventana está a pantalla completa o hay un
+  menú abierto.
 
   Es una superficie overlay por pantalla con namespace «utility», sin foco ni
-  teclado; la máscara sólo deja interactivo el propio notch cuando está
-  visible, así que el resto del escritorio sigue siendo clicable y durante el
-  fundido de salida el notch no roba pulsaciones a la ventana o menú de abajo.
-  La superficie permanece mapeada mientras el modo touch está activo para no
-  parpadear al abrir/cerrar menús o cambiar entre apps y escritorio.
+  teclado; la máscara cubre el asa cuando está recogido y sólo el notch cuando
+  está desplegado. El aspecto (labio, contenida o píldora) se elige en Apariencia
+  → Forma y el tamaño sigue a Theme.barHeight, Theme.dockHeight y la escala
+  del dock.
 */
 PanelWindow {
     id: root
@@ -26,28 +35,139 @@ PanelWindow {
     required property var modelData
     property string side: "right"
     property bool hasWindow: false
+    // Nombre de salida de la ventana activa (kabuto-wm windows). Si está
+    // vacío se resuelve con la lista de ventanas como respaldo.
+    property string activeOutput: ""
+    property var windows: []
     property bool maximized: false
     property bool fullScreen: false
     property bool suppressed: false
+    // Panel desplegado. En reposo el notch queda recogido en el asa.
+    property bool revealed: false
 
-    signal appsRequested()
-    signal quickSettingsRequested()
+    signal windowsRequested()
     signal controlRequested(string action)
 
-    readonly property bool rightSide: root.side !== "left"
-    readonly property int buttonSize: HandheldMode.notchButtonSize
-    readonly property int notchWidth: HandheldMode.notchWidth
-    // Franja transparente hacia dentro: la máscara no la cubre y deja aire
-    // entre el notch y el contenido de las ventanas.
-    readonly property int innerMargin: 8
-    readonly property bool active: HandheldMode.enabled && HandheldMode.loaded
-    readonly property bool shown: root.active
-        && !root.fullScreen && !root.suppressed
-    readonly property int contentHeight: notchColumn.implicitHeight + 16
+    readonly property string screenName:
+        root.screen ? String(root.screen.name || "") : ""
+    // Sólo la pantalla donde vive la ventana activa (y visible) muestra el
+    // notch; en monitores vacíos o con el escritorio enfocado no aparece.
+    readonly property bool onActiveScreen: {
+        if (!root.hasWindow)
+            return false;
+        const output = String(root.activeOutput || "");
+        if (output.length > 0)
+            return output === root.screenName;
 
-    // Se conserva mapeada durante el fundido de salida (sólo opacidad, sin
-    // deslizar ni escalar); antes de ocultarse del todo la máscara ya es 0×0.
-    visible: root.active && (root.shown || notchBody.opacity > 0)
+        const list = root.windows || [];
+        for (let i = 0; i < list.length; ++i) {
+            const row = list[i];
+            if (!row || row.active !== true)
+                continue;
+            const rowOutput = String(row.output || "");
+            if (rowOutput.length === 0 || rowOutput === root.screenName)
+                return true;
+        }
+        for (let i = 0; i < list.length; ++i) {
+            const row = list[i];
+            if (!row || row.visible === false || row.minimized === true)
+                continue;
+            if (String(row.output || "") === root.screenName)
+                return true;
+        }
+        // Respaldo para puentes antiguos sin output: si la lista está vacía
+        // se conserva el aviso global (una sola pantalla).
+        return list.length === 0;
+    }
+    readonly property bool rightSide: root.side !== "left"
+    readonly property int innerMargin: Math.max(8,
+        Math.round(Theme.barHeight * 0.2))
+    // Tamaño derivado de la barra, el dock y la escala del dock.
+    readonly property var metrics: HandheldMode.notchMetrics(
+        Theme.barHeight, Theme.dockHeight, HandheldMode.dockScale)
+    readonly property int buttonSize: root.metrics.buttonSize
+    readonly property int notchWidth: root.metrics.width
+    readonly property int iconSize: root.metrics.iconSize
+    readonly property int gap: root.metrics.gap
+    readonly property int hotEdge: root.metrics.hotEdge
+    readonly property int handleLength: root.metrics.handleLength
+    readonly property int handleThickness: Math.max(4,
+        Math.round(Theme.barHeight * 0.14))
+    readonly property int handleHitHeight: Math.max(root.handleLength + 32, 104)
+    // Forma elegida en Apariencia → Forma (del estilo = forma de la barra).
+    readonly property string notchShape: Theme.notchShape
+    // Separación del filo para las formas flotante/contenida; el labio nace
+    // directamente del borde.
+    readonly property int lift: {
+        if (root.notchShape === "pill")
+            return Math.max(4, Math.min(8,
+                Number(Theme.dockStyle.margin) || 4) + 2);
+        if (root.notchShape === "contained")
+            return Math.max(4, Math.min(10,
+                Number(Theme.dockStyle.margin) || 4));
+        return 0;
+    }
+    readonly property int surfaceRadius: {
+        if (Theme.roundness === 0 || Theme.cutCorners)
+            return 0;
+        if (root.notchShape === "pill")
+            return Math.round(root.notchWidth / 2);
+        return Theme.radiusLarge;
+    }
+    readonly property bool active: HandheldMode.enabled && HandheldMode.loaded
+    readonly property bool available: root.active && root.onActiveScreen
+        && !root.fullScreen && !root.suppressed
+    readonly property bool shown: root.available && root.revealed
+    readonly property int contentHeight: notchColumn.implicitHeight + 16
+    readonly property int windowWidth:
+        root.notchWidth + root.lift + root.innerMargin
+
+    function reveal() {
+        if (!root.available || root.revealed)
+            return;
+        root.revealed = true;
+        autoHide.restart();
+    }
+
+    function hide() {
+        if (!root.revealed)
+            return;
+        root.revealed = false;
+        autoHide.stop();
+    }
+
+    function toggle() {
+        if (root.revealed)
+            root.hide();
+        else
+            root.reveal();
+    }
+
+    function noteInteraction() {
+        if (root.revealed && !notchHover.hovered)
+            autoHide.restart();
+    }
+
+    onAvailableChanged: {
+        if (!root.available) {
+            root.revealed = false;
+            autoHide.stop();
+        }
+    }
+    onRevealedChanged: {
+        if (root.revealed)
+            autoHide.restart();
+        else
+            autoHide.stop();
+    }
+    onSideChanged: {
+        if (root.revealed)
+            root.hide();
+    }
+
+    // Sólo la pantalla con ventana activa mapea la superficie: el asa y el
+    // notch nunca interceptan clics en monitores sin ventana.
+    visible: root.available
     color: "transparent"
     anchors {
         top: true
@@ -55,7 +175,7 @@ PanelWindow {
         left: !root.rightSide
         right: root.rightSide
     }
-    implicitWidth: root.notchWidth + root.innerMargin
+    implicitWidth: root.windowWidth
     implicitHeight: root.screen ? root.screen.height : 1080
     // Ignora la zona exclusiva de barra/dock y conserva el signo con
     // QT_SCALE_FACTOR, como el resto de overlays.
@@ -65,7 +185,31 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     // Scope reconocido por KWin: fuera del WindowHeap y sin deslizamiento.
     WlrLayershell.namespace: "utility"
-    mask: Region { item: notch }
+    mask: Region { item: hitArea }
+
+    HoverHandler {
+        id: notchHover
+        onHoveredChanged: {
+            if (hovered) {
+                autoHide.stop();
+            } else if (root.revealed) {
+                autoHide.restart();
+            }
+        }
+    }
+
+    // Tras unos segundos sin usarlo se recoge solo, como un panel lateral de
+    // móvil; el hover o una pulsación en curso lo mantienen abierto.
+    Timer {
+        id: autoHide
+        interval: Theme.touchRevealHold
+        repeat: false
+        onTriggered: {
+            if (root.revealed && !notchHover.hovered
+                    && !bodyDrag.pressed && !handleMouse.pressed)
+                root.hide();
+        }
+    }
 
     component NotchButton: Item {
         id: button
@@ -117,7 +261,7 @@ PanelWindow {
         LineIcon {
             anchors.centerIn: parent
             name: button.icon
-            size: 24
+            size: root.iconSize
             color: button.danger
                 ? Theme.m3Error
                 : (buttonHover.hovered || button.pressed
@@ -140,25 +284,122 @@ PanelWindow {
         }
     }
 
-    // Sólo la geometría visible del notch entra en la máscara; al ocultarse
-    // colapsa a 0×0 para no interceptar clics fuera de él.
+    // Única región interactiva de la máscara: el asa cuando está recogido y
+    // la superficie del notch (con puente al filo si flota) cuando se abre.
     Item {
-        id: notch
+        id: hitArea
+        readonly property bool open: root.shown
 
-        x: root.rightSide ? parent.width - width : 0
-        y: Math.round((parent.height - root.contentHeight) / 2)
-        width: root.shown ? root.notchWidth : 0
-        height: root.shown ? root.contentHeight : 0
+        x: !hitArea.open
+            ? (root.rightSide ? root.windowWidth - root.hotEdge : 0)
+            : (root.rightSide ? root.innerMargin : 0)
+        y: hitArea.open
+            ? Math.round((root.implicitHeight - root.contentHeight) / 2)
+            : Math.round((root.implicitHeight - root.handleHitHeight) / 2)
+        width: hitArea.open ? (root.notchWidth + root.lift) : root.hotEdge
+        height: hitArea.open ? root.contentHeight : root.handleHitHeight
+    }
+
+    // Asa visible en el borde: indica dónde deslizar sin ocupar espacio útil.
+    Item {
+        id: edgeHandle
+
+        visible: root.available && !root.shown
+        x: root.rightSide ? root.windowWidth - width : 0
+        y: Math.round((root.implicitHeight - height) / 2)
+        width: root.handleThickness
+        height: root.handleLength
+
+        StyledSurface {
+            anchors.fill: parent
+            variant: "dock"
+            radius: width / 2
+            showBorder: false
+        }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 2
+            height: Math.max(16, Math.round(root.handleLength * 0.34))
+            radius: 1
+            color: Theme.m3Primary
+        }
+    }
+
+    // Zona táctil del asa: tocar despliega/recoge; deslizar hacia dentro
+    // desde el borde lo despliega como en un móvil.
+    Item {
+        id: handleHit
+
+        visible: root.available && !root.shown
+        x: root.rightSide ? root.windowWidth - root.hotEdge : 0
+        y: Math.round((root.implicitHeight - root.handleHitHeight) / 2)
+        width: root.hotEdge
+        height: root.handleHitHeight
+
+        MouseArea {
+            id: handleMouse
+            property real pressX: 0
+            property real pressY: 0
+            property real pressTime: 0
+            property bool gestureHandled: false
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton
+            cursorShape: Qt.PointingHandCursor
+
+            onPressed: function(mouse) {
+                handleMouse.pressX = mouse.x;
+                handleMouse.pressY = mouse.y;
+                handleMouse.pressTime = Date.now();
+                handleMouse.gestureHandled = false;
+                autoHide.stop();
+            }
+            onPositionChanged: function(mouse) {
+                if (!handleMouse.pressed || handleMouse.gestureHandled
+                        || !root.available || root.revealed)
+                    return;
+                const dx = mouse.x - handleMouse.pressX;
+                const inward = root.rightSide ? -dx : dx;
+                if (inward >= 14) {
+                    handleMouse.gestureHandled = true;
+                    root.reveal();
+                }
+            }
+            onReleased: function(mouse) {
+                if (!root.available)
+                    return;
+                if (handleMouse.gestureHandled) {
+                    handleMouse.gestureHandled = false;
+                    root.noteInteraction();
+                    return;
+                }
+                const dx = mouse.x - handleMouse.pressX;
+                const dy = mouse.y - handleMouse.pressY;
+                const dir = TouchGestures.direction(handleMouse.pressX,
+                    handleMouse.pressY, mouse.x, mouse.y,
+                    Theme.touchSwipeThreshold);
+                if (dir === (root.rightSide ? "left" : "right")) {
+                    root.reveal();
+                    return;
+                }
+                if (Math.abs(dx) < 12 && Math.abs(dy) < 12)
+                    root.toggle();
+            }
+            onCanceled: handleMouse.gestureHandled = false
+        }
     }
 
     Item {
         id: notchBody
 
-        x: root.rightSide ? parent.width - width : 0
-        y: Math.round((parent.height - height) / 2)
+        x: root.rightSide
+            ? root.windowWidth - root.lift - root.notchWidth
+            : root.lift
+        y: Math.round((root.implicitHeight - height) / 2)
         width: root.notchWidth
         height: root.contentHeight
         opacity: root.shown ? 1 : 0
+        visible: root.available && (root.shown || opacity > 0)
 
         Behavior on opacity {
             NumberAnimation {
@@ -169,65 +410,131 @@ PanelWindow {
 
         StyledSurface {
             anchors.fill: parent
-            radius: Theme.radiusLarge
-            variant: "popup"
+            // La superficie del dock/perfil mantiene la misma textura,
+            // borde y chaflanes que la barra y el dock.
+            variant: "dock"
+            radius: root.surfaceRadius
             showBorder: true
+            lip: root.notchShape === "lip"
+            lipSide: root.side
         }
 
-        // Se tragan los clics en el relleno del notch para que no lleguen a
-        // la ventana que hay debajo.
+        // Se tragan los clics en el relleno y se recoge deslizando hacia el
+        // filo. Los botones tienen su propio MouseArea encima.
         MouseArea {
+            id: bodyDrag
+            property real pressX: 0
+            property real pressY: 0
+            property bool swiped: false
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+
+            onPressed: function(mouse) {
+                bodyDrag.pressX = mouse.x;
+                bodyDrag.pressY = mouse.y;
+                bodyDrag.swiped = false;
+                autoHide.stop();
+            }
+            onPositionChanged: function(mouse) {
+                if (!bodyDrag.pressed || bodyDrag.swiped)
+                    return;
+                const dx = mouse.x - bodyDrag.pressX;
+                const outward = root.rightSide ? dx : -dx;
+                if (outward >= 24) {
+                    bodyDrag.swiped = true;
+                    root.hide();
+                }
+            }
+            onReleased: {
+                if (bodyDrag.swiped) {
+                    bodyDrag.swiped = false;
+                    return;
+                }
+                root.noteInteraction();
+            }
+            onCanceled: bodyDrag.swiped = false
+            onClicked: {}
         }
 
         Column {
             id: notchColumn
 
             anchors.centerIn: parent
-            spacing: 8
+            spacing: root.gap
 
-            NotchButton {
-                icon: "apps"
-                onActivated: root.appsRequested()
+            // Asa compacta para recoger el panel con un toque.
+            Item {
+                id: collapseGrip
+
+                width: root.buttonSize
+                height: Math.max(36, Math.round(root.buttonSize * 0.62))
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: Math.max(20, Math.round(root.buttonSize * 0.46))
+                    height: 3
+                    radius: 1.5
+                    color: collapseGripHover.hovered
+                        ? Theme.m3Primary : Theme.hairline
+                }
+
+                HoverHandler {
+                    id: collapseGripHover
+                    cursorShape: Qt.PointingHandCursor
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.hide()
+                }
             }
 
             NotchButton {
-                icon: "sliders"
-                onActivated: root.quickSettingsRequested()
+                icon: "window"
+                onActivated: {
+                    root.noteInteraction();
+                    root.hide();
+                    root.windowsRequested();
+                }
             }
 
-            Column {
-                visible: root.hasWindow
-                spacing: 8
+            Item {
+                width: root.buttonSize
+                height: 1
 
-                Item {
-                    width: root.buttonSize
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: Math.max(24, Math.round(root.buttonSize * 0.54))
                     height: 1
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 28
-                        height: 1
-                        radius: 1
-                        color: Theme.hairline
-                    }
+                    radius: 1
+                    color: Theme.hairline
                 }
+            }
 
-                NotchButton {
-                    icon: "minimize"
-                    onActivated: root.controlRequested("minimize")
+            NotchButton {
+                icon: "minimize"
+                onActivated: {
+                    root.noteInteraction();
+                    root.controlRequested("minimize");
                 }
+            }
 
-                NotchButton {
-                    icon: root.maximized ? "restore" : "maximize"
-                    onActivated: root.controlRequested("maximize")
+            NotchButton {
+                icon: root.maximized ? "restore" : "maximize"
+                onActivated: {
+                    root.noteInteraction();
+                    root.controlRequested("maximize");
                 }
+            }
 
-                NotchButton {
-                    icon: "close"
-                    danger: true
-                    onActivated: root.controlRequested("close")
+            NotchButton {
+                icon: "close"
+                danger: true
+                onActivated: {
+                    root.noteInteraction();
+                    root.controlRequested("close");
                 }
             }
         }

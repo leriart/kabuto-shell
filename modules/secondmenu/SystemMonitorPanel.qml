@@ -546,6 +546,7 @@ Item {
                             font.family: Theme.fontUI
                             font.pixelSize: 10
                             elide: Text.ElideRight
+                            textFormat: Text.PlainText
                         }
                     }
 
@@ -826,14 +827,20 @@ Item {
                             - height / 2
                     }
 
-                    // Lista de discos con barra de uso, ocupado y libre.
+                    // Lista de discos con barra de uso, ocupado, libre y total.
+                    // Es el único Flickable del panel y sólo existe en la
+                    // pestaña Discos; las filas crecen con su contenido para no
+                    // recortar textos ni solaparlos en anchos estrechos.
                     Flickable {
+                        id: disksFlick
                         visible: root.isDisks
                         anchors.fill: parent
                         clip: true
                         contentWidth: width
                         contentHeight: disksCol.implicitHeight
                         boundsBehavior: Flickable.StopAtBounds
+                        interactive: contentHeight > height
+                        flickableDirection: Flickable.VerticalFlick
 
                         Column {
                             id: disksCol
@@ -848,37 +855,45 @@ Item {
                                     required property var modelData
                                     readonly property int pct:
                                         Math.max(0, Math.min(100, Number(modelData.percent) || 0))
+                                    readonly property string title:
+                                        String(modelData.label || modelData.mount || "Disco")
+                                        + "  (" + String(modelData.mount || "/")
+                                        + " · " + String(modelData.fstype || "") + ")"
 
                                     width: disksCol.width
-                                    height: 62
+                                    height: diskBody.implicitHeight + 16
                                     radius: 14
                                     color: Theme.m3SurfaceContainer
 
                                     Column {
-                                        anchors.fill: parent
+                                        id: diskBody
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.top: parent.top
                                         anchors.leftMargin: 12
                                         anchors.rightMargin: 12
                                         anchors.topMargin: 8
-                                        anchors.bottomMargin: 8
-                                        spacing: 5
+                                        spacing: 6
 
                                         Item {
                                             width: parent.width
-                                            height: 16
+                                            height: Math.max(
+                                                diskTitle.implicitHeight,
+                                                pctLabel.implicitHeight)
 
                                             Text {
+                                                id: diskTitle
                                                 anchors.left: parent.left
                                                 anchors.right: pctLabel.left
                                                 anchors.rightMargin: 8
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                text: diskRow.modelData.label
-                                                    + "  (" + diskRow.modelData.mount
-                                                    + " · " + diskRow.modelData.fstype + ")"
+                                                text: diskRow.title
                                                 color: Theme.text
                                                 font.family: Theme.fontUI
                                                 font.pixelSize: 12
                                                 font.weight: Font.DemiBold
                                                 elide: Text.ElideRight
+                                                textFormat: Text.PlainText
                                             }
 
                                             Text {
@@ -891,6 +906,7 @@ Item {
                                                 font.family: Theme.fontUI
                                                 font.pixelSize: 12
                                                 font.weight: Font.DemiBold
+                                                textFormat: Text.PlainText
                                             }
                                         }
 
@@ -909,28 +925,17 @@ Item {
                                             }
                                         }
 
-                                        Item {
+                                        Text {
+                                            id: diskDetail
                                             width: parent.width
-                                            height: 14
-
-                                            Text {
-                                                anchors.left: parent.left
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: "Ocupado: " + root.formatBytes(diskRow.modelData.used)
-                                                    + "  ·  Libre: " + root.formatBytes(diskRow.modelData.avail)
-                                                color: Theme.textDim
-                                                font.family: Theme.fontUI
-                                                font.pixelSize: 10
-                                            }
-
-                                            Text {
-                                                anchors.right: parent.right
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: "Total: " + root.formatBytes(diskRow.modelData.size)
-                                                color: Theme.textDim
-                                                font.family: Theme.fontUI
-                                                font.pixelSize: 10
-                                            }
+                                            text: "Ocupado: " + root.formatBytes(diskRow.modelData.used)
+                                                + "  ·  Libre: " + root.formatBytes(diskRow.modelData.avail)
+                                                + "  ·  Total: " + root.formatBytes(diskRow.modelData.size)
+                                            color: Theme.textDim
+                                            font.family: Theme.fontUI
+                                            font.pixelSize: 10
+                                            wrapMode: Text.WordWrap
+                                            textFormat: Text.PlainText
                                         }
                                     }
                                 }
@@ -1086,18 +1091,23 @@ Item {
 
                         Column {
                             anchors.centerIn: parent
+                            width: Math.max(0, parent.width - 12)
                             spacing: 3
 
                             Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
                                 text: stat.modelData.label
                                 color: Theme.textDim
                                 font.family: Theme.fontUI
                                 font.pixelSize: 10
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
                             }
 
                             Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
                                 text: stat.modelData.display !== undefined
                                     ? stat.modelData.display
                                     : root.formatValue(stat.modelData.value)
@@ -1106,6 +1116,8 @@ Item {
                                 font.family: Theme.fontUI
                                 font.pixelSize: (root.isNetwork || root.isDisks) ? 14 : 17
                                 font.weight: Font.DemiBold
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
                             }
                         }
                     }

@@ -40,7 +40,16 @@ Item {
         path: Quickshell.env("HOME") + "/.cache/ezku-desktops.json"
         watchChanges: true
         printErrors: false
-        onFileChanged: reload()
+        onFileChanged: {
+            reload();
+            // El puente KWin actualiza perOutput/focusedScreen en este caché
+            // unos ms después de cambiar de escritorio. Sin releer el CLI,
+            // el pager se quedaba con el perOutput anterior (p. ej. pulsar 1
+            // seguía iluminando el 4). Se agrupa el aviso para no lanzar un
+            // proceso por cada cambio de geometría de ventana.
+            if (root.queryOk)
+                cacheRefresh.restart();
+        }
 
         JsonAdapter {
             id: stateAdapter
@@ -83,6 +92,15 @@ Item {
     }
 
     function screenCurrentId(screenName) {
+        // En la pantalla activa (o si el puente todavía no ha publicado
+        // focusedScreen) manda el `current` recién leído de KWin: así el
+        // resaltado cambia al instante sin esperar a que el caché del puente
+        // actualice perOutput. Las demás pantallas usan su mapa perOutput.
+        const focused = queriedFocusedScreen
+            || (root.queryOk ? "" : stateAdapter.focusedScreen);
+        if (root.currentId.length > 0
+                && (!screenName || focused === "" || focused === screenName))
+            return root.currentId;
         const map = queriedPerOutput && Object.keys(queriedPerOutput).length > 0
             ? queriedPerOutput
             : (root.queryOk ? ({}) : stateAdapter.perOutput);
@@ -90,6 +108,48 @@ Item {
                 && map[screenName].length > 0)
             return map[screenName];
         return root.currentId;
+    }
+
+    // Resalta el escritorio destino en cuanto se pide el cambio. El estado
+    // real de KWin llega después por watch-workspaces y corrige si falló.
+    function noteOptimisticTarget(screenName, targetIndex) {
+        const list = root.desksForScreen(screenName);
+        const wanted = Number(targetIndex) || 0;
+        let chosen = null;
+        for (let i = 0; i < list.length; ++i) {
+            const desk = list[i];
+            if (!desk)
+                continue;
+            if ((Number(desk.pos) || 0) + 1 === wanted || i + 1 === wanted) {
+                chosen = desk;
+                break;
+            }
+        }
+        if (!chosen || !chosen.id)
+            return "";
+        root.queriedCurrentId = String(chosen.id);
+        if (screenName) {
+            const next = {};
+            const source = root.queriedPerOutput
+                && typeof root.queriedPerOutput === "object"
+                ? root.queriedPerOutput : {};
+            const keys = Object.keys(source);
+            for (let i = 0; i < keys.length; ++i)
+                next[keys[i]] = source[keys[i]];
+            next[screenName] = String(chosen.id);
+            root.queriedPerOutput = next;
+        }
+        return String(chosen.id);
+    }
+
+    function workspaceCommand(screenName, targetIndex) {
+        const command = [
+            "kabuto-wm", "workspace-switch",
+            String(targetIndex)
+        ];
+        if (screenName && String(screenName).length > 0)
+            command.push(String(screenName));
+        return command;
     }
 
     function screenFocused(screenName) {
@@ -129,10 +189,9 @@ Item {
         if (!desk)
             return false;
         const target = (Number(desk.pos) || 0) + 1;
-        Quickshell.execDetached([
-            "kabuto-wm", "workspace-switch",
-            String(target > 0 ? target : next + 1)
-        ]);
+        const wanted = target > 0 ? target : next + 1;
+        root.noteOptimisticTarget(screenName, wanted);
+        Quickshell.execDetached(root.workspaceCommand(screenName, wanted));
         return true;
     }
 
@@ -168,6 +227,13 @@ Item {
                 }
             }
         }
+    }
+
+    Timer {
+        id: cacheRefresh
+        interval: 120
+        repeat: false
+        onTriggered: root.refresh()
     }
 
     Timer {
