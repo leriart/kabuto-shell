@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import QtQuick.Effects
 import "../../theme"
 import "../../components"
 import "../icons"
@@ -45,6 +46,9 @@ PanelWindow {
     property bool suppressed: false
     // Panel desplegado. En reposo el notch queda recogido en el asa.
     property bool revealed: false
+    // Se incrementa al mapear/desplegar para repintar las superficies del
+    // perfil aunque el estilo haya cambiado con el notch oculto (menús).
+    property int surfaceRevision: 0
 
     signal windowsRequested()
     signal controlRequested(string action)
@@ -83,6 +87,8 @@ PanelWindow {
     readonly property bool rightSide: root.side !== "left"
     readonly property int innerMargin: Math.max(8,
         Math.round(Theme.barHeight * 0.2))
+    // Aire para que la sombra del perfil no se recorte en el lado interior.
+    readonly property int shadowRoom: Theme.shadowPad
     // Tamaño derivado de la barra, el dock y la escala del dock.
     readonly property var metrics: HandheldMode.notchMetrics(
         Theme.barHeight, Theme.dockHeight, HandheldMode.dockScale)
@@ -127,7 +133,10 @@ PanelWindow {
     readonly property int contentHeight:
         notchColumn.implicitHeight + root.verticalPadding * 2
     readonly property int windowWidth:
-        root.notchWidth + root.lift + root.innerMargin
+        root.notchWidth + root.lift + root.innerMargin + root.shadowRoom
+    readonly property int surfaceX: root.rightSide
+        ? root.windowWidth - root.lift - root.notchWidth
+        : root.lift
 
     function reveal() {
         if (!root.available || root.revealed)
@@ -156,16 +165,20 @@ PanelWindow {
     }
 
     onAvailableChanged: {
-        if (!root.available) {
+        if (root.available) {
+            root.surfaceRevision++;
+        } else {
             root.revealed = false;
             autoHide.stop();
         }
     }
     onRevealedChanged: {
-        if (root.revealed)
+        if (root.revealed) {
+            root.surfaceRevision++;
             autoHide.restart();
-        else
+        } else {
             autoHide.stop();
+        }
     }
     onSideChanged: {
         if (root.revealed)
@@ -248,6 +261,7 @@ PanelWindow {
             radius: width / 2
             variant: "chip"
             showBorder: false
+            repaintToken: root.surfaceRevision
         }
 
         StyledSurface {
@@ -256,6 +270,7 @@ PanelWindow {
             variant: "focus"
             showBorder: false
             opacity: buttonHover.hovered || button.pressed ? 1 : 0
+            repaintToken: root.surfaceRevision
 
             Behavior on opacity {
                 NumberAnimation {
@@ -299,7 +314,7 @@ PanelWindow {
 
         x: !hitArea.open
             ? (root.rightSide ? root.windowWidth - root.hotEdge : 0)
-            : (root.rightSide ? root.innerMargin : 0)
+            : (root.rightSide ? root.surfaceX : 0)
         y: hitArea.open
             ? Math.round((root.implicitHeight - root.contentHeight) / 2)
             : Math.round((root.implicitHeight - root.handleHitHeight) / 2)
@@ -322,6 +337,7 @@ PanelWindow {
             variant: "dock"
             radius: width / 2
             showBorder: false
+            repaintToken: root.surfaceRevision
         }
 
         Rectangle {
@@ -399,9 +415,7 @@ PanelWindow {
     Item {
         id: notchBody
 
-        x: root.rightSide
-            ? root.windowWidth - root.lift - root.notchWidth
-            : root.lift
+        x: root.surfaceX
         y: Math.round((root.implicitHeight - height) / 2)
         width: root.notchWidth
         height: root.contentHeight
@@ -415,10 +429,13 @@ PanelWindow {
             }
         }
 
+        // Mismo camino que la barra y el dock: la superficie del perfil se
+        // pinta a través de MultiEffect para aplicar textura, borde, sombra
+        // y color de la paleta activa igual que el resto del shell.
         StyledSurface {
+            id: notchSurface
             anchors.fill: parent
-            // La superficie del dock/perfil mantiene la misma textura,
-            // borde y chaflanes que la barra y el dock.
+            visible: false
             variant: "dock"
             radius: root.surfaceRadius
             showBorder: true
@@ -426,6 +443,20 @@ PanelWindow {
             // interiores redondeadas; no usa el labio cóncavo de la barra
             // porque en una columna estrecha recortaría los botones.
             flushSide: root.notchShape === "lip" ? root.side : ""
+            repaintToken: root.surfaceRevision
+        }
+
+        MultiEffect {
+            anchors.fill: notchSurface
+            source: notchSurface
+            blurMax: 32
+            shadowEnabled: Theme.shadowOpacity > 0
+            shadowColor: Theme.shadowColor
+            shadowOpacity: Theme.shadowOpacity
+            shadowBlur: Theme.shadowBlur
+            shadowHorizontalOffset: root.rightSide
+                ? -Theme.shadowOffsetY : Theme.shadowOffsetY
+            shadowVerticalOffset: 0
         }
 
         // Se tragan los clics en el relleno y se recoge deslizando hacia el

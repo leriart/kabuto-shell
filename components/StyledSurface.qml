@@ -68,6 +68,10 @@ Item {
     property real fusedY: 0
     property real fusedWidth: 0
     property real fusedHeight: 0
+    // Token que fuerza un repintado cuando la superficie vuelve a mapearse
+    // (p. ej. el notch se oculta con los menús y el perfil cambió mientras
+    // tanto): un requestPaint mientras está oculta puede no llegar a pintar.
+    property int repaintToken: 0
 
     default property alias content: contentItem.data
 
@@ -128,6 +132,7 @@ Item {
     onFusedHeightChanged: canvas.requestPaint()
     onWidthChanged: canvas.requestPaint()
     onHeightChanged: canvas.requestPaint()
+    onRepaintTokenChanged: canvas.requestPaint()
 
     function roundedPath(ctx, x, y, w, h, r) {
         const rr = Math.max(0, Math.min(r, Math.min(w, h) / 2));

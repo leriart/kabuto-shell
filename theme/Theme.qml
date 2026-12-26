@@ -248,9 +248,10 @@ QtObject {
     readonly property int dockHideGrace: 600
     // Igual para la barra: no se aparta mientras el ratón va hacia ella.
     readonly property int barHideGrace: 600
-    // Tras un toque en el filo, la barra o el dock se quedan visibles este
-    // tiempo para poder pulsar sus botones sin depender del hover del ratón.
-    readonly property int touchRevealHold: 6000
+    // Tras un toque o deslizamiento en el filo, la barra o el dock se quedan
+    // visibles este tiempo para poder pulsar sus botones con calma; tocar
+    // fuera de ellos los oculta antes.
+    readonly property int touchRevealHold: 12000
     // Distancia mínima de un gesto táctil para abrir apps/Configs o cambiar
     // de escritorio en la barra y el dock.
     readonly property int touchSwipeThreshold: 36

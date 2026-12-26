@@ -36,7 +36,7 @@ def test_bar_and_dock_can_be_revealed_by_touch() -> None:
     theme = THEME.read_text(encoding="utf-8")
     assert "property int dockHotEdge: 16" in theme
     assert "property int barHotEdge: 16" in theme
-    assert "property int touchRevealHold: 6000" in theme
+    assert "property int touchRevealHold: 12000" in theme
 
     for path in (BAR, DOCK):
         contents = path.read_text(encoding="utf-8")
@@ -119,6 +119,59 @@ def test_bar_and_dock_react_to_touch_swipes() -> None:
     assert "function touchAction(action)" in bar
     assert "bar.performSwipe(direction)" in bar
     assert "bar.workspacesService.stepWorkspace(" in bar
+
+
+def test_bar_and_dock_stay_longer_and_dismiss_on_outside_touch() -> None:
+    bar = BAR.read_text(encoding="utf-8")
+    dock = DOCK.read_text(encoding="utf-8")
+
+    for contents in (bar, dock):
+        assert "property bool touchDismissed: false" in contents
+        assert "property bool touchRevealActive: false" in contents
+        assert "touchDismissed && !" in contents
+        assert "function noteTouchActivity()" in contents
+        assert "function dismissTouchReveal()" in contents
+        assert "touchDismissed = true;" in contents
+        assert "touchDismissed = false;" in contents
+        assert "touchRevealActive = true;" in contents
+        assert "touchRevealActive = false;" in contents
+        # Un cambio de ventana cercana no queda bloqueado por el descarte.
+        assert "onWindowNearChanged:" in contents
+
+    # En anclado no se oculta por un descarte táctil.
+    assert "!bar.anchored && bar.touchDismissed" in bar
+    assert "!dock.dockPinned && dock.touchDismissed" in dock
+    assert "fromTouch && !bar.anchored" in bar
+    assert "fromTouch && !dock.dockPinned" in dock
+
+    # El hover sintético del dedo no acorta la espera táctil ni dispara la
+    # gracia de ratón; la nota de actividad rearranca touchRevealHold.
+    assert "else if (bar.touchRevealActive)" in bar
+    assert "else if (dock.touchRevealActive)" in dock
+    assert "bar.noteTouchActivity();" in bar
+    assert "dock.noteTouchActivity();" in dock
+
+    # La barra dinámica tiene su capa de toque exterior, con la barra fuera
+    # de la máscara para no bloquear sus botones y sin montarse con menús.
+    # Va en la capa normal de paneles para no tapar overlays (notch/menús).
+    assert "id: outsideTapCatcher" in bar
+    assert 'WlrLayershell.namespace: "utility"' in bar
+    assert "visible: bar.shown && !bar.anchored && bar.touchRevealActive" in bar
+    assert "&& bar.pointerOnBar && !bar.menuOpen" in bar
+    assert "intersection: Intersection.Subtract" in bar
+    assert "onPressed: bar.dismissTouchReveal()" in bar
+    assert "WlrLayershell.layer: WlrLayer.Overlay" not in bar.split(
+        "id: outsideTapCatcher"
+    )[1]
+    assert "menuClickCatcher" not in bar
+
+    # El capturador modal del dock también sirve para el toque fuera cuando
+    # no hay menú abierto.
+    assert "MenuClickCatcher" not in dock
+    assert "id: menuClickCatcher" in dock
+    assert "dock.dismissTouchReveal()" in dock
+    assert "dock.visible && !dock.dockPinned && dock.touchRevealActive" in dock
+    assert "&& dock.pointerOnDock && !dock.menuOpen" in dock
 
 
 def test_integrated_dock_and_music_widget_forward_swipes() -> None:

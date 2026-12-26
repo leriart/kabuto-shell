@@ -440,7 +440,9 @@ Overview y no lo capturan `slidingnotifications` ni `fadingpopups`.
   minimizar, maximizar/restaurar y cerrar (`kabuto-wm window-control`). No
   lleva botones de lanzador ni de Configs; se
   oculta en pantalla completa y con menús abiertos. Su superficie usa la
-  variante `dock` del perfil y las formas de Apariencia → Forma → «Notch
+  variante `dock` del perfil con la misma receta de sombra `MultiEffect` que
+  barra/dock, repinta al remapearse o desplegarse si el estilo cambió mientras
+  estaba oculta, y usa las formas de Apariencia → Forma → «Notch
   táctil» (labio, contenida o píldora; `shapeNotch` en `style.json`, `auto`
   sigue a la barra). `AppMenu` y `SecondMenu` crecen al 94 % de la pantalla
   con raíl de 84 px y `RailButton` pasa a 48×48. El interruptor y el lado del
@@ -478,7 +480,10 @@ en KWin 6.7:
   `WindowNotch.qml`, `WindowSwitcher.qml`, `PowerMenu.qml`, `BarPopup.qml`, `TrayMenu.qml`,
   opciones de `Clock.qml`, ventana `keepAwakeWindow` de `shell.qml`,
   visualizador y capa de fondo. Máscara 0 en el `WindowHeap`, fuera de
-  `slidingnotifications` y de `fadingpopups`.
+  `slidingnotifications` y de `fadingpopups`. La barra dinámica y el dock
+  revelados al tacto permanecen `touchRevealHold` (12 s) y se recogen antes
+  al tocar fuera mediante una capa `utility` cuya máscara excluye la propia
+  barra/dock.
 - `notification` / `crititical-notification` (sic en KWin): **no usar**;
   KWin 6.7 activa `slidingnotifications` por defecto y las desliza con un
   muelle al mapearlas/desmapearlas.

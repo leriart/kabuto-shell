@@ -169,6 +169,24 @@ PanelWindow {
         return true;
     }
 
+    function noteTouchActivity() {
+        bar.touchDismissed = false;
+        if (bar.menuOpen)
+            return;
+        bar.touchHide.stop();
+        bar.touchHide.restart();
+    }
+
+    function dismissTouchReveal() {
+        if (bar.anchored)
+            return;
+        bar.touchHide.stop();
+        bar.pointerLeft = false;
+        bar.pointerOnBar = false;
+        bar.touchRevealActive = false;
+        bar.touchDismissed = true;
+    }
+
     function leftComponent(id) {
         if (id === "launcher")
             return launcherComponent;
@@ -313,6 +331,12 @@ PanelWindow {
     property bool pointerOnBar: false
     // Con el puntero fuera no se retira de golpe: se marca y la gracia decide.
     property bool pointerLeft: false
+    // Tras revelar con el dedo, tocar fuera o agotar touchRevealHold la
+    // recoge aunque no haya ventana cerca (modo dodge-windows).
+    property bool touchDismissed: false
+    // La revelación actual vino de un toque/deslizamiento en el filo: el
+    // hover sintético del dedo no debe acortar touchRevealHold.
+    property bool touchRevealActive: false
     // Con un menú abierto la barra no se aparta aunque el ratón salga.
     readonly property bool menuOpen: (secondMenuState && secondMenuState.opened)
         || (powerMenuState && powerMenuState.opened)
@@ -371,7 +395,12 @@ PanelWindow {
         && !(bar.quickState && bar.quickState.doNotDisturb)
     readonly property string smartState: bar.notificationVisible
         ? "revealed"
-        : BarSmartHide.smartStateFor(bar.anchored, bar.pointerOnBar, bar.windowNear)
+        : (!bar.anchored && bar.touchDismissed && !bar.pointerOnBar
+            ? "hidden"
+            : BarSmartHide.smartStateFor(bar.anchored, bar.pointerOnBar, bar.windowNear))
+    // Un cambio de ventana cercana (abrir/cerrar/mover) vuelve a decidir el
+    // autoocultado; no debe quedar bloqueado por un descarte táctil previo.
+    onWindowNearChanged: bar.touchDismissed = false
     readonly property bool wantsReveal:
         bar.shown && (bar.anchored || bar.smartState === "revealed")
             && !ShellLayout.mareaSwitching
@@ -493,26 +522,19 @@ PanelWindow {
                     || bar.smartState !== "hidden";
                 bar.touchHide.stop();
                 bar.pointerLeft = false;
+                bar.touchDismissed = false;
+                bar.touchRevealActive = true;
                 bar.pointerOnBar = true;
             }
             onReleased: function(mouse) {
                 const dir = TouchGestures.direction(revealArea.pressX,
                     revealArea.pressY, mouse.x, mouse.y,
                     Theme.touchSwipeThreshold);
-                if (dir) {
-                    if (revealArea.wasRevealed)
-                        bar.performSwipe(dir);
-                    else if (!bar.menuOpen && !barHover.hovered)
-                        bar.touchHide.restart();
-                    return;
-                }
-                if (!bar.menuOpen && !barHover.hovered)
-                    bar.touchHide.restart();
+                if (dir && revealArea.wasRevealed)
+                    bar.performSwipe(dir);
+                bar.noteTouchActivity();
             }
-            onCanceled: {
-                if (!bar.menuOpen && !barHover.hovered)
-                    bar.touchHide.restart();
-            }
+            onCanceled: bar.noteTouchActivity()
             onClicked: {}
         }
     }
@@ -523,10 +545,18 @@ PanelWindow {
         id: barHover
         onHoveredChanged: {
             if (hovered) {
-                touchHide.stop();
-                hideGrace.stop();
+                // En táctil el dedo genera un hover sintético que se va al
+                // levantar; si la revelación vino del filo, manda su espera.
+                if (!bar.touchRevealActive) {
+                    touchHide.stop();
+                    hideGrace.stop();
+                    bar.pointerLeft = false;
+                    bar.touchDismissed = false;
+                    bar.pointerOnBar = true;
+                }
+            } else if (bar.touchRevealActive) {
                 bar.pointerLeft = false;
-                bar.pointerOnBar = true;
+                bar.noteTouchActivity();
             } else {
                 bar.pointerLeft = true;
                 if (!bar.menuOpen)
@@ -550,8 +580,13 @@ PanelWindow {
         id: touchHideTimer
         interval: Theme.touchRevealHold
         onTriggered: {
-            if (!bar.menuOpen && !barHover.hovered)
+            if (!bar.menuOpen && !barHover.hovered) {
+                const fromTouch = bar.touchRevealActive;
                 bar.pointerOnBar = false;
+                bar.touchRevealActive = false;
+                if (fromTouch && !bar.anchored)
+                    bar.touchDismissed = true;
+            }
         }
     }
 
@@ -740,9 +775,9 @@ PanelWindow {
                 cursorShape: Qt.PointingHandCursor
 
                 onPressed: {
-                    bar.touchHide.stop();
                     bar.pointerLeft = false;
                     bar.pointerOnBar = true;
+                    bar.noteTouchActivity();
                 }
                 onClicked: function(mouse) {
                     mouse.accepted = true;
@@ -2067,6 +2102,52 @@ PanelWindow {
         id: statusPowerComponent
         PowerButton {
             onActivated: bar.openPowerMenu()
+        }
+    }
+
+    // Tocar fuera de la barra dinámica (ventana u otra zona) la recoge al
+    // instante; la máscara deja libre la barra para que sus botones sigan
+    // recibiendo el clic. No se monta con menús abiertos para no tapar sus
+    // propias tarjetas.
+    PanelWindow {
+        id: outsideTapCatcher
+        screen: bar.screen
+        visible: bar.shown && !bar.anchored && bar.touchRevealActive
+            && bar.pointerOnBar && !bar.menuOpen
+        anchors {
+            top: true
+            left: true
+            right: true
+            bottom: true
+        }
+        exclusiveZone: 0
+        focusable: false
+        color: "transparent"
+        // Capa normal de paneles (Top): queda por encima de las ventanas
+        // pero por debajo de los overlays (notch, menús, selector), que
+        // siguen recibiendo sus toques.
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.namespace: "utility"
+
+        mask: Region {
+            x: 0
+            y: 0
+            width: bar.screen ? bar.screen.width : bar.width
+            height: bar.screen ? bar.screen.height : bar.height
+
+            Region {
+                x: bar.x + hitArea.x
+                y: bar.y + hitArea.y
+                width: hitArea.width
+                height: hitArea.height
+                intersection: Intersection.Subtract
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onPressed: bar.dismissTouchReveal()
         }
     }
 

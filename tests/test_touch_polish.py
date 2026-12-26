@@ -138,7 +138,17 @@ def test_notch_uses_theme_tokens_and_material_dock_surface() -> None:
 
     assert "QtQuick.Controls" not in notch
     assert "BackgroundEffect" not in notch
-    assert "MultiEffect" not in notch
+    # La superficie del perfil se pinta con MultiEffect, igual que la barra
+    # y el dock, para aplicar también su sombra y no quedar plana.
+    assert "MultiEffect {" in notch
+    assert "source: notchSurface" in notch
+    assert "shadowEnabled: Theme.shadowOpacity > 0" in notch
+    assert "shadowColor: Theme.shadowColor" in notch
+    assert "shadowOpacity: Theme.shadowOpacity" in notch
+    assert "shadowBlur: Theme.shadowBlur" in notch
+    # El aire de la sombra va en la ventana, sin recortar el lado interior.
+    assert "readonly property int shadowRoom: Theme.shadowPad" in notch
+    assert "root.notchWidth + root.lift + root.innerMargin + root.shadowRoom" in notch
     assert re.search(r"#[0-9a-fA-F]{3,8}\b", notch) is None
     assert "Qt.rgba(" not in notch
     assert 'color: "black"' not in notch
@@ -149,6 +159,7 @@ def test_notch_uses_theme_tokens_and_material_dock_surface() -> None:
     # flushSide (esquinas exteriores rectas) en vez del labio cóncavo, que en
     # una columna estrecha recortaba los botones de los extremos.
     assert 'variant: "dock"' in notch
+    assert "visible: false" in notch
     assert "showBorder: true" in notch
     assert "radius: root.surfaceRadius" in notch
     assert 'flushSide: root.notchShape === "lip" ? root.side : ""' in notch
@@ -167,6 +178,14 @@ def test_notch_uses_theme_tokens_and_material_dock_surface() -> None:
     assert 'side === "left" ? 0 : rr' in surface
     assert 'side === "right" ? 0 : rr' in surface
     assert 'root.flushSide === "left" || root.flushSide === "right"' in surface
+    # El notch repinta sus superficies al volver a mapearse/desplegarse para
+    # que un cambio de estilo con los menús abiertos no quede con el Canvas
+    # viejo (oculto mientras se elige el perfil).
+    assert "property int repaintToken: 0" in surface
+    assert "onRepaintTokenChanged: canvas.requestPaint()" in surface
+    assert "property int surfaceRevision: 0" in notch
+    assert "root.surfaceRevision++" in notch
+    assert notch.count("repaintToken: root.surfaceRevision") >= 4
 
     # Botones táctiles escalados con barra/dock e iconos lineales centrados.
     assert "width: root.buttonSize" in notch

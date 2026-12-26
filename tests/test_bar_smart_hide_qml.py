@@ -24,7 +24,7 @@ def test_the_theme_declares_the_dynamic_bar_tokens() -> None:
 
     assert "property int barHotEdge: 16" in contents
     assert "property int barHideGrace: 600" in contents
-    assert "property int touchRevealHold: 6000" in contents
+    assert "property int touchRevealHold: 12000" in contents
 
 
 def test_the_layout_persists_whether_the_bar_is_anchored() -> None:

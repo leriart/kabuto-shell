@@ -380,6 +380,12 @@ PanelWindow {
 
     // El puntero está sobre el dock o sobre su franja sensible.
     property bool pointerOnDock: false
+    // Tras revelar con el dedo, tocar fuera o agotar touchRevealHold lo
+    // recoge aunque no haya ventana cerca (modo dodge-windows).
+    property bool touchDismissed: false
+    // La revelación actual vino de un toque/deslizamiento en el filo: el
+    // hover sintético del dedo no debe acortar touchRevealHold.
+    property bool touchRevealActive: false
     // Expuesto como propiedad para las MouseArea de la raíz y de hitArea.
     property var touchHide: touchHideTimer
 
@@ -446,7 +452,12 @@ PanelWindow {
     readonly property bool windowNear:
         DockSmartHide.anyWindowNear(dock.proximityMetrics, dock.windows, Theme.smartHideMargin)
     readonly property string smartState:
-        DockSmartHide.smartStateFor(dock.dockPinned, dock.pointerOnDock, dock.windowNear)
+        !dock.dockPinned && dock.touchDismissed && !dock.pointerOnDock
+            ? "hidden"
+            : DockSmartHide.smartStateFor(dock.dockPinned, dock.pointerOnDock, dock.windowNear)
+    // Un cambio de ventana cercana (abrir/cerrar/mover) vuelve a decidir el
+    // autoocultado; no debe quedar bloqueado por un descarte táctil previo.
+    onWindowNearChanged: dock.touchDismissed = false
 
     // Cuando barra y dock comparten borde, el dock se dibuja dentro de la
     // barra (misma línea) y esta ventana independiente no se mapea.
@@ -587,26 +598,19 @@ PanelWindow {
                 revealArea.wasRevealed = dock.dockPinned
                     || dock.smartState !== "hidden";
                 dock.touchHide.stop();
+                dock.touchDismissed = false;
+                dock.touchRevealActive = true;
                 dock.pointerOnDock = true;
             }
             onReleased: function(mouse) {
                 const dir = TouchGestures.direction(revealArea.pressX,
                     revealArea.pressY, mouse.x, mouse.y,
                     Theme.touchSwipeThreshold);
-                if (dir) {
-                    if (revealArea.wasRevealed)
-                        dock.performSwipe(dir);
-                    else if (!dock.menuOpen && !dockHover.hovered)
-                        dock.touchHide.restart();
-                    return;
-                }
-                if (!dock.menuOpen && !dockHover.hovered)
-                    dock.touchHide.restart();
+                if (dir && revealArea.wasRevealed)
+                    dock.performSwipe(dir);
+                dock.noteTouchActivity();
             }
-            onCanceled: {
-                if (!dock.menuOpen && !dockHover.hovered)
-                    dock.touchHide.restart();
-            }
+            onCanceled: dock.noteTouchActivity()
             onClicked: {}
         }
     }
@@ -620,13 +624,18 @@ PanelWindow {
         id: dockHover
         onHoveredChanged: {
             if (hovered) {
-                touchHide.stop();
-                hideGrace.stop();
-                dock.pointerOnDock = true;
-            } else {
-                if (!dock.menuOpen) {
-                    hideGrace.restart();
+                // En táctil el dedo genera un hover sintético que se va al
+                // levantar; si la revelación vino del filo, manda su espera.
+                if (!dock.touchRevealActive) {
+                    touchHide.stop();
+                    hideGrace.stop();
+                    dock.touchDismissed = false;
+                    dock.pointerOnDock = true;
                 }
+            } else if (dock.touchRevealActive) {
+                dock.noteTouchActivity();
+            } else if (!dock.menuOpen) {
+                hideGrace.restart();
             }
         }
     }
@@ -645,13 +654,28 @@ PanelWindow {
         id: touchHideTimer
         interval: Theme.touchRevealHold
         onTriggered: {
-            if (!dock.menuOpen && !dockHover.hovered)
+            if (!dock.menuOpen && !dockHover.hovered) {
+                const fromTouch = dock.touchRevealActive;
                 dock.pointerOnDock = false;
+                dock.touchRevealActive = false;
+                if (fromTouch && !dock.dockPinned)
+                    dock.touchDismissed = true;
+            }
         }
     }
 
+    function dismissTouchReveal() {
+        if (dock.dockPinned)
+            return;
+        dock.touchHide.stop();
+        dock.pointerOnDock = false;
+        dock.touchRevealActive = false;
+        dock.touchDismissed = true;
+    }
+
     function noteTouchActivity() {
-        if (dock.menuOpen || dockHover.hovered)
+        dock.touchDismissed = false;
+        if (dock.menuOpen)
             return;
         dock.touchHide.stop();
         dock.touchHide.restart();
@@ -1400,6 +1424,8 @@ PanelWindow {
         id: menuClickCatcher
         screen: dock.screen
         visible: appMenu.opened || appMenu.closing
+            || (dock.visible && !dock.dockPinned && dock.touchRevealActive
+                && dock.pointerOnDock && !dock.menuOpen)
         anchors {
             top: true
             left: true
@@ -1432,7 +1458,13 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-            onPressed: appMenu.close()
+            onPressed: {
+                if (appMenu.opened || appMenu.closing) {
+                    appMenu.close();
+                    return;
+                }
+                dock.dismissTouchReveal();
+            }
         }
     }
 }

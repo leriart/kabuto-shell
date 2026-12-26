@@ -193,7 +193,7 @@ def test_every_panel_window_in_repository_has_a_scope() -> None:
 
 def test_shell_chrome_uses_kwin_recognized_scopes() -> None:
     expected = {
-        BAR: ["dock"],
+        BAR: ["dock", "utility"],
         DOCK: ["dock", "utility"],
         INTEGRATED_DOCK: ["utility"],
         SECOND_MENU: ["utility"],
