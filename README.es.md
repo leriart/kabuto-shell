@@ -25,8 +25,6 @@
 
 > Casi todo se configura desde **Configs de Kabuto Shell** y **Configs rápidas**. La configuración vive en `~/.config/kabuto/` y la caché en `~/.cache/kabuto/`; la procedencia legal y los créditos están en [`FORK.md`](FORK.md), [`NOTICE`](NOTICE) y al final de este documento.
 
-![Vista previa social de Kabuto Shell](docs/social-preview.png)
-
 ## Filosofía Kabuto
 
 Kabuto Shell no es un tema ni una copia: es un **shell de escritorio propio para KDE Plasma 6** con identidad de laca, tinta y sello 兜. Su manifiesto completo está en [`PHILOSOPHY.es.md`](PHILOSOPHY.es.md) (y en inglés en [`PHILOSOPHY.md`](PHILOSOPHY.md)).
