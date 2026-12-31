@@ -1,0 +1,548 @@
+#!/bin/sh
+# Kabuto Shell — lanzador de la shell con escala y entorno de sesión Plasma.
+#
+# KDE fija el tema (Kvantum/KColorScheme) vía la plataforma Qt. El lanzador
+# sólo reconstruye el entorno mínimo que systemd --user no hereda del
+# compositor (Wayland, Xwayland, XDG_SESSION_TYPE y XDG_CURRENT_DESKTOP).
+set -u
+
+shell_dir="$(cd "$(dirname "$0")/.." && pwd)"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/kabuto"
+
+# Runtime de Kabuto: Kani (proyecto aparte, https://github.com/leriart/kani)
+# es el motor POR DEFECTO de esta shell, consumido por release. Vive en su
+# propio prefijo (<prefix>/opt/kabuto-kani/bin/qs) y nunca pisa el
+# `qs`/`quickshell` del sistema.
+#   KABUTO_RUNTIME=quickshell   fuerza el quickshell C++ del sistema (escape).
+#   KABUTO_RUNTIME_BIN=...      fuerza la ruta exacta del binario.
+# Mismo criterio de prefijo que packaging/user-bootstrap.sh e install.sh:
+# XDG_BIN_HOME manda si existe (p. ej. ~/bin -> ~); si no, ~/.local.
+kani_bin_home="${XDG_BIN_HOME:-$HOME/.local/bin}"
+kani_prefix="$(dirname "${kani_bin_home%/}")"
+kani_bin="${KABUTO_KANI_BIN:-$kani_prefix/opt/kabuto-kani/bin/qs}"
+runtime_name="${KABUTO_RUNTIME:-kani}"
+case "$runtime_name" in
+    quickshell) runtime_bin="${KABUTO_RUNTIME_BIN:-quickshell}" ;;
+    kani|qs-rs|qsrs)
+        runtime_name=kani
+        if [ -n "${KABUTO_RUNTIME_BIN:-}" ]; then
+            runtime_bin="$KABUTO_RUNTIME_BIN"
+        elif [ -x "$kani_bin" ]; then
+            runtime_bin="$kani_bin"
+        else
+            # Sin el prefijo propio no hay Kani utilizable: fallback honesto a
+            # quickshell del sistema para no dejar la shell sin arrancar.
+            runtime_bin=quickshell
+        fi
+        ;;
+    *)
+        runtime_name=kani
+        if [ -x "$kani_bin" ]; then runtime_bin="$kani_bin"; else runtime_bin=quickshell; fi
+        ;;
+esac
+
+is_truthy() {
+    case "${1:-}" in
+        1|[Tt][Rr][Uu][Ee]|[Yy][Ee][Ss]|[Oo][Nn]|si|SI|Si|sI|sí|Sí|sÍ|SÍ) return 0 ;;
+    esac
+    return 1
+}
+
+systemctl_user_enabled() {
+    if is_truthy "${KABUTO_NO_SYSTEMCTL:-0}"; then
+        return 1
+    fi
+    command -v systemctl >/dev/null 2>&1
+}
+
+ere_escape() {
+    printf '%s' "$1" | sed 's/[][\\.^$*+?(){}|]/\\&/g'
+}
+
+session_env_loaded=0
+session_env=""
+load_session_env() {
+    if [ "$session_env_loaded" = "1" ]; then
+        return 0
+    fi
+    session_env=""
+    if systemctl_user_enabled; then
+        session_env="$(systemctl --user show-environment 2>/dev/null || true)"
+    fi
+    # Sólo se cachea una consulta con datos: al inicio de sesión systemd puede
+    # no tener aún exportado el entorno y conviene reintentar en la espera.
+    if [ -n "$session_env" ]; then
+        session_env_loaded=1
+    fi
+}
+
+contains_gamescope() {
+    case "$1" in
+        *[Gg][Aa][Mm][Ee][Ss][Cc][Oo][Pp][Ee]*) return 0 ;;
+    esac
+    return 1
+}
+
+is_gamescope_session() {
+    for value in "${XDG_CURRENT_DESKTOP:-}" "${DESKTOP_SESSION:-}" "${XDG_SESSION_DESKTOP:-}"; do
+        if contains_gamescope "$value"; then
+            return 0
+        fi
+    done
+    load_session_env
+    if [ -n "$session_env" ]; then
+        for key in XDG_CURRENT_DESKTOP DESKTOP_SESSION XDG_SESSION_DESKTOP; do
+            value="$(printf '%s\n' "$session_env" | sed -n "s/^$key=//p" | head -n 1)"
+            if contains_gamescope "$value"; then
+                return 0
+            fi
+        done
+    fi
+    return 1
+}
+
+# En SteamOS el modo juegos (gamescope) no lleva Plasma/KWin: arrancar aquí
+# Quickshell sólo dejaría una shell sin compositor encima del juego.
+if is_gamescope_session; then
+    printf 'kabuto-shell: sesión gamescope detectada; no se lanza la shell.\n' >&2
+    exit 0
+fi
+
+# Anti-duplicado: una segunda instancia disputaría el bus de notificaciones,
+# PipeWire y los watchers. Si ya vive una instancia de esta shell, salir 0.
+if command -v pgrep >/dev/null 2>&1; then
+    shell_dir_ere="$(ere_escape "$shell_dir")"
+    # El anti-duplicado acepta ambos runtime: una instancia kani de esta shell
+    # también bloquea un arranque quickshell (y viceversa), porque disputarían
+    # el bus de notificaciones, PipeWire y los watchers igual.
+    if pgrep -u "$(id -u)" -f "(^|/)(quickshell|qs|kani) -p ${shell_dir_ere}($| )" >/dev/null 2>&1; then
+        exit 0
+    fi
+fi
+
+# Acepta cualquier factor numérico en 0.5–2.0 y lo redondea al paso 0.05
+# (50–200 %). Los valores fuera de rango o no numéricos caen a 1.
+normalize_scale() {
+    LC_ALL=C awk -v value="${1:-}" '
+        BEGIN {
+            gsub(/^[ \t\r\n]+|[ \t\r\n]+$/, "", value)
+            if (value !~ /^([0-9]+([.][0-9]+)?|[.][0-9]+)$/) {
+                print "1"
+                exit
+            }
+            number = value + 0
+            if (number < 0.5 || number > 2.0) {
+                print "1"
+                exit
+            }
+            steps = int(number / 0.05 + 0.5)
+            rounded = steps * 0.05
+            if (rounded < 0.5) rounded = 0.5
+            if (rounded > 2.0) rounded = 2.0
+            text = sprintf("%.2f", rounded)
+            sub(/0+$/, "", text)
+            sub(/[.]$/, "", text)
+            print text
+        }'
+}
+
+scale=1
+for candidate in "$config_dir/scale.env" "$config_dir/scale"; do
+    [ -r "$candidate" ] || continue
+    held="$(sed -n 's/^QT_SCALE_FACTOR=//p' "$candidate" | head -n 1)"
+    [ -n "$held" ] || held="$(head -n 1 "$candidate")"
+    scale="$(normalize_scale "$held")"
+    break
+done
+
+export QT_SCALE_FACTOR="$scale"
+
+# Al inicio de sesión el socket de Wayland puede tardar: si Quickshell
+# arranca antes, muere con "no Qt platform plugin could be initialized" y
+# systemd reinicia la unit, dejando el arranque a medias.
+#
+# El plazo se puede acortar en pruebas con KABUTO_WAYLAND_TIMEOUT (segundos).
+# Al caducar se devuelve error: lanzar quickshell sin compositor sólo
+# produciría un bucle de reinicios con el mismo fallo.
+wayland_runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+wayland_timeout=60
+wait_for_wayland() {
+    wayland_runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    wayland_timeout="${KABUTO_WAYLAND_TIMEOUT:-60}"
+    case "$wayland_timeout" in
+        ''|*[!0-9]*) wayland_timeout=60 ;;
+    esac
+    wayland_deadline=$(( $(date +%s) + wayland_timeout ))
+    while [ "$(date +%s)" -lt "$wayland_deadline" ]; do
+        # WAYLAND_DISPLAY puede ser ruta absoluta: no anteponer runtime.
+        case "${WAYLAND_DISPLAY:-}" in
+            /*) [ -S "$WAYLAND_DISPLAY" ] && return 0 ;;
+            "") ;;
+            *) [ -S "$wayland_runtime/$WAYLAND_DISPLAY" ] && return 0 ;;
+        esac
+        if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+            for sock in "$wayland_runtime"/wayland-*; do
+                if [ -S "$sock" ]; then
+                    WAYLAND_DISPLAY="$(basename "$sock")"
+                    export WAYLAND_DISPLAY
+                    return 0
+                fi
+            done
+        fi
+        # Releer del gestor de usuario si startplasma aún no lo sincronizó:
+        # una sola consulta por vuelta y parseo literal CLAVE=VALOR.
+        if systemctl_user_enabled; then
+            needs_env=0
+            if [ -z "${WAYLAND_DISPLAY:-}" ] || [ -z "${DISPLAY:-}" ] \
+                || [ -z "${XAUTHORITY:-}" ] || [ -z "${XDG_SESSION_TYPE:-}" ] \
+                || [ -z "${XDG_CURRENT_DESKTOP:-}" ] || [ -z "${KDE_SESSION_VERSION:-}" ]; then
+                needs_env=1
+            fi
+            if [ "$needs_env" = "1" ]; then
+                load_session_env
+                while IFS= read -r entry; do
+                    [ -n "$entry" ] || continue
+                    key="${entry%%=*}"
+                    value="${entry#*=}"
+                    [ "$key" != "$entry" ] || continue
+                    case "$key" in
+                        WAYLAND_DISPLAY)
+                            if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -n "$value" ]; then
+                                WAYLAND_DISPLAY="$value"
+                                export WAYLAND_DISPLAY
+                            fi
+                            ;;
+                        DISPLAY)
+                            if [ -z "${DISPLAY:-}" ] && [ -n "$value" ]; then
+                                DISPLAY="$value"
+                                export DISPLAY
+                            fi
+                            ;;
+                        XAUTHORITY)
+                            if [ -z "${XAUTHORITY:-}" ] && [ -n "$value" ]; then
+                                XAUTHORITY="$value"
+                                export XAUTHORITY
+                            fi
+                            ;;
+                        XDG_SESSION_TYPE)
+                            if [ -z "${XDG_SESSION_TYPE:-}" ] && [ -n "$value" ]; then
+                                XDG_SESSION_TYPE="$value"
+                                export XDG_SESSION_TYPE
+                            fi
+                            ;;
+                        XDG_CURRENT_DESKTOP)
+                            if [ -z "${XDG_CURRENT_DESKTOP:-}" ] && [ -n "$value" ]; then
+                                XDG_CURRENT_DESKTOP="$value"
+                                export XDG_CURRENT_DESKTOP
+                            fi
+                            ;;
+                        KDE_SESSION_VERSION)
+                            if [ -z "${KDE_SESSION_VERSION:-}" ] && [ -n "$value" ]; then
+                                KDE_SESSION_VERSION="$value"
+                                export KDE_SESSION_VERSION
+                            fi
+                            ;;
+                    esac
+                done <<EOF
+$session_env
+EOF
+            fi
+        fi
+        sleep 0.2
+    done
+    return 1
+}
+
+# Un DISPLAY heredado (Xwayland o variable vieja de systemd) no convierte la
+# sesión en X11: si ya hay socket Wayland, la sesión es Wayland o el gestor
+# declaró XDG_SESSION_TYPE=wayland, hay que esperar/descubrir Wayland. Sólo se
+# cae a X11 cuando no hay ninguna señal de Wayland.
+wayland_expected=0
+if [ -n "${WAYLAND_DISPLAY:-}" ] || [ -z "${DISPLAY:-}" ] \
+        || [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; then
+    wayland_expected=1
+else
+    for sock in "$wayland_runtime"/wayland-*; do
+        if [ -S "$sock" ]; then
+            wayland_expected=1
+            break
+        fi
+    done
+fi
+if [ "$wayland_expected" = "1" ]; then
+    if ! wait_for_wayland; then
+        printf 'kabuto-shell: no se encontro el socket de Wayland en %s (WAYLAND_DISPLAY=%s) tras %ss; no se lanza quickshell.\n' \
+            "$wayland_runtime" "${WAYLAND_DISPLAY:-<vacio>}" "$wayland_timeout" >&2
+        exit 1
+    fi
+fi
+
+# Xwayland en Plasma puede usar un fichero de autoridad de sesión que el
+# servicio no hereda; las apps X11 (Steam, etc.) lo necesitan para abrir.
+if [ -z "${XAUTHORITY:-}" ] && systemctl_user_enabled; then
+    load_session_env
+    xauth_value="$(printf '%s\n' "$session_env" \
+        | sed -n 's/^XAUTHORITY=//p' | head -n 1)"
+    if [ -n "$xauth_value" ]; then
+        XAUTHORITY="$xauth_value"
+        export XAUTHORITY
+    fi
+fi
+
+# En Wayland, Xwayland corre en :0. Las apps X11 (p.ej. Steam nativo) necesitan
+# DISPLAY=:0 para conectarse; systemd no lo hereda del compositor. Xwayland
+# puede arrancar unos segundos después que la shell, así que se espera el
+# socket en vez de rendirse en el primer intento: si no, todas las apps X11
+# lanzadas desde el dock salen sin DISPLAY y mueren con "open a connection to X".
+if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ]; then
+    deadline=$(( $(date +%s) + 10 ))
+    while [ ! -S "/tmp/.X11-unix/X0" ] && [ "$(date +%s)" -lt "$deadline" ]; do
+        sleep 0.2
+    done
+    if [ -S "/tmp/.X11-unix/X0" ]; then
+        DISPLAY=":0"
+        export DISPLAY
+    fi
+fi
+
+# XAUTHORITY de Xwayland: systemd puede no heredar la variable y KWin genera
+# una cookie por sesión en $XDG_RUNTIME_DIR/xauth_*. Sin ella las apps
+# X11/Vulkan (Lutris, Proton, Steam, juegos) reciben "Authorization required"
+# y el driver NVIDIA calcula otro hash de GLCache, ignorando su caché. El
+# argumento -auth del proceso Xwayland es la fuente autoritativa; de respaldo,
+# la cookie más reciente del runtime dir o ~/.Xauthority.
+find_xauthority() {
+    for cl in /proc/[0-9]*/cmdline; do
+        [ -r "$cl" ] || continue
+        args="$(tr '\0' '\n' < "$cl" 2>/dev/null)" || continue
+        case "$args" in
+            *Xwayland*)
+                auth="$(printf '%s\n' "$args" |
+                    awk 'prev == "-auth" { print; exit } { prev = $0 }')"
+                if [ -n "$auth" ] && [ -r "$auth" ]; then
+                    printf '%s\n' "$auth"
+                    return 0
+                fi
+                ;;
+        esac
+    done
+    runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    newest=""
+    for candidate in "$runtime"/xauth_* "$runtime"/.mutter-Xwaylandauth.*; do
+        [ -r "$candidate" ] && [ -s "$candidate" ] || continue
+        if [ -z "$newest" ] || [ "$candidate" -nt "$newest" ]; then
+            newest="$candidate"
+        fi
+    done
+    if [ -n "$newest" ]; then
+        printf '%s\n' "$newest"
+        return 0
+    fi
+    if [ -r "${HOME:-}/.Xauthority" ] && [ -s "${HOME:-}/.Xauthority" ]; then
+        printf '%s\n' "$HOME/.Xauthority"
+        return 0
+    fi
+    return 1
+}
+
+if [ -n "${DISPLAY:-}" ]; then
+    if [ -z "${XAUTHORITY:-}" ] || [ ! -r "${XAUTHORITY:-}" ]; then
+        found_xauth="$(find_xauthority || true)"
+        if [ -z "$found_xauth" ] && [ -S "/tmp/.X11-unix/X0" ]; then
+            sleep 0.2
+            found_xauth="$(find_xauthority || true)"
+        fi
+        if [ -n "$found_xauth" ]; then
+            XAUTHORITY="$found_xauth"
+            export XAUTHORITY
+        fi
+    fi
+fi
+
+# El compositor no siempre exporta su entorno al gestor de sesión. Sin
+# XDG_SESSION_TYPE las apps que lanza el menú heredan un entorno sin sesión
+# y Electron cae a la plataforma X11, donde muere con "Missing X server or
+# $DISPLAY". GTK avisa "cannot open display". Por eso el lanzador reconstruye
+# lo que hace falta, igual que hace con WAYLAND_DISPLAY más arriba.
+if [ -z "${XDG_SESSION_TYPE:-}" ]; then
+    if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        XDG_SESSION_TYPE="wayland"
+    else
+        XDG_SESSION_TYPE="x11"
+    fi
+    export XDG_SESSION_TYPE
+fi
+
+if [ -z "${XDG_CURRENT_DESKTOP:-}" ]; then
+    XDG_CURRENT_DESKTOP="KDE"
+    export XDG_CURRENT_DESKTOP
+fi
+
+if [ -z "${KDE_SESSION_VERSION:-}" ]; then
+    KDE_SESSION_VERSION="6"
+    export KDE_SESSION_VERSION
+fi
+
+# Al arrancar en default.target el bus de sesión puede no estar exportado:
+# sin DBUS_SESSION_BUS_ADDRESS Quickshell no registra notificaciones, bandeja
+# ni MPRIS. El socket lo crea systemd en XDG_RUNTIME_DIR/bus.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    bus_runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    if [ -S "$bus_runtime/bus" ]; then
+        DBUS_SESSION_BUS_ADDRESS="unix:path=$bus_runtime/bus"
+        export DBUS_SESSION_BUS_ADDRESS
+    fi
+fi
+
+# KDE fija el tema de iconos y de Qt; no forzamos overrides externos.
+unset QS_ICON_THEME KABUTO_ICON_THEME
+
+# Plataforma Qt según la sesión ya confirmada: nunca fijar wayland en X11
+# (rompe sin compositor) ni xcb en Wayland (pierde layer-shell).
+if [ -z "${QT_QPA_PLATFORM:-}" ]; then
+    if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        QT_QPA_PLATFORM="wayland"
+    elif [ -n "${DISPLAY:-}" ]; then
+        QT_QPA_PLATFORM="xcb"
+    fi
+    export QT_QPA_PLATFORM
+fi
+
+# La plataforma Qt es KDE: así Quickshell respeta el esquema de color, la
+# tipografía y el factor de escala que gestiona Plasma.
+export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-kde}"
+
+# Detección de GPU (una sola vez, barata y sin dependencias): elige el primer
+# adaptador primario legible y exporta el vendor para la shell y sus hijos.
+# Hoy sólo informa y fija defaults seguros; la tabla de políticas por vendor
+# es el punto de extensión (RHI, cachés de driver, decode por hardware).
+gpu_vendor="desconocida"
+gpu_card=""
+for gpu_dev in /sys/class/drm/card[0-9]/device/vendor; do
+    [ -r "$gpu_dev" ] || continue
+    gpu_id="$(cat "$gpu_dev" 2>/dev/null | tr -d '[:space:]')"
+    [ -n "$gpu_id" ] || continue
+    case "$gpu_id" in
+        0x10de) gpu_vendor="nvidia" ;;
+        0x1002) gpu_vendor="amd" ;;
+        0x8086) gpu_vendor="intel" ;;
+        0x13b5) gpu_vendor="arm" ;;
+        0x5143) gpu_vendor="qualcomm" ;;
+        *)      gpu_vendor="otra ($gpu_id)" ;;
+    esac
+    gpu_card="$(basename "$(dirname "$(dirname "$gpu_dev")")")"
+    break
+done
+export KABUTO_GPU_VENDOR="$gpu_vendor"
+export KABUTO_GPU_CARD="$gpu_card"
+printf 'kabuto-shell: gpu %s (%s)\n' "$gpu_vendor" "${gpu_card:-sin tarjeta}" >&2
+# Políticas seguras por vendor (extender con medición). El render lo decide
+# Kani: Vulkan por defecto con fallback a OpenGL si no crea, y GL forzable
+# con KANI_RHI=gl (este lanzador no fija KANI_RHI: manda el defecto).
+case "$gpu_vendor" in
+    nvidia) ;;
+    amd|intel) ;;
+esac
+
+# Bajo systemd la shell va en primer plano: systemd la gestiona y la puede
+# reiniciar. Fuera de systemd se daemoniza, como siempre.
+# El bucle de render básico de Qt Quick (Vulkan por defecto con fallback a
+# OpenGL, sombras y MultiEffect intactos) evita el hilo de sincronización del
+# vsync, que ahorra varios contextos y memoria en una shell con varias ventanas.
+# KABUTO_RENDER_LOOP=threaded permite probar el bucle con hilo de render
+# dedicado (animaciones más suaves a cambio de más memoria); valores
+# desconocidos caen a basic.
+render_loop="${KABUTO_RENDER_LOOP:-basic}"
+case "$render_loop" in
+    basic|threaded) ;;
+    *) render_loop=basic ;;
+esac
+
+# Qt Quick dimensiona la caché de glifos distance-field de cada ventana hasta
+# el máximo de textura de la GPU. En NVIDIA eso son texturas enormes por
+# ventana (la shell tiene barra, dock, fondos, visualizador y esquinas); con
+# muchas letras/CJK la RSS se dispara cientos de MB. 2048 basta para la UI y
+# se puede subir con QSG_DISTANCEFIELD_MAX_TEXTURE_SIZE si hiciera falta.
+distancefield_max="${QSG_DISTANCEFIELD_MAX_TEXTURE_SIZE:-2048}"
+case "$distancefield_max" in
+    ''|*[!0-9]*) distancefield_max=2048 ;;
+esac
+if [ "$distancefield_max" -lt 512 ] 2>/dev/null; then
+    distancefield_max=2048
+fi
+export QSG_DISTANCEFIELD_MAX_TEXTURE_SIZE="$distancefield_max"
+
+# La atlas de imágenes de Qt Quick se dimensiona al tamaño de cada ventana:
+# en una barra de 1920 px creaba una textura de 2048×2048 (~16 MB) aunque
+# sólo guarde iconos de 16-128 px. Una atlas de 1024×1024 basta para la UI y
+# los iconos mayores quedan como texturas propias.
+atlas_width="${QSG_ATLAS_WIDTH:-1024}"
+atlas_height="${QSG_ATLAS_HEIGHT:-1024}"
+atlas_limit="${QSG_ATLAS_SIZE_LIMIT:-512}"
+for value in "$atlas_width" "$atlas_height" "$atlas_limit"; do
+    case "$value" in
+        ''|*[!0-9]*) atlas_width=1024; atlas_height=1024; atlas_limit=512; break ;;
+    esac
+done
+if [ "$atlas_width" -lt 256 ] 2>/dev/null; then atlas_width=1024; fi
+if [ "$atlas_height" -lt 256 ] 2>/dev/null; then atlas_height=1024; fi
+if [ "$atlas_limit" -lt 64 ] 2>/dev/null; then atlas_limit=512; fi
+export QSG_ATLAS_WIDTH="$atlas_width"
+export QSG_ATLAS_HEIGHT="$atlas_height"
+export QSG_ATLAS_SIZE_LIMIT="$atlas_limit"
+export QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES="${QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES:-0}"
+
+launch_shell() {
+    _bin="$1"
+    shift
+    env MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 mesa_glthread=false \
+        QSG_RENDER_LOOP="$render_loop" \
+        QSG_DISTANCEFIELD_MAX_TEXTURE_SIZE="$distancefield_max" \
+        QSG_ATLAS_WIDTH="$atlas_width" \
+        QSG_ATLAS_HEIGHT="$atlas_height" \
+        QSG_ATLAS_SIZE_LIMIT="$atlas_limit" \
+        QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES="$QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES" \
+        "$_bin" -p "$shell_dir" "$@"
+}
+
+if [ -n "${INVOCATION_ID:-}" ]; then
+    # Bajo systemd la shell va en primer plano. Con Kani NO se hace exec:
+    # si el proceso muere al instante (binario corrupto, libs ausentes),
+    # el escape es relanzar con Quickshell C++ en vez de dejar la sesión
+    # sin shell (systemd reiniciaría en bucle con el mismo fallo). Una
+    # salida tras vivir de verdad (>10 s) es una parada normal: se propaga
+    # tal cual y manda systemd. KABUTO_NO_KANI_FALLBACK=1 desactiva el escape.
+    if [ "$runtime_name" = "kani" ] && [ "${KABUTO_NO_KANI_FALLBACK:-0}" != "1" ]; then
+        _started="$(date +%s)"
+        launch_shell "$runtime_bin"
+        _code=$?
+        _lived=$(( $(date +%s) - _started ))
+        if [ "$_code" -ne 0 ] && [ "$_lived" -lt 10 ]; then
+            printf '%s\n' "kabuto-shell: Kani salio al instante (codigo $_code, ${_lived}s); probando escape con Quickshell C++..." >&2
+            if command -v quickshell >/dev/null 2>&1 || command -v qs >/dev/null 2>&1; then
+                _fallback_bin="$(command -v quickshell || command -v qs)"
+                launch_shell "$_fallback_bin"
+                exit $?
+            fi
+            printf '%s\n' "kabuto-shell: sin Quickshell C++ disponible; se propaga el fallo de Kani." >&2
+        fi
+        exit "$_code"
+    fi
+    exec env MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 mesa_glthread=false \
+        QSG_RENDER_LOOP="$render_loop" \
+        QSG_DISTANCEFIELD_MAX_TEXTURE_SIZE="$distancefield_max" \
+        QSG_ATLAS_WIDTH="$atlas_width" \
+        QSG_ATLAS_HEIGHT="$atlas_height" \
+        QSG_ATLAS_SIZE_LIMIT="$atlas_limit" \
+        QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES="$QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES" \
+        "$runtime_bin" -p "$shell_dir"
+fi
+
+exec env MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 mesa_glthread=false \
+    QSG_RENDER_LOOP="$render_loop" \
+    QSG_DISTANCEFIELD_MAX_TEXTURE_SIZE="$distancefield_max" \
+    QSG_ATLAS_WIDTH="$atlas_width" \
+    QSG_ATLAS_HEIGHT="$atlas_height" \
+    QSG_ATLAS_SIZE_LIMIT="$atlas_limit" \
+    QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES="$QSG_PREFER_FULLSIZE_GLYPHCACHE_TEXTURES" \
+    "$runtime_bin" -p "$shell_dir" -d

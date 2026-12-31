@@ -1,0 +1,16 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Kabuto Shell"
+      }
+    ],
+    "Description": "Modo touch/handheld y mosaico automático estilo Hyprland para Kabuto Shell",
+    "Id": "kabutohandheld",
+    "License": "GPL-3.0",
+    "Name": "Kabuto Handheld"
+  },
+  "KPackageStructure": "KWin/Script",
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js"
+}

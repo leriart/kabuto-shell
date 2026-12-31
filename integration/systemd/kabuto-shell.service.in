@@ -1,0 +1,26 @@
+[Unit]
+Description=Kabuto Shell (fork de Kabuto; shell de escritorio)
+# Arranca con default.target para no depender de que Plasma active
+# graphical-session.target (en SteamOS/SDDM no siempre ocurre). El lanzador
+# espera el socket de Wayland antes de arrancar Quickshell.
+PartOf=graphical-session.target
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=@SHELL_LAUNCHER@
+Environment="PATH=@BIN_DIR@:/usr/local/bin:/usr/bin:/bin"
+Environment=QT_QPA_PLATFORMTHEME=kde
+# Kani es el motor por defecto de Kabuto (lo resuelve el lanzador desde su
+# prefijo propio opt/kabuto-kani); no hace falta KABUTO_RUNTIME aqui.
+# Para forzar el quickshell C++ del sistema: drop-in con
+# Environment=KABUTO_RUNTIME=quickshell
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=10
+Slice=session.slice
+
+[Install]
+Alias=kabuto-shell.service
+WantedBy=default.target graphical-session.target

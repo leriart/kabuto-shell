@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+backend/bin/
+*.qm
+*.log
+.DS_Store
+.venv/
+.pytest_cache/
+.ruff_cache/
+# Build outputs; nunca versionar artefactos.
+# Excepción deliberada: el bundle precompilado de Kani viaja en el repo para
+# que instalar no requiera compilar (user-bootstrap lo prefiere sobre el
+# build). El bundle opcional de WebEngine (>100 MB) sigue fuera.
+dist/*
+!dist/kani-*-x86_64.tar.gz
+!dist/kani-*-x86_64.tar.gz.sha256
+dist/kani-webengine-*

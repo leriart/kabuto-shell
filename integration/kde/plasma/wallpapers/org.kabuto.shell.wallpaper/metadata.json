@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/Wallpaper",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Kabuto Shell"
+      }
+    ],
+    "Description": "Imagen fija de respaldo del fondo de Kabuto Shell para Plasma 6",
+    "Description[es]": "Imagen fija de respaldo del fondo de Kabuto Shell para Plasma 6",
+    "EnabledByDefault": true,
+    "Icon": "preferences-desktop-wallpaper",
+    "Id": "org.kabuto.shell.wallpaper",
+    "License": "GPL-3.0-or-later",
+    "Name": "Kabuto Shell",
+    "Name[es]": "Kabuto Shell"
+  },
+  "X-KDE-ParentApp": "org.kde.plasmashell"
+}

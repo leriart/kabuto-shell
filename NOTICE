@@ -1,0 +1,64 @@
+Kabuto Shell (Kabuto-shell)
+Copyright (C) 2026 Kabuto-shell contributors
+
+Kabuto Shell is a fork of Caparazón Shell:
+  https://github.com/ezku100/caparazon-shell
+  Original project by ezku100 and contributors.
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See LICENSE for the complete GPL-3.0 text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+Kabuto Shell is developed as an independent desktop shell with its own visual
+identity, Go backend, architecture and product direction (see PHILOSOPHY.md).
+It does not depend on Caparazón Shell to install, run or evolve. The original
+Caparazón Shell code and design remain credited to their authors under
+GPL-3.0; modifications and additions are released under the same GPL-3.0
+terms. The project name Kabuto Shell, the reusable KabutoSeal mon and its dark
+ink-seal logo bearing the white kanji 兜 (kabuto, samurai helmet) in
+assets/kabuto-logo.svg are specific to Kabuto.
+
+Bundled third-party assets:
+- assets/fonts/GreatVibes-Regular.ttf: Great Vibes, Copyright 2015 The Great
+  Vibes Pro Project Authors, licensed under the SIL Open Font License 1.1.
+  Full license text in assets/fonts/OFL.txt.
+- assets/fonts/PixelOperator*.ttf: Pixel Operator and Pixel Operator Mono by
+  Jayvee Enaguas (HarvettFox96), dedicated to the public domain under CC0 1.0
+  Universal. Full license text in assets/fonts/LICENSE-PixelOperator.txt.
+  Bundled for the ReCore / ReCore Paper appearance, inspired by the ReCord
+  theme and the ReCore native client by leriart.
+- assets/sounds/recore/*.wav: RECORD Signal Pack, Copyright 2026 leriart
+  (leriart/ReCord, bundled in ReCore), dedicated to the public domain under
+  CC0 1.0 Universal. Full license text in assets/sounds/recore/LICENSE.txt.
+  Original synthesized terminal sounds, not extracted from any game. The
+  `recore` XDG/KDE sound theme in integration/sounds/recore/ maps these WAVs
+  to standard desktop events; optional Kenney/uisfx sets are not bundled.
+- assets/icons/pixel/*.svg: 16x16 pixel icon subset from leriart/ReCord,
+  licensed under the Apache License 2.0 (full text in
+  assets/icons/pixel/LICENSE-ReCord-Apache-2.0.txt; see README.md for
+  origin). Additional Kabuto-original 16x16 pixel icons (including the
+  `kabuto-*.svg` redraw set) added for missing or hard-to-read shell glyphs
+  are GPL-3.0. Solar/Lucide icons and third-party brand marks are not
+  bundled.
+- The outlined 兜 glyph in assets/kabuto-logo.svg is derived from Noto Serif
+  CJK JP Black, Copyright 2017-2024 Adobe (http://www.adobe.com/), Noto is a
+  trademark of Google Inc., licensed under the SIL Open Font License 1.1
+  (https://scripts.sil.org/OFL).
+- docs/screenshots/*: screenshots of Kabuto Shell (GPL-3.0).
+- docs/social-preview.svg and docs/social-preview.png: original Kabuto Shell
+  GitHub social preview artwork combining the project logo, the Pixel
+  Operator typeface (CC0 1.0) and a full-color project screenshot (GPL-3.0).
+
+Inspirations, ideas and external tools (Caparazón Shell, Ambxst, Ryoku,
+Ax-Less/NothingLess, Brain_Shell, Material 3, matugen, accent-theme,
+Quickshell, KDE Plasma/KWin, niri, Tela Circle, Papirus and others) are
+credited in README.md, README.es.md and CONTRIBUTING.md. No code from Ambxst
+(AGPL-3.0), Brain_Shell (AGPL-3.0) or Ryoku (GPL-3.0) has been copied into
+this repository; they are listed as UX/architecture, screen-filter idea and
+visual-style inspiration only. External programs and icon themes are not
+bundled here and remain under their own licenses and trademarks.

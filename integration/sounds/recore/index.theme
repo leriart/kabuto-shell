@@ -1,0 +1,9 @@
+[Sound Theme]
+Name=ReCore
+Comment=Tema de sonido ReCore (RECORD Signal Pack, CC0 1.0)
+Directories=stereo
+Inherits=ocean,freedesktop
+Example=theme-demo
+
+[stereo]
+OutputProfile=stereo
