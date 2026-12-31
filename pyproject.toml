@@ -1,7 +1,7 @@
 [project]
 name = "kabuto-shell"
 version = "0.1.0"
-description = "Kabuto Shell: shell de escritorio Quickshell para KDE Plasma 6 Wayland con paleta dinámica"
+description = "Kabuto Shell (兜): lightweight Material 3 desktop shell for KDE Plasma 6 on Wayland, powered by the Kani QML runtime"
 requires-python = ">=3.11"
 dependencies = []
 
