@@ -15,6 +15,9 @@ y desaparece del prefijo al desinstalar Kabuto. Estos tests fijan:
 - que el lanzador y el IPC usan Kani por defecto (KABUTO_RUNTIME=kani) y solo
   caen a quickshell si se fuerza KABUTO_RUNTIME=quickshell o si falta el
   prefijo propio (stubs por PATH),
+- que, con una instancia viva, el IPC habla con el runtime real de ese proceso
+  (también si el lanzador cayó a Quickshell tras fallar Kani) para que Meta
+  abra el menú,
 - que install.sh desinstalar borra el prefijo de Kani junto con la shell.
 
 Los contratos de fuente de Kani viven en su propio repo; aquí sólo se fija
@@ -23,8 +26,11 @@ el consumo externo (release, checkout opcional y prefijo propio).
 
 from __future__ import annotations
 
+import os
 import re
+import signal
 import subprocess
+import time
 from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -254,6 +260,145 @@ def test_the_launcher_detects_the_gpu_once_and_exports_it(tmp_path: Path) -> Non
     assert "Políticas seguras por vendor" in contents
     # El defecto lo pone Kani (Vulkan); el lanzador no fija KANI_RHI.
     assert "KANI_RHI=gl" in contents
+
+
+def _write_script(path: Path, body: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
+    path.chmod(0o755)
+
+
+def _ipc_fixture(tmp_path: Path) -> tuple[Path, dict[str, str], Path]:
+    shell_dir = tmp_path / "live-shell"
+    shell_dir.mkdir()
+    wrapper_dir = tmp_path / "wrapper-bin"
+    wrapper_dir.mkdir()
+    wrapper = wrapper_dir / "kabuto-shell-ipc"
+    wrapper.write_text(IPC.read_text(encoding="utf-8"), encoding="utf-8")
+    wrapper.chmod(0o755)
+    _write_script(
+        wrapper_dir / "kabuto-shell-path",
+        f'printf "%s\\n" "{shell_dir}"\n',
+    )
+    home = tmp_path / "home"
+    local_bin = home / ".local" / "bin"
+    local_bin.mkdir(parents=True)
+    env = {
+        "HOME": str(home),
+        "XDG_BIN_HOME": str(local_bin),
+        "XDG_CONFIG_HOME": str(tmp_path / "config"),
+        "PATH": "/usr/bin:/bin",
+    }
+    return wrapper, env, shell_dir
+
+
+def _stop_process(process: subprocess.Popen[str]) -> None:
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=5)
+
+
+def test_ipc_follows_the_live_quickshell_when_a_kani_prefix_exists(
+    tmp_path: Path,
+) -> None:
+    """Si Kani no arranca y el lanzador cae a Quickshell, Meta debe seguir vivo.
+
+    El lanzador puede caer al Quickshell C++ aunque el prefijo de Kani exista.
+    El IPC no puede elegir Kani sólo por ver el binario: debe hablar con la
+    instancia viva (si no, ejecuta un binario roto/no registrado y Meta no
+    abre el menú).
+    """
+    wrapper, env, shell_dir = _ipc_fixture(tmp_path)
+    home = Path(env["HOME"])
+    kani_log = tmp_path / "kani.log"
+    quickshell_log = tmp_path / "quickshell.log"
+    _write_script(
+        home / ".local" / "opt" / "kabuto-kani" / "bin" / "qs",
+        f'printf "%s\\n" "$*" >> "{kani_log}"\n',
+    )
+    quickshell = home / ".local" / "bin" / "quickshell"
+    _write_script(
+        quickshell,
+        f'printf "%s\\n" "$*" >> "{quickshell_log}"\n'
+        'case "$*" in *" ipc "*) exit 0 ;; esac\nsleep 30\n',
+    )
+    env["KABUTO_RUNTIME"] = "kani"
+    process = subprocess.Popen(  # noqa: S603
+        [str(quickshell), "-p", str(shell_dir)],
+        env=env,
+        start_new_session=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
+    try:
+        time.sleep(0.15)
+        result = subprocess.run(  # noqa: S603
+            [str(wrapper), "menu", "toggle"],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    finally:
+        _stop_process(process)
+
+    assert result.returncode == 0, result.stderr
+    lines = quickshell_log.read_text(encoding="utf-8").splitlines()
+    assert lines[-1] == f"-p {shell_dir} ipc call menu toggle"
+    assert not kani_log.exists()
+
+
+def test_ipc_follows_the_live_kani_even_with_quickshell_in_the_environment(
+    tmp_path: Path,
+) -> None:
+    wrapper, env, shell_dir = _ipc_fixture(tmp_path)
+    home = Path(env["HOME"])
+    kani_log = tmp_path / "kani.log"
+    quickshell_log = tmp_path / "quickshell.log"
+    kani = home / ".local" / "opt" / "kabuto-kani" / "bin" / "qs"
+    _write_script(
+        kani,
+        f'printf "%s\\n" "$*" >> "{kani_log}"\n'
+        'case "$*" in *" ipc "*) exit 0 ;; esac\nsleep 30\n',
+    )
+    _write_script(
+        home / ".local" / "bin" / "quickshell",
+        f'printf "%s\\n" "$*" >> "{quickshell_log}"\n',
+    )
+    env["KABUTO_RUNTIME"] = "quickshell"
+    process = subprocess.Popen(  # noqa: S603
+        [str(kani), "-p", str(shell_dir)],
+        env=env,
+        start_new_session=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
+    try:
+        time.sleep(0.15)
+        result = subprocess.run(  # noqa: S603
+            [str(wrapper), "menu", "toggle"],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    finally:
+        _stop_process(process)
+
+    assert result.returncode == 0, result.stderr
+    lines = kani_log.read_text(encoding="utf-8").splitlines()
+    assert lines[-1] == f"-p {shell_dir} ipc call menu toggle"
+    assert not quickshell_log.exists()
 
 
 def test_the_launcher_honours_kani_bin_end_to_end(tmp_path: Path) -> None:
