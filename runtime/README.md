@@ -11,7 +11,7 @@ entirely.
 
 | Variable | Values | Effect |
 | --- | --- | --- |
-| `KABUTO_RUNTIME` | `kani` (default) · `quickshell` | The launcher and IPC use Kani from its own prefix; `quickshell` forces the system C++ binary as an escape hatch. |
+| `KABUTO_RUNTIME` | `kani` (default) · `quickshell` | The launcher and IPC use Kani from its own prefix; `quickshell` forces the system C++ binary as an escape hatch. When the shell is already running, IPC follows the runtime of that live process, so a fallback to Quickshell keeps KGlobalAccel shortcuts working. |
 | `KABUTO_RUNTIME_BIN` | path | Forces the exact executable path (wins over name resolution). |
 | `KABUTO_KANI_BIN` | path | Forces the Kani path in the launcher. |
 | `KABUTO_KANI_TARBALL` | path | Local Kani bundle installed by `packaging/user-bootstrap.sh` (with sibling `.sha256` or `KABUTO_KANI_SHA256`). |

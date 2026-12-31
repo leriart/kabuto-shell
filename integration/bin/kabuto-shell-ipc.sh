@@ -118,29 +118,112 @@ fi
 # que arranca la shell: si la lanzada es kani, este binario tambien; si es
 # quickshell (KABUTO_RUNTIME=quickshell), tambien. Sin prefijo kani, fallback
 # honesto a quickshell para no romper los atajos.
+#
+# El lanzador puede caer a Quickshell C++ si Kani no arranca (por ejemplo un
+# bundle con GLIBC o libs más nuevas que el host) aunque el prefijo de Kani
+# siga existiendo. Por eso, si hay una instancia viva de esta shell, manda el
+# runtime real de su proceso por encima de KABUTO_RUNTIME: elegir Kani cuando
+# la shell viva es Quickshell deja Meta sin efecto porque el IPC falla al
+# ejecutar un binario que no es el de la instancia.
+
+# Clasifica el runtime de un proceso por su ejecutable real (o argv[0] si es
+# un script tras un intérprete, como los stubs de las pruebas).
+classify_runtime() {
+    local first="$1" exe="$2" name lname
+    case "$exe" in
+        */opt/kabuto-kani/*) printf 'kani'; return 0 ;;
+    esac
+    name="${exe##*/}"
+    lname="${name,,}"
+    case "$lname" in
+        quickshell) printf 'quickshell'; return 0 ;;
+        qs|qs-rs|qsrs|kani) printf 'kani'; return 0 ;;
+    esac
+    case "$first" in
+        */opt/kabuto-kani/*) printf 'kani'; return 0 ;;
+    esac
+    name="${first##*/}"
+    lname="${name,,}"
+    case "$lname" in
+        quickshell) printf 'quickshell'; return 0 ;;
+        qs|qs-rs|qsrs|kani) printf 'kani'; return 0 ;;
+    esac
+    return 1
+}
+
+LIVE_RUNTIME=""
+LIVE_RUNTIME_BIN=""
+detect_running_runtime() {
+    local proc i arg first exe kind candidate
+    local -a argv
+    for proc in /proc/[0-9]*; do
+        [ -r "$proc/cmdline" ] || continue
+        argv=()
+        mapfile -d '' -t argv < "$proc/cmdline" 2>/dev/null || continue
+        [ "${#argv[@]}" -ge 2 ] || continue
+        first="${argv[0]:-}"
+        local matched=0
+        for ((i = 0; i < ${#argv[@]}; ++i)); do
+            arg="${argv[i]:-}"
+            case "$arg" in
+                -p|--path)
+                    if [ "${argv[i + 1]:-}" = "$target_dir" ]; then
+                        matched=1
+                        break
+                    fi
+                    ;;
+                "--path=$target_dir"|-p"$target_dir")
+                    matched=1
+                    break
+                    ;;
+            esac
+        done
+        [ "$matched" = 1 ] || continue
+        exe="$(readlink "$proc/exe" 2>/dev/null || true)"
+        kind="$(classify_runtime "$first" "$exe" 2>/dev/null || true)"
+        candidate="$first"
+        if [ -z "$kind" ] && [ "${#argv[@]}" -ge 2 ]; then
+            # Un script (p. ej. el stub de pruebas) aparece como
+            # «/bin/bash /ruta/quickshell -p ...»: mira también el script.
+            kind="$(classify_runtime "${argv[1]}" "$exe" 2>/dev/null || true)"
+            candidate="${argv[1]}"
+        fi
+        [ -n "$kind" ] || continue
+        LIVE_RUNTIME="$kind"
+        LIVE_RUNTIME_BIN="$candidate"
+        if [ ! -x "$LIVE_RUNTIME_BIN" ] && [ -n "$exe" ] && [ -x "$exe" ]; then
+            LIVE_RUNTIME_BIN="$exe"
+        fi
+        return 0
+    done
+    return 1
+}
+
 QUICKSHELL_BIN=""
 # Mismo prefijo que el lanzador y packaging/user-bootstrap.sh:
 # XDG_BIN_HOME manda si existe (p. ej. ~/bin -> ~); si no, ~/.local.
 KANI_PREFIX="$(dirname "${BIN_DIR%/}")"
-case "${KABUTO_RUNTIME:-kani}" in
-    quickshell)
-        if [ -n "${KABUTO_RUNTIME_BIN:-}" ]; then
-            QUICKSHELL_BIN="$KABUTO_RUNTIME_BIN"
-        fi
-        ;;
-    kani|qs-rs|qsrs)
-        if [ -n "${KABUTO_RUNTIME_BIN:-}" ]; then
-            QUICKSHELL_BIN="$KABUTO_RUNTIME_BIN"
-        elif [ -x "$KANI_PREFIX/opt/kabuto-kani/bin/qs" ]; then
-            QUICKSHELL_BIN="$KANI_PREFIX/opt/kabuto-kani/bin/qs"
-        fi
-        ;;
-    *)
-        if [ -x "$KANI_PREFIX/opt/kabuto-kani/bin/qs" ]; then
-            QUICKSHELL_BIN="$KANI_PREFIX/opt/kabuto-kani/bin/qs"
-        fi
-        ;;
-esac
+if [ -n "${KABUTO_RUNTIME_BIN:-}" ]; then
+    QUICKSHELL_BIN="$KABUTO_RUNTIME_BIN"
+else
+    detect_running_runtime || true
+    runtime_name="${KABUTO_RUNTIME:-kani}"
+    if [ -n "$LIVE_RUNTIME" ]; then
+        runtime_name="$LIVE_RUNTIME"
+    fi
+    case "$runtime_name" in
+        quickshell)
+            ;;
+        kani|qs-rs|qsrs|*)
+            if [ -x "$KANI_PREFIX/opt/kabuto-kani/bin/qs" ]; then
+                QUICKSHELL_BIN="$KANI_PREFIX/opt/kabuto-kani/bin/qs"
+            elif [ "$LIVE_RUNTIME" = "kani" ] && [ -n "$LIVE_RUNTIME_BIN" ] \
+                    && [ -x "$LIVE_RUNTIME_BIN" ]; then
+                QUICKSHELL_BIN="$LIVE_RUNTIME_BIN"
+            fi
+            ;;
+    esac
+fi
 if [ -z "$QUICKSHELL_BIN" ]; then
     QUICKSHELL_BIN="$(command -v quickshell 2>/dev/null || true)"
 fi
@@ -149,8 +232,9 @@ if [ -z "$QUICKSHELL_BIN" ]; then
         "$HOME/.local/bin/quickshell" \
         "$BIN_DIR/quickshell" \
         /usr/local/bin/quickshell \
-        /usr/bin/quickshell; do
-        if [ -x "$candidate" ]; then
+        /usr/bin/quickshell \
+        "${LIVE_RUNTIME_BIN:-}"; do
+        if [ -n "$candidate" ] && [ -x "$candidate" ]; then
             QUICKSHELL_BIN="$candidate"
             break
         fi
