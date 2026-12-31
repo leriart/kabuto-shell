@@ -1,0 +1,12 @@
+[Desktop Entry]
+Categories=System;
+Comment=Puente de escritorios ocupados (Kabuto y widgets de Noctalia)
+# El instalador escribe aquí la ruta completa a kabuto-desktops-bootstrap.sh
+# (XDG_BIN_HOME o ~/.local/bin), citada según Desktop Entry Exec.
+Exec=@BRIDGE_EXEC@
+Hidden=true
+Icon=preferences-system-windows
+Name=Kabuto Desktops Bridge
+Terminal=false
+Type=Application
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,272 @@
+#!/usr/bin/env bash
+# Repara el arranque de Kabuto cuando la shell no aparece.
+#
+# Hace lo que haría alguien a mano: comprobar el lanzador, arreglar permisos,
+# dejar el servicio apuntando a esta carpeta, recargar systemd, reiniciar la
+# shell y, si no arranca, dejar el error a la vista.
+set -u
+
+SERVICE="kabuto-shell.service"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+SYSTEMD_DIR="$CONFIG_HOME/systemd/user"
+UNIT="$SYSTEMD_DIR/kabuto-shell.service"
+BIN_DIR="${XDG_BIN_HOME:-$HOME/.local/bin}"
+REPORT="$HOME/kabuto-repair.log"
+shell_dir="$(cd "$(dirname "$0")/.." && pwd)"
+launcher="$shell_dir/scripts/kabuto-shell"
+HELPER="$shell_dir/integration/bin/kabuto-shell-path.sh"
+
+# Runtime real de Kabuto: mismo criterio que scripts/kabuto-shell. El
+# diagnóstico no lanza nunca `quickshell -p` a ciegas: usa el lanzador (que
+# aplica escala/entorno y elige Kani o quickshell) y, si no estuviera
+# disponible, resuelve el binario con KABUTO_RUNTIME/KABUTO_KANI_BIN.
+kani_bin_home="${XDG_BIN_HOME:-$HOME/.local/bin}"
+kani_prefix="$(dirname "${kani_bin_home%/}")"
+kani_bin="${KABUTO_KANI_BIN:-$kani_prefix/opt/kabuto-kani/bin/qs}"
+runtime_name="${KABUTO_RUNTIME:-kani}"
+case "$runtime_name" in
+    quickshell) runtime_bin="${KABUTO_RUNTIME_BIN:-quickshell}" ;;
+    kani|qs-rs|qsrs)
+        runtime_name=kani
+        if [ -n "${KABUTO_RUNTIME_BIN:-}" ]; then
+            runtime_bin="$KABUTO_RUNTIME_BIN"
+        elif [ -x "$kani_bin" ]; then
+            runtime_bin="$kani_bin"
+        else
+            # Sin prefijo propio de Kani: fallback honesto a quickshell.
+            runtime_bin=quickshell
+        fi
+        ;;
+    *)
+        runtime_name=kani
+        if [ -x "$kani_bin" ]; then runtime_bin="$kani_bin"; else runtime_bin=quickshell; fi
+        ;;
+esac
+
+exec > >(tee "$REPORT") 2>&1
+
+say() {
+    printf '%s\n' "$*"
+}
+
+escape_sed() {
+    printf '%s' "$1" | sed 's/[\\&|]/\\&/g'
+}
+
+systemd_escape_quoted() {
+    printf '%s' "$1" | sed -e 's/%/%%/g' -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+
+systemd_quote_exec() {
+    local raw="$1" escaped
+    escaped="$(systemd_escape_quoted "$raw")"
+    case "$raw" in
+        *[!A-Za-z0-9/._+:@,%~-]*)
+            printf '"%s"' "$escaped"
+            ;;
+        *)
+            printf '%s' "$escaped"
+            ;;
+    esac
+}
+
+systemd_decode_exec() {
+    local raw="$1" out="" ch quote="" escaped=0 i=0 hex
+    raw="${raw#"${raw%%[![:space:]]*}"}"
+    while [ "$i" -lt "${#raw}" ]; do
+        ch="${raw:i:1}"
+        i=$((i + 1))
+        if [ "$escaped" = 1 ]; then
+            if [ "$ch" = "x" ] && [ $((i + 2)) -le "${#raw}" ]; then
+                hex="${raw:i:2}"
+                case "$hex" in
+                    [0-9A-Fa-f][0-9A-Fa-f])
+                        out+="$(printf "\\x$hex")"
+                        i=$((i + 2))
+                        escaped=0
+                        continue
+                        ;;
+                esac
+            fi
+            out+="$ch"
+            escaped=0
+            continue
+        fi
+        if [ "$quote" = "'" ]; then
+            if [ "$ch" = "'" ]; then quote=""; else out+="$ch"; fi
+            continue
+        fi
+        if [ "$quote" = '"' ]; then
+            case "$ch" in
+                '\') escaped=1 ;;
+                '"') quote="" ;;
+                *) out+="$ch" ;;
+            esac
+            continue
+        fi
+        case "$ch" in
+            '\') escaped=1 ;;
+            '"') quote='"' ;;
+            "'") quote="'" ;;
+            [[:space:]]) break ;;
+            *) out+="$ch" ;;
+        esac
+    done
+    out="${out//%%/%}"
+    printf '%s\n' "$out"
+}
+
+fallback_unit() {
+    local launcher_exec env_path
+    launcher_exec="$(systemd_quote_exec "$launcher")"
+    env_path="$(systemd_escape_quoted "$BIN_DIR")"
+    cat <<EOF
+[Unit]
+Description=Kabuto Shell (fork de Kabuto; shell de escritorio)
+PartOf=graphical-session.target
+StartLimitIntervalSec=60s
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=$launcher_exec
+Environment="PATH=$env_path:/usr/local/bin:/usr/bin:/bin"
+Environment=QT_QPA_PLATFORMTHEME=kde
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=10
+Slice=session.slice
+
+[Install]
+Alias=kabuto-shell.service
+WantedBy=default.target graphical-session.target
+EOF
+}
+
+rewrite_service() {
+    mkdir -p "$SYSTEMD_DIR" || return 1
+    local template tmp launcher_exec env_path
+    template="$shell_dir/integration/systemd/kabuto-shell.service.in"
+    tmp="$(mktemp "$UNIT.XXXXXX")" || return 1
+    if [ -f "$template" ]; then
+        launcher_exec="$(systemd_quote_exec "$launcher")"
+        env_path="$(systemd_escape_quoted "$BIN_DIR")"
+        if ! sed -e "s|@SHELL_LAUNCHER@|$(escape_sed "$launcher_exec")|g" \
+            -e "s|@BIN_DIR@|$(escape_sed "$env_path")|g" \
+            "$template" > "$tmp"; then
+            rm -f "$tmp"
+            return 1
+        fi
+    else
+        # Copias instaladas antes de incluir integration/systemd en la shell.
+        fallback_unit > "$tmp" || { rm -f "$tmp"; return 1; }
+    fi
+    chmod 644 "$tmp" || { rm -f "$tmp"; return 1; }
+    mv "$tmp" "$UNIT" || { rm -f "$tmp"; return 1; }
+}
+
+is_truthy() {
+    case "${1:-}" in
+        1|[Tt][Rr][Uu][Ee]|[Yy][Ee][Ss]|[Oo][Nn]|si|SI|Si|sI|sí|Sí|sÍ|SÍ) return 0 ;;
+    esac
+    return 1
+}
+
+systemctl_enabled() {
+    if is_truthy "${KABUTO_NO_SYSTEMCTL:-0}"; then
+        return 1
+    fi
+    command -v systemctl >/dev/null 2>&1
+}
+
+say "== Kabuto: reparacion =="
+say "Carpeta: $shell_dir"
+
+if [ ! -f "$launcher" ]; then
+    say "ERROR: no existe $launcher"
+    say "La actualizacion quedo a medias; vuelve a clonar el repositorio."
+    exit 1
+fi
+
+chmod 755 "$launcher" 2>/dev/null
+say "Lanzador: $(stat -c '%A' "$launcher" 2>/dev/null)"
+
+if [ ! -f "$UNIT" ]; then
+    say "No habia servicio: lo creo."
+    rewrite_service
+else
+    exec_line="$(sed -n 's|^ExecStart=||p' "$UNIT" | head -n 1)"
+    exec_line="$(systemd_decode_exec "$exec_line")"
+    if [ "$exec_line" = "$launcher" ]; then
+        say "Servicio: correcto."
+    else
+        say "Servicio: apuntaba a '$exec_line'; lo corrijo."
+        rewrite_service
+    fi
+fi
+
+if systemctl_enabled; then
+    systemctl --user daemon-reload 2>/dev/null || true
+    # Asegura el enlace de arranque de sesión además de reiniciar ahora.
+    systemctl --user enable "$SERVICE" >/dev/null 2>&1 || true
+fi
+say "Reiniciando la shell..."
+
+started=0
+if systemctl_enabled && systemctl --user restart "$SERVICE" 2>/dev/null; then
+    started=1
+fi
+if [ "$started" -eq 0 ]; then
+    say "Systemd no pudo: la lanzo directamente."
+    setsid sh "$launcher" >/dev/null 2>&1 &
+fi
+sleep 5
+
+ere_escape() {
+    printf '%s' "$1" | sed 's/[][\\.^$*+?(){}|]/\\&/g'
+}
+shell_dir_ere="$(ere_escape "$shell_dir")"
+if command -v pgrep >/dev/null 2>&1 \
+        && pgrep -u "$(id -u)" -f "(^|/)(quickshell|qs|kani) -p ${shell_dir_ere}($| )" >/dev/null 2>&1; then
+    say ""
+    say "LISTO: la shell esta en marcha. Si no la ves, mira la pantalla."
+    exit 0
+fi
+
+# Diagnóstico seguro: ejecuta el lanzador real en primer plano (INVOCATION_ID
+# evita el modo -d de scripts/kabuto-shell), con timeout y sin dejar procesos.
+# KABUTO_REPAIR_NO_DIAGNOSTIC=1 lo omite en pruebas/entornos controlados y
+# KABUTO_REPAIR_DIAG_TIMEOUT ajusta el plazo (8 s por defecto).
+run_diagnostic() {
+    local diag_timeout="${KABUTO_REPAIR_DIAG_TIMEOUT:-8}"
+    case "$diag_timeout" in
+        ''|*[!0-9]*) diag_timeout=8 ;;
+    esac
+    if is_truthy "${KABUTO_REPAIR_NO_DIAGNOSTIC:-0}"; then
+        say "(diagnostico directo omitido por KABUTO_REPAIR_NO_DIAGNOSTIC)"
+        return 0
+    fi
+    if [ -x "$launcher" ]; then
+        timeout "$diag_timeout" env INVOCATION_ID="kabuto-repair-diagnostico" \
+            sh "$launcher" 2>&1 | tail -n 25
+        return 0
+    fi
+    if command -v "$runtime_bin" >/dev/null 2>&1 || [ -x "$runtime_bin" ]; then
+        timeout "$diag_timeout" "$runtime_bin" -p "$shell_dir" 2>&1 | tail -n 25
+        return 0
+    fi
+    say "ERROR: no hay lanzador ni runtime ($runtime_bin) para el diagnostico."
+}
+
+say ""
+say "La shell no arranco. Copia de los errores:"
+say "--- systemd ---"
+if systemctl_enabled; then
+    systemctl --user status "$SERVICE" --no-pager -l 2>/dev/null | tail -n 8
+fi
+say "--- diario ---"
+journalctl --user -u "$SERVICE" -n 12 --no-pager 2>/dev/null | tail -n 12
+say "--- ejecucion directa (aqui sale el error real) ---"
+run_diagnostic
+say "== fin: manda el fichero $REPORT =="
+

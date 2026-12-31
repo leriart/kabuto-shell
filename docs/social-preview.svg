@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="kabuto-social-title kabuto-social-desc">
+  <title id="kabuto-social-title">Kabuto Shell — QML desktop shell for KDE Plasma 6</title>
+  <desc id="kabuto-social-desc">Kabuto Shell social preview: the 兜 ink-seal logo on black with a subtle ember accent, Kani runtime, Material 3 design, 44 visual styles, 29 audio visualizer styles, and a full-color desktop screenshot.</desc>
+
+  <defs>
+    <pattern id="kabuto-pixels" width="16" height="16" patternUnits="userSpaceOnUse">
+      <rect width="1" height="1" fill="#ffffff" opacity="0.10"/>
+    </pattern>
+    <linearGradient id="kabuto-glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff6b4a" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#ff6b4a" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="kabuto-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff6b4a"/>
+      <stop offset="1" stop-color="#ffb08e"/>
+    </linearGradient>
+    <clipPath id="kabuto-shot-clip">
+      <rect x="640" y="172" width="576" height="324"/>
+    </clipPath>
+  </defs>
+
+  <!-- Ink black base with a fine pixel grid and a warm seal glow -->
+  <rect width="1280" height="640" fill="#000000"/>
+  <rect width="1280" height="640" fill="url(#kabuto-pixels)"/>
+  <circle cx="1110" cy="90" r="350" fill="url(#kabuto-glow)"/>
+
+  <!-- Top context line -->
+  <text x="64" y="48" fill="#9a9a9a" font-family="'Pixel Operator Mono','DejaVu Sans Mono',monospace" font-size="14" letter-spacing="1.6">KABUTO SHELL // QML DESKTOP SHELL</text>
+  <text x="1216" y="48" text-anchor="end" fill="#9a9a9a" font-family="'Pixel Operator Mono','DejaVu Sans Mono',monospace" font-size="14" letter-spacing="1.6">KANI ENGINE // WAYLAND // GPL-3.0</text>
+  <line x1="64" y1="64" x2="1216" y2="64" stroke="#3a3a3a" stroke-width="1"/>
+
+  <!-- 兜 ink-seal logo, vector path matches assets/kabuto-logo.svg -->
+  <rect x="64" y="96" width="128" height="128" rx="27" fill="#111318"/>
+  <rect x="69" y="101" width="118" height="118" rx="23" fill="none" stroke="#3d4452" stroke-width="2"/>
+  <g transform="translate(72.8 104.8) scale(0.4609375)">
+    <path fill="#ffffff" d="M132.7 141.6V187.7C132.7 203.5 136.7 207.8 156.4 207.8H173C201.5 207.8 210.5 203 210.5 193C210.5 188.6 209.1 185.8 202.8 183.1L202.2 163.6H200.5C196.6 173.1 193.6 179.8 191.5 182.4C190.3 184 189 184.5 186.6 184.7C184.4 184.7 180.2 184.7 176.2 184.7H162.4C158 184.7 157.3 184 157.3 181.7V148.4C161 147.7 162.6 146.3 163 143.8ZM89 141C89.2 165.5 81.9 192.6 45.5 210.2L46.4 212C96.7 200.4 111.5 177.3 116.5 150.4C120.9 150.2 122.8 148.4 123.3 145.8ZM117.5 101.6H134.3V126.8H117.5ZM117.5 96.7V72.4H134.3V96.7ZM114.5 44C114.4 50.3 114 59.1 113.5 65.5L96.4 58.6V64.8L82.3 51.9C80.9 54.9 78.1 60.6 75.1 65.5L57.1 59.3V148.3H60.5C73.5 148.3 80.2 143.5 80.5 142.1V134.9H95L96.4 134.7V141H99.6C108.5 141 117.5 136.3 117.5 134.2V131.7H134.3V139.3H137.9C145 139.3 155.6 135.2 155.7 133.8V74.8C158.2 74.3 160.1 73.2 160.8 72.4H173.2V129.9H158.9L160.5 134.9H173.2V144.6H177.2C185.1 144.6 196.8 140.2 196.9 138.7V75.7C200.1 75 202.2 73.6 203.1 72.4L182 56.2L171.4 67.4H158.9L160.1 70.9L142.2 57.4L132.7 67.4H121.9C127.6 63.4 135.5 57.6 140.1 53.5C144.1 53.2 146.4 51.6 147.1 48.4ZM96.4 128C92.3 122.9 87.4 117.4 87.4 117.4L80.5 129.9V72.7C82.1 72.4 83.5 72 84.6 71.5C88.8 70.9 92.7 70.2 95 69.5L96.4 69.9Z"/>
+  </g>
+
+  <!-- Brand block -->
+  <text x="214" y="142" fill="#ffffff" font-family="'Pixel Operator','DejaVu Sans',sans-serif" font-size="54" font-weight="700">Kabuto Shell</text>
+  <text x="520" y="142" fill="#ff8a63" font-family="'Noto Serif CJK JP','DejaVu Serif',serif" font-size="38" font-weight="700">兜</text>
+  <text x="216" y="174" fill="#ff8a63" font-family="'Pixel Operator Mono','DejaVu Sans Mono',monospace" font-size="15" letter-spacing="1.1">A LIGHTWEIGHT MATERIAL 3 SHELL FOR KDE PLASMA 6</text>
+  <text x="216" y="202" fill="#c8c8c8" font-family="'Pixel Operator Mono','DejaVu Sans Mono',monospace" font-size="14">Kani runtime · QML + Qt 6 · Go backend</text>
+  <text x="216" y="224" fill="#9a9a9a" font-family="'Pixel Operator Mono','DejaVu Sans Mono',monospace" font-size="14">Wayland native · tactile mode · KDE global theme</text>
+
+  <!-- Left column: features -->
+  <text x="64" y="316" fill="#ffffff" font-family="'Pixel Operator','DejaVu Sans',sans-serif" font-size="30" font-weight="700">Own shell. Native KDE. Zero clutter.</text>
+  <text x="64" y="344" fill="#bdbdbd" font-family="'Pixel Operator Mono','DejaVu Sans Mono',monospace" font-size="15">Bar, dock, menus, wallpapers and visualizer in one shell.</text>
+
+  <g font-family="'Pixel Operator Mono','DejaVu Sans Mono',monospace" font-size="16" fill="#e6e6e6">
+    <text x="64" y="398"><tspan fill="#ff8a63">&gt;</tspan> 44 visual profiles + editor + rices</text>
+    <text x="64" y="426"><tspan fill="#ff8a63">&gt;</tspan> 29 audio visualizer styles</text>
+    <text x="64" y="454"><tspan fill="#ff8a63">&gt;</tspan> animated wallpapers + online library</text>
+    <text x="64" y="482"><tspan fill="#ff8a63">&gt;</tspan> handheld touch mode + KDE integration</text>
+  </g>
+
+  <!-- Repository link -->
+  <rect x="64" y="514" width="392" height="42" fill="#000000" stroke="#ffffff" stroke-width="1"/>
+  <rect x="80" y="532" width="6" height="6" fill="#ff6b4a"/>
+  <text x="98" y="539" fill="#ffffff" font-family="'Pixel Operator Mono','DejaVu Sans Mono',monospace" font-size="16">github.com/leriart/kabuto-shell</text>
+
+  <text x="64" y="600" fill="#8a8a8a" font-family="'Pixel Operator Mono','DejaVu Sans Mono',monospace" font-size="13" letter-spacing="1">KDE PLASMA 6 // WAYLAND // MATERIAL 3 // GPL-3.0</text>
+
+  <!-- Screenshot frame -->
+  <rect x="630" y="162" width="596" height="344" fill="#0b0b0c" stroke="#f2f2f2" stroke-width="1"/>
+  <rect x="640" y="172" width="576" height="324" fill="#000000" stroke="#3a3a3a" stroke-width="1"/>
+  <image x="640" y="172" width="576" height="324" href="screenshots/03-escritorio-visualizador.png" preserveAspectRatio="xMidYMid slice" clip-path="url(#kabuto-shot-clip)"/>
+  <rect x="640" y="172" width="576" height="324" fill="none" stroke="#3a3a3a" stroke-width="1"/>
+
+  <!-- Corner marks -->
+  <path d="M630 184V162H652 M1196 162H1218V184 M630 484V506H652 M1196 506H1218V484" fill="none" stroke="#ffffff" stroke-width="2"/>
+
+  <text x="640" y="534" fill="#c8c8c8" font-family="'Pixel Operator Mono','DejaVu Sans Mono',monospace" font-size="14">&gt; DESKTOP // BAR // DOCK // VISUALIZER</text>
+  <line x1="640" y1="548" x2="1216" y2="548" stroke="#3a3a3a" stroke-width="1"/>
+
+  <!-- Accent rule -->
+  <rect x="64" y="622" width="1152" height="2" fill="url(#kabuto-accent)"/>
+</svg>

@@ -1,0 +1,3 @@
+name = "kabuto-shell-mamba-negra"
+input_path = "~/.config/accent-theme/templates/kabuto-shell-mamba-negra/quickshell-mamba-negra.json"
+output_path = "~/.cache/kabuto/colors-mamba-negra.json"

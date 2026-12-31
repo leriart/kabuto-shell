@@ -1,0 +1,37 @@
+.pragma library
+
+// Cambio rápido entre los estilos de color de la shell.
+//
+// Hay cinco estilos (material, oled, perla, ghost y mamba negra) y el modo
+// día/noche puede tenerlos todos disponibles o sólo algunos. Al tocar el
+// tile de estilo se pasa al siguiente disponible, empezando por el actual.
+//
+// La lógica vive aquí y no dentro del QML para poder comprobarla con node.
+
+
+
+// El estilo siguiente al actual, dentro de la lista de disponibles.
+function next(current, available) {
+    const list = available || [];
+    if (list.length === 0)
+        return "";
+
+    const index = list.indexOf(current);
+    if (index === -1)
+        return list[0];
+
+    return list[(index + 1) % list.length];
+}
+
+// El nombre que se le pone al estilo en la interfaz.
+function label(key) {
+    const names = {
+        material: "Material",
+        oled: "OLED",
+        perla: "Perla",
+        ghost: "Ghost",
+        "mamba-negra": "Mamba Negra",
+    };
+    const value = String(key || "");
+    return names[value] !== undefined ? names[value] : value;
+}
