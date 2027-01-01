@@ -88,6 +88,15 @@ def test_the_installer_stops_writing_the_autostart_desktop() -> None:
     assert '> "$AUTOSTART_DIR/kabuto.desktop"' not in contents
 
 
+def test_the_installer_removes_the_legacy_runtime_escape_dropin() -> None:
+    contents = INSTALLER.read_text(encoding="utf-8")
+
+    assert "remove_legacy_runtime_dropin()" in contents
+    assert "10-runtime-escape.conf" in contents
+    install_fn = contents[contents.index("install_shell_service() {"):]
+    assert "remove_legacy_runtime_dropin" in install_fn
+
+
 def test_the_launcher_stays_in_the_foreground_under_systemd() -> None:
     contents = LAUNCHER.read_text(encoding="utf-8")
 

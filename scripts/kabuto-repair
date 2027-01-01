@@ -205,6 +205,20 @@ else
     fi
 fi
 
+# Drop-in legado que forzaba Kani para escapar del runtime por defecto: con
+# Quickshell por defecto puede dejar el servicio colgado en un motor que no
+# arranca. Se retira salvo que esta reparación pida Kani explícitamente.
+legacy_runtime_dropin="$SYSTEMD_DIR/kabuto-shell.service.d/10-runtime-escape.conf"
+if [ -f "$legacy_runtime_dropin" ]; then
+    case "${KABUTO_RUNTIME:-quickshell}" in
+        kani|qs-rs|qsrs) ;;
+        *)
+            rm -f "$legacy_runtime_dropin"
+            say "Drop-in antiguo de runtime retirado: $legacy_runtime_dropin"
+            ;;
+    esac
+fi
+
 if systemctl_enabled; then
     systemctl --user daemon-reload 2>/dev/null || true
     # Asegura el enlace de arranque de sesión además de reiniciar ahora.

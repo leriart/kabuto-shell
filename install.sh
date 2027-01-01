@@ -1073,6 +1073,20 @@ stop_stale_app_units() {
     )
 }
 
+# El drop-in 10-runtime-escape.conf era el escape antiguo que forzaba Kani.
+# Con Quickshell por defecto deja el servicio apuntando al runtime equivocado
+# (y si Kani falla o se cuelga, la shell no arranca). Se retira al instalar,
+# salvo que esta instalación pida Kani explícitamente.
+remove_legacy_runtime_dropin() {
+    local dropin="$CONFIG_HOME/systemd/user/kabuto-shell.service.d/10-runtime-escape.conf"
+    [ -f "$dropin" ] || return 0
+    case "${KABUTO_RUNTIME:-quickshell}" in
+        kani|qs-rs|qsrs) return 0 ;;
+    esac
+    rm -f "$dropin"
+    info "Retirado drop-in antiguo que forzaba Kani ($dropin)"
+}
+
 install_shell_service() {
     local shell_path="$1"
     info "Instalando el servicio de usuario kabuto-shell.service"
@@ -1094,6 +1108,9 @@ install_shell_service() {
         info "El servicio no arrancará hasta arreglarlo. Fix:" >&2
         info "install -m755 $REPO/scripts/kabuto-shell $shell_path/scripts/kabuto-shell" >&2
     fi
+    # Un drop-in antiguo que fuerce Kani impediría usar Quickshell por defecto
+    # aunque la unidad nueva ya no declare KABUTO_RUNTIME.
+    remove_legacy_runtime_dropin
     # El arranque deja de ser un .desktop de autostart: ahora lo manda
     # systemd, que sobrevive a una actualización del repo.
     stop_stale_app_units
@@ -1841,6 +1858,7 @@ uninstall() {
     # sin Kabuto no debe quedar un Environment fantasma que systemd siga
     # aplicando a una unidad inexistente. Se retira con el resto.
     rm -f "$CONFIG_HOME/systemd/user/kabuto-shell.service.d/kani-vulkan.conf"
+    rm -f "$CONFIG_HOME/systemd/user/kabuto-shell.service.d/10-runtime-escape.conf"
     rmdir "$CONFIG_HOME/systemd/user/kabuto-shell.service.d" 2>/dev/null || true
     if [ -n "${XDG_RUNTIME_DIR:-}" ] && systemctl_user_enabled; then
         systemctl --user daemon-reload >/dev/null 2>&1 || true
