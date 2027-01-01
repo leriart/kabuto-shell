@@ -269,6 +269,10 @@ PanelWindow {
     Component.onCompleted: {
         if (root.opened)
             root.enterOpened();
+        else if (root.menuState && root.menuState.closing) {
+            root.closing = true;
+            closeTimer.restart();
+        }
         Qt.callLater(function() { root.armed = true; });
     }
 

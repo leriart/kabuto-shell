@@ -40,15 +40,34 @@ var (
 
 // openAppDesktopDirs son las rutas donde puede vivir el .desktop, del
 // sistema de usuario al del sistema (incluye los exports de Flatpak).
+// Respeta XDG_DATA_DIRS además de las rutas estándar.
 func openAppDesktopDirs() []string {
 	dataHome := kdeutil.DataHome()
-	return []string{
-		filepath.Join(dataHome, "applications"),
-		"/usr/local/share/applications",
-		"/usr/share/applications",
-		filepath.Join(dataHome, "flatpak", "exports", "share", "applications"),
-		"/var/lib/flatpak/exports/share/applications",
+	seen := map[string]bool{}
+	dirs := []string{}
+	add := func(path string) {
+		if path == "" || seen[path] {
+			return
+		}
+		seen[path] = true
+		dirs = append(dirs, path)
 	}
+	add(filepath.Join(dataHome, "applications"))
+	dataDirs := os.Getenv("XDG_DATA_DIRS")
+	if dataDirs == "" {
+		dataDirs = "/usr/local/share:/usr/share"
+	}
+	for _, root := range strings.Split(dataDirs, ":") {
+		if root != "" {
+			add(filepath.Join(root, "applications"))
+		}
+	}
+	// Conserva las rutas históricas aunque el entorno no las declare.
+	add("/usr/local/share/applications")
+	add("/usr/share/applications")
+	add(filepath.Join(dataHome, "flatpak", "exports", "share", "applications"))
+	add("/var/lib/flatpak/exports/share/applications")
+	return dirs
 }
 
 func isReadableFile(path string) bool {
@@ -143,7 +162,11 @@ func findOpenAppXAuthority() string {
 // como el script: bajo systemd pueden faltar o quedar muertos tras un
 // reinicio de Xwayland.
 func repairOpenAppSessionEnv() {
-	if current := os.Getenv("XAUTHORITY"); current == "" || !isReadableFile(current) {
+	// El -auth de Xwayland vivo manda incluso si la cookie heredada aún es
+	// legible: tras reiniciar Xwayland la vieja queda obsoleta.
+	if auth := findOpenAppXAuthority(); auth != "" {
+		_ = os.Setenv("XAUTHORITY", auth)
+	} else if current := os.Getenv("XAUTHORITY"); current == "" || !isReadableFile(current) {
 		if auth := findOpenAppXAuthority(); auth != "" {
 			_ = os.Setenv("XAUTHORITY", auth)
 		}

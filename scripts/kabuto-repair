@@ -18,12 +18,12 @@ HELPER="$shell_dir/integration/bin/kabuto-shell-path.sh"
 
 # Runtime real de Kabuto: mismo criterio que scripts/kabuto-shell. El
 # diagnóstico no lanza nunca `quickshell -p` a ciegas: usa el lanzador (que
-# aplica escala/entorno y elige Kani o quickshell) y, si no estuviera
-# disponible, resuelve el binario con KABUTO_RUNTIME/KABUTO_KANI_BIN.
+# aplica escala/entorno y elige quickshell o Kani si KABUTO_RUNTIME=kani) y,
+# si no estuviera disponible, resuelve el binario con KABUTO_RUNTIME/KABUTO_KANI_BIN.
 kani_bin_home="${XDG_BIN_HOME:-$HOME/.local/bin}"
 kani_prefix="$(dirname "${kani_bin_home%/}")"
 kani_bin="${KABUTO_KANI_BIN:-$kani_prefix/opt/kabuto-kani/bin/qs}"
-runtime_name="${KABUTO_RUNTIME:-kani}"
+runtime_name="${KABUTO_RUNTIME:-quickshell}"
 case "$runtime_name" in
     quickshell) runtime_bin="${KABUTO_RUNTIME_BIN:-quickshell}" ;;
     kani|qs-rs|qsrs)
@@ -38,8 +38,8 @@ case "$runtime_name" in
         fi
         ;;
     *)
-        runtime_name=kani
-        if [ -x "$kani_bin" ]; then runtime_bin="$kani_bin"; else runtime_bin=quickshell; fi
+        runtime_name=quickshell
+        runtime_bin="${KABUTO_RUNTIME_BIN:-quickshell}"
         ;;
 esac
 

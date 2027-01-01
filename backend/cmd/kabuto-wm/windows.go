@@ -74,7 +74,7 @@ func windowsStateFromBytes(raw []byte, path string) map[string]any {
 				if geometry := bridgeWindowGeometry(typed); geometry != nil {
 					windowRows = append(windowRows, geometry)
 				}
-				if cid != "" {
+				if cid != "" && !ghostWindowRecord(typed) {
 					appIDs = append(appIDs, cid)
 				}
 			case string:
@@ -91,6 +91,27 @@ func windowsStateFromBytes(raw []byte, path string) map[string]any {
 		state["windows"] = windowRows
 	}
 	return state
+}
+
+// ghostWindowRecord detecta ventanas ocultas en el escritorio actual que no
+// están minimizadas: siguen en la lista de KWin pero no son una app abierta
+// enfocable. Las de otros escritorios (visible=false) y las minimizadas se
+// conservan para que el dock pueda mostrarlas y restaurarlas.
+func ghostWindowRecord(entry map[string]any) bool {
+	hidden, _ := entry["hidden"].(bool)
+	if !hidden {
+		return false
+	}
+	if minimized, _ := entry["minimized"].(bool); minimized {
+		return false
+	}
+	if visible, ok := entry["visible"].(bool); ok && !visible {
+		return false
+	}
+	if onCurrent, ok := entry["onCurrentDesktop"].(bool); ok && !onCurrent {
+		return false
+	}
+	return true
 }
 
 func bridgeWindowGeometry(entry map[string]any) map[string]any {
@@ -139,6 +160,24 @@ func bridgeWindowGeometry(entry map[string]any) map[string]any {
 	}
 	if onAllDesktops, ok := entry["onAllDesktops"].(bool); ok {
 		row["onAllDesktops"] = onAllDesktops
+	}
+	if hidden, ok := entry["hidden"].(bool); ok {
+		row["hidden"] = hidden
+	}
+	if onCurrentDesktop, ok := entry["onCurrentDesktop"].(bool); ok {
+		row["onCurrentDesktop"] = onCurrentDesktop
+	}
+	if dialog, ok := entry["dialog"].(bool); ok {
+		row["dialog"] = dialog
+	}
+	if transient, ok := entry["transient"].(bool); ok {
+		row["transient"] = transient
+	}
+	if outputWidth, ok := numberValue(entry["outputWidth"]); ok && outputWidth > 0 {
+		row["outputWidth"] = int(roundFloat(outputWidth))
+	}
+	if outputHeight, ok := numberValue(entry["outputHeight"]); ok && outputHeight > 0 {
+		row["outputHeight"] = int(roundFloat(outputHeight))
 	}
 	return row
 }

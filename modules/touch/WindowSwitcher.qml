@@ -55,6 +55,8 @@ PanelWindow {
             const row = source[i];
             if (!row || row.visible === false)
                 continue;
+            if (row.hidden === true && row.minimized !== true)
+                continue;
             rows.push(row);
         }
         // La ventana activa primero; el resto conserva el orden de KWin.

@@ -33,11 +33,15 @@ Item {
 
     function syncWidth() {
         const item = loader.item;
-        const shown = item !== null && !root.moduleHidden;
-        const widthValue = shown
+        const shown = item !== null && (root.editing || !root.moduleHidden);
+        let widthValue = shown
             ? Math.max(Number(item.implicitWidth) || 0,
                 Number(item.width) || 0)
             : 0;
+        // En edición un módulo sin datos (oculto) necesita un blanco mínimo
+        // pulsable para poder arrastrarlo a otro carril.
+        if (root.editing && root.moduleHidden)
+            widthValue = Math.max(widthValue, 26);
         contentWidth = Math.max(0, widthValue);
         if (root.host && root.host.moduleLayoutChanged)
             root.host.moduleLayoutChanged();
@@ -50,6 +54,7 @@ Item {
     onXChanged: if (root.host && root.host.moduleLayoutChanged)
         root.host.moduleLayoutChanged()
     onEditingChanged: {
+        root.syncWidth();
         if (!root.editing) {
             root.dragging = false;
             // Si el panel se cierra a mitad de un arrastre, no debe quedar

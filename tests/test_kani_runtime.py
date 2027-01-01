@@ -1,7 +1,8 @@
-"""Contratos del runtime Kani, motor por defecto de Kabuto.
+"""Contratos del runtime de Kabuto (quickshell por defecto, Kani opt-in).
 
-Kani es un proyecto aparte (https://github.com/leriart/kani); Kabuto lo
-consume por release publicado y ya no vendoriza su árbol. Se instala en su
+Por ahora el lanzador y el IPC usan el quickshell C++ del sistema como motor
+por defecto; Kani (https://github.com/leriart/kani) queda como opt-in con
+KABUTO_RUNTIME=kani. Kani se consume por release publicado, se instala en su
 prefijo propio (opt/kabuto-kani), nunca pisa el `qs`/`quickshell` del sistema
 y desaparece del prefijo al desinstalar Kabuto. Estos tests fijan:
 
@@ -12,9 +13,8 @@ y desaparece del prefijo al desinstalar Kabuto. Estos tests fijan:
 - que scripts/build-kani.sh ya no referencia el árbol vendorizado y
   resuelve el checkout externo (KANI_REPO_DIR o rutas de checkout),
 - que runtime/README no dice "vendorizado",
-- que el lanzador y el IPC usan Kani por defecto (KABUTO_RUNTIME=kani) y solo
-  caen a quickshell si se fuerza KABUTO_RUNTIME=quickshell o si falta el
-  prefijo propio (stubs por PATH),
+- que el lanzador y el IPC usan quickshell por defecto y Kani sólo con
+  KABUTO_RUNTIME=kani desde su prefijo propio (stubs por PATH),
 - que, con una instancia viva, el IPC habla con el runtime real de ese proceso
   (también si el lanzador cayó a Quickshell tras fallar Kani) para que Meta
   abra el menú,
@@ -41,29 +41,29 @@ BUILD_KANI = REPOSITORY_ROOT / "scripts" / "build-kani.sh"
 RUNTIME_README = REPOSITORY_ROOT / "runtime" / "README.md"
 
 
-def test_the_launcher_defaults_to_kani_in_its_own_prefix() -> None:
+def test_the_launcher_defaults_to_quickshell_with_kani_opt_in() -> None:
     contents = LAUNCHER.read_text(encoding="utf-8")
-    # Kani es el motor por defecto y vive solo en su prefijo propio.
-    assert 'runtime_name="${KABUTO_RUNTIME:-kani}"' in contents
+    # El motor por defecto es quickshell C++; Kani sigue disponible como opt-in.
+    assert 'runtime_name="${KABUTO_RUNTIME:-quickshell}"' in contents
     assert "opt/kabuto-kani/bin/qs" in contents
     assert '"$shell_dir" -d' in contents
     assert "KABUTO_RUNTIME" in contents
-    # El escape a quickshell C++ sigue siendo explicito y acotado.
-    assert "KABUTO_RUNTIME=quickshell" in contents or "quickshell)" in contents
+    assert "KABUTO_RUNTIME=kani" in contents or "kani)" in contents
     # El anti-duplicado acepta ambos binarios, sin relajar los bordes.
     patterns = re.findall(r'pgrep[^\n]*-f[^\n]*', contents)
     joined = "\n".join(patterns)
     assert "(quickshell|qs|kani)" in joined
 
 
-def test_the_ipc_resolver_uses_kani_by_default_from_its_prefix() -> None:
+def test_the_ipc_resolver_uses_quickshell_by_default_and_kani_from_its_prefix() -> None:
     contents = IPC.read_text(encoding="utf-8")
     assert "KABUTO_RUNTIME" in contents
     assert "KABUTO_RUNTIME_BIN" in contents
+    assert 'runtime_name="${KABUTO_RUNTIME:-quickshell}"' in contents
     assert "kani|qs-rs|qsrs" in contents
     assert "opt/kabuto-kani/bin/qs" in contents
-    # El fallback honesto a quickshell existe solo si falta el prefijo propio;
-    # jamas se resuelve un `kani`/`qs` suelto del PATH.
+    # El fallback honesto a quickshell existe; jamas se resuelve un `kani`/`qs`
+    # suelto del PATH.
     assert 'command -v quickshell' in contents
     assert "command -v kani" not in contents
     assert "command -v qs " not in contents
@@ -84,8 +84,8 @@ def test_the_bootstrap_installs_the_published_kani_bundle() -> None:
     # El symlink histórico qs -> quickshell C++ no se pisa: Kani jamas se
     # instala como `qs` en el PATH, solo en su prefijo propio.
     assert 'ln -sf quickshell "$USER_BIN/qs"' in contents
-    # Y el bootstrap lo trata como motor por defecto, no como opcional.
-    assert 'KABUTO_RUNTIME:-kani' in contents
+    # El bootstrap mantiene Kani como opcional; quickshell es el defecto.
+    assert 'KABUTO_RUNTIME:-quickshell' in contents
 
 
 def test_the_bootstrap_downloads_the_kani_release_from_github() -> None:
@@ -210,10 +210,10 @@ def test_runtime_readme_no_longer_claims_vendoring() -> None:
 
 def test_the_bootstrap_installs_kani_on_immutable_families() -> None:
     contents = BOOTSTRAP.read_text(encoding="utf-8")
-    # Rama por defecto, SteamOS y NixOS deben intentar Kani por defecto; esos
+    # Rama por defecto, SteamOS y NixOS mantienen Kani sólo como opt-in; esos
     # dos últimos salían antes de llegar a la llamada del flujo genérico.
     assert contents.count("user_qs_rs || true") >= 3
-    assert contents.count('case "${KABUTO_RUNTIME:-kani}" in') >= 3
+    assert contents.count('case "${KABUTO_RUNTIME:-quickshell}" in') >= 3
 
 
 def test_launcher_ipc_and_bootstrap_share_the_user_prefix_rule() -> None:
@@ -469,6 +469,7 @@ def test_the_launcher_finds_kani_under_the_xdg_bin_home_prefix(
         "XDG_BIN_HOME": str(bin_dir),
         "XDG_CURRENT_DESKTOP": "KDE",
         "KABUTO_NO_SYSTEMCTL": "1",
+        "KABUTO_RUNTIME": "kani",
         "KABUTO_WAYLAND_TIMEOUT": "1",
     }
     result = subprocess.run(  # noqa: S603

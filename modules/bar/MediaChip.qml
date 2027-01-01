@@ -32,6 +32,7 @@ Item {
     }
 
     property string lastTitle: ""
+    property string lastTitlePlayer: ""
     property string shownTitle: ""
     property string shownArtist: ""
     property string shownArt: ""
@@ -106,10 +107,16 @@ Item {
     function showTrack() {
         if (!player) {
             lastTitle = "";
+            lastTitlePlayer = "";
             return;
         }
 
         const title = player.trackTitle || "";
+        const key = playerKey(player);
+        if (lastTitlePlayer !== key) {
+            lastTitle = "";
+            lastTitlePlayer = key;
+        }
         if (title === "" || title === lastTitle)
             return;
         if (wasAnnounced(player, title))
@@ -130,6 +137,8 @@ Item {
         // de comprobar si el nuevo ya está sonando con una pista sin mostrar.
         if (!player) {
             lastTitle = "";
+            lastTitlePlayer = "";
+            announcedTitles = ({});
             active = false;
             hideTimer.stop();
             return;
@@ -147,6 +156,10 @@ Item {
         if (active && shownPlayer !== playerKey(player)) {
             active = false;
             hideTimer.stop();
+        }
+        if (shownPlayer !== playerKey(player)) {
+            lastTitle = "";
+            lastTitlePlayer = playerKey(player);
         }
     }
 

@@ -40,7 +40,9 @@ function bodyRect(metrics) {
     var screenWidth = Number(metrics.screenWidth) || Number(metrics.surfaceWidth) || 0;
     var screenHeight = Number(metrics.screenHeight) || Number(metrics.surfaceHeight) || 0;
     var thickness = Number(metrics.dockThickness) || 0;
-    var length = Number(metrics.dockLength) || 0;
+    var length = metrics.fullLength === true
+        ? (e.vertical ? screenHeight : screenWidth)
+        : (Number(metrics.dockLength) || 0);
 
     if (e.vertical) {
         var y = Math.round((screenHeight - length) / 2);
@@ -95,6 +97,7 @@ function windowMatches(metrics, win) {
     if (win.normal === false || win.normalWindow === false
             || win.skipTaskbar === true || win.dock === true
             || win.desktopWindow === true || win.deleted === true
+            || win.dialog === true || win.transient === true
             || win.onCurrentDesktop === false) {
         return false;
     }
@@ -115,7 +118,19 @@ function windowMatches(metrics, win) {
 // El puente KWin publica la geometría en coordenadas del compositor, pero el
 // dock vive en coordenadas QML divididas por QT_SCALE_FACTOR (QScreen::size).
 // Se pasa la ventana a las mismas unidades antes de compararla con bodyRect.
-function coordinateScale(metrics) {
+function coordinateScale(metrics, win) {
+    // El puente publica el tamaño de la salida en las mismas unidades que la
+    // geometría de la ventana. Su cociente con el ancho lógico de QScreen es
+    // la escala real, aunque el escalado de KDE y QT_SCALE_FACTOR difieran.
+    var outputWidth = Number(win && win.outputWidth);
+    var screenWidth = Number(metrics && metrics.screenWidth);
+    if (isFinite(outputWidth) && outputWidth > 0
+            && isFinite(screenWidth) && screenWidth > 0) {
+        var measured = outputWidth / screenWidth;
+        if (isFinite(measured) && measured > 0) {
+            return measured;
+        }
+    }
     var scale = Number(metrics && metrics.shellScale);
     if (!isFinite(scale) || scale <= 0) {
         return 1;
@@ -129,7 +144,7 @@ function windowNear(metrics, win, margin) {
     if (!windowMatches(metrics, win)) {
         return false;
     }
-    var scale = coordinateScale(metrics);
+    var scale = coordinateScale(metrics, win);
     var x = Number(win.x) / scale;
     var y = Number(win.y) / scale;
     var width = Number(win.width) / scale;

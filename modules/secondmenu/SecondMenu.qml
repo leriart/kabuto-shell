@@ -55,15 +55,23 @@ PanelWindow {
         && menuState.activeScreen === root.menuScreen
     property bool closing: false
 
-    Component.onCompleted: Qt.callLater(function() {
-        root.armed = true;
-        // Si la ventana se monta ya abierta, onOpenedChanged no dispara:
-        // se aplica aquí el ajuste inicial que haría esa señal.
-        if (root.opened && root.category === "calendario"
-                && panelLoader.item
-                && typeof panelLoader.item.resetToToday === "function")
-            panelLoader.item.resetToToday();
-    })
+    Component.onCompleted: {
+        Qt.callLater(function() {
+            root.armed = true;
+            // Si la ventana se monta ya abierta, onOpenedChanged no dispara:
+            // se aplica aquí el ajuste inicial que haría esa señal.
+            if (root.opened && root.category === "calendario"
+                    && panelLoader.item
+                    && typeof panelLoader.item.resetToToday === "function")
+                panelLoader.item.resetToToday();
+        });
+        if (!root.opened && root.menuState && root.menuState.closing) {
+            // Montado cuando el estado global ya está cerrando: retener el
+            // fundido y completar el cierre para no dejar la ventana viva.
+            root.closing = true;
+            closeTimer.restart();
+        }
+    }
     property bool overlayOpen: false
     // Panel de Configs rápidas cargado (si la categoría activa es la suya):
     // Escape debe cerrar antes su menú flotante que todo el submenú.
@@ -74,16 +82,22 @@ PanelWindow {
     // Lenguaje unificado de apertura/cierre (ver tests/test_menus_animacion.py).
     readonly property int animOpen: 260
     readonly property int animClose: 170
-    readonly property int cardWidth: HandheldMode.enabled
-        ? Math.min((root.menuScreen ? root.menuScreen.width : 1920) - 16,
-            Math.max(620, Math.round((root.menuScreen ? root.menuScreen.width : 1920) * 0.94)))
-        : Math.min(800,
-            Math.max(620, Math.round((root.menuScreen ? root.menuScreen.width : 1920) * 0.55)))
-    readonly property int cardHeight: HandheldMode.enabled
-        ? Math.min((root.menuScreen ? root.menuScreen.height : 1080) - 16,
-            Math.max(430, Math.round((root.menuScreen ? root.menuScreen.height : 1080) * 0.92)))
-        : Math.min(550,
-            Math.max(430, Math.round((root.menuScreen ? root.menuScreen.height : 1080) * 0.70)))
+    readonly property int cardWidth: {
+        const vw = root.menuScreen ? root.menuScreen.width : 1920;
+        const limit = Math.max(280, vw - 16);
+        if (HandheldMode.enabled)
+            return Math.min(limit, Math.max(280, Math.round(vw * 0.94)));
+        return Math.min(800, limit,
+            Math.max(Math.min(620, limit), Math.round(vw * 0.55)));
+    }
+    readonly property int cardHeight: {
+        const vh = root.menuScreen ? root.menuScreen.height : 1080;
+        const limit = Math.max(360, vh - 16);
+        if (HandheldMode.enabled)
+            return Math.min(limit, Math.max(360, Math.round(vh * 0.92)));
+        return Math.min(550, limit,
+            Math.max(Math.min(430, limit), Math.round(vh * 0.70)));
+    }
     readonly property bool touchLayout: HandheldMode.enabled
     readonly property int railWidth: HandheldMode.enabled ? 84 : 60
     readonly property int railInset: 8

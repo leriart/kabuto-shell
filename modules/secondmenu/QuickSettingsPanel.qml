@@ -994,8 +994,13 @@ Item {
     function takeScreenshot() {
         // Cierra los overlays (los menús viven en WlrLayer.Top y la
         // barra/dock/notch en Overlay) antes de lanzar Spectacle para que su
-        // UI no quede detrás.
+        // UI no quede detrás. El proceso de captura se desacopla en un shell
+        // con sleep porque este panel se destruye en ~190 ms al cerrarse y un
+        // Timer hijo nunca llegaría a disparar a los 250 ms.
         Quickshell.execDetached(["kabuto-shell-ipc", "overlays", "close"]);
+        Quickshell.execDetached(
+            ["bash", "-c", "sleep 0.25; exec kabuto-wm screenshot"]);
+        root.screenshotDispatched = true;
         screenshotLaunchTimer.restart();
     }
 
@@ -1214,6 +1219,9 @@ Item {
     // parte con {"error": ...} se ignora sin tumbar el resto.
     property string statusOutputText: ""
     property string statusParts: ""
+    property bool statusRefreshPending: false
+    property string statusPendingParts: ""
+    property bool screenshotDispatched: false
 
     Process {
         id: statusQuery
@@ -1228,22 +1236,33 @@ Item {
             }
         }
         onExited: (exitCode) => {
+            const pending = root.statusRefreshPending;
+            const pendingParts = root.statusPendingParts;
+            root.statusRefreshPending = false;
+            root.statusPendingParts = "";
             const doc = root.parseBatchStatus(root.statusOutputText);
             if (doc !== null) {
                 root.applyBatchStatus(doc);
-                return;
-            }
-            if (exitCode !== 0)
-                return;
-            if (String(root.statusOutputText || "").trim().length > 0)
+            } else if (exitCode === 0
+                    && String(root.statusOutputText || "").trim().length > 0) {
                 root.setStatus("No se pudieron leer los estados", true);
+            }
+            if (pending)
+                root.refreshStatus(pendingParts);
         }
     }
 
     function refreshStatus(parts) {
-        if (!root.active || statusQuery.running)
-            return;
         const wanted = String(parts || "").trim();
+        if (!root.active || statusQuery.running) {
+            // Recordar la última petición: la confirmación de una escritura
+            // no debe perderse porque el poll periódico estuviera en vuelo.
+            if (root.active && statusQuery.running) {
+                root.statusRefreshPending = true;
+                root.statusPendingParts = wanted;
+            }
+            return;
+        }
         root.statusOutputText = "";
         statusQuery.command = [
             "kabuto-wm", "status", "--parts",
@@ -1272,7 +1291,13 @@ Item {
         // Contrato: cerrar los overlays y esperar 0.25 s antes de capturar.
         interval: 250
         repeat: false
-        onTriggered: screenshot.running = true
+        onTriggered: {
+            // Si la captura ya salió desacoplada, este Process sólo actúa como
+            // respaldo cuando el panel sigue vivo (no duplicar Spectacle).
+            if (!root.screenshotDispatched)
+                screenshot.running = true;
+            root.screenshotDispatched = false;
+        }
     }
 
     Process {

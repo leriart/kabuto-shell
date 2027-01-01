@@ -12,10 +12,9 @@ Type=exec
 ExecStart=@SHELL_LAUNCHER@
 Environment="PATH=@BIN_DIR@:/usr/local/bin:/usr/bin:/bin"
 Environment=QT_QPA_PLATFORMTHEME=kde
-# Kani es el motor por defecto de Kabuto (lo resuelve el lanzador desde su
-# prefijo propio opt/kabuto-kani); no hace falta KABUTO_RUNTIME aqui.
-# Para forzar el quickshell C++ del sistema: drop-in con
-# Environment=KABUTO_RUNTIME=quickshell
+# Por defecto el lanzador usa el quickshell C++ del sistema; no hace falta
+# KABUTO_RUNTIME aqui. Para activar Kani (opt-in): drop-in con
+# Environment=KABUTO_RUNTIME=kani
 Restart=on-failure
 RestartSec=2
 TimeoutStopSec=10

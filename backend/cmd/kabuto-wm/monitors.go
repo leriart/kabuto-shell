@@ -48,11 +48,13 @@ func normalizeTransform(value string) string {
 		return "180"
 	case "270", "right":
 		return "270"
-	case "flipped-90", "flipped90":
+	case "flipped", "flip", "mirrored", "espejo":
+		return "flipped"
+	case "flipped-90", "flipped90", "flip90":
 		return "flipped-90"
-	case "flipped-180", "flipped180":
+	case "flipped-180", "flipped180", "flip180":
 		return "flipped-180"
-	case "flipped-270", "flipped270":
+	case "flipped-270", "flipped270", "flip270":
 		return "flipped-270"
 	default:
 		return "normal"
@@ -69,6 +71,8 @@ func kscreenRotation(value string) string {
 		return "inverted"
 	case "270":
 		return "right"
+	case "flipped":
+		return "flipped"
 	case "flipped-90":
 		return "flipped90"
 	case "flipped-180":
@@ -89,7 +93,10 @@ func transformFromRotation(value any) string {
 	case string:
 		return normalizeTransform(typed)
 	case float64:
-		switch int(typed) {
+		n := int(typed)
+		switch n {
+		case 1:
+			return "normal"
 		case 2:
 			return "90"
 		case 4:
@@ -97,13 +104,27 @@ func transformFromRotation(value any) string {
 		case 8:
 			return "270"
 		case 16:
-			return "flipped-180"
+			return "flipped"
 		case 32:
 			return "flipped-90"
 		case 64:
 			return "flipped-180"
 		case 128:
 			return "flipped-270"
+		}
+		// KScreen también puede publicar rotaciones combinadas: bit 16
+		// (Flipped) | base 1/2/4/8 (None/Left/Inverted/Right).
+		if n&16 != 0 {
+			switch n & 15 {
+			case 1:
+				return "flipped"
+			case 2:
+				return "flipped-90"
+			case 4:
+				return "flipped-180"
+			case 8:
+				return "flipped-270"
+			}
 		}
 	case int:
 		return transformFromRotation(float64(typed))

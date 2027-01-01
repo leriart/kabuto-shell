@@ -100,9 +100,9 @@ def test_the_launcher_stays_in_the_foreground_under_systemd() -> None:
     assert "launch_shell" in contents
     assert "probando escape con Quickshell C++" in contents
     assert "KABUTO_NO_KANI_FALLBACK" in contents
-    # ...cuyo motor por defecto es Kani en su prefijo propio; sin prefijo
-    # (HOME falso de los tests) cae al nombre literal `quickshell` por PATH.
-    assert 'runtime_name="${KABUTO_RUNTIME:-kani}"' in contents
+    # ...cuyo motor por defecto es quickshell del sistema; Kani queda como
+    # opt-in con KABUTO_RUNTIME=kani en su prefijo propio.
+    assert 'runtime_name="${KABUTO_RUNTIME:-quickshell}"' in contents
     assert "opt/kabuto-kani/bin/qs" in contents
 
 

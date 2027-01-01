@@ -190,6 +190,14 @@ PopupWindow {
             menuState.deactivate(root);
     }
 
+    Component.onDestruction: {
+        if (root.opened) {
+            root.opened = false;
+            if (root.menuState && typeof root.menuState.deactivate === "function")
+                root.menuState.deactivate(root);
+        }
+    }
+
     // Lanza una acción del .desktop fuera del cgroup del servicio: si va
     // dentro, systemd la mata al reiniciar la shell. Se limpian los códigos
     // de campo que Quickshell marca con "@@" igual que en Dock.qml.

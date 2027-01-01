@@ -464,12 +464,15 @@ ensure_dependencies() {
     local -a required=("${DEPS_REQUIRED[@]}")
     if is_kde_session; then required+=("${DEPS_KDE[@]}"); fi
     install_missing_deps "${required[@]}"
-    # Kani es el motor por defecto de Kabuto y vive solo en su prefijo propio:
-    # se instala SIEMPRE (aunque el gestor haya dado quickshell), porque sin
-    # prefijo el lanzador cae en silencio al C++. Sin prefijo = sin Kani.
-    if declare -F user_qs_rs >/dev/null 2>&1; then
-        user_qs_rs || true
-    fi
+    # Kani es opt-in (KABUTO_RUNTIME=kani) y vive en su prefijo propio; el
+    # defecto actual es el quickshell C++ del sistema.
+    case "${KABUTO_RUNTIME:-quickshell}" in
+        kani|qs-rs|qsrs)
+            if declare -F user_qs_rs >/dev/null 2>&1; then
+                user_qs_rs || true
+            fi
+            ;;
+    esac
     # Si tras el gestor sigue faltando quickshell/matugen, bootstrap de usuario.
     if ! command -v quickshell >/dev/null 2>&1 || ! command -v matugen >/dev/null 2>&1; then
         if declare -F user_bootstrap >/dev/null 2>&1; then

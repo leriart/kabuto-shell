@@ -1130,6 +1130,8 @@ ShellRoot {
         }
 
         function finishClose() {
+            if (opened)
+                return;
             closing = false;
             activeScreen = null;
         }
@@ -1191,6 +1193,8 @@ ShellRoot {
         }
 
         function finishClose() {
+            if (opened)
+                return;
             closing = false;
             activeScreen = null;
         }
@@ -1205,6 +1209,13 @@ ShellRoot {
         property var lastScreen: null
         property string category: "calendario"
 
+        readonly property var validCategories: [
+            "rapidas", "barra-dock", "calendario", "musica", "audio",
+            "fondos", "sistema", "escritorio", "atajos", "configs"
+        ]
+        function validCategory(value) {
+            return validCategories.indexOf(String(value || "")) !== -1;
+        }
         // La categoría es opcional: si no se indica se conserva la última.
         // El reloj pide "calendario" y el widget de música del dock "musica".
         function open(screen, wantedCategory) {
@@ -1217,7 +1228,7 @@ ShellRoot {
             shellRoot.closeActiveTrayMenu();
             activeScreen = screen;
             lastScreen = screen;
-            if (wantedCategory)
+            if (wantedCategory && validCategory(wantedCategory))
                 category = wantedCategory;
             closing = false;
             opened = true;
@@ -1233,6 +1244,8 @@ ShellRoot {
         }
 
         function finishClose() {
+            if (opened)
+                return;
             closing = false;
             activeScreen = null;
         }
@@ -1268,6 +1281,8 @@ ShellRoot {
         }
 
         function finishClose() {
+            if (opened)
+                return;
             closing = false;
             activeScreen = null;
         }
@@ -1764,7 +1779,8 @@ ShellRoot {
         function open(category: string): void {
             if (!shellRoot.secondMenuState.opened)
                 secondOutputQuery.running = true;
-            if (category)
+            if (category
+                    && shellRoot.secondMenuState.validCategory(category))
                 shellRoot.secondMenuState.category = category;
         }
 

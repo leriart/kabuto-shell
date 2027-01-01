@@ -48,12 +48,25 @@ Item {
             ? String(root.activeWindowInfo.appId
                 || root.activeWindowInfo.class || "")
             : ""
+    function isShellAppId(value) {
+        const id = String(value || "").trim().toLowerCase()
+            .replace(/\.desktop$/, "");
+        if (!id)
+            return false;
+        if (id.indexOf("quickshell") !== -1)
+            return true;
+        return id === "qs" || id === "kani" || id === "qs-rs"
+            || id === "qsrs" || id === "kani-shell"
+            || id === "kabuto-shell";
+    }
     readonly property bool hasWindow:
         (root.activeRowAppId.length > 0
             && root.activeRowAppId !== "plasmashell"
-            && root.activeRowAppId !== "quickshell")
+            && root.activeRowAppId !== "quickshell"
+            && !root.isShellAppId(root.activeRowAppId))
         || (root.appId.length > 0 && root.appId !== "plasmashell"
-            && root.appId !== "quickshell")
+            && root.appId !== "quickshell"
+            && !root.isShellAppId(root.appId))
 
     // ¿Hay una ventana normal visible a pantalla completa? Alimenta el Modo
     // Gaming automático (juegos, vídeo o presentaciones a pantalla completa).
@@ -63,9 +76,11 @@ Item {
             const row = list[i];
             if (!row || row.fullScreen !== true)
                 continue;
-            if (row.minimized === true || row.visible === false)
+            if (row.minimized === true || row.visible === false
+                    || row.hidden === true || row.onCurrentDesktop === false)
                 continue;
-            if (String(row.appId || "").toLowerCase() === "plasmashell")
+            if (String(row.appId || "").toLowerCase() === "plasmashell"
+                    || root.isShellAppId(row.appId))
                 continue;
             return true;
         }
@@ -80,6 +95,9 @@ Item {
     // sondeo de respaldo deja de lanzar `kabuto-wm windows` cada 3 s aunque
     // el escritorio esté vacío (windowAppIds === []).
     property bool watcherReady: false
+    // Última línea recibida del watcher: si el proceso sigue vivo pero deja
+    // de entregar (daemon caído), el vigilante fuerza una consulta puntual.
+    property real watcherLastLineAt: 0
 
     // ¿Hay una ventana a pantalla completa visible en esta salida? La pausa
     // de fondos/visualizador se apoya en esto; una ventana minimizada, oculta
@@ -160,12 +178,15 @@ Item {
                 try {
                     root.applyState(JSON.parse(line));
                     root.watcherReady = true;
+                    root.watcherLastLineAt = Date.now();
                 } catch (e) { }
             }
         }
         onRunningChanged: {
-            if (running)
+            if (running) {
                 root.watcherStartedAt = Date.now();
+                root.watcherLastLineAt = Date.now();
+            }
         }
         onExited: {
             // Si nunca llego a running (binario ausente), watcherStartedAt vale
@@ -178,6 +199,8 @@ Item {
                 ? 2000
                 : Math.min(root.watcherRetryDelay * 2, 30000);
             root.watcherStartedAt = 0;
+            // Sin watcher vivo el respaldo de 3 s vuelve a rescatar el estado.
+            root.watcherReady = false;
             watcherRestart.restart();
         }
     }
@@ -190,6 +213,24 @@ Item {
         onTriggered: {
             if (!root.watcherReady && !fetch.running)
                 fetch.running = true;
+        }
+    }
+
+    // Vigilante del watcher mudo: si sigue vivo pero no entrega líneas (por
+    // ejemplo, el daemon del puente murió), se fuerza una consulta puntual.
+    Timer {
+        interval: 20000
+        repeat: true
+        running: true
+        onTriggered: {
+            if (fetch.running || !watcher.running)
+                return;
+            const silentFor = Date.now() - root.watcherLastLineAt;
+            if (root.watcherLastLineAt > 0 && silentFor > interval
+                    && root.watcherReady) {
+                root.watcherReady = false;
+                fetch.running = true;
+            }
         }
     }
 

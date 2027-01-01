@@ -71,7 +71,7 @@ if [ -z "$qt_dir" ]; then
         fi
     done
 fi
-[ -n "$qt_dir" ] && [ -x "$qt_dir/bin/qmake" ] || {
+[ -n "$qt_dir" ] && { [ -x "$qt_dir/bin/qmake" ] || [ -x "$qt_dir/bin/qmake6" ]; } || {
     echo "build-kani: no encuentro Qt (define QT_DIR=<qt> o instala aqtinstall)" >&2
     exit 1
 }

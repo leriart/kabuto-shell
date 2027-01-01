@@ -125,6 +125,7 @@ PanelWindow {
         target: DesktopEntries
         function onApplicationsChanged() {
             dock.appEntryCache = {};
+            dock.runningAppsMemo = ({ key: "", pinned: null, value: [] });
         }
     }
 
@@ -139,8 +140,9 @@ PanelWindow {
     readonly property var runningApps: {
         const ids = dock.windowAppIds || [];
         const pinned = dock.pinnedApps || [];
+        const rows = dock.windows || [];
         const memo = dock.runningAppsMemo;
-        const key = JSON.stringify(ids);
+        const key = JSON.stringify(ids) + "|" + windowsSignature(rows);
         if (memo.key === key && memo.pinned === pinned)
             return memo.value;
         const seen = ({});
@@ -163,17 +165,28 @@ PanelWindow {
                 continue;
 
             const entry = desktopEntryForAppId(raw);
+            if (!hasUsableWindowRow(raw, entry, rows))
+                continue;
+            const entryId = entry
+                ? normalizeId(entry.id) : "";
+            if (entryId && seen["entry:" + entryId])
+                continue;
+            const commands = entryCommands(entry);
             seen[id] = true;
+            if (entryId)
+                seen["entry:" + entryId] = true;
             result.push({
-                key: "running:" + id,
+                key: "running:" + (entryId || id),
                 name: entry && entry.name ? entry.name : displayName(raw),
-                entryId: entry ? entry.id + ".desktop" : id + ".desktop",
+                entryId: entry
+                    ? entry.id + ".desktop"
+                    : (raw.endsWith(".desktop") ? raw : raw + ".desktop"),
                 icon: entry && entry.icon ? entry.icon : raw,
                 iconCandidates: DockEntries.iconCandidates(entry, raw),
                 focusId: id,
                 matches: [raw],
-                command: [],
-                newCommand: [],
+                command: commands.command,
+                newCommand: commands.newCommand,
                 pinned: false
             });
         }
@@ -1439,6 +1452,74 @@ PanelWindow {
             if (key === normalizeId(candidates[i]))
                 return true;
         }
+        // Mismo emparejamiento rico que usa la resolución de iconos: dominios,
+        // separadores y StartupWMClass (p. ej. org.prismlauncher.PrismLauncher
+        // contra prism_launcher.desktop).
+        const entry = desktopEntry(app);
+        return !!(entry && DockEntries.matchesAppId(entry, key));
+    }
+
+    // Fila de ventana que representa una app abierta de verdad. Una ventana
+    // oculta en el escritorio actual y no minimizada (fantasma de bandeja)
+    // no debe mantener el punto encendido ni bloquear el lanzamiento.
+    function windowRowUsable(row) {
+        if (!row || typeof row !== "object")
+            return false;
+        if (row.deleted === true)
+            return false;
+        if (row.hidden === true && row.minimized !== true
+                && row.visible !== false && row.onCurrentDesktop !== false)
+            return false;
+        return true;
+    }
+
+    function windowsSignature(rows) {
+        const list = rows || [];
+        const parts = [];
+        for (let i = 0; i < list.length; ++i) {
+            const row = list[i] || {};
+            parts.push(String(row.appId || "") + ":"
+                + (row.minimized === true ? "m" : "")
+                + (row.hidden === true ? "h" : "")
+                + (row.visible === false ? "v" : "")
+                + (row.onCurrentDesktop === false ? "d" : ""));
+        }
+        return parts.join(";");
+    }
+
+    function entryCommands(entry) {
+        const command = entry && entry.command
+            ? cleanCommand(entry.command) : [];
+        let newCommand = [];
+        const actions = entry && entry.actions ? entry.actions : [];
+        for (let i = 0; i < actions.length; ++i) {
+            const action = actions[i];
+            if (action && action.id === "new-window" && action.command
+                    && action.command.length > 0) {
+                newCommand = cleanCommand(action.command);
+                break;
+            }
+        }
+        if (newCommand.length === 0)
+            newCommand = command;
+        return { command: command, newCommand: newCommand };
+    }
+
+    function hasUsableWindowRow(raw, entry, rows) {
+        const list = rows || dock.windows || [];
+        const probe = {
+            focusId: normalizeId(raw),
+            entryId: entry ? entry.id + ".desktop" : raw,
+            matches: [raw]
+        };
+        for (let i = 0; i < list.length; ++i) {
+            const row = list[i];
+            if (!windowRowUsable(row))
+                continue;
+            if (matchesApp(probe, row.appId)
+                    || (entry && DockEntries.matchesAppId(entry, row.appId)))
+                return true;
+        }
         return false;
     }
 
@@ -1648,9 +1729,10 @@ PanelWindow {
 
     function countFor(app) {
         let count = 0;
-        const ids = dock.windowAppIds || [];
-        for (let i = 0; i < ids.length; ++i) {
-            if (matchesApp(app, ids[i]))
+        const rows = dock.windows || [];
+        for (let i = 0; i < rows.length; ++i) {
+            const row = rows[i];
+            if (windowRowUsable(row) && matchesApp(app, row.appId))
                 ++count;
         }
         return count;
@@ -1673,7 +1755,15 @@ PanelWindow {
     // nombre de la ventana no siempre coincide con el del icono.
     function targetIdsFor(app) {
         const ids = [];
-        const candidates = [app.focusId, app.entryId].concat(app.matches || []);
+        const entry = desktopEntry(app);
+        const candidates = [app.focusId, app.entryId]
+            .concat(app.matches || []);
+        if (entry) {
+            candidates.push(entry.id);
+            candidates.push(entry.id + ".desktop");
+            if (entry.startupClass)
+                candidates.push(entry.startupClass);
+        }
         for (let i = 0; i < candidates.length; ++i) {
             const id = normalizeId(candidates[i]);
             if (id && ids.indexOf(id) === -1)
@@ -1724,7 +1814,10 @@ PanelWindow {
     function launch(app, newInstance) {
         dock.noteTouchActivity();
         // Las apps que ya tienen ventanas se enfocan en vez de duplicarse.
-        if (app.pinned === false || (!newInstance && countFor(app) > 0)) {
+        // Si el estado quedó rancio (sin ninguna ventana real en dock.windows)
+        // o se pide otra ventana, se lanza la app en vez de llamar a KWin
+        // para que no haga nada.
+        if (!newInstance && countFor(app) > 0) {
             activateApp(app);
             return;
         }

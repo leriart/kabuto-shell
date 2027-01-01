@@ -41,10 +41,14 @@ Item {
             || root.device.state === UPowerDeviceState.FullyCharged
             || root.device.state === UPowerDeviceState.PendingCharge
             || UPower.onBattery === false)
+    readonly property int warnAt: BatterySettings.loaded
+        ? BatterySettings.warningThreshold : 20
+    readonly property int critAt: BatterySettings.loaded
+        ? BatterySettings.criticalThreshold : 10
     readonly property bool low: root.available && !root.pluggedIn
-        && root.percentage <= 20
+        && root.percentage <= root.warnAt
     readonly property bool critical: root.available && !root.pluggedIn
-        && root.percentage <= 10
+        && root.percentage <= root.critAt
     readonly property color batteryColor: root.critical
         ? Theme.m3Error
         : (root.low ? Theme.m3Error : Theme.m3Primary)

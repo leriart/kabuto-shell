@@ -49,8 +49,11 @@ Item {
     }
 
     function targets(screen) {
-        return root.targetScreen !== null
-            && root.sameScreen(root.targetScreen, screen);
+        if (root.targetScreen !== null
+                && root.sameScreen(root.targetScreen, screen))
+            return true;
+        return !root.screenHealthy(root.targetScreen)
+            && root.sameScreen(root.resolvedScreen(null), screen);
     }
 
     function resolvedScreen(screen) {

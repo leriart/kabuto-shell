@@ -94,6 +94,9 @@ Flickable {
     // Mensaje de error al guardar la escala (el reinicio sólo ocurre si el
     // CLI confirma la escritura).
     property string scaleError: ""
+    property var pendingScaleCommand: []
+    property var pendingSoundCommand: []
+    property var pendingClipboardCommand: []
 
     readonly property string currentVisualizer: musicSettings
         ? musicSettings.visualizer
@@ -374,13 +377,18 @@ Flickable {
         if (Math.abs(root.scaleValue - wanted) < 0.0001)
             return;
         root.scaleError = "";
-        scaleWriter.command = [
+        const command = [
             "kabuto-state", "scale",
             ThemeStyle.configDir + "/scale.env",
             ThemeStyle.configDir + "/../systemd/user/"
                 + "kabuto-shell.service.d/scale.conf",
             root.formatScaleKey(wanted)
         ];
+        if (scaleWriter.running) {
+            root.pendingScaleCommand = command;
+            return;
+        }
+        scaleWriter.command = command;
         scaleWriter.running = true;
     }
 
@@ -422,11 +430,16 @@ Flickable {
     function setSoundsEnabled(enabled) {
         if (root.soundsEnabled === enabled)
             return;
-        soundPrefsWriter.command = [
+        const command = [
             "kabuto-state", "set",
             ThemeStyle.configDir + "/sound.json",
             "enabled", enabled ? "true" : "false"
         ];
+        if (soundPrefsWriter.running) {
+            root.pendingSoundCommand = command;
+            return;
+        }
+        soundPrefsWriter.command = command;
         soundPrefsWriter.running = true;
     }
 
@@ -447,11 +460,16 @@ Flickable {
     function setClipboardEnabled(enabled) {
         if (root.clipboardEnabled === enabled)
             return;
-        clipboardPrefsWriter.command = [
+        const command = [
             "kabuto-state", "set",
             ThemeStyle.configDir + "/clipboard.json",
             "enabled", enabled ? "true" : "false"
         ];
+        if (clipboardPrefsWriter.running) {
+            root.pendingClipboardCommand = command;
+            return;
+        }
+        clipboardPrefsWriter.command = command;
         clipboardPrefsWriter.running = true;
     }
 
@@ -2817,6 +2835,13 @@ Flickable {
     Process {
         id: scaleWriter
         onExited: (exitCode) => {
+            if (root.pendingScaleCommand
+                    && root.pendingScaleCommand.length > 0) {
+                scaleWriter.command = root.pendingScaleCommand;
+                root.pendingScaleCommand = [];
+                scaleWriter.running = true;
+                return;
+            }
             if (exitCode === 0) {
                 scaleFile.reload();
                 root.scalePreview = -1;
@@ -2846,7 +2871,16 @@ Flickable {
 
     Process {
         id: soundPrefsWriter
-        onExited: soundPrefsFile.reload()
+        onExited: {
+            if (root.pendingSoundCommand
+                    && root.pendingSoundCommand.length > 0) {
+                soundPrefsWriter.command = root.pendingSoundCommand;
+                root.pendingSoundCommand = [];
+                soundPrefsWriter.running = true;
+                return;
+            }
+            soundPrefsFile.reload();
+        }
     }
 
     FileView {
@@ -2868,7 +2902,16 @@ Flickable {
 
     Process {
         id: clipboardPrefsWriter
-        onExited: clipboardPrefsFile.reload()
+        onExited: {
+            if (root.pendingClipboardCommand
+                    && root.pendingClipboardCommand.length > 0) {
+                clipboardPrefsWriter.command = root.pendingClipboardCommand;
+                root.pendingClipboardCommand = [];
+                clipboardPrefsWriter.running = true;
+                return;
+            }
+            clipboardPrefsFile.reload();
+        }
     }
 
     Process {

@@ -23,6 +23,57 @@ function normalizeId(id) {
     return String(id || "").toLowerCase().replace(/\.desktop$/, "");
 }
 
+function compactId(value) {
+    return String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function lastSegment(value) {
+    const raw = String(value || "").trim();
+    if (raw.length === 0)
+        return "";
+    const parts = raw.split(".");
+    return parts[parts.length - 1];
+}
+
+function bounded(value, key, atStart) {
+    const raw = String(value || "").toLowerCase();
+    if (raw.length === 0 || key.length === 0)
+        return false;
+    const index = atStart ? raw.indexOf(key) : raw.lastIndexOf(key);
+    if (index === -1)
+        return false;
+    const boundaryIndex = atStart ? key.length : raw.length - key.length;
+    if (boundaryIndex === 0 || boundaryIndex === raw.length)
+        return true;
+    const char = atStart
+        ? raw.charAt(boundaryIndex) : raw.charAt(boundaryIndex - 1);
+    return /[._-]/.test(char);
+}
+
+// Mismo criterio laxo que DockEntries.matchesAppId: dominios, separadores y
+// StartupWMClass distintos no impiden encontrar la ventana real de la app.
+function idMatches(candidate, appId) {
+    const left = normalizeId(candidate);
+    const right = normalizeId(appId);
+    if (!left || !right)
+        return false;
+    if (left === right)
+        return true;
+    const a = compactId(left);
+    const b = compactId(right);
+    const tailA = compactId(lastSegment(left));
+    const tailB = compactId(lastSegment(right));
+    if (a && (a === b || a === tailB || b === tailA))
+        return true;
+    if (a.length >= 5 && (bounded(right, a, true)
+            || bounded(right, a, false)))
+        return true;
+    if (b.length >= 5 && (bounded(left, b, true)
+            || bounded(left, b, false)))
+        return true;
+    return false;
+}
+
 function candidatesOf(target) {
     const ids = [];
     const parts = String(target || "").split("|");
@@ -34,19 +85,27 @@ function candidatesOf(target) {
     return ids;
 }
 
+function matchesTargets(appId, wanted) {
+    for (let i = 0; i < wanted.length; ++i) {
+        if (idMatches(wanted[i], appId))
+            return true;
+    }
+    return false;
+}
+
 function windowsOf(targets) {
     const wanted = candidatesOf(targets);
     return workspace.windowList().filter(function(window) {
         return window && !window.deleted && window.normalWindow
             && !window.skipTaskbar
-            && wanted.indexOf(normalizeId(appIdFor(window))) !== -1;
+            && matchesTargets(appIdFor(window), wanted);
     });
 }
 
 function isFromApp(window, targets) {
     if (!window)
         return false;
-    return candidatesOf(targets).indexOf(normalizeId(appIdFor(window))) !== -1;
+    return matchesTargets(appIdFor(window), candidatesOf(targets));
 }
 
 function restore(window) {
@@ -88,6 +147,44 @@ function closeApp(targets) {
     return closed > 0 ? "close" : "none";
 }
 
+function windowIsOnCurrentDesktop(window) {
+    try {
+        if (!window)
+            return true;
+        if (window.onAllDesktops === true)
+            return true;
+        const desktops = window.desktops;
+        if (desktops && typeof desktops.length === "number") {
+            if (desktops.length === 0)
+                return true;
+            let output = null;
+            try { output = window.output || null; } catch (eOut) {}
+            let current = null;
+            try {
+                if (output && workspace
+                        && typeof workspace.currentDesktopForScreen
+                            === "function")
+                    current = workspace.currentDesktopForScreen(output);
+            } catch (ePer) {}
+            if (!current && workspace && workspace.currentDesktop)
+                current = workspace.currentDesktop;
+            if (!current)
+                return true;
+            const currentId = String(current.id !== undefined
+                ? current.id : current);
+            for (let i = 0; i < desktops.length; ++i) {
+                const desk = desktops[i];
+                const id = String(desk && desk.id !== undefined
+                    ? desk.id : desk);
+                if (id === currentId)
+                    return true;
+            }
+            return false;
+        }
+    } catch (e) {}
+    return true;
+}
+
 function applyAction(targets, activeHint) {
     const windows = windowsOf(targets);
     if (windows.length === 0)
@@ -106,16 +203,20 @@ function applyAction(targets, activeHint) {
     const activeWindow = workspace.activeWindow;
     const activeIsTarget = isFromApp(activeWindow, targets);
     // La pista de la shell cubre el caso en que el clic robó el foco: sin ella
-    // no se podría distinguir "enfocar" de "minimizar".
+    // no se podría distinguir "enfocar" de "minimizar". Si la app no está en
+    // el escritorio actual, el clic debe cambiarse a su escritorio y enfocar,
+    // nunca minimizar una ventana que el usuario no está viendo.
     const hintIsTarget = !!activeHint
-        && candidatesOf(targets).indexOf(normalizeId(activeHint)) !== -1;
-
-    if (activeIsTarget || hintIsTarget) {
-        minimize(activeIsTarget ? activeWindow : windows[windows.length - 1]);
+        && matchesTargets(activeHint, candidatesOf(targets));
+    const focusedWindow = activeIsTarget
+        ? activeWindow : windows[windows.length - 1];
+    if ((activeIsTarget || hintIsTarget)
+            && windowIsOnCurrentDesktop(focusedWindow)) {
+        minimize(focusedWindow);
         return "minimize";
     }
 
-    focus(windows[windows.length - 1]);
+    focus(focusedWindow);
     return "focus";
 }
 

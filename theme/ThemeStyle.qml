@@ -1644,6 +1644,9 @@ Item {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
+        // Inline: bajo Kani la señal loaded puede llegar antes de que un
+        // Connections hermano conecte y loaded quedaba false para siempre.
+        onLoaded: root.onLoaded()
 
         JsonAdapter {
             id: adapter
@@ -1666,9 +1669,7 @@ Item {
         }
     }
 
-    Connections {
-        target: file
-        function onLoaded() {
+    function onLoaded() {
             // Mientras hay una escritura propia en vuelo o en cola, la
             // recarga puede traer el contenido anterior: no pisar el estado
             // optimista ni el payload pendiente.
@@ -1734,7 +1735,6 @@ Item {
             if (typeof root.reconcileProfile === "function"
                     && root.ricesLoaded === true)
                 root.reconcileProfile();
-        }
     }
 
     // rices.json se lee como texto para tolerar ausencia, JSON corrupto o

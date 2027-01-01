@@ -243,8 +243,16 @@ while true; do
     fi
 
     log=""
-    if [ -n "$pid" ] && [ -e "$RUNTIME_DIR/quickshell/by-pid/$pid/log.log" ]; then
-        log="$RUNTIME_DIR/quickshell/by-pid/$pid/log.log"
+    if [ -n "$pid" ]; then
+        # Quickshell C++ usa quickshell/by-pid; Kani/qs pueden usar su propio
+        # directorio. Se elige el log que exista para el PID vivo.
+        for log_root in quickshell kani qs; do
+            candidate_log="$RUNTIME_DIR/$log_root/by-pid/$pid/log.log"
+            if [ -e "$candidate_log" ]; then
+                log="$candidate_log"
+                break
+            fi
+        done
     fi
 
     if [ -n "$log" ] && [ "$log" != "$current_log" ]; then

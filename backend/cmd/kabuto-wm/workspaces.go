@@ -93,8 +93,17 @@ func windowsCachePath() string {
 func windowsCacheIsCurrent(path string, data map[string]any) bool {
 	bootID := kdeutil.ReadBootID()
 	cached, _ := data["bootId"].(string)
-	if bootID != "" && cached != "" {
-		return cached == bootID
+	if bootID != "" && cached != "" && cached != bootID {
+		return false
+	}
+	// El puente publica updatedAt en cada latido. Si el puente o el daemon
+	// murieron hace rato, el estado de ventanas queda caducado y no debe
+	// seguir pintando apps cerradas ni ocultando la shell con geometría vieja.
+	if updated, ok := data["updatedAt"].(float64); ok && updated > 0 {
+		const maxAge = 90 * time.Second
+		if time.Since(time.UnixMilli(int64(updated))) > maxAge {
+			return false
+		}
 	}
 	started := kdeutil.BootTime()
 	if started <= 0 {

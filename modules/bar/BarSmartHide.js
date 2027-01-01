@@ -99,6 +99,7 @@ function windowMatches(metrics, win) {
     if (win.normal === false || win.normalWindow === false
             || win.skipTaskbar === true || win.dock === true
             || win.desktopWindow === true || win.deleted === true
+            || win.dialog === true || win.transient === true
             || win.onCurrentDesktop === false) {
         return false;
     }
@@ -119,7 +120,19 @@ function windowMatches(metrics, win) {
 // El puente KWin publica la geometría en coordenadas del compositor, pero la
 // barra vive en coordenadas QML divididas por QT_SCALE_FACTOR (QScreen::size).
 // Se pasa la ventana a las mismas unidades antes de compararla con bodyRect.
-function coordinateScale(metrics) {
+function coordinateScale(metrics, win) {
+    // Tamaño de la salida publicado por el puente / ancho lógico de QScreen:
+    // escala real por monitor, sin depender de que KDE y QT_SCALE_FACTOR
+    // coincidan.
+    var outputWidth = Number(win && win.outputWidth);
+    var screenWidth = Number(metrics && metrics.screenWidth);
+    if (isFinite(outputWidth) && outputWidth > 0
+            && isFinite(screenWidth) && screenWidth > 0) {
+        var measured = outputWidth / screenWidth;
+        if (isFinite(measured) && measured > 0) {
+            return measured;
+        }
+    }
     var scale = Number(metrics && metrics.shellScale);
     if (!isFinite(scale) || scale <= 0) {
         return 1;
@@ -133,7 +146,7 @@ function windowNear(metrics, win, margin) {
     if (!windowMatches(metrics, win)) {
         return false;
     }
-    var scale = coordinateScale(metrics);
+    var scale = coordinateScale(metrics, win);
     var x = Number(win.x) / scale;
     var y = Number(win.y) / scale;
     var width = Number(win.width) / scale;

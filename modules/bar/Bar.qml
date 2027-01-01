@@ -145,6 +145,11 @@ PanelWindow {
         if (powerMenuState && powerMenuState.opened)
             powerMenuState.close();
         if (secondMenuState.opened) {
+            const wanted = category ? String(category) : "calendario";
+            if (category && wanted !== String(secondMenuState.category)) {
+                secondMenuState.category = wanted;
+                return;
+            }
             secondMenuState.close();
             return;
         }
@@ -171,11 +176,17 @@ PanelWindow {
     }
 
     function openPowerMenu() {
+        if (powerMenuState && powerMenuState.opened) {
+            powerMenuState.close();
+            return;
+        }
         closeTrayMenu();
         if (windowSwitcherState && windowSwitcherState.opened)
             windowSwitcherState.close();
         if (appMenuState && appMenuState.opened)
             appMenuState.close();
+        if (secondMenuState && secondMenuState.opened)
+            secondMenuState.close();
         if (powerMenuState)
             powerMenuState.open(bar.screen);
     }
@@ -1461,7 +1472,9 @@ PanelWindow {
                                 if (slot && slot.moduleId === "resources"
                                         && slot.loaded
                                         && slot.loaded.visible !== false
+                                        && slot.loaded.anyRingVisible === true
                                         && slot.visible !== false
+                                        && slot.width > 0
                                         && slot.opacity > 0)
                                     return true;
                             }
@@ -1856,6 +1869,7 @@ PanelWindow {
                                             && bar.smartState !== "hidden"
                                         placement: bar.position
                                         windowAppIds: bar.windowAppIds
+                                        windows: bar.windows
                                         activeAppId: bar.activeWindowAppId
                                         menuState: bar.trayMenuState
                                         barScreen: bar.screen
@@ -2069,7 +2083,9 @@ PanelWindow {
 
                         Component {
                             id: hPowerProfile
-                            PowerProfile {}
+                            PowerProfile {
+                                resources: bar.resources
+                            }
                         }
 
                         Component {
@@ -2269,6 +2285,7 @@ PanelWindow {
                                             && bar.smartState !== "hidden"
                                         placement: bar.position
                                         windowAppIds: bar.windowAppIds
+                                        windows: bar.windows
                                         activeAppId: bar.activeWindowAppId
                                         menuState: bar.trayMenuState
                                         barScreen: bar.screen
@@ -2369,7 +2386,7 @@ PanelWindow {
                             // En vertical la bandeja desplegada crece bajo los anillos y
                             // los empujaría fuera de la barra: se apartan mientras esté
                             // abierta.
-                            readonly property bool ringsShown: trayV.collapsed && BarLayout.isVisible("resources") && !bar.shortVertical
+                            readonly property bool ringsShown: trayV.collapsed && BarLayout.isVisible("resources") && !bar.shortVertical && anyRingVisible
                             onRingsShownChanged: bar.syncResourceDemand()
                             opacity: ringsShown ? 1 : 0
                             Behavior on opacity {
@@ -2557,7 +2574,9 @@ PanelWindow {
 
     Component {
         id: statusPowerProfileComponent
-        PowerProfile {}
+        PowerProfile {
+            resources: bar.resources
+        }
     }
 
     Component {
