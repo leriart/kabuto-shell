@@ -210,9 +210,19 @@ func stopSampler(datadir string) error {
 	}
 	if waitForDeath(pid, stopWaitBudget) {
 		fmt.Printf("kabuto-spectrumfeed: sampler %d detenido\n", pid)
-	} else {
-		fmt.Printf("kabuto-spectrumfeed: el sampler %d no murió en %s tras SIGTERM\n", pid, stopWaitBudget)
+		removePidFileIfSame(datadir, pid)
+		return nil
 	}
-	removePidFileIfSame(datadir, pid)
-	return nil
+	// El sampler ignoró SIGTERM: escalar a SIGKILL antes de rendirse. Si aun
+	// así sigue vivo no se retira el pidfile para no perder su rastro.
+	fmt.Printf("kabuto-spectrumfeed: el sampler %d no murió tras SIGTERM; se envía SIGKILL\n", pid)
+	if err := killFunc(pid, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+		return fmt.Errorf("kabuto-spectrumfeed: no se pudo enviar SIGKILL al sampler %d: %w", pid, err)
+	}
+	if waitForDeath(pid, stopWaitBudget) {
+		fmt.Printf("kabuto-spectrumfeed: sampler %d detenido con SIGKILL\n", pid)
+		removePidFileIfSame(datadir, pid)
+		return nil
+	}
+	return fmt.Errorf("kabuto-spectrumfeed: el sampler %d sigue vivo tras SIGKILL; pidfile conservado", pid)
 }

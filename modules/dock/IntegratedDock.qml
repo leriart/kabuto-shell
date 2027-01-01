@@ -18,6 +18,8 @@ Item {
     property string placement: "top"
     property bool vertical: false
     property var windowAppIds: []
+    // Ventanas normales con geometría/estado (las publica ActiveWindowService).
+    property var windows: []
     property string activeAppId: ""
     property var menuState: null
     property var barScreen: null
@@ -71,6 +73,7 @@ Item {
         target: DesktopEntries
         function onApplicationsChanged() {
             root.appEntryCache = {};
+            root.runningAppsMemo = ({ key: "", pinned: null, value: [] });
         }
     }
 
@@ -81,8 +84,9 @@ Item {
     readonly property var runningApps: {
         const ids = root.windowAppIds || [];
         const pinned = root.pinnedApps || [];
+        const rows = root.windows || [];
         const memo = root.runningAppsMemo;
-        const key = JSON.stringify(ids);
+        const key = JSON.stringify(ids) + "|" + windowsSignature(rows);
         if (memo.key === key && memo.pinned === pinned)
             return memo.value;
         const seen = ({});
@@ -102,17 +106,27 @@ Item {
             if (isPinned)
                 continue;
             const entry = root.desktopEntryForAppId(raw);
+            if (!hasUsableWindowRow(raw, entry, rows))
+                continue;
+            const entryId = entry ? root.normalizeId(entry.id) : "";
+            if (entryId && seen["entry:" + entryId])
+                continue;
+            const commands = entryCommands(entry);
             seen[id] = true;
+            if (entryId)
+                seen["entry:" + entryId] = true;
             result.push({
-                key: "running:" + id,
+                key: "running:" + (entryId || id),
                 name: entry && entry.name ? entry.name : root.displayName(raw),
-                entryId: entry ? entry.id + ".desktop" : id + ".desktop",
+                entryId: entry
+                    ? entry.id + ".desktop"
+                    : (raw.endsWith(".desktop") ? raw : raw + ".desktop"),
                 icon: entry && entry.icon ? entry.icon : raw,
                 iconCandidates: DockEntries.iconCandidates(entry, raw),
                 focusId: id,
                 matches: [raw],
-                command: [],
-                newCommand: [],
+                command: commands.command,
+                newCommand: commands.newCommand,
                 pinned: false
             });
         }
@@ -473,6 +487,68 @@ Item {
             if (key === root.normalizeId(candidates[i]))
                 return true;
         }
+        const entry = root.desktopEntry(app);
+        return !!(entry && DockEntries.matchesAppId(entry, key));
+    }
+
+    function windowRowUsable(row) {
+        if (!row || typeof row !== "object")
+            return false;
+        if (row.deleted === true)
+            return false;
+        if (row.hidden === true && row.minimized !== true
+                && row.visible !== false && row.onCurrentDesktop !== false)
+            return false;
+        return true;
+    }
+
+    function windowsSignature(rows) {
+        const list = rows || [];
+        const parts = [];
+        for (let i = 0; i < list.length; ++i) {
+            const row = list[i] || {};
+            parts.push(String(row.appId || "") + ":"
+                + (row.minimized === true ? "m" : "")
+                + (row.hidden === true ? "h" : "")
+                + (row.visible === false ? "v" : "")
+                + (row.onCurrentDesktop === false ? "d" : ""));
+        }
+        return parts.join(";");
+    }
+
+    function entryCommands(entry) {
+        const command = entry && entry.command
+            ? root.cleanCommand(entry.command) : [];
+        let newCommand = [];
+        const actions = entry && entry.actions ? entry.actions : [];
+        for (let i = 0; i < actions.length; ++i) {
+            const action = actions[i];
+            if (action && action.id === "new-window" && action.command
+                    && action.command.length > 0) {
+                newCommand = root.cleanCommand(action.command);
+                break;
+            }
+        }
+        if (newCommand.length === 0)
+            newCommand = command;
+        return { command: command, newCommand: newCommand };
+    }
+
+    function hasUsableWindowRow(raw, entry, rows) {
+        const list = rows || root.windows || [];
+        const probe = {
+            focusId: root.normalizeId(raw),
+            entryId: entry ? entry.id + ".desktop" : raw,
+            matches: [raw]
+        };
+        for (let i = 0; i < list.length; ++i) {
+            const row = list[i];
+            if (!windowRowUsable(row))
+                continue;
+            if (root.matchesApp(probe, row.appId)
+                    || (entry && DockEntries.matchesAppId(entry, row.appId)))
+                return true;
+        }
         return false;
     }
 
@@ -663,9 +739,10 @@ Item {
 
     function countFor(app) {
         let count = 0;
-        const ids = root.windowAppIds || [];
-        for (let i = 0; i < ids.length; ++i) {
-            if (root.matchesApp(app, ids[i]))
+        const rows = root.windows || [];
+        for (let i = 0; i < rows.length; ++i) {
+            const row = rows[i];
+            if (windowRowUsable(row) && root.matchesApp(app, row.appId))
                 ++count;
         }
         return count;
@@ -685,7 +762,15 @@ Item {
 
     function targetIdsFor(app) {
         const ids = [];
-        const candidates = [app.focusId, app.entryId].concat(app.matches || []);
+        const entry = root.desktopEntry(app);
+        const candidates = [app.focusId, app.entryId]
+            .concat(app.matches || []);
+        if (entry) {
+            candidates.push(entry.id);
+            candidates.push(entry.id + ".desktop");
+            if (entry.startupClass)
+                candidates.push(entry.startupClass);
+        }
         for (let i = 0; i < candidates.length; ++i) {
             const id = root.normalizeId(candidates[i]);
             if (id && ids.indexOf(id) === -1)
@@ -726,7 +811,7 @@ Item {
     }
 
     function launch(app, newInstance) {
-        if (app.pinned === false || (!newInstance && root.countFor(app) > 0)) {
+        if (!newInstance && root.countFor(app) > 0) {
             root.activateApp(app);
             return;
         }

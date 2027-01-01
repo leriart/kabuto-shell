@@ -97,6 +97,9 @@ function search(windows, query, limit) {
         var uuid = String(row.uuid || "").trim();
         if (uuid.length === 0)
             continue;
+        if (row.hidden === true && row.minimized !== true
+                && row.visible !== false)
+            continue;
         var score = scoreWindow(row, query);
         if (score < 0)
             continue;

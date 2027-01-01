@@ -991,6 +991,13 @@ Item {
                 anchorH = optionsButton.height;
             }
 
+            Timer {
+                interval: 120
+                repeat: true
+                running: root.optionsOpen || root.optionsClosing
+                onTriggered: optionsPopup.refreshAnchor()
+            }
+
             Component.onCompleted: {
                 refreshAnchor();
                 Qt.callLater(function() {

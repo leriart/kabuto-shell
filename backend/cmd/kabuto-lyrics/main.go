@@ -20,6 +20,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -84,8 +85,22 @@ func writeCacheFile(path string, data []byte) error {
 	return nil
 }
 
-func cacheKey(artist, title string) string {
+func legacyCacheKey(artist, title string) string {
 	sum := sha1.Sum([]byte(artist + "|" + title))
+	return hex.EncodeToString(sum[:])
+}
+
+func cacheKey(artist, title, album, duration string) string {
+	// Incluye álbum y duración: dos versiones de la misma canción no deben
+	// compartir letra cacheada. El prefijo versiona el formato.
+	seconds := "0"
+	if value, err := strconv.ParseFloat(strings.TrimSpace(duration), 64); err == nil {
+		seconds = strconv.FormatInt(int64(value), 10)
+	} else if trimmed := strings.TrimSpace(duration); trimmed != "" {
+		seconds = trimmed
+	}
+	material := "v2|" + artist + "|" + title + "|" + album + "|" + seconds
+	sum := sha1.Sum([]byte(material))
 	return hex.EncodeToString(sum[:])
 }
 
@@ -157,12 +172,15 @@ func main() {
 
 	dir := cacheDir()
 	_ = os.MkdirAll(dir, 0o755)
-	cachePath := filepath.Join(dir, cacheKey(artist, title)+".json") // atómico al guardar
-	if info, err := os.Stat(cachePath); err == nil && info.Size() > 0 {
-		if data, err := os.ReadFile(cachePath); err == nil {
-			os.Stdout.Write(data)
-			os.Stdout.WriteString("\n")
-			return
+	cachePath := filepath.Join(dir, cacheKey(artist, title, album, duration)+".json") // atómico al guardar
+	legacyPath := filepath.Join(dir, legacyCacheKey(artist, title)+".json")
+	for _, candidate := range []string{cachePath, legacyPath} {
+		if info, err := os.Stat(candidate); err == nil && info.Size() > 0 {
+			if data, err := os.ReadFile(candidate); err == nil {
+				os.Stdout.Write(data)
+				os.Stdout.WriteString("\n")
+				return
+			}
 		}
 	}
 

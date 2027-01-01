@@ -62,7 +62,7 @@ Item {
     // Si no hay hueco real (por ejemplo, sin módulo reloj o barra muy
     // estrecha) el chip no se dibuja a ancho 0/recortado: se oculta.
     readonly property bool showable: root.active
-        && (root.vertical || root.maxWidth >= 96)
+        && (root.vertical || root.maxWidth >= 28)
 
     // Icono de la app que lanzó el aviso; si no trae uno, el genérico de
     // notificación (firstOf nunca devuelve "" porque cae al icono genérico).

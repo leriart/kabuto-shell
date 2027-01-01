@@ -49,16 +49,22 @@ PanelWindow {
     // abrir y cerrar en fundido con OutQuart; sin deslizamiento desde abajo.
     readonly property int animOpen: 260
     readonly property int animClose: 170
-    readonly property int cardWidth: HandheldMode.enabled
-        ? Math.min((root.menuScreen ? root.menuScreen.width : 1920) - 16,
-            Math.max(640, Math.round((root.menuScreen ? root.menuScreen.width : 1920) * 0.94)))
-        : Math.min(860,
-            Math.max(640, Math.round((root.menuScreen ? root.menuScreen.width : 1920) * 0.60)))
-    readonly property int cardHeight: HandheldMode.enabled
-        ? Math.min((root.menuScreen ? root.menuScreen.height : 1080) - 16,
-            Math.max(460, Math.round((root.menuScreen ? root.menuScreen.height : 1080) * 0.92)))
-        : Math.min(620,
-            Math.max(460, Math.round((root.menuScreen ? root.menuScreen.height : 1080) * 0.62)))
+    readonly property int cardWidth: {
+        const vw = root.menuScreen ? root.menuScreen.width : 1920;
+        const limit = Math.max(280, vw - 16);
+        if (HandheldMode.enabled)
+            return Math.min(limit, Math.max(280, Math.round(vw * 0.94)));
+        return Math.min(860, limit,
+            Math.max(Math.min(640, limit), Math.round(vw * 0.60)));
+    }
+    readonly property int cardHeight: {
+        const vh = root.menuScreen ? root.menuScreen.height : 1080;
+        const limit = Math.max(360, vh - 16);
+        if (HandheldMode.enabled)
+            return Math.min(limit, Math.max(360, Math.round(vh * 0.92)));
+        return Math.min(620, limit,
+            Math.max(Math.min(460, limit), Math.round(vh * 0.62)));
+    }
     // Columna reservada para el rail (margen + barra). La barra mide
     // railWidth - 2 * railInset de ancho; baja railInset para pegarla más al
     // borde del menú o sube railWidth para hacerla más ancha.
@@ -669,7 +675,8 @@ PanelWindow {
 
     function matchesForEntry(entry, id) {
         const result = [];
-        const candidates = [id, entry ? entry.id : ""];
+        const candidates = [id, entry ? entry.id : "",
+            entry ? entry.startupClass : ""];
         for (let i = 0; i < candidates.length; ++i) {
             const value = root.normalizeId(candidates[i]);
             if (value && result.indexOf(value) === -1)

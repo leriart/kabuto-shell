@@ -187,8 +187,15 @@ function activeIdentity(win) {
 }
 
 function isShellIdentity(ident) {
-    var value = String((ident && ident.class) || "").toLowerCase();
-    return value.indexOf("quickshell") !== -1;
+    var value = String((ident && ident.class) || "")
+        .trim().toLowerCase().replace(/\.desktop$/, "");
+    if (!value)
+        return false;
+    if (value.indexOf("quickshell") !== -1)
+        return true;
+    return value === "qs" || value === "kani" || value === "qs-rs"
+        || value === "qsrs" || value === "kani-shell"
+        || value === "kabuto-shell";
 }
 
 function isNormalWindow(win) {
@@ -266,8 +273,24 @@ function windowRecords() {
         }
         var outputName = "";
         try { outputName = c.output ? String(c.output.name || "") : ""; } catch (e3) {}
+        var outputWidth = 0;
+        var outputHeight = 0;
+        try {
+            var outGeom = c.output && c.output.geometry;
+            if (outGeom) {
+                outputWidth = Math.round(Number(outGeom.width) || 0);
+                outputHeight = Math.round(Number(outGeom.height) || 0);
+            }
+        } catch (eOutGeom) {}
         var minimized = false;
         try { minimized = c.minimized === true; } catch (e4) {}
+        var hidden = false;
+        try { hidden = c.hidden === true; } catch (eHidden) {}
+        var dialog = false;
+        try { dialog = c.dialog === true; } catch (eDialog) {}
+        var transient = false;
+        try { transient = c.transient === true; } catch (eTransient) {}
+        var onCurrentDesktop = windowVisibleOnCurrentDesktop(c);
         var maximized = false;
         try {
             maximized = c.maximizeMode === 3 || c.maximizeMode === 1
@@ -303,11 +326,17 @@ function windowRecords() {
             width: geom.width,
             height: geom.height,
             output: outputName,
+            outputWidth: outputWidth,
+            outputHeight: outputHeight,
             minimized: minimized,
+            hidden: hidden,
+            dialog: dialog,
+            transient: transient,
             maximized: maximized,
             fullScreen: fullScreen,
             onAllDesktops: onAllDesktops,
-            visible: windowVisibleOnCurrentDesktop(c),
+            onCurrentDesktop: onCurrentDesktop,
+            visible: onCurrentDesktop,
             active: isActive
         });
     }
@@ -404,7 +433,8 @@ function push() {
             "PushState", JSON.stringify({ current: cur, desktops: list, occupied: occ, active: act,
                                           windows: windowRecords(),
                                           perOutput: perOutput, focusedScreen: focusedScreen,
-                                          occupiedPerOutput: occByOutput }));
+                                          occupiedPerOutput: occByOutput,
+                                          updatedAt: Date.now() }));
     } catch (e) { /* demonio aún no corre; reintentará en el próximo cambio */ }
 }
 
@@ -474,8 +504,14 @@ function watchClient(c) {
         try { if (c.active === true) { rememberActiveNormal(c); } } catch (e) {}
         schedulePush();
     });
-    onConnect(c, "hiddenChanged", raiseInputMethodWindows);
-    onConnect(c, "windowShown", raiseInputMethodWindows);
+    onConnect(c, "hiddenChanged", function () {
+        schedulePush();
+        raiseInputMethodWindows();
+    });
+    onConnect(c, "windowShown", function () {
+        schedulePush();
+        raiseInputMethodWindows();
+    });
 }
 
 function onConnect(obj, name, fn) {
@@ -558,6 +594,7 @@ try {
     });
     onConnect(workspace, "activeOutputChanged", schedulePush);
     onConnect(workspace, "stackingOrderChanged", raiseInputMethodWindows);
+    onConnect(workspace, "stackingOrderChanged", schedulePush);
 } catch (e) {}
 
 push();
@@ -575,7 +612,16 @@ try {
     bootPushTimer.singleShot = false;
     bootPushTimer.timeout.connect(function () {
         bootPushAttempts += 1;
-        if (bootPushAttempts > 20) { bootPushTimer.stop(); return; }
+        if (bootPushAttempts === 20) {
+            // Tras la ventana de arranque, el mismo timer queda como latido
+            // lento para repoblar el caché si el daemon se reinicia o un push
+            // se perdió mientras estaba caído.
+            try { bootPushTimer.interval = 15000; } catch (e) {}
+        }
+        if (bootPushAttempts > 20) {
+            schedulePush();
+            return;
+        }
         push();
     });
     bootPushTimer.start();

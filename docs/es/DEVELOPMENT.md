@@ -2,10 +2,11 @@
 
 Kabuto Shell (兜) es un **shell de escritorio propio** para **KDE Plasma 6
 Wayland**, construido con la API de **Quickshell 0.3** y **Qt 6 / QML**; el
-runtime por defecto es **Kani** (proyecto aparte en
-<https://github.com/leriart/kani>, consumido por release; mismo QML, sin
-tocar el backend Go; ver [`../../runtime/README.md`](runtime/README.md)), con el
-`quickshell` C++ como escape explícito (`KABUTO_RUNTIME=quickshell`). Nació como fork
+runtime por defecto es de momento **quickshell** C++ del sistema; Kani
+(proyecto aparte en <https://github.com/leriart/kani>, consumido por release;
+mismo QML, sin tocar el backend Go; ver
+[`../../runtime/README.md`](runtime/README.md)) queda como opt-in explícito
+(`KABUTO_RUNTIME=kani`). Nació como fork
 de **Caparazón Shell** (GPL-3.0): esa procedencia legal se conserva en
 [`FORK.md`](../../FORK.md), [`NOTICE`](../../NOTICE) y §9, pero la identidad, la
 arquitectura actual y las decisiones de producto son de Kabuto y no dependen

@@ -32,6 +32,7 @@ Flickable {
     property real dockRecolorStrength: 1.0
     property string dockIconStyle: "auto"
     property bool dockLoaded: false
+    property var pendingDockCommand: []
     // Sección global activa del panel: barra o dock.
     property string configuring: "bar"
     // La pestaña Dock se instancia la primera vez que se abre y se conserva.
@@ -210,10 +211,15 @@ Flickable {
     function setDockAnchored(anchored) {
         if (root.dockAnchored === anchored)
             return;
-        dockWriter.command = [
+        const command = [
             "kabuto-state", "set", root.dockPath,
             "dockPinned", anchored ? "true" : "false"
         ];
+        if (dockWriter.running) {
+            root.pendingDockCommand = command;
+            return;
+        }
+        dockWriter.command = command;
         dockWriter.running = true;
     }
 
@@ -222,9 +228,14 @@ Flickable {
         if (Math.abs(wanted - root.dockScale) < 0.001)
             return;
         root.dockScale = wanted;
-        dockWriter.command = [
+        const command = [
             "kabuto-state", "set", root.dockPath, "dockScale", String(wanted)
         ];
+        if (dockWriter.running) {
+            root.pendingDockCommand = command;
+            return;
+        }
+        dockWriter.command = command;
         dockWriter.running = true;
     }
 
@@ -233,10 +244,15 @@ Flickable {
         if (root.dockRecolor === wanted)
             return;
         root.dockRecolor = wanted;
-        dockWriter.command = [
+        const command = [
             "kabuto-state", "set", root.dockPath,
             "dockRecolor", wanted ? "true" : "false"
         ];
+        if (dockWriter.running) {
+            root.pendingDockCommand = command;
+            return;
+        }
+        dockWriter.command = command;
         dockWriter.running = true;
     }
 
@@ -245,10 +261,15 @@ Flickable {
         if (Math.abs(wanted - root.dockRecolorStrength) < 0.001)
             return;
         root.dockRecolorStrength = wanted;
-        dockWriter.command = [
+        const command = [
             "kabuto-state", "set", root.dockPath,
             "dockRecolorStrength", String(wanted)
         ];
+        if (dockWriter.running) {
+            root.pendingDockCommand = command;
+            return;
+        }
+        dockWriter.command = command;
         dockWriter.running = true;
     }
 
@@ -257,10 +278,15 @@ Flickable {
         if (root.dockIconStyle === wanted)
             return;
         root.dockIconStyle = wanted;
-        dockWriter.command = [
+        const command = [
             "kabuto-state", "set", root.dockPath,
             "dockIconStyle", wanted
         ];
+        if (dockWriter.running) {
+            root.pendingDockCommand = command;
+            return;
+        }
+        dockWriter.command = command;
         dockWriter.running = true;
     }
 
@@ -269,20 +295,30 @@ Flickable {
         const destination = index + delta;
         if (index < 0 || destination < 0 || destination >= list.length)
             return;
-        dockWriter.command = [
+        const command = [
             "kabuto-state", "list-move", root.dockPath,
             "pinned", String(index), delta < 0 ? "-1" : "1"
         ];
+        if (dockWriter.running) {
+            root.pendingDockCommand = command;
+            return;
+        }
+        dockWriter.command = command;
         dockWriter.running = true;
     }
 
     function removePinned(index) {
         if (index < 0 || index >= (root.pinnedApps || []).length)
             return;
-        dockWriter.command = [
+        const command = [
             "kabuto-state", "list-remove", root.dockPath,
             "pinned", String(index)
         ];
+        if (dockWriter.running) {
+            root.pendingDockCommand = command;
+            return;
+        }
+        dockWriter.command = command;
         dockWriter.running = true;
     }
 
@@ -1209,6 +1245,15 @@ Flickable {
 
     Process {
         id: dockWriter
-        onExited: dockFile.reload()
+        onExited: {
+            if (root.pendingDockCommand
+                    && root.pendingDockCommand.length > 0) {
+                dockWriter.command = root.pendingDockCommand;
+                root.pendingDockCommand = [];
+                dockWriter.running = true;
+                return;
+            }
+            dockFile.reload();
+        }
     }
 }

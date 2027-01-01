@@ -48,7 +48,7 @@ Item {
         : (root.queryOk ? "" : stateAdapter.current)
 
     readonly property bool occupancyKnown:
-        queriedOccupied.length > 0 || (stateFile.loaded && !root.queryOk)
+        root.queryOk || (stateFile.loaded && !root.queryOk)
 
     // Fallback frío: el caché del puente sólo se lee mientras el watcher
     // no ha entregado estado o está caído. Con el watcher entregando, el

@@ -18,7 +18,7 @@
 #   KABUTO_USER_BOOTSTRAP=0    desactiva este bootstrap (solo avisa)
 #   KABUTO_QUICKSHELL_REF=v0.3.2 rama/tag de Quickshell a compilar
 #   KABUTO_MATUGEN_VERSION=    versión de matugen (vacío = latest)
-#   KABUTO_RUNTIME=            kani (defecto) | quickshell (escape C++)
+#   KABUTO_RUNTIME=            quickshell (defecto) | kani (opt-in)
 #   KABUTO_KANI_TARBALL=       bundle local de Kani (+ .sha256 hermano)
 #   KABUTO_KANI_URL=           URL del release de Kani (vacío = canónica)
 #   KABUTO_KANI_SHA256=        sha256 esperado del bundle de Kani
@@ -278,13 +278,12 @@ user_qt6_version() {
     printf '%s\n' "$version"
 }
 
-# --- Runtime Kani: motor por defecto, proyecto aparte ---------------------
+# --- Runtime Kani: opt-in, proyecto aparte --------------------------------
 # Kani (https://github.com/leriart/kani) es un proyecto independiente; Kabuto
 # lo consume por release publicado y lo instala en su prefijo propio
 # ($USER_QSRS_PREFIX), NUNCA como `qs`/`kani` en el PATH, para no reemplazar
 # el quickshell del sistema. Al desinstalar Kabuto ese prefijo se borra.
-# Solo se invoca con el runtime por defecto (kani) o KABUTO_RUNTIME=kani;
-# KABUTO_RUNTIME=quickshell mantiene el flujo C++ intacto.
+# Solo se invoca con KABUTO_RUNTIME=kani; el defecto actual es quickshell C++.
 # Orden de origen del bundle:
 #   1. KABUTO_KANI_TARBALL=/ruta/kani-<ver>-x86_64.tar.gz (+ .sha256 o
 #      KABUTO_KANI_SHA256)
@@ -759,9 +758,10 @@ user_bootstrap() {
         fi
         user_go || true
         user_qml_modules || true
-        # Kani es el motor por defecto tambien en SteamOS: intenta el bundle
-        # (dist/, release, KABUTO_KANI_TARBALL o compilación) sin tocar /usr.
-        case "${KABUTO_RUNTIME:-kani}" in
+        # Kani es opcional (KABUTO_RUNTIME=kani) tambien en SteamOS: intenta
+        # el bundle (dist/, release, KABUTO_KANI_TARBALL o compilación) sin
+        # tocar /usr.
+        case "${KABUTO_RUNTIME:-quickshell}" in
             kani|qs-rs|qsrs) user_qs_rs || true ;;
         esac
         if command -v quickshell >/dev/null 2>&1; then
@@ -779,8 +779,8 @@ user_bootstrap() {
             user_log "NixOS: instalo el runtime en el perfil de usuario con nix."
             user_nixos_install || true
             user_qml_modules || true
-            # NixOS también usa Kani por defecto si hay bundle disponible.
-            case "${KABUTO_RUNTIME:-kani}" in
+            # NixOS sólo instala Kani si se pide explícitamente.
+            case "${KABUTO_RUNTIME:-quickshell}" in
                 kani|qs-rs|qsrs) user_qs_rs || true ;;
             esac
             if command -v quickshell >/dev/null 2>&1; then
@@ -791,7 +791,7 @@ user_bootstrap() {
             return 0 ;;
         *)       user_log "sin paquete del gestor para quickshell/matugen: bootstrap en espacio de usuario." ;;
     esac
-    case "${KABUTO_RUNTIME:-kani}" in
+    case "${KABUTO_RUNTIME:-quickshell}" in
         kani|qs-rs|qsrs) user_qs_rs || true ;;
     esac
     user_quickshell || true

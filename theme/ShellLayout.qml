@@ -483,6 +483,7 @@ Item {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
+        onLoadFailed: root.loaded = true
         // Inline en vez de Connections (mismo motivo que MusicSettings: bajo
         // Kani la señal loaded puede llegar antes de que el Connections
         // hermano conecte y loaded quedaba false para siempre).

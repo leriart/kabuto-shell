@@ -112,12 +112,12 @@ fi
 # systemd --user, cuyo PATH puede no incluir ~/.local/bin (SteamOS/Bazzite).
 # Resolver el binario aquí evita que Meta falle con "quickshell: not found"
 # aunque el wrapper sí se encuentre por su ruta absoluta en Exec=.
-# Runtime (mismo criterio que el lanzador): Kani es el motor por defecto de
-# Kabuto y vive solo en su prefijo propio (<prefix>/opt/kabuto-kani/bin/qs),
-# nunca como `qs`/`kani` del PATH. El IPC debe hablar con la MISMA instancia
+# Runtime (mismo criterio que el lanzador): por ahora el motor por defecto es
+# el quickshell C++ del sistema; Kani (en su prefijo propio
+# <prefix>/opt/kabuto-kani/bin/qs, nunca como `qs`/`kani` del PATH) queda como
+# opt-in con KABUTO_RUNTIME=kani. El IPC debe hablar con la MISMA instancia
 # que arranca la shell: si la lanzada es kani, este binario tambien; si es
-# quickshell (KABUTO_RUNTIME=quickshell), tambien. Sin prefijo kani, fallback
-# honesto a quickshell para no romper los atajos.
+# quickshell, tambien. Sin prefijo kani, fallback honesto a quickshell.
 #
 # El lanzador puede caer a Quickshell C++ si Kani no arranca (por ejemplo un
 # bundle con GLIBC o libs más nuevas que el host) aunque el prefijo de Kani
@@ -207,14 +207,14 @@ if [ -n "${KABUTO_RUNTIME_BIN:-}" ]; then
     QUICKSHELL_BIN="$KABUTO_RUNTIME_BIN"
 else
     detect_running_runtime || true
-    runtime_name="${KABUTO_RUNTIME:-kani}"
+    runtime_name="${KABUTO_RUNTIME:-quickshell}"
     if [ -n "$LIVE_RUNTIME" ]; then
         runtime_name="$LIVE_RUNTIME"
     fi
     case "$runtime_name" in
         quickshell)
             ;;
-        kani|qs-rs|qsrs|*)
+        kani|qs-rs|qsrs)
             if [ -x "$KANI_PREFIX/opt/kabuto-kani/bin/qs" ]; then
                 QUICKSHELL_BIN="$KANI_PREFIX/opt/kabuto-kani/bin/qs"
             elif [ "$LIVE_RUNTIME" = "kani" ] && [ -n "$LIVE_RUNTIME_BIN" ] \

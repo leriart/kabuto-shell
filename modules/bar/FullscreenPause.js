@@ -17,7 +17,10 @@ function normalizeOutputName(value) {
 function coversOutput(row, screenName) {
     if (!row || row.fullScreen !== true)
         return false;
-    if (row.minimized === true || row.visible === false)
+    if (row.minimized === true || row.visible === false
+            || row.hidden === true || row.onCurrentDesktop === false
+            || row.deleted === true || row.dialog === true
+            || row.transient === true)
         return false;
     const output = normalizeOutputName(row.output);
     const target = normalizeOutputName(screenName);

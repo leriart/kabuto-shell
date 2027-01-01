@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -35,6 +36,7 @@ type daemonState struct {
 	PerOutput         map[string]string
 	FocusedScreen     string
 	OccupiedPerOutput map[string][]string
+	UpdatedAt         float64
 	lastSaved         string
 }
 
@@ -91,6 +93,7 @@ func stateToMap(state *daemonState) map[string]any {
 		"perOutput":         state.PerOutput,
 		"focusedScreen":     state.FocusedScreen,
 		"occupiedPerOutput": state.OccupiedPerOutput,
+		"updatedAt":         state.UpdatedAt,
 	}
 	return payload
 }
@@ -158,8 +161,13 @@ func (state *daemonState) load() {
 	}
 	cachedBoot, _ := data["bootId"].(string)
 	if cachedBoot != bootID() {
+		// Otro arranque: no resucitar ningún estado de la sesión anterior.
 		delete(data, "windows")
 		delete(data, "active")
+		return
+	}
+	if updated, ok := data["updatedAt"].(float64); ok {
+		state.UpdatedAt = updated
 	}
 	if list, ok := data["desktops"].([]any); ok {
 		state.Desktops = make([]map[string]any, 0, len(list))
@@ -442,12 +450,20 @@ func (state *daemonState) pushState(raw string) {
 			}
 		}
 	}
+	if updated, ok := data["updatedAt"].(float64); ok && updated > 0 {
+		state.UpdatedAt = updated
+	} else {
+		// Un PushState sin marca sigue siendo prueba de vida del puente.
+		state.UpdatedAt = float64(time.Now().UnixMilli())
+	}
 	if windows, ok := data["windows"].([]any); ok {
 		max := len(windows)
 		if max > 64 {
 			max = 64
 		}
 		state.Windows = append([]any{}, windows[:max]...)
+	} else {
+		state.Windows = []any{}
 	}
 	if active, ok := data["active"].(map[string]any); ok {
 		class := truncate(stringify(active["class"]), 128)
@@ -457,6 +473,8 @@ func (state *daemonState) pushState(raw string) {
 			"uuid":    truncate(stringify(active["uuid"]), 64),
 			"name":    truncate(appName(class), 128),
 		}
+	} else if _, present := data["active"]; present {
+		state.Active = map[string]string{}
 	}
 	if perOutput, ok := data["perOutput"].(map[string]any); ok {
 		state.PerOutput = map[string]string{}
@@ -910,8 +928,21 @@ func serve(state *daemonState) error {
 func main() {
 	state := newState()
 	state.load()
-	if err := serve(state); err != nil {
-		fmt.Fprintf(os.Stderr, "kabuto-desktops-daemon: %v\n", err)
-		os.Exit(1)
+	// Las ventanas y la ventana activa de un daemon anterior no son
+	// confiables: el puente publica un latido periódico que las repuebla en
+	// cuanto el bus vuelve. Limpiarlas evita resucitar apps cerradas.
+	state.Windows = []any{}
+	state.Active = map[string]string{}
+	state.UpdatedAt = float64(time.Now().UnixMilli())
+	state.save()
+	delay := time.Second
+	for {
+		if err := serve(state); err != nil {
+			fmt.Fprintf(os.Stderr, "kabuto-desktops-daemon: %v\n", err)
+		}
+		time.Sleep(delay)
+		if delay < 30*time.Second {
+			delay *= 2
+		}
 	}
 }

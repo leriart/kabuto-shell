@@ -16,6 +16,10 @@ Item {
     property string displayProfile: ""
     property var choices: []
     property string backend: ""
+    // Servicio global de recursos: trae el perfil energético ya sondeado y
+    // permite reflejar cambios hechos fuera de este chip (Configs, GameMode).
+    property var resources: null
+    property bool wantsVisible: root.supported
     // Generación del perfil: una consulta iniciada antes de un cambio no
     // puede aplicar su resultado viejo al llegar tarde.
     property int profileGeneration: 0
@@ -133,6 +137,24 @@ Item {
             query.running = false;
             query.running = true;
         }
+    }
+
+    Connections {
+        target: root.resources
+        function onPowerProfileChanged() {
+            const profile = root.resources
+                ? String(root.resources.powerProfile || "") : "";
+            if (profile.length > 0 && root.choices.indexOf(profile) !== -1
+                    && profile !== root.displayProfile)
+                root.displayProfile = profile;
+        }
+    }
+
+    Timer {
+        interval: 5000
+        repeat: true
+        running: root.visible
+        onTriggered: refresh.restart()
     }
 
     Component.onCompleted: {

@@ -344,11 +344,11 @@ confirm() {
 }
 
 require_runtime() {
-    case "${KABUTO_RUNTIME:-kani}" in
+    case "${KABUTO_RUNTIME:-quickshell}" in
         quickshell|qs|qs-cpp)
             if ! command -v quickshell >/dev/null 2>&1 && ! command -v qs >/dev/null 2>&1; then
-                warn "KABUTO_RUNTIME=quickshell pero quickshell no está en el PATH."
-                info "Instala el runtime C++ de tu distribución o vuelve al motor por defecto (Kani)." >&2
+                warn "quickshell no está en el PATH; KABUTO_RUNTIME=quickshell es el runtime por defecto."
+                info "Instala el runtime C++ de tu distribución o usa KABUTO_RUNTIME=kani." >&2
                 info "Continuando con la instalación de archivos." >&2
             fi ;;
         *)
@@ -359,10 +359,10 @@ require_runtime() {
                 warn "Kani no está en $kani_bin."
                 info "Se instala en espacio de usuario (~/.local/opt/kabuto-kani) con packaging/user-bootstrap.sh." >&2
                 info "Si omitiste dependencias (KABUTO_SKIP_DEPS=1), repite sin esa variable para instalarlo." >&2
-                info "Escape explícito: KABUTO_RUNTIME=quickshell (runtime C++ del sistema)." >&2
+                info "Runtime por defecto: quickshell (sistema)." >&2
                 info "Continuando con la instalación de archivos." >&2
             else
-                info "Motor por defecto: Kani ($kani_bin)"
+                info "Motor seleccionado: Kani ($kani_bin)"
             fi ;;
     esac
 }

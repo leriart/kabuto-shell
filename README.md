@@ -11,7 +11,7 @@
 [![Wayland native](https://img.shields.io/badge/Wayland-native-16a34a?style=flat-square)](https://wayland.freedesktop.org)
 [![QML and Qt 6](https://img.shields.io/badge/QML-Qt%206-41cd52?style=flat-square)](https://www.qt.io)
 [![Go backend](https://img.shields.io/badge/backend-Go-00ADD8?style=flat-square)](backend)
-[![Kani engine](https://img.shields.io/badge/engine-Kani-ff7a45?style=flat-square)](https://github.com/leriart/kani)
+[![Quickshell engine](https://img.shields.io/badge/engine-Quickshell-ff7a45?style=flat-square)](https://github.com/quickshell-mirror/quickshell)
 
 [**English**](README.md) · [Español](README.es.md)
 
@@ -126,7 +126,7 @@ curl -fsSL https://raw.githubusercontent.com/leriart/kabuto-shell/main/install-c
 
 The script downloads or updates Kabuto Shell in `~/.local/share/kabuto-shell` and runs the installer. It detects your distribution and uses its package manager: Debian/Ubuntu and derivatives, Arch and derivatives, Fedora and derivatives, openSUSE, Gentoo, Void, Alpine, SteamOS, Bazzite, and NixOS. If `git` is missing, it downloads a tarball; if the session lacks `bash` (for example Alpine), it can run with `sh`. On immutable systems (SteamOS, Bazzite, NixOS) it never touches the system root and keeps the runtime in user space.
 
-Every run refreshes the checkout before installing: in a git copy it runs `pull --ff-only` (or a clean `fetch` + `reset` if the branch changed or diverged) and **stops with an error** if there are uncommitted local changes instead of running stale code (`KABUTO_FORCE_CLONE=1` replaces it with a clean copy); a tarball install is marked and refreshed automatically. The installer also replaces the Kani runtime whenever the version pinned by Kabuto changes (for example when moving to 0.1.29 with touch masks reapplied at any scale), so upgrades never leave old binaries behind.
+Every run refreshes the checkout before installing: in a git copy it runs `pull --ff-only` (or a clean `fetch` + `reset` if the branch changed or diverged) and **stops with an error** if there are uncommitted local changes instead of running stale code (`KABUTO_FORCE_CLONE=1` replaces it with a clean copy); a tarball install is marked and refreshed automatically. When Kani is enabled (`KABUTO_RUNTIME=kani`), the installer also replaces its runtime whenever the version pinned by Kabuto changes (for example when moving to 0.1.29 with touch masks reapplied at any scale), so upgrades never leave old binaries behind.
 
 Non-interactive install:
 
@@ -146,7 +146,7 @@ cd kabuto-shell
 ./install.sh
 ```
 
-The installer prepares the runtime in user space (`~/.local`, `~/.config/kabuto`, `~/.cache/kabuto`) and installs **Kani** as the engine in `~/.local/opt/kabuto-kani/`, verified by SHA-256. For an unattended install use `./install.sh -y`. When finished, restart the session or reload the service:
+The installer prepares the runtime in user space (`~/.local`, `~/.config/kabuto`, `~/.cache/kabuto`) and currently uses the system **quickshell** C++ engine by default. Kani remains available as an opt-in with `KABUTO_RUNTIME=kani`, installed in `~/.local/opt/kabuto-kani/` and verified by SHA-256. For an unattended install use `./install.sh -y`. When finished, restart the session or reload the service:
 
 ```sh
 systemctl --user restart kabuto-shell.service
@@ -160,7 +160,7 @@ systemctl --user restart kabuto-shell.service
 | `KABUTO_SKIP_DEPS=1` | Skips dependency installation. |
 | `KABUTO_STEAMOS_BOOTSTRAP=0` · `KABUTO_USER_BOOTSTRAP=0` | Skips user bootstrap on immutable systems. |
 | `./install.sh desinstalar` | Removes everything installed by the script. |
-| `KABUTO_RUNTIME=quickshell` | Forces the system C++ runtime as an explicit escape hatch. Kabuto uses **Kani** by default ([github.com/leriart/kani](https://github.com/leriart/kani), consumed by release; same QML and untouched Go backend), installed only in `<prefix>/opt/kabuto-kani/` and removed on uninstall. See `runtime/README.md`. `KABUTO_RUNTIME_BIN` forces the executable path; `KABUTO_KANI_TARBALL`/`KABUTO_KANI_SHA256` select and verify a local bundle; `KABUTO_KANI_URL` overrides the release URL; `KABUTO_QSRS_VERSION` pins the expected version. |
+| `KABUTO_RUNTIME=kani` | Opts into Kani ([github.com/leriart/kani](https://github.com/leriart/kani), consumed by release) installed only in `<prefix>/opt/kabuto-kani/` and removed on uninstall. For now the default runtime is the system **quickshell** C++ binary; see `runtime/README.md`. `KABUTO_RUNTIME_BIN` forces the executable path; `KABUTO_KANI_TARBALL`/`KABUTO_KANI_SHA256` select and verify a local bundle; `KABUTO_KANI_URL` overrides the release URL; `KABUTO_QSRS_VERSION` pins the expected version. |
 
 To build the Kani bundle in user space (without `sudo`) and measure resource use:
 
@@ -281,7 +281,7 @@ More commands with `kabuto --help` and `kabuto-wm --help`.
 └── docs/social-preview.png   # GitHub social preview (1280×640)
 ```
 
-The shell does not talk to D-Bus or KWin directly: the Go backend delegates to KWin, KConfig, PowerDevil, KScreen, KGlobalAccel, and the rest of KDE services. QML consumes `kabuto-wm`, `kabuto`, or the shell QML services. The installer ships **Kani** as the default runtime and keeps `KABUTO_RUNTIME=quickshell` as an explicit compatibility escape hatch.
+The shell does not talk to D-Bus or KWin directly: the Go backend delegates to KWin, KConfig, PowerDevil, KScreen, KGlobalAccel, and the rest of KDE services. QML consumes `kabuto-wm`, `kabuto`, or the shell QML services. For now the default runtime is the system **quickshell** C++ binary; `KABUTO_RUNTIME=kani` opts into Kani.
 
 ## Documentation
 

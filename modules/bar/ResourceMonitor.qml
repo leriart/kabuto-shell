@@ -43,6 +43,11 @@ Item {
         return resources ? resources.isHidden(key) : false;
     }
 
+    readonly property bool anyRingVisible: !isHidden("cpu")
+        || !isHidden("ram") || !isHidden("gpu") || !isHidden("swap")
+        || !isHidden("network") || !isHidden("temp") || !isHidden("disks")
+    property bool wantsVisible: root.anyRingVisible
+
     implicitWidth: grid.implicitWidth
     implicitHeight: root.vertical ? grid.implicitHeight : Theme.barHeight
 

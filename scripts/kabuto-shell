@@ -9,18 +9,18 @@ set -u
 shell_dir="$(cd "$(dirname "$0")/.." && pwd)"
 config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/kabuto"
 
-# Runtime de Kabuto: Kani (proyecto aparte, https://github.com/leriart/kani)
-# es el motor POR DEFECTO de esta shell, consumido por release. Vive en su
-# propio prefijo (<prefix>/opt/kabuto-kani/bin/qs) y nunca pisa el
-# `qs`/`quickshell` del sistema.
-#   KABUTO_RUNTIME=quickshell   fuerza el quickshell C++ del sistema (escape).
+# Runtime de Kabuto: por ahora el motor por defecto es el quickshell C++ del
+# sistema. Kani (proyecto aparte, https://github.com/leriart/kani) queda
+# disponible de forma explícita con KABUTO_RUNTIME=kani en su prefijo propio
+# (<prefix>/opt/kabuto-kani/bin/qs), sin pisar el quickshell del sistema.
+#   KABUTO_RUNTIME=kani         activa Kani desde su prefijo propio.
 #   KABUTO_RUNTIME_BIN=...      fuerza la ruta exacta del binario.
 # Mismo criterio de prefijo que packaging/user-bootstrap.sh e install.sh:
 # XDG_BIN_HOME manda si existe (p. ej. ~/bin -> ~); si no, ~/.local.
 kani_bin_home="${XDG_BIN_HOME:-$HOME/.local/bin}"
 kani_prefix="$(dirname "${kani_bin_home%/}")"
 kani_bin="${KABUTO_KANI_BIN:-$kani_prefix/opt/kabuto-kani/bin/qs}"
-runtime_name="${KABUTO_RUNTIME:-kani}"
+runtime_name="${KABUTO_RUNTIME:-quickshell}"
 case "$runtime_name" in
     quickshell) runtime_bin="${KABUTO_RUNTIME_BIN:-quickshell}" ;;
     kani|qs-rs|qsrs)
@@ -36,8 +36,8 @@ case "$runtime_name" in
         fi
         ;;
     *)
-        runtime_name=kani
-        if [ -x "$kani_bin" ]; then runtime_bin="$kani_bin"; else runtime_bin=quickshell; fi
+        runtime_name=quickshell
+        runtime_bin="${KABUTO_RUNTIME_BIN:-quickshell}"
         ;;
 esac
 
