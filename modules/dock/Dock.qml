@@ -26,7 +26,7 @@ PanelWindow {
     // ActiveWindowService vía FullscreenPause). En fullscreen ni el dock
     // anclado se queda fijo: se oculta en reposo y se revela al tocar el
     // filo, como el dinámico, y no reserva su franja.
-    required property bool fullscreenHere: false
+    property bool fullscreenHere: false
     property var appMenuState: null
     property var secondMenuState: null
     property var trayMenuState: null

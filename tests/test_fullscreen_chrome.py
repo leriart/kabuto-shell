@@ -23,8 +23,12 @@ def test_shell_feeds_fullscreen_per_monitor_to_bar_and_dock() -> None:
     assert shell.count(
         "fullscreenHere: activeWindowService.isFullscreenOn(modelData.name)"
     ) == 2
-    assert "required property bool fullscreenHere: false" in read(BAR)
-    assert "required property bool fullscreenHere: false" in read(DOCK)
+    # Sin `required`: required con inicializador es error de componente en
+    # Quickshell C++ (Bar.qml no carga) — el gate lo pone shell.qml igual.
+    assert "property bool fullscreenHere: false" in read(BAR)
+    assert "property bool fullscreenHere: false" in read(DOCK)
+    assert "required property bool fullscreenHere" not in read(BAR)
+    assert "required property bool fullscreenHere" not in read(DOCK)
 
 
 def test_anchored_chrome_loses_its_pin_on_its_own_fullscreen_monitor() -> None:

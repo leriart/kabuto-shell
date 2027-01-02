@@ -45,7 +45,7 @@ PanelWindow {
     // ActiveWindowService vía FullscreenPause). En fullscreen ni la barra
     // anclada se queda fija: se oculta en reposo y se revela al tocar el
     // filo, como la dinámica, y no reserva su franja.
-    required property bool fullscreenHere: false
+    property bool fullscreenHere: false
     property int cpuUsage: 0
     property int ramUsage: 0
     property int gpuUsage: 0
