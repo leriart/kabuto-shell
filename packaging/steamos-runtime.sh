@@ -86,6 +86,21 @@ _steamos_install_quickshell() {
     fi
     _steamos_copy_matching "$root/usr/lib" "$STEAMOS_RUNTIME_LIB" \
         'libcpptrace.so*' 'libdwarf.so*'
+    # El prefijo necesita el conjunto Qt completo del sistema (libs, plugins
+    # de plataforma wayland/xcb y módulos QML QtQuick/QtMultimedia/...):
+    # sin ellas el binario ni carga (libjemalloc/libQt6*) o muere al instante
+    # ("Qt platform plugin wayland" / "module QtMultimedia is not installed").
+    # Se copian las librerías Qt y el árbol qt6 (plugins+qml) del paquete.
+    _steamos_copy_matching "$root/usr/lib" "$STEAMOS_RUNTIME_LIB" \
+        'libQt6*.so*' 'libicudata.so*' 'libicui18n.so*' 'libicuuc.so*' \
+        'libjemalloc.so*'
+    if [ -d "$root/usr/lib/qt6/plugins" ]; then
+        mkdir -p "$STEAMOS_RUNTIME_ROOT/lib/qt6/plugins"
+        cp -a "$root/usr/lib/qt6/plugins/." "$STEAMOS_RUNTIME_ROOT/lib/qt6/plugins/"
+    fi
+    if [ -d "$root/usr/lib/qt6/qml" ]; then
+        cp -a "$root/usr/lib/qt6/qml/." "$STEAMOS_RUNTIME_ROOT/qml/"
+    fi
     if [ -f "$root/usr/share/applications/org.quickshell.desktop" ]; then
         install -m644 "$root/usr/share/applications/org.quickshell.desktop" \
             "$STEAMOS_RUNTIME_APPLICATIONS/org.quickshell.desktop"
@@ -100,6 +115,7 @@ ROOT="\${HOME}/.local/opt/kabuto-steamos"
 export LD_LIBRARY_PATH="\$ROOT/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
 export QML_IMPORT_PATH="\$ROOT/qml\${QML_IMPORT_PATH:+:\$QML_IMPORT_PATH}"
 export QML2_IMPORT_PATH="\$ROOT/qml\${QML2_IMPORT_PATH:+:\$QML2_IMPORT_PATH}"
+export QT_PLUGIN_PATH="\$ROOT/lib/qt6/plugins\${QT_PLUGIN_PATH:+:\$QT_PLUGIN_PATH}"
 exec "\$ROOT/bin/quickshell" "\$@"
 WRAP
     chmod 755 "$STEAMOS_RUNTIME_BIN/quickshell"
