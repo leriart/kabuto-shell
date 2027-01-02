@@ -41,6 +41,11 @@ PanelWindow {
     // Apagada desde el panel: se oculta, no se destruye (sus menús siguen
     // disponibles desde el dock y los atajos).
     property bool shown: true
+    // Ventana a pantalla completa visible en este monitor (la publica
+    // ActiveWindowService vía FullscreenPause). En fullscreen ni la barra
+    // anclada se queda fija: se oculta en reposo y se revela al tocar el
+    // filo, como la dinámica, y no reserva su franja.
+    required property bool fullscreenHere: false
     property int cpuUsage: 0
     property int ramUsage: 0
     property int gpuUsage: 0
@@ -251,7 +256,7 @@ PanelWindow {
     function noteTouchInteraction() {
         hideGrace.stop();
         bar.pointerLeft = false;
-        if (!bar.anchored) {
+        if (!bar.pinnedHere) {
             bar.touchRevealActive = true;
             bar.pointerOnBar = true;
         }
@@ -277,7 +282,7 @@ PanelWindow {
     }
 
     function dismissTouchReveal() {
-        if (bar.anchored)
+        if (bar.pinnedHere)
             return;
         bar.touchHide.stop();
         hideGrace.stop();
@@ -522,8 +527,11 @@ PanelWindow {
             horizontalContent.item.cancelModuleDrag();
         BarLayout.endEdit();
     }
+    // En fullscreen la barra anclada pierde su fijo (ver smartState): la
+    // reserva, la proximidad y el revelado táctil se evalúan como dinámica.
+    readonly property bool pinnedHere: bar.anchored && !bar.fullscreenHere
     readonly property string pointerSmartState:
-        BarSmartHide.stateFor(bar.anchored, bar.pointerOnBar)
+        BarSmartHide.stateFor(bar.pinnedHere, bar.pointerOnBar)
     readonly property var proximityMetrics: ({
         position: bar.position,
         screenName: bar.screen ? bar.screen.name : "",
@@ -536,7 +544,7 @@ PanelWindow {
     })
     // Sólo cuenta la geometría real publicada: windowAppIds también incluye
     // apps minimizadas o sin geometría y no debe ocultar la barra por sí solo.
-    readonly property bool windowNear: bar.anchored ? false
+    readonly property bool windowNear: bar.pinnedHere ? false
         : BarSmartHide.anyWindowNear(bar.proximityMetrics, bar.windows, Theme.smartHideMargin)
     // Con una notificación activa la barra se muestra aunque el auto-ocultado
     // la hubiera retirado: el chip de aviso vive en ella y así se ve al
@@ -549,11 +557,19 @@ PanelWindow {
     // En modo dinámico sin ventana cercana la barra se queda visible también
     // después de un toque; sólo se aparta si una ventana invade su zona o el
     // puntero la está usando. Así coincide con el modo dodge-windows.
-    readonly property string smartState: bar.notificationVisible
-        ? "revealed"
-        : BarSmartHide.smartStateFor(bar.anchored, bar.pointerOnBar, bar.windowNear)
+    // En fullscreen manda la regla de smartStateFor: sin puntero ni toque
+    // encima queda oculta aunque esté anclada (no se ve en reposo sobre el
+    // juego); una notificación tampoco la impone sobre la ventana a plena
+    // pantalla, porque el chip vive tras ella y sin filo no hay dónde leerla.
+    readonly property string smartState: bar.fullscreenHere
+        ? BarSmartHide.smartStateFor(bar.pinnedHere, bar.pointerOnBar,
+            bar.windowNear, true)
+        : (bar.notificationVisible
+            ? "revealed"
+            : BarSmartHide.smartStateFor(bar.pinnedHere, bar.pointerOnBar,
+                bar.windowNear, false))
     readonly property bool wantsReveal:
-        bar.shown && (bar.anchored || bar.smartState === "revealed")
+        bar.shown && (bar.pinnedHere || bar.smartState === "revealed")
             && !ShellLayout.mareaSwitching
 
     // Tras el repliegue, una barra dinámica oculta no mantiene capas,
@@ -645,7 +661,17 @@ PanelWindow {
     onResourcesWantedChanged: bar.syncResourceDemand()
     onRenderActiveChanged: bar.syncResourceDemand()
     onShownChanged: bar.syncResourceDemand()
-    Component.onCompleted: bar.syncResourceDemand()
+    Component.onCompleted: {
+        // Si nace oculta (dinámica con ventana cercana o en fullscreen) el
+        // repliegue inicial no pasa por onWantsRevealChanged: sin esto,
+        // settledHidden quedaba en false y updatesEnabled seguía pintando
+        // fuera de pantalla. Espejo del dock (Dock.qml onCompleted).
+        if (!bar.wantsReveal && !bar.menuOpen) {
+            bar.settledHidden = true;
+            hiddenSettle.stop();
+        }
+        bar.syncResourceDemand()
+    }
     Component.onDestruction: {
         if (bar.holdingResources) {
             bar.holdingResources = false;
@@ -717,8 +743,9 @@ PanelWindow {
         : (bar.marea ? Math.round(Theme.barHeight * 1.5)
             : Theme.barHeight + Theme.shadowPad)
     // Dinámica y oculta no reserva franja: las ventanas llegan al borde.
+    // En fullscreen la anclada tampoco reserva (pinnedHere es false).
     exclusiveZone: bar.shown
-        ? BarSmartHide.exclusiveZone(bar.anchored, Theme.barHeight,
+        ? BarSmartHide.exclusiveZone(bar.pinnedHere, Theme.barHeight,
             bar.shapeEdgeInset, ShellLayout.shellScale)
         : 0
     color: "transparent"
@@ -783,7 +810,7 @@ PanelWindow {
             onPressed: function(mouse) {
                 revealArea.pressX = mouse.x;
                 revealArea.pressY = mouse.y;
-                revealArea.wasRevealed = bar.anchored
+                revealArea.wasRevealed = bar.pinnedHere
                     || bar.smartState !== "hidden";
                 bar.touchHide.stop();
                 hideGrace.stop();
@@ -891,6 +918,19 @@ PanelWindow {
     onMenuOpenChanged: if (!menuOpen && pointerLeft)
         hideGrace.restart()
 
+    // Al entrar en fullscreen la barra anclada deja de estar fija: se
+    // repliega como la dinámica (con su animación y su asentamiento) y
+    // deja de pedir frames al dejar el puntero; sin este impulso
+    // wantsReveal no caería hasta el siguiente cambio de estado.
+    onFullscreenHereChanged: {
+        if (bar.fullscreenHere) {
+            if (!bar.menuOpen && !barHover.hovered && !bar.touchRevealActive)
+                bar.pointerOnBar = false;
+        } else if (bar.pointerOnBar && !barHover.hovered) {
+            bar.noteTouchActivity();
+        }
+    }
+
     // Mismo efecto que el dock: el show/hide es un deslizamiento fuera de
     // pantalla con fundido corto (Behavior en frame.x/y/opacity). `reveal`
     // sólo se usa para el repliegue al cambiar de borde en Modo Marea.
@@ -911,6 +951,9 @@ PanelWindow {
     // Modo Marea: visualizador de onda rellena como fondo de la barra. El
     // Loader sólo existe mientras el modo está activo; al salir se desvanece
     // durante el repliegue de la barra antes de destruirse.
+    // En fullscreen la barra se repliega como la dinámica: el visualizador
+    // se desmonta (visible:false en su Spectrum) en vez de seguir muestreando
+    // tras la ventana a plena pantalla.
     Loader {
         id: mareaVisualizer
         anchors {
@@ -919,7 +962,7 @@ PanelWindow {
             right: parent.right
         }
         height: Math.round(Theme.barHeight * 1.5)
-        active: bar.marea && bar.shown
+        active: bar.marea && bar.shown && !bar.fullscreenHere
         opacity: (bar.marea
             && !(ShellLayout.mareaSwitching && !ShellLayout.pendingMareaActive))
             ? 1 : 0
@@ -2631,7 +2674,7 @@ PanelWindow {
     PanelWindow {
         id: outsideTapCatcher
         screen: bar.screen
-        visible: bar.shown && !bar.anchored && bar.touchRevealActive
+        visible: bar.shown && !bar.pinnedHere && bar.touchRevealActive
             && bar.pointerOnBar && !bar.menuOpen
             && !bar.touchDown && !revealArea.pressed
         anchors {

@@ -23,12 +23,18 @@ function stateFor(dockPinned, pointerOnDock) {
 // Modo inteligente: anclado sigue fijo; si no, se revela al pasar el ratón,
 // se oculta cuando una ventana se acerca a su zona y se queda visible en un
 // escritorio sin ventanas cercanas (modo "dodge windows").
-function smartStateFor(dockPinned, pointerOnDock, nearWindow) {
-    if (dockPinned) {
+// En pantalla completa ni el dock anclado se queda fijo: se comporta como
+// dinámico (oculto en reposo, revelado al tocar el filo) para no tapar el
+// juego o el vídeo y no reservar su franja sobre la ventana a plena pantalla.
+function smartStateFor(dockPinned, pointerOnDock, nearWindow, fullscreen) {
+    if (dockPinned && !fullscreen) {
         return "anchored";
     }
     if (pointerOnDock) {
         return "revealed";
+    }
+    if (fullscreen) {
+        return "hidden";
     }
     return nearWindow ? "hidden" : "revealed";
 }

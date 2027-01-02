@@ -21,7 +21,7 @@ def test_the_bar_is_revealed_while_a_notification_is_active() -> None:
     assert "notificationVisible:" in contents
     assert "bar.notificationServer.trackedNotifications.values.length > 0" in contents
     assert '? "revealed"' in contents
-    assert "BarSmartHide.smartStateFor(bar.anchored, bar.pointerOnBar, bar.windowNear)" in contents
+    assert "BarSmartHide.smartStateFor(bar.pinnedHere, bar.pointerOnBar," in contents
     assert "doNotDisturb" in contents
 
 

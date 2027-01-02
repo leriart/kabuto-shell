@@ -202,8 +202,10 @@ PanelWindow {
     readonly property int lipInset: Math.min(Math.floor(root.notchWidth / 2),
         root.surfaceRadius + 2)
     readonly property bool active: HandheldMode.enabled && HandheldMode.loaded
+    // En pantalla completa el notch no se mapea: sin asa ni botones sobre el
+    // juego/vídeo. Al salir de fullscreen vuelve a aparecer en reposo.
     readonly property bool available: root.active && root.onActiveScreen
-        && !root.suppressed
+        && !root.suppressed && !root.fullScreen
     readonly property bool shown: root.available && root.revealed
     // Aire vertical: la píldora, la isla y el labio necesitan que sus curvas
     // no recorten los botones de los extremos; el resto usa 8 px.
@@ -611,7 +613,10 @@ PanelWindow {
             lipSide: root.side
             flushSide: root.notchShape === "tab" ? root.side : ""
             repaintToken: root.surfaceRevision
-            layer.enabled: true
+            // Sin FBO con el cuerpo recogido (asa sola): la sombra en capa
+            // sólo vive desplegado o durante su fundido de salida, como en
+            // la barra y el dock (renderActive).
+            layer.enabled: root.shown || opacity > 0
             layer.effect: MultiEffect {
                 blurMax: 32
                 shadowEnabled: Theme.shadowOpacity > 0

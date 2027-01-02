@@ -51,8 +51,8 @@ def test_the_bar_uses_the_shared_smart_hide_calculation() -> None:
     contents = BAR.read_text(encoding="utf-8")
 
     assert '"BarSmartHide.js" as BarSmartHide' in contents
-    assert "BarSmartHide.stateFor(bar.anchored, bar.pointerOnBar)" in contents
-    assert "BarSmartHide.exclusiveZone(bar.anchored, Theme.barHeight," in contents
+    assert "BarSmartHide.stateFor(bar.pinnedHere, bar.pointerOnBar)" in contents
+    assert "BarSmartHide.exclusiveZone(bar.pinnedHere, Theme.barHeight," in contents
     assert "bar.shapeEdgeInset, ShellLayout.shellScale)" in contents
     assert "BarSmartHide.maskRect(bar.smartState" in contents
     proximity_start = contents.index("readonly property var proximityMetrics:")
@@ -87,7 +87,7 @@ def test_the_bar_only_appears_when_it_should() -> None:
     """Anclada siempre; dinámica sólo con el puntero encima."""
     contents = BAR.read_text(encoding="utf-8")
 
-    assert 'bar.shown && (bar.anchored || bar.smartState === "revealed")' in contents
+    assert 'bar.shown && (bar.pinnedHere || bar.smartState === "revealed")' in contents
 
 
 def test_the_bar_does_not_hide_just_because_an_app_is_open() -> None:

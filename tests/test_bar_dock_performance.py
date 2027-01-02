@@ -142,7 +142,7 @@ def test_bar_lane_and_placement_avoid_rework_on_window_changes() -> None:
     assert "onActiveChanged: if (active)" in source
     assert "horizontalBar.moduleLayoutChanged()" in source
 
-    assert "readonly property bool windowNear: bar.anchored ? false" in source
+    assert "readonly property bool windowNear: bar.pinnedHere ? false" in source
     assert (
         "BarSmartHide.anyWindowNear(bar.proximityMetrics, bar.windows, "
         "Theme.smartHideMargin)"
@@ -202,7 +202,7 @@ def test_dock_palette_and_delegates_pause_work_when_hidden() -> None:
     assert "settledHidden = dock.smartState === \"hidden\";" in qml
     assert "if (!widthReady || !dock.renderActive)" in qml
     assert qml.count("dockActive: dock.renderActive") == 4
-    assert "readonly property bool windowNear: dock.dockPinned ? false" in qml
+    assert "readonly property bool windowNear: dock.pinnedHere ? false" in qml
     assert (
         "DockSmartHide.anyWindowNear(dock.proximityMetrics, dock.windows, "
         "Theme.smartHideMargin)"

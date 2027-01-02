@@ -26,6 +26,9 @@ PanelWindow {
     required property var modelData
 
     visible: Theme.crtEnabled && ThemeStyle.loaded
+    // En Modo Gaming (fullscreen o manual) no se pide frame: la capa queda
+    // mapeada pero sin pintar, como el resto de efectos que GameMode apaga.
+    updatesEnabled: visible && !GameMode.active
     color: "transparent"
     exclusiveZone: -2
     focusable: false

@@ -314,7 +314,7 @@ def test_bar_and_dock_keep_their_layers_and_exclusion_contract() -> None:
     assert "WlrLayershell.namespace: \"dock\"" in dock
     assert "WlrLayershell.layer: WlrLayer.Overlay" in dock
     assert "exclusiveZone: dock.integratedIntoBar ? 0" in dock
-    assert "DockSmartHide.exclusiveZone(dock.dockPinned, dock.metrics)" in dock
+    assert "DockSmartHide.exclusiveZone(dock.pinnedHere, dock.metrics)" in dock
     assert "mask: Region { item: hitArea }" in dock
     assert "WlrLayershell.layer: WlrLayer.Overlay" in notch
     # Las cuñas deben ir en Overlay para seguir visibles sobre ventanas a

@@ -90,8 +90,8 @@ def test_the_dock_uses_the_anchored_state() -> None:
     """Los estados vienen de la librería, con el pin como entrada."""
     contents = DOCK.read_text(encoding="utf-8")
 
-    assert "DockSmartHide.stateFor(dock.dockPinned, dock.pointerOnDock)" in contents
-    assert "DockSmartHide.exclusiveZone(dock.dockPinned, dock.metrics)" in contents
+    assert "DockSmartHide.stateFor(dock.pinnedHere, dock.pointerOnDock)" in contents
+    assert "DockSmartHide.exclusiveZone(dock.pinnedHere, dock.metrics)" in contents
 
 
 def test_the_dock_does_not_hide_just_because_an_app_is_open() -> None:
@@ -171,7 +171,7 @@ def test_the_dock_proximity_and_exclusive_zone_include_the_floating_gap() -> Non
 
     assert "dockThickness: Theme.dockHeight + dock.floatingLift" in contents
     assert "bottomGap: dock.floatingLift" in contents
-    assert "DockSmartHide.exclusiveZone(dock.dockPinned, dock.metrics)" in contents
+    assert "DockSmartHide.exclusiveZone(dock.pinnedHere, dock.metrics)" in contents
 
 
 def test_a_pinned_dock_does_not_enter_touch_reveal() -> None:
@@ -184,5 +184,5 @@ def test_a_pinned_dock_does_not_enter_touch_reveal() -> None:
     contents = DOCK.read_text(encoding="utf-8")
     area = contents.split("id: revealArea", 1)[1].split("id: hideGrace", 1)[0]
 
-    assert "if (!dock.dockPinned && !dockHover.hovered)" in area
+    assert "if (!dock.pinnedHere && !dockHover.hovered)" in area
     assert "touchRevealActive = true;" in area

@@ -21,12 +21,18 @@ function stateFor(barAnchored, pointerOnBar) {
 // Modo inteligente: anclada sigue fija; si no, se revela al pasar el ratón,
 // se oculta cuando una ventana se acerca a su zona y se queda visible en un
 // escritorio sin ventanas cercanas (modo "dodge windows").
-function smartStateFor(barAnchored, pointerOnBar, nearWindow) {
-    if (barAnchored) {
+// En pantalla completa ni la barra anclada se queda fija: se comporta como
+// dinámica (oculta en reposo, revelada al tocar el filo) para no tapar el
+// juego o el vídeo y no reservar su franja sobre la ventana a plena pantalla.
+function smartStateFor(barAnchored, pointerOnBar, nearWindow, fullscreen) {
+    if (barAnchored && !fullscreen) {
         return "anchored";
     }
     if (pointerOnBar) {
         return "revealed";
+    }
+    if (fullscreen) {
+        return "hidden";
     }
     return nearWindow ? "hidden" : "revealed";
 }
