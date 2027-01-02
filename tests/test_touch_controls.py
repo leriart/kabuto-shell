@@ -174,13 +174,11 @@ def test_bar_and_dock_stay_longer_and_dismiss_on_outside_touch() -> None:
         assert "touchDismissed" not in contents
 
     assert (
-        "BarSmartHide.smartStateFor(bar.anchored, bar.pointerOnBar, "
-        "bar.windowNear)" in bar
-    )
+        "BarSmartHide.smartStateFor(bar.pinnedHere, bar.pointerOnBar,"
+    ) in bar
     assert (
-        "DockSmartHide.smartStateFor(dock.dockPinned, dock.pointerOnDock, "
-        "dock.windowNear)" in dock
-    )
+        "DockSmartHide.smartStateFor(dock.pinnedHere, dock.pointerOnDock,"
+    ) in dock
 
     # El hover sintético del dedo no acorta la espera táctil ni dispara la
     # gracia de ratón; la nota de actividad rearranca touchRevealHold.
@@ -195,7 +193,7 @@ def test_bar_and_dock_stay_longer_and_dismiss_on_outside_touch() -> None:
     # pantalla completa. No se usa Top ni margen desanclado sin máscara.
     assert "id: outsideTapCatcher" in bar
     assert 'WlrLayershell.namespace: "utility"' in bar
-    assert "visible: bar.shown && !bar.anchored && bar.touchRevealActive" in bar
+    assert "visible: bar.shown && !bar.pinnedHere && bar.touchRevealActive" in bar
     assert "&& bar.pointerOnBar && !bar.menuOpen" in bar
     bar_catcher = bar.split("id: outsideTapCatcher")[1]
     assert "anchors {\n            top: true\n            left: true\n            right: true\n            bottom: true\n        }" in bar_catcher
@@ -213,7 +211,7 @@ def test_bar_and_dock_stay_longer_and_dismiss_on_outside_touch() -> None:
     assert "MenuClickCatcher" not in dock
     assert "id: menuClickCatcher" in dock
     assert "dock.dismissTouchReveal()" in dock
-    assert "dock.visible && !dock.dockPinned && dock.touchRevealActive" in dock
+    assert "dock.visible && !dock.pinnedHere && dock.touchRevealActive" in dock
     assert "&& dock.pointerOnDock && !dock.menuOpen" in dock
     dock_catcher = dock.split("id: menuClickCatcher")[1]
     assert "anchors {\n            top: true\n            left: true\n            right: true\n            bottom: true\n        }" in dock_catcher

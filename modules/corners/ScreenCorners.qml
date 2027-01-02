@@ -25,9 +25,8 @@ Item {
 
     required property var modelData
     property var screen: null
-    // Se conserva la propiedad por compatibilidad con shell.qml, pero las
-    // cuñas ya no se ocultan cuando hay una ventana a pantalla completa.
-    property var windows: []
+    // Las cuñas permanecen también sobre pantalla completa por diseño; no
+    // dependen de la lista de ventanas (sin binding que se reevalúe).
     property int cornerSize: Theme.roundness > 0 && !Theme.cutCorners
         ? Theme.roundness + 4 : 0
     readonly property bool shown: ThemeStyle.screenCorners

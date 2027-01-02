@@ -135,7 +135,6 @@ ShellRoot {
         model: Quickshell.screens
         delegate: ScreenCorners {
             screen: modelData
-            windows: activeWindowService.windows
         }
     }
 
@@ -1874,6 +1873,7 @@ ShellRoot {
         model: Quickshell.screens
         delegate: Bar {
             shown: ShellLayout.barShownFor(modelData)
+            fullscreenHere: activeWindowService.isFullscreenOn(modelData.name)
             position: ShellLayout.effectiveBarPosition
             anchored: ShellLayout.effectiveBarAnchored
             workspacesService: workspacesSvc
@@ -1903,6 +1903,7 @@ ShellRoot {
         model: ShellLayout.dockScreens
         delegate: Dock {
             screen: modelData
+            fullscreenHere: activeWindowService.isFullscreenOn(modelData.name)
             position: ShellLayout.effectiveDockPosition
             activeAppId: activeWindowService.appId
             windowAppIds: activeWindowService.windowAppIds

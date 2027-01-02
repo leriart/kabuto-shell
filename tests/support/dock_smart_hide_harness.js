@@ -321,6 +321,24 @@ const cases = [
         expected: "anchored",
     },
     {
+        id: "inteligente-fullscreen-oculta",
+        detail: "en fullscreen ni el anclado se queda fijo: oculto en reposo",
+        run: () => smartStateFor(true, false, false, true),
+        expected: "hidden",
+    },
+    {
+        id: "inteligente-fullscreen-revela",
+        detail: "en fullscreen el puntero en el filo lo revela",
+        run: () => smartStateFor(true, true, false, true),
+        expected: "revealed",
+    },
+    {
+        id: "inteligente-fullscreen-dinamico",
+        detail: "sin anclar y sin puntero, fullscreen oculta aunque no haya ventana cerca",
+        run: () => smartStateFor(false, false, false, true),
+        expected: "hidden",
+    },
+    {
         id: "inteligente-sin-ventanas-con-apps",
         detail: "sin geometrías de ventanas no se oculta aunque windowAppIds no esté vacío",
         run: () => smartStateFor(

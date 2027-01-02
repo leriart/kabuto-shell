@@ -67,9 +67,10 @@ def test_active_window_service_publishes_window_geometry() -> None:
 
 def test_shell_passes_windows_to_bar_and_dock() -> None:
     contents = SHELL.read_text(encoding="utf-8")
-    # Barra, dock, capa de esquinas y notch (que decide en qué pantalla vive
-    # la ventana activa) reciben la misma lista de ventanas.
-    assert contents.count("windows: activeWindowService.windows") == 4
+    # Barra y dock (proximidad inteligente) y el notch (que decide en qué
+    # pantalla vive la ventana activa) reciben la misma lista de ventanas.
+    # La capa de esquinas ya no la necesita: no se oculta en fullscreen.
+    assert contents.count("windows: activeWindowService.windows") == 3
     assert "ScreenCorners {" in contents
 
 
@@ -80,7 +81,7 @@ def test_bar_and_dock_use_the_proximity_calculation() -> None:
         "Theme.smartHideMargin)"
     ) in bar
     assert (
-        "BarSmartHide.smartStateFor(bar.anchored, bar.pointerOnBar, bar.windowNear)"
+        "BarSmartHide.smartStateFor(bar.pinnedHere, bar.pointerOnBar,"
     ) in bar
     assert "barWidthFrac: bar.touchBarWidthFrac" in bar
 
@@ -90,8 +91,7 @@ def test_bar_and_dock_use_the_proximity_calculation() -> None:
         "Theme.smartHideMargin)"
     ) in dock
     assert (
-        "DockSmartHide.smartStateFor(dock.dockPinned, dock.pointerOnDock, "
-        "dock.windowNear)"
+        "DockSmartHide.smartStateFor(dock.pinnedHere, dock.pointerOnDock,"
     ) in dock
 
 

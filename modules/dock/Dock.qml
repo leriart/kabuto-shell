@@ -22,6 +22,11 @@ PanelWindow {
     property var windowAppIds: []
     // Ventanas normales con su geometría (las publica ActiveWindowService).
     property var windows: []
+    // Ventana a pantalla completa visible en este monitor (la publica
+    // ActiveWindowService vía FullscreenPause). En fullscreen ni el dock
+    // anclado se queda fijo: se oculta en reposo y se revela al tocar el
+    // filo, como el dinámico, y no reserva su franja.
+    required property bool fullscreenHere: false
     property var appMenuState: null
     property var secondMenuState: null
     property var trayMenuState: null
@@ -562,8 +567,11 @@ PanelWindow {
             hideGrace.restart();
     }
 
+    // En fullscreen el dock anclado pierde su fijo (ver smartState): la
+    // reserva, la proximidad y el revelado táctil se evalúan como dinámico.
+    readonly property bool pinnedHere: dock.dockPinned && !dock.fullscreenHere
     readonly property string pointerSmartState:
-        DockSmartHide.stateFor(dock.dockPinned, dock.pointerOnDock)
+        DockSmartHide.stateFor(dock.pinnedHere, dock.pointerOnDock)
     readonly property var proximityMetrics: ({
         position: dock.position,
         screenName: dock.screen ? dock.screen.name : "",
@@ -580,13 +588,30 @@ PanelWindow {
     })
     // Sólo cuenta la geometría real publicada: windowAppIds también incluye
     // apps minimizadas o sin geometría y no debe ocultar el dock por sí solo.
-    readonly property bool windowNear: dock.dockPinned ? false
+    readonly property bool windowNear: dock.pinnedHere ? false
         : DockSmartHide.anyWindowNear(dock.proximityMetrics, dock.windows, Theme.smartHideMargin)
     // En modo dinámico sin ventana cercana el dock se queda visible también
     // después de un toque; sólo se aparta si una ventana invade su zona o el
     // puntero lo está usando. Así coincide con el modo dodge-windows.
+    // En fullscreen manda la regla de smartStateFor: sin puntero ni toque
+    // encima queda oculto aunque esté anclado (no se ve en reposo sobre el
+    // juego y ocupa su Loaders sin pintar).
     readonly property string smartState:
-        DockSmartHide.smartStateFor(dock.dockPinned, dock.pointerOnDock, dock.windowNear)
+        DockSmartHide.smartStateFor(dock.pinnedHere, dock.pointerOnDock,
+            dock.windowNear, dock.fullscreenHere)
+
+    // Al entrar en fullscreen el dock anclado deja de estar fijo: se
+    // repliega como el dinámico (con su animación y su asentamiento) y
+    // deja de pedir frames al dejar el puntero; sin este impulso
+    // smartState no caería hasta el siguiente cambio de puntero.
+    onFullscreenHereChanged: {
+        if (dock.fullscreenHere) {
+            if (!dock.menuOpen && !dockHover.hovered && !dock.touchRevealActive)
+                dock.pointerOnDock = false;
+        } else if (dock.pointerOnDock && !dockHover.hovered) {
+            dock.noteTouchActivity();
+        }
+    }
 
     onSmartStateChanged: {
         if (dock.smartState !== "hidden") {
@@ -761,7 +786,7 @@ PanelWindow {
     // vkAcquireNextImageKHR bloquea el hilo GUI para siempre.
     updatesEnabled: dock.renderActive
     exclusiveZone: dock.integratedIntoBar ? 0
-        : DockSmartHide.exclusiveZone(dock.dockPinned, dock.metrics)
+        : DockSmartHide.exclusiveZone(dock.pinnedHere, dock.metrics)
     color: "transparent"
     // Scope reconocido por KWin (scopeToType): como panel Dock evita que
     // Overview lo trate como ventana Normal y arrastre su miniatura a la
@@ -799,14 +824,15 @@ PanelWindow {
             onPressed: function(mouse) {
                 revealArea.pressX = mouse.x;
                 revealArea.pressY = mouse.y;
-                revealArea.wasRevealed = dock.dockPinned
+                revealArea.wasRevealed = dock.pinnedHere
                     || dock.smartState !== "hidden";
                 dock.touchHide.stop();
                 hideGrace.stop();
                 // Sólo un toque/deslizamiento táctil entra en espera táctil;
                 // el clic del ratón lo gobierna el hover de `dockHover`. Un
-                // dock anclado no necesita revelación táctil ni capturador.
-                if (!dock.dockPinned && !dockHover.hovered)
+                // dock anclado no necesita revelación táctil ni capturador
+                // (en fullscreen, pinnedHere es false y sí la necesita).
+                if (!dock.pinnedHere && !dockHover.hovered)
                     dock.touchRevealActive = true;
                 dock.pointerOnDock = true;
             }
@@ -892,7 +918,7 @@ PanelWindow {
     }
 
     function dismissTouchReveal() {
-        if (dock.dockPinned)
+        if (dock.pinnedHere)
             return;
         dock.touchHide.stop();
         hideGrace.stop();
@@ -912,7 +938,7 @@ PanelWindow {
     // espera puedan recogerlo después.
     function noteTouchInteraction() {
         hideGrace.stop();
-        if (!dock.dockPinned) {
+        if (!dock.pinnedHere) {
             dock.touchRevealActive = true;
             dock.pointerOnDock = true;
         }
@@ -1852,7 +1878,7 @@ PanelWindow {
         // esta capa Overlay quedaría por encima, comiéndose sus clics (las
         // opciones del menú no responderían). El popup se cierra solo al
         // pulsar fuera mediante su grab de foco y onClosed.
-        visible: dock.visible && !dock.dockPinned && dock.touchRevealActive
+        visible: dock.visible && !dock.pinnedHere && dock.touchRevealActive
             && dock.pointerOnDock && !dock.menuOpen
             && !dock.touchDown && !revealArea.pressed
         anchors {
